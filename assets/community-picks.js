@@ -162,6 +162,7 @@ function card(p,compact=false,detail=false,viewerId=currentViewerId,variant='fee
  const hasFootball=pickSports.some(t=>!/nfl|americano|american football|gridiron/.test(t)&&/futbol|football|soccer|champions|liga|premier|barca|madrid|uefa|bundesliga|serie a/.test(t));
  n.dataset.sport=hasNfl&&hasFootball?'mixed':hasNfl?'nfl':hasFootball?'football':'general';
  const first=Array.isArray(p.legs)&&p.legs.length?p.legs[0]:null;
+ n.dataset.pickId=p.id;
  n.dataset.outcome=ticketStates[p.outcome]?p.outcome:'pending';
  if(!detail)n.dataset.pickType=ticketChoices(p).length>1?'combinada':'simple';
  const header=el('div',null,'cp-card-header');
@@ -335,6 +336,7 @@ function streamCard(p,viewerId){
  const n=el('article',null,'cp-card cam-pk cam-pk-fold');
  const choices=ticketChoices(p),legs=Array.isArray(p.legs)?p.legs:[],first=legs[0]||null;
  n.dataset.sport=pickSportKind(p);
+ n.dataset.pickId=p.id;
  n.dataset.outcome=ticketStates[p.outcome]?p.outcome:'pending';
  const author=String(p.author||'Aficionado').replace(/^@+/,'');
  const head=el('div',null,'cam-pk-head');
