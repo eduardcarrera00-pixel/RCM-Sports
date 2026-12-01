@@ -643,11 +643,10 @@ const rememberProfile=(user,data)=>{
 };
 function mountEntry(host,comp){
   if(!host)return;
-  // En Fútbol: Clasificación mensual/histórica → tabla → reglas → Liga CAM.
-  const rules=comp==='football'?host.parentElement?.querySelector(':scope > .cam-nfl-rules'):null;
-  if(rules){
-    if(!rules.nextElementSibling?.classList.contains('cam-league-entry')){
-      rules.after(btn('Liga CAM ›','cam-league-entry',()=>openBoard(comp)));
+  // En Fútbol (1 dic 2026): reglas → Clasificación mensual/histórica → tabla → Liga CAM.
+  if(comp==='football'&&host.parentElement?.classList.contains('cam-quiniela-ranking')){
+    if(!host.nextElementSibling?.classList.contains('cam-league-entry')){
+      host.after(btn('Liga CAM ›','cam-league-entry',()=>openBoard(comp)));
     }
     return;
   }
