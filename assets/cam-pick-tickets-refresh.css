@@ -52,7 +52,7 @@ html body #mainContent #footballTakes.ae-picks-editorial #communityPicks #aeHome
 html body #mainContent #footballTakes.ae-picks-editorial #communityPicks #aeHomePickHistoricPick .cam-historic-record .cam-historic-quota .cam-historic-row-value{font:700 24px/1.2 var(--ds-font-sans,Inter,system-ui,sans-serif)!important;color:var(--ds-action,#855b43)!important}
 html body .cam-take-invitation{margin:12px 3px 18px;color:var(--ds-text-muted,#566876);font:400 13px/1.6 var(--ds-font-sans,Inter,system-ui,sans-serif)}
 html body .cam-take-invitation strong{font-weight:600;color:var(--ds-text,#273b49)}
-html body .cam-quiniela-ranking .cam-quiniela-view-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+html body .cam-quiniela-ranking .cam-quiniela-view-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0 0}
 html body .cam-quiniela-ranking .cam-quiniela-view-tabs button{min-width:0;min-height:50px;padding:8px;border:1px solid var(--q-line);border-radius:12px;color:var(--q-ink);background:var(--q-card);font:600 12px/1.4 var(--ds-font-sans,Inter,system-ui,sans-serif);cursor:pointer}
 html body .cam-quiniela-ranking .cam-quiniela-view-tabs button[aria-pressed="true"]{background:var(--q-gold);border-color:var(--q-gold);color:var(--q-on-gold)}
 html body .cam-quiniela-ranking .cam-quiniela-view-tabs button:focus-visible{outline:2px solid var(--q-focus);outline-offset:3px}
