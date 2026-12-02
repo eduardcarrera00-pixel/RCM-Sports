@@ -1,4 +1,4 @@
-/* CAM SPORTS: disclose automated editorial activity beside the affected counters. */
+/* CAM SPORTS: compact disclosure on Home; detailed counts remain in other sections. */
 (() => {
  'use strict';
  const counts=new Map();let timer=0,lastLoad=0;
@@ -13,7 +13,7 @@
   note(document.querySelector('#freeTakes .ae-takes-head'),'Incluye publicaciones y reacciones de cuentas automáticas identificadas.','section');
   for(const node of document.querySelectorAll('[data-pick-id],article[data-take-id]')){
    const kind=node.dataset.takeId?'take':'pick',id=node.dataset.takeId||node.dataset.pickId,c=counts.get(kind+':'+id);
-   if(c)note(node,'Actividad automática: '+c.upvotes+' apoyos · '+c.downvotes+' rechazos de demostración.','counts');
+   if(c)note(node,node.closest('#camHomePicks')?'Reacciones automáticas':'Actividad automática: '+c.upvotes+' apoyos · '+c.downvotes+' rechazos de demostración.','counts');
   }
   for(const group of document.querySelectorAll('.cam-news-interactions')){
    const button=group.querySelector('[data-cam-news-like]'),c=counts.get('article:'+button?.dataset.camNewsLike);

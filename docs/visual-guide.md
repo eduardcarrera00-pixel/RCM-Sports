@@ -1,5 +1,15 @@
 # AE SPORTS · Guía visual v1
 
+### Platos separados y clasificación mensual de chefs · 2 dic 2026
+
+Inicio muestra dos carruseles independientes: «Mejores platos · Más apoyados»
+arriba y «Peores platos · Más rechazados» debajo. Conserva el acceso para
+publicar un Pick y añade un enlace directo a Chefs con el periodo mensual.
+Las reacciones automáticas llevan una identificación breve, sin el texto largo
+de cantidades de demostración. Las tablas de chefs indican mes y año de Toronto;
+solo muestran saldos positivos o negativos de resultados confirmados y conservan
+un estado vacío explícito cuando todavía no hay chefs de ese tipo.
+
 ### Fichas de Quinielas en Inicio · 14 nov 2026
 
 NFL, Liga MX, Champions, LaLiga y Premier comparten cabecera con logo y nombre
