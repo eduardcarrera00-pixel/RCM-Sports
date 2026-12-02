@@ -134,7 +134,8 @@ w.eval(fs.readFileSync('assets/cam-community-proof.js', 'utf8'));
 await settle();
 assert.equal(w.camDemoProfiles.isDemo('comment-author'), true, 'Internal attribution is preserved');
 assert.equal(d.querySelector('#camSportNewsCommunity .cam-demo-account-tag'), null, 'No visible test badge is reinserted in sport news');
-assert.ok(otherAuthor.nextElementSibling?.classList.contains('cam-demo-account-tag'), 'The change stays scoped to the approved surface');
+assert.equal(d.querySelector('.cam-demo-account-tag'), null, 'No test badges are inserted on any public surface');
+assert.equal(otherAuthor.getAttribute('aria-description'), null, 'Author accessibility text has no added activity label');
 assert.equal(d.querySelector('#camSportNewsCommunity .cam-snc-note'), null);
 // Errors remain distinct from a real empty conversation and offer a retry.
 fail = true; await w.camSportNewsCommunity.refresh(true);

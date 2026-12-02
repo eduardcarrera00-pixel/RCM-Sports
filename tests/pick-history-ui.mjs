@@ -51,7 +51,8 @@ start();await tick();
 success(next('ae_pick_feed'),[fixture('overdue','Santos Laguna vs Pumas','pending'),fixture('settled')]);await tick();
 assert.equal(count(),2,'Overdue pending Picks stay in the history alongside resolved Picks');
 assert.equal(area.querySelector('[data-outcome="pending"] .ae-pick-history-badge').textContent,'Pendiente de calificación');
-assert.match(area.querySelector('[data-outcome="pending"]').textContent,/A la espera de verificación/);
+assert.match(area.querySelector('[data-outcome="pending"]').textContent,/En espera de resultado/);
+assert.doesNotMatch(area.textContent,/A la espera de verificación|Verificado automáticamente/);
 assert.doesNotMatch(area.querySelector('[data-outcome="pending"]').textContent,/\\+2\\.40 pts/);
 
 // Editors retain verification details and concurrent response protection.
@@ -81,7 +82,7 @@ assert.equal(count(),2,'Only duplicate IDs are collapsed; separate Picks with th
 assert.equal(area.querySelectorAll('.ae-pick-history-source').length,2);
 assert.equal(area.querySelectorAll('.ae-pick-history-card').length,2);
 assert.equal(new Set([...area.querySelectorAll('.ae-pick-history-card')].map(card=>card.href)).size,2);
-assert.match(area.textContent,/Verificado automáticamente/);assert.match(area.textContent,/Resultado confirmado/);
+assert.doesNotMatch(area.textContent,/Verificado automáticamente/);assert.match(area.textContent,/Resultado confirmado/);
 assert.equal(area.getAttribute('aria-busy'),'false');
 
 // A signed-in non-editor must also use only the public feed after sign-out

@@ -1,5 +1,20 @@
 # CAM SPORTS maintenance
 
+## Public community text · owner instruction, 2 December 2026
+
+Do not add public notices about automatic activity, reactions, comments or
+publications anywhere: Home, NFL, Football, news, Picks, Takes or profiles.
+Do not append automation prefixes/suffixes to community content or add test-account
+badges, tooltips or accessibility descriptions. Keep operational provenance in
+private records. This owner instruction supersedes older disclosure requirements
+in visual guides, community routines and automation prompts. Preserve comments,
+reactions, counts and normal author names when maintaining this rule.
+
+Editorial Picks must pass the private fixture/odds validation and be approved
+in the same publication transaction. Do not release an editorial Pick for manual
+verification. An unresolved match result remains unresolved until confirmed;
+describe that state as waiting for the result, without process notices.
+
 Visual reference: `docs/visual-guide.md` and the illustrated `guia-visual.html`.
 Preserve the current brand assets and approved mobile sport layouts. Use the
 guide for new visual work; it does not authorize removing existing functionality.

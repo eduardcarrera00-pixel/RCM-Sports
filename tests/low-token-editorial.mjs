@@ -31,7 +31,8 @@ await db.exec(`
   create table public.cam_football_games(id text primary key,status text,kickoff timestamptz,
     picks_open boolean,odds_home integer,odds_away integer,odds_draw integer,odds_source text,odds_locked_at timestamptz);
   create table public.ae_community_picks(id uuid primary key default gen_random_uuid(),
-    user_id uuid default auth.uid(),title text,explanation text,legs jsonb,event_date date);
+    user_id uuid default auth.uid(),title text,explanation text,legs jsonb,event_date date,
+    moderation_status text default 'pending',reviewed_at timestamptz,reviewed_by uuid);
   grant insert(title,explanation,legs,event_date),select on public.ae_community_picks to authenticated;
   alter table public.ae_community_picks enable row level security;
   create policy own_pick on public.ae_community_picks to authenticated
@@ -41,6 +42,8 @@ await db.exec(`
 `);
 await db.exec(await readFile(new URL('../supabase/migrations/20261124154349_cam_low_token_live_editorial.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/20261124155154_cam_editorial_validate_pick_sources.sql',import.meta.url),'utf8'));
+await db.exec("create function cam_editorial.dispatch_activity() returns jsonb language sql as $$select '{\"status\":\"disabled\"}'::jsonb$$");
+await db.exec(await readFile(new URL('../sql/20261202_editorial_pick_verification.sql',import.meta.url),'utf8'));
 const author='36bbfda8-6ec6-46e3-acff-71713103990c';
 const payload={sport:'nfl',competition:'NFL',title:'El local ganará su próximo partido',
   thesis:'Pronóstico futuro concreto para el próximo encuentro.',
@@ -97,6 +100,10 @@ await db.exec('update public.cam_nfl_games set odds_home=-150');
 await enqueue('test-valid-pick',pick,'pick');
 assert.equal((await scalar('select cam_editorial.tick() as result')).result.published,1);
 assert.equal((await scalar('select user_id from public.ae_community_picks')).user_id,author);
+const verified=await scalar('select moderation_status,reviewed_at,reviewed_by from public.ae_community_picks');
+assert.equal(verified.moderation_status,'approved','Source-validated Picks are approved within publication');
+assert.ok(verified.reviewed_at,'Verification records its completion time');
+assert.equal(verified.reviewed_by,null,'No manual reviewer is invented');
 await enqueue('test-closed-pick',pick,'pick');
 await db.exec("update public.cam_nfl_games set status='final'");
 assert.equal((await scalar('select cam_editorial.tick() as result')).result.expired,1);

@@ -5,8 +5,8 @@
 Inicio muestra dos carruseles independientes: «Mejores platos · Más apoyados»
 arriba y «Peores platos · Más rechazados» debajo. Conserva el acceso para
 publicar un Pick y añade un enlace directo a Chefs con el periodo mensual.
-Las reacciones automáticas llevan una identificación breve, sin el texto largo
-de cantidades de demostración. Las tablas de chefs indican mes y año de Toronto;
+La comunidad no añade avisos sobre el origen de las reacciones ni distintivos
+en las firmas. Las tablas de chefs indican mes y año de Toronto;
 solo muestran saldos positivos o negativos de resultados confirmados y conservan
 un estado vacío explícito cuando todavía no hay chefs de ese tipo.
 

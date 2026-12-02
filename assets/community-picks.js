@@ -1162,13 +1162,13 @@ async function loadSettlement(){
  const needsAdmin=p=>!p.event_date||checks.get(p.id)?.status==='needs_review'||p.event_date<=stale;
  const review=r.data.filter(needsAdmin),waiting=r.data.length-review.length;
  if(!review.length)area.append(el('p','No hay resultados que necesiten tu revisión.'));
- if(waiting)area.append(el('p',waiting===1?'1 Pick en espera: la verificación automática lo confirmará cuando termine el partido.':waiting+' Picks en espera: la verificación automática los confirmará cuando terminen los partidos.','ae-pick-settle-waiting'));
+ if(waiting)area.append(el('p',waiting===1?'1 Pick en espera de resultado.':waiting+' Picks en espera de resultado.','ae-pick-settle-waiting'));
  for(const p of review){
   const entry=el('article',null,'ae-pick-settle-entry');
   const check=checks.get(p.id);
   entry.append(el('strong',p.title),el('small',p.author+' · '+(p.event_date?'Evento '+p.event_date:'Pick antiguo sin fecha · verifica que terminó')+' · '+p.american_odds));
   for(const leg of p.legs||[])entry.append(el('p',leg.event+' · '+leg.selection));
-  const auto=el('p',check?.status==='needs_review'?'Necesita tu revisión: '+(check.reason||'resultado no concluyente.')+(check.suggested_outcome?' Sugerencia: '+labels[check.suggested_outcome]+'.':''):check?.status==='waiting'?'Verificación automática: '+(check.reason||'esperando el resultado oficial.'):'Verificación automática pendiente: se revisará en las próximas horas.','ae-pick-settle-auto');
+  const auto=el('p',check?.status==='needs_review'?'Necesita tu revisión: '+(check.reason||'resultado no concluyente.')+(check.suggested_outcome?' Sugerencia: '+labels[check.suggested_outcome]+'.':''):check?.status==='waiting'?'Resultado: '+(check.reason||'esperando el resultado oficial.'):'En espera de resultado.','ae-pick-settle-auto');
   auto.dataset.state=check?.status||'queued';entry.append(auto);
   for(const [outcome,label] of [['won','Acertó'],['lost','Falló'],['void','Anulado']]){
    const b=button(label,async()=>{
@@ -1257,7 +1257,7 @@ async function loadSettleHistory(){
   bottom.append(el('span',when(p.settled_at)||(p.event_date?when(p.event_date+'T12:00:00Z'):''),'ae-pick-history-date'));
   if(p.outcome==='won'&&p.result_points!=null)
    bottom.append(el('span','+'+Number(p.result_points).toFixed(2)+' pts','ae-pick-history-points'));
-  const source=el('small',p.outcome==='pending'?'A la espera de verificación':auto.has(p.id)?'Verificado automáticamente':'Resultado confirmado','ae-pick-history-source');
+  const source=el('small',p.outcome==='pending'?'En espera de resultado':'Resultado confirmado','ae-pick-history-source');
   entry.append(top,content,bottom,source);
   li.append(entry);
   list.append(li);

@@ -1,4 +1,4 @@
-"""Inicio: dos carruseles de platos, identificación breve y acceso a Chefs mensual."""
+"""Inicio: dos carruseles de platos sin avisos añadidos y acceso a Chefs mensual."""
 import importlib.util, json, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -81,7 +81,7 @@ def full(width, dark):
         assert state['colors'][0] != state['colors'][1] and state['cards']
         assert state['caption'] == 'Cocina tu Pick'
         assert state['votes'][0].startswith('▲ 9 votos') and state['votes'][1].startswith('▼ 5 votos')
-        assert state['notes'] == ['Reacciones automáticas'] * 10, f'{where}: identificación breve {state["notes"]}'
+        assert state['notes'] == [], f'{where}: sin avisos añadidos {state["notes"]}'
         assert 'Actividad automática:' not in state['text'] and 'demostración' not in state['text']
         page.evaluate("document.getElementById('camHomeBestPlates').scrollLeft=180")
         assert page.evaluate("document.getElementById('camHomeWorstPlates').scrollLeft") == 0
@@ -120,4 +120,4 @@ def partial():
 for width, dark in [(320, False), (390, True), (390, False), (1366, True)]:
     full(width, dark)
 partial()
-print('PASS: Mejores arriba, Peores debajo, rótulos claros, identificación breve y Chefs mensual con resultados reales.')
+print('PASS: Mejores arriba, Peores debajo, sin avisos añadidos y Chefs mensual con resultados reales.')
