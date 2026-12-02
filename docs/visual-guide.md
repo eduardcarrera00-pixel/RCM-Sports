@@ -2,9 +2,14 @@
 
 ### Platos separados y clasificación mensual de chefs · 2 dic 2026
 
-Inicio muestra dos carruseles independientes: «Mejores platos · Más apoyados»
-arriba y «Peores platos · Más rechazados» debajo. Conserva el acceso para
-publicar un Pick y añade un enlace directo a Chefs con el periodo mensual.
+Inicio vuelve al carrusel único (pedido de Eduard, 2 dic 15:14): la comanda
+«Cocina tu Pick» a la izquierda y, a su derecha en la misma fila, los accesos
+«Mejores platos →» / «Peores platos →», los mejores, el rótulo y los peores.
+(Esa mañana se habían separado en dos filas bajo la comanda; se retiró.)
+La tarjeta de la izquierda es la opción A «La comanda es la tarjeta»: el papel
+con borde dentado es toda la tarjeta (sin la caja azul), 196 × 172 px como los
+platos, y la frase «Comparte tu apuesta y pelea por el primer lugar de CAM
+Sports.» va bajo «Picks de la comunidad». Rombos de 84 px: el primer plato asoma.
 La comunidad no añade avisos sobre el origen de las reacciones ni distintivos
 en las firmas. Las tablas de chefs indican mes y año de Toronto;
 solo muestran saldos positivos o negativos de resultados confirmados y conservan

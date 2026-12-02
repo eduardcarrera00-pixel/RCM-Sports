@@ -919,11 +919,16 @@ function sizePlateWindow(target){
    plateWindowObservers.set(target,observer);
  }
 }
-// Inicio: dos carruseles independientes, Mejores platos arriba y Peores debajo.
-// Comparten los datos semanales de votos con Picks; no se crean resultados.
+// 14 nov 2026 (noche): en Inicio, «Picks de la comunidad» es UN carrusel. Primero el
+// boleto, que explica qué es un Pick (la foto del parlay, votada por la comunidad); al
+// lado, los rombos con dos accesos («Mejores platos →» y «Peores platos →») para que los
+// dos se vean desde el principio; después hasta 5 mejores, el rótulo «Peores platos» y
+// hasta 5 peores; al final, «Ver todos los Picks →». Los votos llevan ▲ verde o ▼ teja.
 const HOME_PLATES=5;
+const homePlates={best:null,worst:null};
 // 18 nov 2026 · opción C «La comanda del Chef» (la gente no entendía el boleto): el parlay es
-// el plato. Gorro de Chef (el mismo dibujo de «¿Eres Chef?») y «Cocina tu Pick»; el ejemplo es
+// el plato. 2 dic 2026 (opción A del lienzo): la tarjeta ES la comanda, papel con borde dentado,
+// sin la caja azul alrededor. Gorro de Chef (el mismo dibujo de «¿Eres Chef?») y «Cocina tu Pick»; el ejemplo es
 // una comanda de cocina (papel crema con borde dentado, momio de cada selección en gris y el
 // total combinado) y una línea invita a competir por el primer lugar. «Cocinar mi Pick ›» abre
 // el mismo compositor que antes.
@@ -961,9 +966,6 @@ function homeParlayIntro(){
  const ticket=el('div',null,'cam-home-parlay-ticket');
  ticket.setAttribute('role','img');
  ticket.setAttribute('aria-label','Ejemplo de comanda: parlay de NFL con más de 49.5 puntos en Patriots contra Lions, momio '+odds(legsData[0][1])+', y más de 47.5 en Chiefs contra Falcons, momio '+odds(legsData[1][1])+'; momio total '+odds(combined));
- const paper=el('div',null,'cam-home-parlay-paper');
- const top=el('span',null,'cam-home-parlay-top');
- top.append(el('span','Comanda','cam-home-parlay-tag'),el('span','NFL · Parlay','cam-home-parlay-kind'));
  const legs=el('span',null,'cam-home-parlay-legs');
  legsData.forEach(([selection,price])=>{
   const row=el('span',null,'cam-home-parlay-leg');
@@ -972,17 +974,61 @@ function homeParlayIntro(){
  });
  const total=el('span',null,'cam-home-parlay-total');
  total.append(el('span','Momio total','cam-home-parlay-total-label'),el('span',odds(combined),'cam-home-parlay-odds'));
- paper.append(top,legs,total);
- ticket.append(paper);
- // Texto (18 nov, tarde, idea de Eduard): compartir la apuesta para pelear por el primer lugar.
- const lead=el('p','Comparte tu apuesta y pelea por el ','cam-home-parlay-lead');
- lead.append(el('strong','primer lugar','cam-home-parlay-best'),document.createTextNode(' de CAM Sports. Compite y demuestra que eres el mejor.'));
+ ticket.append(legs,total);
+ // 2 dic 2026 · opción A «La comanda es la tarjeta»: la frase de competir («primer lugar») sube
+ // bajo «Picks de la comunidad» (index.html, .cam-home-picks-lead); la tarjeta solo lleva el gorro,
+ // el título, el ejemplo y el botón, y mide como los platos.
  const cta=el('button','Cocinar mi Pick ›','cam-home-parlay-cta');
  cta.type='button';
- card.append(head,ticket,lead,cta);
+ card.append(head,ticket,cta);
  // Toda la tarjeta abre el compositor (el botón es el control accesible).
  card.addEventListener('click',()=>{void openPickComposer();});
  item.append(card);
+ return item;
+}
+function homeDiamond(){const d=el('span',null,'cam-home-plate-sep-diamond');d.setAttribute('aria-hidden','true');return d;}
+function homeScrollTo(target,node){
+ if(!node)return;
+ const left=Math.max(0,target.scrollLeft+node.getBoundingClientRect().left-target.getBoundingClientRect().left-1);
+ const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ try{target.scrollTo({left,behavior:calm?'auto':'smooth'});}catch{target.scrollLeft=left;}
+}
+// Junto al boleto: un acceso por cada lista que tenga Picks (o una nota si aún no hay votos).
+function homePlatesAccess(target,hasBest,hasWorst){
+ const item=el('li',null,'cam-home-plate-sep cam-home-plate-access');
+ const box=el('div',null,'cam-home-plate-sep-link');
+ box.append(homeDiamond());
+ const go=(text,kind,selector)=>{
+  const b=el('button',null,'cam-home-plate-jump is-'+kind);
+  b.type='button';
+  const arrow=el('span','→','cam-home-plate-sep-arrow');arrow.setAttribute('aria-hidden','true');
+  b.append(el('span',text,'cam-home-plate-sep-text'),arrow);
+  b.addEventListener('click',()=>homeScrollTo(target,target.querySelector(selector)));
+  box.append(b);
+ };
+ if(hasBest)go('Mejores platos','best','.cam-home-plate-row.is-best');
+ if(hasWorst)go('Peores platos','worst',hasBest?'.cam-home-plate-label':'.cam-home-plate-row.is-worst');
+ if(!hasBest&&!hasWorst)box.append(el('span','Aún sin votos esta semana','cam-home-plate-sep-text'));
+ box.append(homeDiamond());
+ item.append(box);
+ return item;
+}
+// Rótulo entre los mejores y los peores (no es un botón).
+function homePlatesLabel(){
+ const item=el('li',null,'cam-home-plate-sep cam-home-plate-label');
+ const box=el('div',null,'cam-home-plate-sep-link');
+ box.append(homeDiamond(),el('span','Peores platos','cam-home-plate-sep-text'),homeDiamond());
+ item.append(box);
+ return item;
+}
+function homePlatesMore(){
+ const item=el('li',null,'cam-home-plate-sep cam-home-plate-more');
+ const b=el('button',null,'cam-home-plate-sep-link');
+ b.type='button';
+ const arrow=el('span','→','cam-home-plate-sep-arrow');arrow.setAttribute('aria-hidden','true');
+ b.append(homeDiamond(),el('span','Ver todos los Picks','cam-home-plate-sep-text'),arrow,homeDiamond());
+ b.addEventListener('click',()=>{if(typeof window.filterByCategory==='function')window.filterByCategory('Picks');});
+ item.append(b);
  return item;
 }
 function homePlateRow(p,kind){
@@ -1017,24 +1063,26 @@ function homePlateRow(p,kind){
  return item;
 }
 // Home uses the same weekly vote ranking and refresh, without another query.
-// Each list keeps its own heading, empty state and horizontal scroll position.
+// Each list arrives on its own; the carousel is painted with whatever is known.
 function paintHomePlateList(result,kind){
- const intro=$('camHomePickIntro');
- if(intro&&!intro.children.length)intro.append(homeParlayIntro());
- const target=$(kind==='best'?'camHomeBestPlates':'camHomeWorstPlates');
+ homePlates[kind]=result||null;
+ const target=$('camHomeBestPlates');
  if(!target)return;
- const picks=Array.isArray(result?.data)?result.data.slice(0,HOME_PLATES):[];
- const failed=Boolean(result?.error);
- const items=picks.map(p=>homePlateRow(p,kind));
+ const best=Array.isArray(homePlates.best?.data)?homePlates.best.data.slice(0,HOME_PLATES):[];
+ const worst=Array.isArray(homePlates.worst?.data)?homePlates.worst.data.slice(0,HOME_PLATES):[];
+ const failed=Boolean(homePlates.best?.error||homePlates.worst?.error);
+ const items=[homeParlayIntro(),homePlatesAccess(target,best.length>0,worst.length>0)];
+ best.forEach(p=>items.push(homePlateRow(p,'best')));
+ if(worst.length&&best.length)items.push(homePlatesLabel());
+ worst.forEach(p=>items.push(homePlateRow(p,'worst')));
  if(failed){
   const retry=button('Reintentar',()=>loadChefLists());
   const empty=el('li','No se pudo cargar la clasificación. ','cam-home-plate-empty');
   empty.append(retry);items.push(empty);
- }else if(!picks.length){
-  items.push(el('li',kind==='best'?'Aún no hay Picks con apoyo neto esta semana.':'Aún no hay Picks con rechazo neto esta semana.','cam-home-plate-empty'));
  }
+ if(best.length||worst.length)items.push(homePlatesMore());
  target.replaceChildren(...items);
- target.dataset.camContentState=failed?'error':picks.length?'ready':'empty';
+ target.dataset.camContentState=failed?'error':(best.length||worst.length)?'ready':'empty';
 }
 function paintChefList(id,result,kind){
  paintHomePlateList(result,kind);
