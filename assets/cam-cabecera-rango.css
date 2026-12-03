@@ -127,7 +127,7 @@
   /* ---------- 4. Campana del perfil, junto a «Editar perfil» ---------- */
   html body #aeProfileDialog #aeNotificationsButton { position: relative !important; }
   html body #aeProfileDialog #aeNotificationsButton[hidden],
-  html body #aeProfileDialog #camProfileEditOpen[hidden] + #aeNotificationsButton { display: none !important; }
+  html body #aeProfileDialog:has(#camProfileEditOpen[hidden]) #aeNotificationsButton { display: none !important; }
   html body #aeProfileDialog .cam-profile-footer-actions > #aeNotificationsButton:not([hidden]) {
     flex: 0 0 46px !important;
     width: 46px !important; min-width: 46px !important; max-width: 46px !important;

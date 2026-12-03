@@ -1,5 +1,15 @@
 # AE SPORTS · Guía visual v1
 
+### Notificaciones con prioridad de lectura · 3 dic 2026
+
+Comentarios a la izquierda y reacciones a la derecha, también en móvil. Los
+comentarios conservan más ancho y texto de lectura grande; las reacciones usan
+tarjetas azules separadas con iconos SVG de like/dislike y etiquetas breves.
+Cada lista conserva su desplazamiento y los estados de lectura. La campana se
+sitúa debajo de cerrar en la cabecera del perfil propio y se oculta en perfiles
+ajenos. Se mantienen los destinos originales de cada notificación.
+
+
 ### Platos separados y clasificación mensual de chefs · 2 dic 2026
 
 Inicio vuelve al carrusel único (pedido de Eduard, 2 dic 15:14): la comanda

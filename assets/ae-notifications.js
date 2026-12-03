@@ -1,8 +1,8 @@
 /* CAM SPORTS · Private in-app alerts for community activity.
    9 nov 2026: los avisos ya no tienen botón en la cabecera. El número sin leer
    es un globito sobre el icono de Perfil (cabecera del teléfono y navegación
-   del ordenador) y la campana vive en el perfil propio, junto a «Editar
-   perfil». El panel es el mismo de siempre, abierto como hoja desde abajo en
+   del ordenador) y la campana vive en la cabecera del perfil propio,
+   justo debajo del botón de cerrar. El panel es el mismo de siempre, abierto como hoja desde abajo en
    el teléfono y panel lateral en el ordenador; al abrirlo se marcan como
    leídos (los nuevos siguen resaltados mientras está abierto). Tocar el
    globito abre el perfil directamente con el panel. */
@@ -87,6 +87,22 @@
     if (Number.isNaN(date.getTime())) return '';
     return new Intl.DateTimeFormat('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(date);
   }
+  function eventIcon(item) {
+    const negative = item.vote_value === -1;
+    const reaction = ['take_vote','pick_vote','comment_vote','article_like'].includes(item.event_key);
+    const icon = create('span',null,'ae-notification-event-icon'+(reaction ? (negative ? ' is-dislike' : ' is-like') : ''));
+    icon.setAttribute('aria-hidden','true');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',reaction
+      ? 'M7 10v11H3V10h4Zm0 0 5-8a3 3 0 0 1 2 4l-1 4h6a2 2 0 0 1 2 2l-2 7a3 3 0 0 1-3 2H7'
+      : 'M8 7H5v10h3l4 4v-4h7V7H8Zm0 4h8M8 14h5');
+    if (reaction && negative) path.setAttribute('transform','rotate(180 12 12)');
+    svg.append(path);
+    icon.append(svg);
+    return icon;
+  }
   function paint(unread) {
     // Display absolutely nothing around the bell if there are no unread alerts.
     const total = Math.max(0, Number(unread) || 0);
@@ -125,8 +141,9 @@
         empty:'Todavía no has recibido comentarios.'
       }
     ];
+    groups.reverse(); // Comentarios primero; reacciones a su derecha.
     for (const group of groups) {
-      const section = create('section',null,'ae-notifications-group');
+      const section = create('section',null,'ae-notifications-group '+(group.id === 'aeNotificationsReactionsTitle' ? 'is-reactions' : 'is-comments'));
       section.setAttribute('aria-labelledby',group.id);
       const heading = create('header',null,'ae-notifications-group-heading');
       const headingText = create('div',null,'ae-notifications-group-titles');
@@ -151,15 +168,21 @@
         row.setAttribute('role','listitem');
         const action = create('button',null,'ae-notification-entry'+(item.read_at&&!fresh.has(item.id)?'':' is-unread'));
         action.type = 'button';
-        const icon = create('span',item.event_key.includes('vote') ? (item.vote_value === -1 ? '▼' : '▲') :
-          item.event_key === 'article_like' ? '♥' : '↩','ae-notification-event-icon');
-        icon.setAttribute('aria-hidden','true');
+        const icon = eventIcon(item);
         const content = create('span',null,'ae-notification-text');
-        content.append(create('strong',label(item)),create('small',item.context_title || 'Publicación de CAM SPORTS'));
+        const actor = '@' + (item.actor_name || 'Usuario');
+        content.append(create('strong',actor),create('span',label(item).slice(actor.length).trim(),'ae-notification-action'),create('small',item.context_title || 'Publicación de CAM SPORTS'));
+        action.setAttribute('aria-label',label(item)+'. '+(item.context_title || 'Publicación de CAM SPORTS'));
         content.append(create('time',dateLabel(item.created_at)));
         const dot = create('span',null,'ae-notification-dot');
         dot.setAttribute('aria-hidden','true');
-        action.append(icon,content,dot);
+        if (reactionTypes.has(item.event_key)) {
+          const heading = create('span',null,'ae-notification-reaction-heading');
+          heading.append(icon,create('span',item.vote_value === -1 ? 'En contra' : item.event_key === 'article_like' ? 'Me gusta' : 'A favor','ae-notification-reaction-label'));
+          action.append(heading,content,dot);
+        } else {
+          action.append(icon,content,dot);
+        }
         action.addEventListener('click',()=>void openItem(item));
         row.append(action);
         list.append(row);

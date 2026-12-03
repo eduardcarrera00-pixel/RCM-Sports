@@ -622,3 +622,32 @@
   }
   html body #camProfileOverview .cam-ov-l8-note { margin:4px 0 0!important; color:var(--rs-muted)!important; font:600 12.5px/1.4 Inter,system-ui,sans-serif!important; }
 }
+
+/* 3 dic 2026 · Campana visible en la cabecera, justo debajo de cerrar. */
+@layer cam-banners {
+  html body #aeProfileDialog .ae-profile-top.cam-profile-head{
+    grid-template-areas:"identity close" "identity bell" "highlights highlights"!important;
+    row-gap:8px!important;
+  }
+  html body #aeProfileDialog .cam-profile-head > #aeNotificationsButton{
+    grid-area:bell!important;align-self:start!important;justify-self:end!important;
+    position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    width:44px!important;height:44px!important;min-height:44px!important;min-width:44px!important;
+    margin:0!important;padding:0!important;flex:none!important;
+    border:1px solid rgba(238,199,154,.62)!important;border-radius:50%!important;
+    background:rgba(6,22,34,.58)!important;color:#fff2df!important;
+  }
+  html body #aeProfileDialog .cam-profile-head > #aeNotificationsButton[hidden]{display:none!important;}
+  html body #aeProfileDialog .cam-profile-head > #aeNotificationsButton svg{width:21px!important;height:21px!important;}
+  html body #aeProfileDialog #aeNotificationsBadge{
+    position:absolute!important;top:-4px!important;right:-4px!important;margin:0!important;
+    min-width:18px!important;height:18px!important;padding:0 4px!important;box-sizing:border-box!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    border-radius:50%!important;background:#d9b184!important;color:#142d41!important;
+    font:800 11px/1 Inter,system-ui,sans-serif!important;letter-spacing:0!important;
+  }
+  html body #aeProfileDialog #aeNotificationsBadge[hidden]{display:none!important;}
+  html:not(.dark) body #aeProfileDialog .cam-profile-head > #aeNotificationsButton{
+    background:#f6ecdf!important;color:#24445a!important;border-color:#b8946b!important;
+  }
+}

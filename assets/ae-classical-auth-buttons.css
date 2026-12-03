@@ -2291,3 +2291,118 @@ html:not(.dark) body #userAuthModal .cam-auth-story{
     background-size:cover,cover!important;
   }
 }
+
+/* 3 dic 2026 · Dos columnas también en móvil; prioridad a los comentarios. */
+html body #aeNotificationsDialog .ae-notifications-groups{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important;
+  gap:10px!important;
+  align-items:stretch!important;
+  overflow:hidden!important;
+}
+html body #aeNotificationsDialog .ae-notifications-group-heading{
+  min-height:64px!important;
+}
+html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-list{
+  flex:1 1 auto!important;
+  height:min(62dvh,580px)!important;
+  max-height:min(62dvh,580px)!important;
+}
+html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:7px!important;
+  padding:14px 12px!important;
+}
+html body #aeNotificationsDialog .ae-notification-event-icon svg{
+  width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+}
+html body #aeNotificationsDialog .ae-notifications-group .ae-notification-event-icon{
+  width:28px!important;height:28px!important;border-radius:50%!important;
+}
+html body #aeNotificationsDialog .ae-notification-event-icon.is-like{
+  color:#a9d7c0!important;background:rgba(104,171,139,.12)!important;border-color:rgba(135,199,167,.35)!important;
+}
+html body #aeNotificationsDialog .ae-notification-event-icon.is-dislike{
+  color:#e4a49a!important;background:rgba(210,123,110,.10)!important;border-color:rgba(222,150,137,.35)!important;
+}
+html body #aeNotificationsDialog .ae-notification-action{
+  font:500 12px/1.4 Inter,system-ui,sans-serif!important;color:#b9c7c9!important;
+}
+html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text strong{
+  font-size:14px!important;line-height:1.4!important;
+}
+html body #aeNotificationsDialog .is-reactions .ae-notification-action{display:none!important;}
+html body #aeNotificationsDialog .is-reactions .ae-notification-text small{
+  font-size:13px!important;line-height:1.5!important;
+  display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;
+}
+html body #aeNotificationsDialog .is-comments .ae-notification-event-icon{display:none!important;}
+html body #aeNotificationsDialog .is-comments .ae-notification-text small{
+  font:400 16px/1.5 'Libre Baskerville',Georgia,serif!important;
+  color:#e3e8e8!important;display:block!important;overflow:visible!important;-webkit-line-clamp:unset!important;
+  margin-top:5px!important;
+}
+html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text time{
+  font-size:12px!important;margin-top:4px!important;
+}
+html body #aeNotificationsDialog .ae-notification-dot{
+  position:absolute!important;top:12px;right:9px;
+}
+html:not(.dark) body #aeNotificationsDialog .ae-notification-action{color:#566a77!important;}
+html:not(.dark) body #aeNotificationsDialog .is-comments .ae-notification-text small{color:#263f50!important;}
+html:not(.dark) body #aeNotificationsDialog .ae-notification-event-icon.is-like{color:#276e4c!important;background:#e5f2e9!important;border-color:#9dbfac!important;}
+html:not(.dark) body #aeNotificationsDialog .ae-notification-event-icon.is-dislike{color:#9b403b!important;background:#faeae6!important;border-color:#d7aaa1!important;}
+@media(max-width:760px){
+  html body #aeNotificationsDialog .ae-notifications-groups{padding:10px 8px!important;gap:8px!important;}
+  html body #aeNotificationsDialog .ae-notifications-group-heading{min-height:57px!important;padding:10px 8px!important;}
+  html body #aeNotificationsDialog .ae-notifications-group-heading h3{font-size:18px!important;}
+  html body #aeNotificationsDialog .ae-notifications-group-heading p{display:none!important;}
+  html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{padding:12px 9px!important;}
+  html body #aeNotificationsDialog .is-reactions .ae-notification-text strong{font-size:13px!important;}
+  html body #aeNotificationsDialog .is-comments .ae-notification-text strong{font-size:14px!important;}
+  html body #aeNotificationsDialog .is-comments .ae-notification-text small{font-size:15px!important;line-height:1.5!important;}
+}
+
+/* Reacciones a la derecha: tarjetas con espacio, icono y acción en una fila. */
+html body #aeNotificationsDialog .is-reactions .ae-notifications-list{
+  padding:10px 8px!important;
+  background:rgba(4,21,35,.16)!important;
+}
+html body #aeNotificationsDialog .is-reactions .ae-notification-row + .ae-notification-row{margin-top:10px!important;}
+html body #aeNotificationsDialog .is-reactions .ae-notification-entry{
+  padding:11px 9px!important;
+  gap:9px!important;
+  border:1px solid rgba(132,165,188,.24)!important;
+  border-bottom:1px solid rgba(132,165,188,.24)!important;
+  background:linear-gradient(145deg,rgba(34,65,87,.85),rgba(16,42,62,.94))!important;
+  box-shadow:0 3px 10px rgba(0,12,24,.12)!important;
+}
+html body #aeNotificationsDialog .ae-notification-reaction-heading{
+  display:flex!important;align-items:center!important;gap:7px!important;
+  min-width:0!important;border-radius:0!important;
+}
+html body #aeNotificationsDialog .is-reactions .ae-notification-event-icon{
+  flex:0 0 28px!important;width:28px!important;height:28px!important;
+}
+html body #aeNotificationsDialog .ae-notification-reaction-label{
+  color:#c1d8df!important;font:650 12px/1.35 Inter,system-ui,sans-serif!important;
+}
+html body #aeNotificationsDialog .ae-notification-reaction-heading:has(.is-dislike) .ae-notification-reaction-label{color:#e3aaa0!important;}
+html body #aeNotificationsDialog .is-reactions .ae-notification-text{gap:7px!important;}
+html body #aeNotificationsDialog .is-reactions .ae-notification-text strong{line-height:1.45!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+html body #aeNotificationsDialog .is-reactions .ae-notification-text time{margin-top:2px!important;}
+html:not(.dark) body #aeNotificationsDialog .is-reactions .ae-notifications-list{background:#f0f5fa!important;}
+html:not(.dark) body #aeNotificationsDialog .is-reactions .ae-notification-entry{
+  border-color:#c8d7e2!important;background:linear-gradient(145deg,#fff,#edf4fa)!important;
+  box-shadow:0 3px 9px rgba(22,48,70,.06)!important;
+}
+html:not(.dark) body #aeNotificationsDialog .ae-notification-reaction-label{color:#377058!important;}
+html:not(.dark) body #aeNotificationsDialog .ae-notification-reaction-heading:has(.is-dislike) .ae-notification-reaction-label{color:#9b403b!important;}
+@layer cam-rounded-editorial {
+  html body #aeNotificationsDialog .is-reactions .ae-notification-entry{border-radius:13px!important;}
+}
+@media(max-width:380px){
+  html body #aeNotificationsDialog .is-reactions .ae-notification-entry{padding:10px 8px!important;}
+  html body #aeNotificationsDialog .is-reactions .ae-notifications-list{padding:8px 5px!important;}
+  html body #aeNotificationsDialog .ae-notification-reaction-heading{gap:5px!important;}
+}
