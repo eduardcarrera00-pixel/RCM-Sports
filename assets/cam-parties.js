@@ -42,7 +42,8 @@ const ICONS = {
   back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   ticket: '<path d="M4 7.5c0-.8.7-1.5 1.5-1.5h13c.8 0 1.5.7 1.5 1.5v2a2.5 2.5 0 0 0 0 5v2c0 .8-.7 1.5-1.5 1.5h-13c-.8 0-1.5-.7-1.5-1.5v-2a2.5 2.5 0 0 0 0-5z"/><path d="M14 6.5v1.5M14 11.2v1.6M14 16v1.5"/>',
-  chevron: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>'
+  chevron: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+  image: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 18"/><circle cx="15.5" cy="9.5" r="1.5"/>'
 };
 function icon(name, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -522,9 +523,17 @@ function renderParty() {
   const row = el('div', null, 'cam-party-headrow');
   row.append(el('span', membersText(p.member_count), 'cam-party-members'));
   if (p.is_member) {
+    const actions = el('span', null, 'cam-party-headactions');
+    // Quiniela: compartir la semana (partidos × miembros) o la clasificación como imagen.
+    if (p.kind === 'quiniela') {
+      const share = button('Compartir', 'cam-party-btn is-small', e => openShare(e.currentTarget), {id: 'camPartyShare', 'aria-label': 'Compartir la semana o la clasificación como imagen'});
+      share.prepend(icon('image'));
+      actions.append(share);
+    }
     const invite = button('Invitar', 'cam-party-btn is-primary is-small', () => openInviteSheet(), {id: 'camPartyInvite'});
     invite.prepend(icon('share'));
-    row.append(invite);
+    actions.append(invite);
+    row.append(actions);
   }
   const tabs = el('div', null, 'cam-party-tabs', {role: 'tablist', 'aria-label': 'Secciones del party'});
   const tabRanking = button('Clasificación', 'cam-party-tab', () => setTab('ranking'), {role: 'tab', id: 'camPartyTabRanking', 'aria-controls': 'camPartyBoard'});
@@ -541,6 +550,31 @@ function renderParty() {
   const kicker = 'Party · ' + kindLabel(p) + (p.sport && p.sport !== 'all' ? ' · ' + SPORTS[p.sport] : '');
   mount(frame({kicker, title: p.name, back, menu, after: row, tabs, body: [board, feed], cls: 'is-party'}));
   setTab(S.tab, false);
+}
+/* Compartir (3 dic 2026): cam-standings-share.js se descarga al tocar el botón. */
+const SHARE_SRC = new URL('cam-standings-share.js?v=20261203-compartir-1', document.currentScript?.src || new URL('assets/', location.href)).href;
+let shareLoading = null;
+function loadShare() {
+  if (window.CamStandingsShare) return Promise.resolve(window.CamStandingsShare);
+  if (typeof window.camLoadStandingsShare === 'function') return window.camLoadStandingsShare();
+  if (!shareLoading) shareLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = SHARE_SRC; s.async = true;
+    s.onload = () => window.CamStandingsShare ? resolve(window.CamStandingsShare) : reject(Error('share'));
+    s.onerror = () => { s.remove(); reject(Error('share')); };
+    document.head.append(s);
+  }).catch(e => { shareLoading = null; throw e; });
+  return shareLoading;
+}
+async function openShare(opener) {
+  if (!S.data || opener?.getAttribute('aria-busy') === 'true') return;
+  opener?.setAttribute('aria-busy', 'true');
+  try {
+    const api = await loadShare();
+    // Por encima de la ventana del party; al cerrar, el foco vuelve al botón.
+    api.openParty({party: S.data.party, ranking: S.data, rpc, opener});
+  } catch {
+    if (opener) opener.title = 'No se pudo abrir Compartir. Revisa la conexión y vuelve a intentarlo.';
+  } finally { opener?.removeAttribute('aria-busy'); }
 }
 function setTab(tab, focus) {
   S.tab = tab === 'activity' ? 'activity' : 'ranking';

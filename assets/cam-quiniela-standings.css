@@ -133,3 +133,22 @@
     html body #mainContent .cam-quiniela-ranking table.cam-q-board [data-kind="played"]{display:none!important}
   }
 }
+/* Compartir la clasificación (3 dic 2026): botón al final de la fila de resumen. */
+@layer cam-banners{
+  html body #mainContent .cam-quiniela-ranking .cam-q-overview{justify-content:flex-start!important}
+  html body #mainContent .cam-quiniela-ranking .cam-q-share{
+    display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0 0 0 auto!important;
+    min-height:36px!important;padding:6px 12px!important;border:1px solid var(--q-line)!important;border-radius:999px!important;
+    background:transparent!important;color:var(--q-gold-text)!important;cursor:pointer!important;box-shadow:none!important;
+    font:600 12px/1.2 Inter,system-ui,sans-serif!important;white-space:nowrap!important;
+  }
+  html body #mainContent .cam-quiniela-ranking .cam-q-share svg{
+    width:16px!important;height:16px!important;flex:none!important;fill:none!important;stroke:currentColor!important;
+    stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+  }
+  html body #mainContent .cam-quiniela-ranking .cam-q-share:hover{background:var(--q-gold-soft)!important}
+  html body #mainContent .cam-quiniela-ranking .cam-q-share:focus-visible{outline:2px solid var(--q-gold-text)!important;outline-offset:2px!important}
+  html body #mainContent .cam-quiniela-ranking .cam-q-share[aria-busy="true"]{opacity:.6!important;cursor:progress!important}
+  /* Toque cómodo en el teléfono: 44 px de alto sin cambiar el aspecto. */
+  @media (hover:none) and (pointer:coarse){html body #mainContent .cam-quiniela-ranking .cam-q-share{min-height:44px!important}}
+}

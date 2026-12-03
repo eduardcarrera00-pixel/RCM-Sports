@@ -586,3 +586,28 @@ móvil, las rutas, los controles y las reglas de puntuación. Los grupos usan Mi
 - **Letra:** título y cita en Playfair; texto corrido en la serif del cuerpo; etiquetas y botones en Inter (capa `cam-rounded-editorial`, como el resto).
 - **Calma:** sale 0,9 s después de la pantalla de carga y solo si no se está tocando ni bajando la página; si en 10 s no hay calma, se queda para otra visita. Nunca encima de otra ventana ni del aviso de «desliza», que espera a que se cierre. Se cierra con ×, tocando fuera, deslizando hacia abajo, Escape o el botón secundario. «Reducir movimiento»: sin animaciones.
 - Archivos: `assets/cam-bienvenida.js/.css` (al final de `style-sources.json`). Prueba: `python3 -B tests/bienvenida.py [--shots DIR]`.
+
+## Fichas para compartir clasificaciones y la semana de una party · 3 dic 2026
+
+Mismo lenguaje que las publicaciones de @cam_sports_club (Quiniela NFL ·
+Pronósticos jornada 12): azul noche con montañas en la niebla y pinos en los
+lados, logo crema arriba, título en Playfair 600, píldora dorada con letras
+espaciadas en azul noche, tablas con borde dorado redondeado y cifras en
+Playfair cursiva dorada, frase final en cursiva y `camsports.github.io` al pie.
+Todo se dibuja en `assets/cam-standings-share.js` (lienzo, sin imágenes nuevas);
+la ventana reutiliza la de compartir Takes (`cam-pick-share.css`) y sus cinco
+destinos con las mismas zonas seguras (Historia, TikTok, Publicación, X, Foto).
+
+- **Quiniela NFL / Fútbol**: botón «Compartir» al final de la fila «N
+  participantes · Tu puesto #N». «Clasificación de CAM Sports» = Top 10 del
+  periodo (mensual o histórica; tu fila con un velo dorado). «Mi puesto» = tu
+  nombre, «2.º» grande, «de N participantes», puntos/récord/acierto y las cinco
+  filas a tu alrededor.
+- **Party de quiniela**: «Compartir» junto a «Invitar». «La semana» = partidos ×
+  hasta 4 miembros (3 en TikTok): elección con ✓ verde suave o ✗ coral suave
+  sobre su casilla, ganador del partido en dorado, candado si el partido de un
+  amigo aún no empieza, «—» si no eligió; debajo «Récord semana previa / jornada
+  N» y «Récord total». Píldora «Pronósticos · / En juego · / Resultados ·». La
+  «Clasificación» de la party usa la tabla del Top 10.
+- Escudos de los equipos solo si el CDN los entrega con permiso CORS; si no,
+  abreviaturas (la ficha nunca falla por un escudo).

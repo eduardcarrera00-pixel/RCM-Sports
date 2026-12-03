@@ -213,6 +213,13 @@
     margin:14px 0 0!important;
     padding:0!important;
   }
+  html body #camParty .cam-party-headactions {
+    display:flex!important;
+    align-items:center!important;
+    gap:8px!important;
+    flex-wrap:wrap!important;
+    justify-content:flex-end!important;
+  }
   html body #camParty .cam-party-members {
     color:var(--pt-muted)!important;
     font:600 13.5px/1.4 Inter,system-ui,sans-serif!important;

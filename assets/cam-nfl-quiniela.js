@@ -665,7 +665,8 @@
         body.append(r);
       }
       table.append(body);target.append(table);
-      window.CamQuinielaStandings?.enhance(target,{rows,visibleRows,userId:user?.id});
+      window.CamQuinielaStandings?.enhance(target,{rows,visibleRows,userId:user?.id,
+        share:{sport:'nfl',scope:rankingScope,month:rankingScope==='month'?month:'',season:rankingSeason}});
       if(rows.length>10)target.append(button(showAll?'Ver Top 10':'Ver clasificación completa',()=>{showAll=!showAll;paintRanking();},'cam-nfl-more'));
     }catch(error){if(ticket===rankingRequest){target.replaceChildren(el('p','Ranking no disponible: '+error.message));}}
     finally{finishEntrance?.();}

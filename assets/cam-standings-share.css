@@ -1,0 +1,26 @@
+/* Compartir clasificaciones y la semana de una party (3 dic 2026).
+   La ventana reutiliza la de compartir Takes (cam-pick-share.css); aquí solo
+   lo propio: qué compartir, competición/semana, quién sale. */
+.cam-standings-share-dialog .cam-standings-share-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.cam-standings-share-dialog .cam-standings-share-view{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:58px;padding:9px 14px;text-align:left;border-color:var(--share-line)}
+.cam-standings-share-view span{font:600 15px/1.25 Inter,system-ui,sans-serif}
+.cam-standings-share-view small{font:500 12px/1.3 Inter,system-ui,sans-serif;color:var(--share-muted)}
+.cam-standings-share-dialog .cam-standings-share-view[aria-pressed="true"]{border-color:#073b83;background:rgba(7,59,131,.08);box-shadow:inset 0 0 0 1px #073b83}
+.dark .cam-standings-share-dialog .cam-standings-share-view[aria-pressed="true"]{border-color:var(--share-action);background:rgba(189,141,107,.14);box-shadow:inset 0 0 0 1px var(--share-action)}
+.cam-standings-share-controls{display:grid;gap:12px;min-width:0}
+.cam-standings-share-controls[hidden]{display:none}
+.cam-standings-share-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 12px;min-width:0}
+.cam-standings-share-who{display:grid;gap:6px;min-width:0}
+.cam-standings-share-label{font:600 12px/1.3 Inter,system-ui,sans-serif;color:var(--share-muted)}
+.cam-standings-share-members{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 12px;min-width:0}
+.cam-standings-share-members .cam-take-share-checkbox span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cam-standings-share-members input:disabled+span{opacity:.5}
+.cam-standings-share-note{font:12px/1.45 Inter,system-ui,sans-serif;color:var(--share-muted)}
+.cam-standings-share-dialog .cam-pick-share-preview p.cam-standings-share-empty{padding:28px 16px;text-align:center;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--share-muted)}
+@layer cam-rounded-editorial{
+ html body #camStandingsShareDialog.cam-take-share-dialog{border-radius:20px!important}
+ html body #camStandingsShareDialog .cam-take-share-bar{border-radius:0!important}
+ html body #camStandingsShareDialog :is(.cam-standings-share-view,.cam-take-share-destination,button,a){border-radius:14px!important}
+ html body #camStandingsShareDialog select{border-radius:10px!important}
+}
+@media(max-width:380px){.cam-standings-share-dialog .cam-standings-share-views{grid-template-columns:1fr}}

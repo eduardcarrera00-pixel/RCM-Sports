@@ -22,7 +22,45 @@
     window.CamLeagues?.mountEntry(target.closest('.cam-nfl-standings')||target,
       target.id.includes('Football')?'football':'nfl');
   }
-  function enhance(target,{rows,visibleRows,userId}){
+  // Compartir (3 dic 2026): la ficha se dibuja en cam-standings-share.js, que
+  // solo se descarga al tocar el botón.
+  const shareSrc=new URL('cam-standings-share.js?v=20261203-compartir-1',document.currentScript?.src||new URL('assets/',location.href)).href;
+  let shareLoading=null;
+  function loadShare(){
+    if(window.CamStandingsShare)return Promise.resolve(window.CamStandingsShare);
+    if(!shareLoading)shareLoading=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src=shareSrc;script.async=true;
+      script.onload=()=>window.CamStandingsShare?resolve(window.CamStandingsShare):reject(Error('share'));
+      script.onerror=()=>{script.remove();reject(Error('share'));};
+      document.head.append(script);
+    }).catch(error=>{shareLoading=null;throw error;});
+    return shareLoading;
+  }
+  window.camLoadStandingsShare=loadShare;
+  const SHARE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5c0 .8.7 1.5 1.5 1.5h11c.8 0 1.5-.7 1.5-1.5V12"/></svg>';
+  function shareButton(target,rows,userId,share){
+    const button=el('button',null,'cam-q-share');button.type='button';
+    button.innerHTML=SHARE_ICON;button.append(el('span','Compartir'));
+    button.setAttribute('aria-label','Compartir la clasificación como imagen');
+    button.addEventListener('click',async()=>{
+      if(button.getAttribute('aria-busy')==='true')return;
+      button.setAttribute('aria-busy','true');
+      try{
+        const api=await loadShare();
+        const caption=document.getElementById(target.id+'Caption')?.textContent||'';
+        api.openStandings({
+          sport:share?.sport||(target.id.includes('Football')?'football':'nfl'),
+          competition:share?.competition||'',competitionId:share?.competitionId||'',
+          scope:share?.scope||(/^Hist|Todas/.test(caption)?'all':'month'),month:share?.month||'',
+          rows,userId,opener:button
+        });
+      }catch{
+        button.title='No se pudo abrir Compartir. Revisa la conexión y vuelve a intentarlo.';
+      }finally{button.removeAttribute('aria-busy');}
+    });
+    return button;
+  }
+  function enhance(target,{rows,visibleRows,userId,share}){
     const table=target.querySelector('table');if(!table)return;
     const leader=rows[0],mine=rows.find(row=>row.user_id===userId);
     const gap=line=>Math.max(0,number(leader?.points)-number(line.points));
@@ -36,6 +74,7 @@
       chase.title=message;chase.setAttribute('aria-label',chase.textContent+'. '+message);
       overview.append(chase);
     }
+    overview.append(shareButton(target,rows,userId,share));
     target.prepend(overview);
     const caption=document.getElementById(target.id+'Caption');
     const month=caption?.textContent.match(/(\d{4})-(\d{2})$/);
