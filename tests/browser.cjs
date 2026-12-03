@@ -51,7 +51,8 @@ async function backend(q){
   const relative=pathname.replace(/^\/RCM-Sports\//,'')||'index.html';
   const file=path.resolve(__dirname,'..',relative);
   if(!file.startsWith(path.resolve(__dirname,'..')+path.sep)){res.writeHead(403);res.end();return;}
-  try{const bytes=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(bytes);}catch{res.writeHead(404);res.end();}
+  // Las librerías del CDN llevan huella de integridad (SRI); aquí se sirven falsas, así que la página de prueba va sin huellas.
+  try{const bytes=file.endsWith('.html')?fs.readFileSync(file,'utf8').replace(/\s+integrity="[^"]*"/g,''):fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(bytes);}catch{res.writeHead(404);res.end();}
  });
  await new Promise(resolve=>server.listen(8765,'127.0.0.1',resolve));
  const browser=await chromium.launch(opts);
@@ -59,7 +60,7 @@ async function backend(q){
  async function newPage(viewport={width:1280,height:900}){
   const context=await browser.newContext({viewport});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.exposeFunction('mockDb',backend);
-  await page.route('**/supabase-js@2',r=>r.fulfill({contentType:'text/javascript',body:mockClient}));
+  await page.route(u=>u.href.includes('/supabase-js@2'),r=>r.fulfill({contentType:'text/javascript',body:mockClient}));
   await page.route('**/*',async r=>{
    const url=r.request().url();
    if(url.includes('/functions/v1/username-auth')){const {username}=r.request().postDataJSON();return r.fulfill({contentType:'application/json',body:JSON.stringify({username,session:{access_token:username,refresh_token:'test'}})});}
