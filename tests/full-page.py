@@ -2,7 +2,7 @@
 cambiando Supabase por tests/fake-supabase.js y bloqueando la red externa.
 Uso como módulo: with full_page(fake_js=..., dark=False) as page: ...
 """
-import contextlib, functools, http.server, pathlib, threading
+import contextlib, functools, http.server, pathlib, re, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -37,6 +37,11 @@ def full_page(fake_js='', dark=False, width=390, height=900, scale=2, touch=Fals
             if 'dompurify' in url:
                 return r.fulfill(status=200, content_type='application/javascript',
                                  body='window.DOMPurify={sanitize:s=>String(s)};')
+            if url.startswith(base) and url.split('?')[0].endswith('.html'):
+                # Las librerías del CDN llevan huella de integridad (SRI) y aquí se sirven falsas:
+                # el HTML de prueba se entrega sin huellas para que el navegador las acepte.
+                resp = r.fetch()
+                return r.fulfill(response=resp, body=re.sub(r'\s+integrity="[^"]*"', '', resp.text()))
             if url.startswith(base):
                 return r.continue_()
             return r.abort()
