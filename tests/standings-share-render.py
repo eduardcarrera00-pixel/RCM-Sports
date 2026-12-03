@@ -6,7 +6,7 @@ assets/cam-standings-share.js en los cinco formatos y comprueba:
     1080×1350, Foto 1080×1440, X 1200×675) y fondo azul en las esquinas;
   · que nada quede fuera de la zona segura de cada red (filas de píxeles
     claros fuera de la caja del contenido);
-  · Top 10, Mi puesto, clasificación de la party y la semana (NFL con escudos,
+  · Mis picks (una columna), Top 10, Mi puesto, clasificación de la party y la semana (NFL con escudos,
     fútbol con empate, candados antes del partido, 4 columnas y 3 en TikTok).
 
 Uso: python3 -B tests/standings-share-render.py [--shots DIR]
@@ -110,6 +110,7 @@ RENDER = r"""async ([cards, sizes]) => {
     for (const size of sizes) {
       let card;
       if (spec.kind === 'standings') card = T.standingsCard(spec.src, spec.view);
+      else if (spec.kind === 'mine') card = T.myPicksCard({...spec.src, picks: new Map(Object.entries(spec.src.picks))});
       else if (spec.kind === 'party') card = T.partyRankingCard(spec.party, spec.rows, spec.period);
       else {
         const teams = (typeof NFL_TEAMS !== 'undefined' ? NFL_TEAMS : []);
@@ -158,6 +159,10 @@ def main():
         'party-semana-nfl': dict(kind='week', data=nfl_board(), chosen=[m[0] for m in MEMBERS[:4]]),
         'party-semana-nfl-antes': dict(kind='week', data=nfl_board(started_upto=0) | dict(games=[g | dict(status='scheduled', winner_id=None, started=False) for g in nfl_board(started_upto=0)['games']]), chosen=[m[0] for m in MEMBERS[:3]]),
         'party-semana-futbol': dict(kind='week', data=football_board(), chosen=[m[0] for m in MEMBERS[:3]]),
+        'mis-picks': dict(kind='mine', src=dict(season=2026, week=12, username='eduardcarrera00',
+            games=[dict(id=g, season=2026, week=12, kickoff=f'2026-11-{26 + i // 6:02d}T18:00:00Z', status='final' if w else 'scheduled',
+                        home_id=h, away_id=a, winner_id=w) for i, (g, a, h, w) in enumerate(NFL_GAMES)],
+            picks={g: CHOICES[0][i] for i, (g, *_r) in enumerate(NFL_GAMES)})),
     }
     # Antes de empezar: sin resultados, candados para los demás.
     pre = cards['party-semana-nfl-antes']['data']

@@ -9,7 +9,9 @@ Cubre:
     de cada red (Historia 1080×1920 por defecto en el teléfono, X 1200×675 en el
     ordenador, Foto JPG 1080×1440); nombres de archivo; texto con el puesto;
     cerrar devuelve el foco al botón; el módulo solo se descarga al tocar;
-  · sin sesión: solo «Clasificación de CAM Sports»;
+  · «Compartir mis picks» junto a «Ver mis jornadas»: tu jornada en la tabla de
+    CAM Sports (Jornada 13, 1080×1920); sin picks, un aviso y nada que compartir;
+  · sin sesión: solo «Clasificación de CAM Sports» y sin «Compartir mis picks»;
   · Quiniela de Fútbol: la imagen dice la competición (Liga MX);
   · party de quiniela: botón «Compartir» junto a «Invitar»; «La semana» pide
     cam_party_week_board y, si la semana aún no empieza, la anterior (p_offset -1);
@@ -52,7 +54,8 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
   T.cam_nfl_games = [0, 1, 2].map(i => ({id: 'n' + i, season: 2026, week: 13, kickoff: iso(30 + i), status: 'scheduled',
     home_id: ['KC', 'SF', 'BUF'][i], away_id: ['DEN', 'SEA', 'NYJ'][i], picks_open: true, odds_locked_at: iso(-5),
     points_home: 2, points_away: 2, probability_home: .5, probability_away: .5, home_score: null, away_score: null, winner_id: null}));
-  T.cam_nfl_picks = [];
+  T.cam_nfl_picks = F.noPicks ? [] : [{game_id: 'n0', user_id: '%(me)s', team_id: 'KC', awarded_points: 0, settled_at: null},
+    {game_id: 'n2', user_id: '%(me)s', team_id: 'NYJ', awarded_points: 0, settled_at: null}];
   T.cam_football_teams = [['1', 'América', 'AME'], ['2', 'Chivas', 'GDL']].map(([id, name, abbreviation]) => ({id, name, short_name: name, abbreviation, logo: ''}));
   T.cam_football_games = [{id: 'f1', competition: 'ligamx', season: 2026, matchday: 23, kickoff: iso(40), home_id: '1', away_id: '2',
     status: 'scheduled', picks_open: true, odds_locked_at: iso(-5), points_home: 2, points_draw: 2, points_away: 2,
@@ -157,6 +160,41 @@ def phone_nfl(dark, width=390):
         assert not page.errors, f'{where}: {page.errors}'
 
 
+def my_picks(dark):
+    where = 'mis-picks-' + ('noche' if dark else 'dia')
+    with fp.full_page(fake_js=BASE, dark=dark, width=390, height=844, touch=True) as page:
+        page.evaluate("s => filterByCategory(s)", 'NFL')
+        page.wait_for_selector('#camNflNav .cam-nfl-share-picks', state='attached', timeout=20000)
+        page.evaluate("() => document.querySelector('#camNflNav').scrollIntoView({block: 'center'})")
+        page.wait_for_timeout(300)
+        nav = page.evaluate("""() => { const n = document.getElementById('camNflNav'), b = n.querySelector('.cam-nfl-share-picks');
+          const r = b.getBoundingClientRect(), rn = n.getBoundingClientRect();
+          return {texts: [...n.querySelectorAll('button')].map(x => x.textContent.trim()), h: r.height, inside: r.left >= rn.left - 1 && r.right <= rn.right + 1,
+            overflow: document.documentElement.scrollWidth - innerWidth}; }""")
+        assert nav['texts'][:2] == ['Ver mis jornadas', 'Compartir mis picks'] and nav['inside'] and nav['overflow'] <= 0 and nav['h'] >= 43.5, f'{where}: {nav}'
+        shot(page, where + '-boton')
+        page.click('#camNflNav .cam-nfl-share-picks')
+        st = wait_image(page, 1080, 1920)
+        assert st['title'] == 'Comparte tus picks' and st['views'] == [], st
+        assert st['file'] == 'cam-sports-mis-picks-nfl-jornada-13-historia.png', st['file']
+        assert st['img'][2] == 'Mis pronósticos de la Jornada 13 en la Quiniela NFL de CAM Sports', st['img']
+        assert st['caption'].startswith('Mis pronósticos de la Jornada 13 en la Quiniela NFL de CAM SPORTS'), st['caption']
+        shot(page, where + '-ficha')
+        page.click('#camStandingsShareDialog .cam-take-share-destination[data-size="post"]')
+        wait_image(page, 1080, 1350)
+        assert not page.errors, f'{where}: {page.errors}'
+    # Sin picks en la jornada: aviso claro, sin imagen.
+    fake = 'window.__fake = window.__fake || {}; window.__fake.noPicks = true;' + BASE
+    with fp.full_page(fake_js=fake, width=390, height=844) as page:
+        page.evaluate("s => filterByCategory(s)", 'NFL')
+        page.wait_for_selector('#camNflNav .cam-nfl-share-picks', state='attached', timeout=20000)
+        page.evaluate("() => document.querySelector('#camNflNav .cam-nfl-share-picks').click()")
+        page.wait_for_selector('#camStandingsShareDialog .cam-standings-share-empty', timeout=15000)
+        st = page.evaluate(DIALOG)
+        assert st['empty'] == 'Elige al menos un partido de la jornada 13 para compartir tus picks.' and st['primaryDisabled'], st
+        assert not page.errors, page.errors
+
+
 def anonymous():
     fake = 'window.__fake = window.__fake || {}; window.__fake.anonymous = true;' + BASE
     with fp.full_page(fake_js=fake, width=390, height=844) as page:
@@ -165,6 +203,7 @@ def anonymous():
         st = wait_image(page, 1080, 1920)
         assert [v[0] for v in st['views']] == [], f'sin sesión: una sola vista, sin selector {st["views"]}'
         assert 'Top 10' in st['img'][2], st
+        assert page.evaluate("() => !document.querySelector('#camNflNav .cam-nfl-share-picks')"), 'sin sesión no hay «Compartir mis picks»'
         assert not page.errors, page.errors
 
 
@@ -251,6 +290,8 @@ if __name__ == '__main__':
     phone_nfl(False); print('OK nfl 390 día')
     phone_nfl(True); print('OK nfl 390 noche')
     phone_nfl(False, 320); print('OK nfl 320')
+    my_picks(False); print('OK mis picks día')
+    my_picks(True); print('OK mis picks noche')
     anonymous(); print('OK sin sesión')
     football(); print('OK fútbol')
     desktop(); print('OK escritorio')

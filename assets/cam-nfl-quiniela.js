@@ -349,6 +349,21 @@
   function paintNav(){
     const nav=$('camNflNav');nav.replaceChildren();
     nav.append(button('Ver mis jornadas',()=>window.camOpenQuinielaHistory?.('nfl'),'cam-nfl-action cam-nfl-action-secondary'));
+    // 3 dic 2026: tus picks de la jornada como imagen, con el estilo de CAM Sports.
+    if(user)nav.append(button('Compartir mis picks',event=>shareMine(event.currentTarget),'cam-nfl-action cam-nfl-action-secondary cam-nfl-share-picks'));
+  }
+  async function shareMine(opener){
+    if(!user||opener?.getAttribute('aria-busy')==='true')return;
+    opener?.setAttribute('aria-busy','true');
+    try{
+      const load=window.camLoadStandingsShare;
+      const api=window.CamStandingsShare||(typeof load==='function'?await load():null);
+      if(!api)throw Error('share');
+      api.openMyPicks({season,week,games:games.filter(g=>g.season===season),
+        picks:new Map([...mine].map(([id,row])=>[id,row.team_id])),
+        username:user.user_metadata?.username||user.user_metadata?.display_name||'',opener});
+    }catch{st('camNflStatus','No se pudo abrir Compartir. Revisa la conexión y vuelve a intentarlo.','error');}
+    finally{opener?.removeAttribute('aria-busy');}
   }
   function logo(id){
     const team=window.CamNFLQuinielaTeams?.getTeam(id)||teams.get(id);

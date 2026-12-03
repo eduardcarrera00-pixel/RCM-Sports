@@ -86,8 +86,7 @@ const PHOTO_COPY = {
 const K = {
   ink: '#F3EBDD', soft: 'rgba(243,235,221,.78)', muted: '#A9B9C6', faint: 'rgba(243,235,221,.09)',
   gold: '#DDB66E', goldLine: 'rgba(221,182,110,.85)', goldSoft: 'rgba(221,182,110,.32)', navy: '#0B2233',
-  panel: 'rgba(6,18,31,.5)', mine: 'rgba(221,182,110,.15)',
-  won: 'rgba(122,196,138,.20)', wonMark: '#93D6A2', lost: 'rgba(226,120,104,.17)', lostMark: '#EBA394'
+  panel: 'rgba(6,18,31,.5)', mine: 'rgba(221,182,110,.15)'
 };
 const FONT = {
   title: s => '600 ' + s + 'px "Playfair Display", Georgia, serif',
@@ -259,7 +258,7 @@ function drawPadlock(c, cx, cy, s, color) {
 }
 function drawMark(c, kind, cx, cy, s) {
   c.save(); c.lineWidth = Math.max(2, s * .18); c.lineCap = 'round'; c.lineJoin = 'round';
-  c.strokeStyle = kind === 'won' ? K.wonMark : K.lostMark; c.beginPath();
+  c.strokeStyle = kind === 'won' ? K.gold : 'rgba(243,235,221,.5)'; c.beginPath();
   if (kind === 'won') { c.moveTo(cx - s * .38, cy); c.lineTo(cx - s * .1, cy + s * .3); c.lineTo(cx + s * .42, cy - s * .32); }
   else { c.moveTo(cx - s * .32, cy - s * .32); c.lineTo(cx + s * .32, cy + s * .32); c.moveTo(cx + s * .32, cy - s * .32); c.lineTo(cx - s * .32, cy + s * .32); }
   c.stroke(); c.restore();
@@ -377,12 +376,12 @@ function weekBody(board) {
   const probe = document.createElement('canvas').getContext('2d');
   return (u, width) => {
     const k = Math.max(1, columns.length);
-    const crest = 32 * u;
+    const crest = 30 * u;
     // La columna del partido mide lo que necesita: el resto, para los nombres.
     let need = 0;
     if (probe) {
       for (const g of games) {
-        probe.font = FONT.sans(23 * u);
+        probe.font = FONT.sans(26 * u);
         const w = probe.measureText(g.home.abbr).width + probe.measureText(g.away.abbr).width + (g.home.crest ? crest + 7 * u : 0) + (g.away.crest ? crest + 7 * u : 0);
         probe.font = FONT.sans(sport === 'nfl' ? 21 * u : 17 * u);
         need = Math.max(need, w + probe.measureText(sport === 'nfl' ? '@' : 'vs').width + 22 * u);
@@ -393,14 +392,14 @@ function weekBody(board) {
     // Nombres largos en dos líneas antes que en letra diminuta.
     const heads = probe ? columns.map(m => nameLines(probe, '@' + handle(m.name), u, colW - 14 * u)) : columns.map(m => ({lines: ['@' + handle(m.name)], size: 15 * u}));
     const twoLines = heads.some(hd => hd.lines.length > 1);
-    const headH = (twoLines ? 80 : 58) * u, rowH = 54 * u, boxH = 86 * u, boxGap = 16 * u;
+    const headH = (twoLines ? 78 : 56) * u, rowH = 47 * u, boxH = 82 * u, boxGap = 14 * u;
     const gridH = headH + games.length * rowH;
     const h = gridH + boxes.length * (boxGap + boxH);
     return {h, draw(c, x, y) {
       c.save();
       rounded(c, x, y, width, gridH, 24 * u); c.fillStyle = K.panel; c.fill();
       // Cabecera: PARTIDO | @nombre | @nombre…
-      c.fillStyle = K.soft; c.font = FONT.sans(19 * u);
+      c.fillStyle = K.ink; c.font = FONT.sans(19 * u);
       drawSpaced(c, 'PARTIDO', x + matchW / 2, y + headH / 2 + 7 * u, 3.6 * u);
       columns.forEach((m, i) => {
         const cx = x + matchW + colW * i + colW / 2, hd = heads[i];
@@ -415,45 +414,39 @@ function weekBody(board) {
         const [a, b] = sport === 'nfl' ? [g.away, g.home] : [g.home, g.away];
         const sep = sport === 'nfl' ? '@' : 'vs', sepSize = sport === 'nfl' ? 21 * u : 17 * u;
         // Medidas al tamaño base; si no cabe, todo el partido se reduce junto.
-        c.font = FONT.sans(23 * u);
+        c.font = FONT.sans(26 * u);
         const wa = c.measureText(a.abbr).width, wb = c.measureText(b.abbr).width;
         c.font = FONT.sans(sepSize); const sepW = c.measureText(sep).width + 22 * u;
         const teamW = (t, w) => (t.crest ? crest + 7 * u : 0) + w;
         const total = teamW(a, wa) + sepW + teamW(b, wb);
         const scale = Math.min(1, (matchW - 20 * u) / total);
         let at = x + matchW / 2 - total * scale / 2;
-        const winnerOf = t => !g.final || g.winner === 'draw' ? null : g.winner === t.side;
         const team = (t, w) => {
-          const won = winnerOf(t);
           if (t.crest) { c.drawImage(t.crest, at, mid - crest * scale / 2, crest * scale, crest * scale); at += (crest + 7 * u) * scale; }
-          c.font = FONT.sans(23 * u * scale); c.textAlign = 'left';
-          c.fillStyle = won === true ? K.gold : won === false ? 'rgba(243,235,221,.5)' : K.ink;
-          c.fillText(t.abbr, at, mid + 8 * u * scale); at += w * scale;
+          c.font = FONT.sans(26 * u * scale); c.textAlign = 'left'; c.fillStyle = K.ink;
+          c.fillText(t.abbr, at, mid + 9 * u * scale); at += w * scale;
         };
         team(a, wa);
-        c.font = FONT.sans(sepSize * scale); c.fillStyle = K.muted; c.textAlign = 'center';
+        c.font = FONT.sans(sepSize * scale); c.fillStyle = K.soft; c.textAlign = 'center';
         c.fillText(sep, at + sepW * scale / 2, mid + 7 * u * scale); at += sepW * scale;
         team(b, wb);
         // Elección de cada columna.
         columns.forEach((m, i) => {
           const left = x + matchW + colW * i, cx = left + colW / 2;
           const p = m.picks.get(g.id);
-          if (p && (p.result === 'won' || p.result === 'lost')) {
-            c.fillStyle = p.result === 'won' ? K.won : K.lost;
-            rounded(c, left + 6 * u, top + 6 * u, colW - 12 * u, rowH - 12 * u, 10 * u); c.fill();
-          }
           if (!p) { c.font = FONT.sans(24 * u); c.fillStyle = 'rgba(169,185,198,.55)'; c.textAlign = 'center'; c.fillText('—', cx, mid + 8 * u); return; }
           if (p.locked) { drawPadlock(c, cx, mid + 2 * u, 26 * u, 'rgba(169,185,198,.8)'); return; }
           const t = p.team;
           const markW = p.result === 'won' || p.result === 'lost' ? 24 * u : 0;
-          c.font = FONT.sans(23 * u);
+          c.font = FONT.sans(26 * u);
           const aw = c.measureText(t.abbr).width, logoW = t.crest ? crest * .92 + 6 * u : 0;
           const room = colW - 20 * u - markW;
           const sc = Math.min(1, room / (logoW + aw));
           let px = cx - ((logoW + aw) * sc + markW) / 2;
+          c.save(); if (p.result === 'lost') c.globalAlpha = .45;
           if (t.crest) { c.drawImage(t.crest, px, mid - crest * .46 * sc, crest * .92 * sc, crest * .92 * sc); px += logoW * sc; }
-          c.font = FONT.sans(23 * u * sc); c.textAlign = 'left'; c.fillStyle = p.result === 'lost' ? 'rgba(243,235,221,.62)' : K.ink;
-          c.fillText(t.abbr, px, mid + 8 * u * sc);
+          c.font = FONT.sans(26 * u * sc); c.textAlign = 'left'; c.fillStyle = K.ink;
+          c.fillText(t.abbr, px, mid + 9 * u * sc); c.restore();
           if (markW) drawMark(c, p.result, px + aw * sc + markW / 2 + 2 * u, mid, 15 * u);
         });
       });
@@ -692,6 +685,38 @@ function weekCard(data, chosen, size, crestOf) {
   };
 }
 
+/* ---------- Mis pronósticos (Quiniela NFL) ---------- */
+// La misma tabla que la de los admins, con una sola columna: la tuya.
+// Récord de la semana (o de la previa, antes de los partidos) y total de la
+// temporada, calculados con tus elecciones y los resultados ya cargados.
+function myPicksCard(src, crestOf = () => null) {
+  const season = Number(src.season), week = Number(src.week);
+  const all = (src.games || []).filter(g => Number(g.season) === season);
+  const picks = src.picks instanceof Map ? src.picks : new Map(Object.entries(src.picks || {}));
+  const recordOf = list => {
+    let won = 0, lost = 0;
+    for (const g of list) {
+      const pick = picks.get(g.id);
+      if (!pick || g.status !== 'final' || !g.winner_id) continue;
+      if (pick === g.winner_id) won++; else lost++;
+    }
+    return {won, lost};
+  };
+  const games = all.filter(g => Number(g.week) === week).map(g => ({...g, started: true}));
+  if (!games.length) return null;
+  const picked = games.filter(g => picks.has(g.id));
+  if (!picked.length) return null;
+  const prevWeek = Math.max(0, ...all.map(g => Number(g.week)).filter(w => w < week));
+  const data = {
+    board: 'nfl', round: week, previous_round: prevWeek || null, offset: 0, games,
+    members: [{user_id: 'me', username: src.username, week: recordOf(games), prev: recordOf(all.filter(g => Number(g.week) === prevWeek)), total: recordOf(all)}],
+    picks: picked.map(g => ({game_id: g.id, user_id: 'me', pick: picks.get(g.id), locked: false,
+      result: g.status === 'final' && g.winner_id ? (picks.get(g.id) === g.winner_id ? 'won' : 'lost') : g.status === 'tie' || g.status === 'cancelled' ? 'void' : null}))
+  };
+  const card = weekCard(data, ['me'], 'story', crestOf);
+  return {...card, party: null, tagline: '¿Puedes vencerme? Demuéstralo en CAM Sports'};
+}
+
 /* ---------- ventana ---------- */
 let dialog = null, restoreFocus = null, ticket = 0, objectUrl = null;
 function release() { if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; } }
@@ -871,6 +896,33 @@ function openDialog(cfg, opener) {
 }
 
 /* ---------- Quiniela NFL / Fútbol ---------- */
+/* ---------- Mis pronósticos: Quiniela NFL ---------- */
+function openMyPicks(src) {
+  if (!src) return;
+  const week = Number(src.week), season = Number(src.season);
+  const label = NFL_ROUNDS[week] || 'Jornada ' + week;
+  const link = SITE + '?s=nfl&v=semana';
+  const games = (src.games || []).filter(g => Number(g.season) === season);
+  const crestOf = new Map();
+  openDialog({
+    title: 'Comparte tus picks',
+    intro: 'Tus pronósticos de la ' + label.toLowerCase() + ' con el estilo de CAM Sports, listos para tus redes.',
+    views: [['mine', 'Mis picks', label]], view: 'mine',
+    card: async () => {
+      const teams = new Map(nflTeams().map(t => [t.id, t]));
+      const urls = new Set();
+      for (const g of games.filter(g => Number(g.week) === week)) { urls.add(teams.get(g.home_id)?.logo); urls.add(teams.get(g.away_id)?.logo); }
+      await Promise.all([...urls].filter(Boolean).map(async u => { if (!crestOf.has(u)) crestOf.set(u, await loadCrest(u)); }));
+      return myPicksCard({...src, games}, url => (url && !crestsBlocked ? crestOf.get(url) : null) || null);
+    },
+    empty: () => 'Elige al menos un partido de la ' + label.toLowerCase() + ' para compartir tus picks.',
+    file: () => 'cam-sports-mis-picks-nfl-' + String(label).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    alt: () => 'Mis pronósticos de la ' + label + ' en la Quiniela NFL de CAM Sports',
+    caption: () => 'Mis pronósticos de la ' + label + ' en la Quiniela NFL de CAM SPORTS. ¿Puedes vencerme?\n\n' + link,
+    link
+  }, src.opener);
+}
+
 function openStandings(src) {
   const rows = (src?.rows || []).filter(r => r && r.user_id);
   if (!rows.length) return;
@@ -1025,8 +1077,8 @@ function openParty(src) {
 }
 
 window.CamStandingsShare = Object.freeze({
-  openStandings, openParty,
+  openStandings, openParty, openMyPicks,
   // Para pruebas: las mismas funciones que pintan las imágenes.
-  _test: {compose, standingsCard, partyRankingCard, weekCard, prepareFonts, prepareLogo, loadCrest, SIZES}
+  _test: {compose, standingsCard, partyRankingCard, weekCard, myPicksCard, prepareFonts, prepareLogo, loadCrest, SIZES}
 });
 })();

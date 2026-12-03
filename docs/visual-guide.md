@@ -603,11 +603,18 @@ destinos con las mismas zonas seguras (Historia, TikTok, Publicación, X, Foto).
   periodo (mensual o histórica; tu fila con un velo dorado). «Mi puesto» = tu
   nombre, «2.º» grande, «de N participantes», puntos/récord/acierto y las cinco
   filas a tu alrededor.
-- **Party de quiniela**: «Compartir» junto a «Invitar». «La semana» = partidos ×
-  hasta 4 miembros (3 en TikTok): elección con ✓ verde suave o ✗ coral suave
-  sobre su casilla, ganador del partido en dorado, candado si el partido de un
-  amigo aún no empieza, «—» si no eligió; debajo «Récord semana previa / jornada
-  N» y «Récord total». Píldora «Pronósticos · / En juego · / Resultados ·». La
-  «Clasificación» de la party usa la tabla del Top 10.
+- **Mis picks (Quiniela NFL)**: «Compartir mis picks» junto a «Ver mis
+  jornadas». La misma tabla que la publicación de los admins con una sola
+  columna (la tuya): «PARTIDO | @usuario», debajo «Récord semana previa» (o de
+  la jornada, cuando ya hay resultados) y «Récord total» de la temporada.
+- **Party de quiniela**: «Compartir» junto a «Invitar». «La semana» = la misma
+  tabla con hasta 4 miembros (3 en TikTok), candado si el partido de un amigo
+  aún no empieza, «—» si no eligió. La «Clasificación» de la party usa la tabla
+  del Top 10.
+- Regla de sencillez (Eduard, 3 dic): solo los colores de CAM Sports (azul
+  noche, crema, dorado). Nada de colores de equipos ni casillas verdes o rojas:
+  el acierto lleva un ✓ dorado pequeño y el fallo queda atenuado con una ✗.
+  Partidos en crema, «Pronósticos · / En juego · / Resultados · Jornada N» en la
+  píldora.
 - Escudos de los equipos solo si el CDN los entrega con permiso CORS; si no,
   abreviaturas (la ficha nunca falla por un escudo).
