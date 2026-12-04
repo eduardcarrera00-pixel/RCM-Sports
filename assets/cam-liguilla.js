@@ -22,7 +22,6 @@
   const btn=(text,cls,onClick)=>{const b=el('button',text,cls);b.type='button';if(onClick)b.addEventListener('click',onClick);return b;};
   const now=()=>Date.now();
   const clock=value=>new Date(value).toLocaleString('es',{timeZone:'America/Toronto',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).replace('.','');
-  const day=value=>new Date(value).toLocaleDateString('es',{timeZone:'America/Toronto',weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');
   // «viernes 20 nov, 20:00» y «22 nov»: lo que se lee en la cabecera del evento.
   const longClock=value=>new Date(value).toLocaleString('es',{timeZone:'America/Toronto',weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).replace(/\./g,'').replace(/^(\p{L}+),\s*/u,'$1 ');
   const shortDay=value=>new Date(value).toLocaleDateString('es',{timeZone:'America/Toronto',day:'numeric',month:'short'}).replace(/\./g,'');
@@ -298,7 +297,7 @@
     }
     head.append(meter);wrap.append(head);
     if(!open&&!count(mine)){
-      wrap.append(el('p','No armaste tu cuadro esta vez. Sigue la liguilla ronda a ronda aquí abajo: cada serie da puntos.','cam-lg-empty'));
+      wrap.append(el('p','Sigue la liguilla ronda a ronda aquí abajo.','cam-lg-empty'));
       wrap.append(rankingBlock());
       return wrap;
     }
@@ -506,8 +505,7 @@
       render();
     });
     toggle.setAttribute('aria-expanded',String(boardOpen));
-    const players=Number(state.players||0);
-    box.append(el('p',players?(players===1?'1 aficionado armó su cuadro.':players+' aficionados armaron su cuadro.'):'Sé el primero en armar tu cuadro.','cam-lg-players'),toggle);
+    box.append(toggle);
     if(boardOpen){
       if(!board)box.append(el('p','Cargando clasificación…','cam-lg-hint'));
       else if(!board.length)box.append(el('p','Todavía no hay cuadros guardados.','cam-lg-hint'));
@@ -739,22 +737,12 @@
     const main=el('div',null,'cam-lg-stage-main');
     const left=el('div',null,'cam-lg-left');left.setAttribute('aria-hidden','true');left.append(String(ROUNDS[shown].left),el('small','quedan'));
     const titles=el('div');const h=el('h3',ROUNDS[shown].title);h.id='camLiguillaRoundTitle';titles.append(h);
-    const legs=series(shown).flatMap(s=>s.legs||[]).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
-    titles.append(el('p',legs.length?datesText(series(shown)):'Fechas por confirmar','cam-lg-stage-dates'));
     main.append(left,titles);
     stage.append(rail,main);wrap.append(stage);
     const body=el('div',null,'cam-lg-series-list'+(fin?' is-solo':''));
-    body.append(el('p',fin?'Si empatan en el global: prórroga y penales. «¿Quién pasa?» los incluye.'
-      :'Si empatan en el global, pasa el mejor de la tabla. «¿Quién pasa?» cierra al empezar la ida; acertar suma y fallar resta, como el 1X2.','cam-lg-rounds-hint'));
     series(shown).forEach(s=>body.append(seriesCard(s)));
     wrap.append(body);
     return wrap;
-  }
-  function datesText(list){
-    const firsts=list.map(s=>legOf(s,s.leg1_id)).filter(Boolean).map(g=>g.kickoff);
-    const seconds=list.map(s=>legOf(s,s.leg2_id)).filter(Boolean).map(g=>g.kickoff);
-    const span=values=>{const days=[...new Set(values.sort().map(day))];return days.length>2?days[0]+' a '+days[days.length-1]:days.join(' y ');};
-    return [firsts.length?'Ida '+span(firsts):'',seconds.length?'vuelta '+span(seconds):''].filter(Boolean).join(' · ');
   }
   function seriesCard(s){
     const fin=s.round==='final';
