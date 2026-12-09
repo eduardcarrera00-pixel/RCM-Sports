@@ -1,0 +1,487 @@
+/* CAM SPORTS · Redacción: las fotos de cada publicación (9 dic 2026).
+ *
+ * Plantillas fijas con la identidad de CAM Sports —azul noche, montañas en la
+ * niebla, crema y dorado, Playfair Display y Libre Baskerville— para que todo lo
+ * que sale en redes se vea igual de tranquilo y reconocible. Claude solo escribe
+ * las palabras; aquí se dibujan las fotos en el teléfono del administrador.
+ *
+ *  · Carrusel de Instagram 4:5 (1080×1350) y de TikTok 9:16 (1080×1920, dentro
+ *    de las zonas que TikTok no tapa).
+ *  · Portada 16:9 (1600×900) para la nota de la web y para X.
+ *
+ * Power Rankings (6): portada con el podio · el n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
+ * Noticia / Opinión (5–6): portada · una idea clave por foto · cierre.
+ * Sin colores de equipos ni verdes/rojos (regla del 3 dic): las subidas en dorado,
+ * las bajadas atenuadas. Si un escudo no llega, se dibuja su abreviatura.
+ */
+(() => {
+'use strict';
+if (window.CamRedaccionSlides) return;
+
+const HERE = new URL('.', document.currentScript?.src || new URL('assets/', location.href));
+const LOGO_URL = new URL('cam-sports-logo-completo.webp?v=20261024-lossless-1', HERE).href;
+const SITE = 'camsports.github.io';
+
+const K = {
+  ink: '#F3EBDD', soft: 'rgba(243,235,221,.80)', muted: '#A9B9C6', faint: 'rgba(243,235,221,.10)',
+  gold: '#DDB66E', goldLine: 'rgba(221,182,110,.75)', goldSoft: 'rgba(221,182,110,.30)', navy: '#0B2233', pill: '#13283A'
+};
+const FONT = {
+  title: s => '600 ' + s + 'px "Playfair Display", Georgia, serif',
+  italic: s => 'italic 600 ' + s + 'px "Playfair Display", Georgia, serif',
+  serif: s => '400 ' + s + 'px "Libre Baskerville", Georgia, serif',
+  name: s => '700 ' + s + 'px "Libre Baskerville", Georgia, serif',
+  sans: s => '700 ' + s + 'px Arial, "Helvetica Neue", Helvetica, sans-serif'
+};
+// Caja del contenido en cada formato. TikTok tapa arriba sus pestañas, abajo el
+// texto y a la derecha los botones: el contenido se queda en el centro.
+const FORMATS = {
+  post: {w: 1080, h: 1350, l: 84, r: 996, t: 72, b: 1262, foot: 1306},
+  tiktok: {w: 1080, h: 1920, l: 150, r: 900, t: 250, b: 1440, foot: 1500},
+  web: {w: 1600, h: 900, landscape: true}
+};
+
+/* ---------- utilidades ---------- */
+const clean = (v, max = 400) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+function rounded(c, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  c.beginPath();
+  c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+}
+function spacedWidth(c, text, gap) { let w = 0; for (const ch of text) w += c.measureText(ch).width; return w + gap * Math.max(0, [...text].length - 1); }
+function drawSpaced(c, text, x, y, gap, align = 'center') {
+  const w = spacedWidth(c, text, gap);
+  let at = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  c.textAlign = 'left';
+  for (const ch of text) { c.fillText(ch, at, y); at += c.measureText(ch).width + gap; }
+  return w;
+}
+function wrap(c, text, width) {
+  const words = clean(text).split(' ').filter(Boolean), lines = [];
+  let line = '';
+  for (const word of words) {
+    const next = line ? line + ' ' + word : word;
+    if (c.measureText(next).width > width && line) { lines.push(line); line = word; } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+// El tamaño más grande (entre max y min) con el que el texto cabe en maxLines líneas.
+function fitWrap(c, text, width, font, max, min, maxLines) {
+  for (let s = max; s >= min; s -= 2) {
+    c.font = font(s);
+    const lines = wrap(c, text, width);
+    if (lines.length <= maxLines && lines.every(l => c.measureText(l).width <= width)) return {size: s, lines};
+  }
+  c.font = font(min);
+  let lines = wrap(c, text, width);
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    let last = lines[maxLines - 1];
+    while (last.length > 1 && c.measureText(last + '…').width > width) last = last.slice(0, -1).trimEnd();
+    lines[maxLines - 1] = last + '…';
+  }
+  return {size: min, lines};
+}
+function fitLine(c, text, width, font, max, min) {
+  let s = max; c.font = font(s);
+  while (s > min && c.measureText(text).width > width) { s -= 1; c.font = font(s); }
+  let t = text;
+  while (t.length > 1 && c.measureText(t).width > width) t = t.slice(0, -2) + '…';
+  return {size: s, text: t};
+}
+function goldFill(c, y, size) {
+  const g = c.createLinearGradient(0, y - size * .82, 0, y + size * .1);
+  g.addColorStop(0, '#F8E4B0'); g.addColorStop(.55, '#E2BC74'); g.addColorStop(1, '#C3934B');
+  return g;
+}
+function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+/* ---------- fondo: el mismo paisaje de las fichas de compartir ---------- */
+function paintBackground(c, w, h, horizon, scale, seed = 20261209) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#17375B'); g.addColorStop(.32, '#102B48'); g.addColorStop(.7, '#0C2339'); g.addColorStop(1, '#091B2C');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const glow = c.createRadialGradient(w / 2, horizon - h * .1, 0, w / 2, horizon - h * .1, Math.max(w, h) * .62);
+  glow.addColorStop(0, 'rgba(70,112,160,.24)'); glow.addColorStop(1, 'rgba(70,112,160,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, w, h);
+  const rand = seeded(seed);
+  const layers = [
+    {rise: 250, depth: 150, color: '160,186,218', alpha: .2, peaks: 9, rim: .14},
+    {rise: 190, depth: 120, color: '120,150,188', alpha: .26, peaks: 11, rim: .1},
+    {rise: 130, depth: 95, color: '84,114,152', alpha: .34, peaks: 13, rim: .07}
+  ];
+  const ridges = [];
+  for (const L of layers) {
+    const base = horizon + L.depth * scale * .35;
+    const peaks = Array.from({length: L.peaks}, (_, i) => ({x: (i + .15 + rand() * .7) / L.peaks, h: .45 + rand() * .55, s: .045 + rand() * .06}));
+    const pts = [];
+    for (let i = 0; i <= 160; i++) {
+      const t = i / 160, edge = .4 + .6 * Math.pow(Math.abs(t - .5) * 2, 1.15);
+      let v = .12 + .05 * Math.sin(t * 37 + L.peaks);
+      for (const p of peaks) v = Math.max(v, p.h * Math.max(0, 1 - Math.abs(t - p.x) / (p.s * 2.4)) ** 1.35);
+      v += .025 * Math.sin(t * 91 + L.peaks * 3);
+      pts.push([t * w, base - L.rise * scale * edge * v]);
+    }
+    const top = Math.min(...pts.map(p => p[1]));
+    const fill = c.createLinearGradient(0, top, 0, base + L.depth * scale);
+    fill.addColorStop(0, 'rgba(' + L.color + ',' + L.alpha + ')');
+    fill.addColorStop(.6, 'rgba(' + L.color + ',' + (L.alpha * .45) + ')');
+    fill.addColorStop(1, 'rgba(' + L.color + ',0)');
+    c.beginPath(); c.moveTo(0, h);
+    c.lineTo(0, base + L.depth * scale);
+    for (const [x, y] of pts) c.lineTo(x, y);
+    c.lineTo(w, base + L.depth * scale); c.lineTo(w, h); c.closePath();
+    c.fillStyle = fill; c.fill();
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.strokeStyle = 'rgba(214,228,244,' + L.rim + ')'; c.lineWidth = Math.max(1, 1.6 * scale); c.stroke();
+    ridges.push(pts);
+  }
+  const near = ridges[ridges.length - 1];
+  const ridgeAt = x => { const i = Math.max(0, Math.min(159, Math.floor(x / w * 160))); const a = near[i], b = near[i + 1]; return a[1] + (b[1] - a[1]) * ((x - a[0]) / (b[0] - a[0] || 1)); };
+  c.fillStyle = 'rgba(8,22,36,.55)';
+  for (const [from, to, count] of [[0, .2, 11], [.84, 1, 7]]) {
+    for (let i = 0; i < count; i++) {
+      const x = (from + (to - from) * (i + rand() * .7) / count) * w;
+      const tall = (26 + rand() * 42) * scale, wide = tall * .34, y = ridgeAt(x) + 10 * scale;
+      for (let k = 0; k < 3; k++) {
+        const ty = y - tall + k * tall * .26, tw = wide * (.55 + k * .3);
+        c.beginPath(); c.moveTo(x, ty); c.lineTo(x + tw, ty + tall * .42); c.lineTo(x - tw, ty + tall * .42); c.closePath(); c.fill();
+      }
+    }
+  }
+  const mist = c.createLinearGradient(0, horizon - 40 * scale, 0, h);
+  mist.addColorStop(0, 'rgba(16,43,72,0)'); mist.addColorStop(.35, 'rgba(16,43,72,.5)'); mist.addColorStop(1, 'rgba(9,27,44,.85)');
+  c.fillStyle = mist; c.fillRect(0, horizon - 40 * scale, w, h - horizon + 40 * scale);
+}
+
+/* ---------- recursos ---------- */
+let fontsReady = null;
+function prepareFonts() {
+  if (!document.fonts?.load) return Promise.resolve();
+  if (!fontsReady) fontsReady = Promise.all([
+    document.fonts.load('600 80px "Playfair Display"'), document.fonts.load('italic 600 80px "Playfair Display"'),
+    document.fonts.load('400 32px "Libre Baskerville"'), document.fonts.load('700 32px "Libre Baskerville"')
+  ]).catch(() => { fontsReady = null; });
+  return fontsReady;
+}
+let logo = null, logoTask = null;
+function prepareLogo() {
+  if (logo) return Promise.resolve(logo);
+  if (!logoTask) logoTask = new Promise((resolve, reject) => {
+    const img = new Image();
+    const timer = setTimeout(fail, 12000);
+    function fail() { clearTimeout(timer); logoTask = null; reject(Error('No se pudo cargar el logo de CAM Sports. Revisa la conexión.')); }
+    img.onload = () => { clearTimeout(timer); logo = img; resolve(img); };
+    img.onerror = fail; img.src = LOGO_URL;
+  });
+  return logoTask;
+}
+const crests = new Map();
+function loadCrest(url) {
+  if (!url || !/^https:\/\//.test(url)) return Promise.resolve(null);
+  if (crests.has(url)) return crests.get(url);
+  const task = new Promise(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous'; img.decoding = 'async';
+    const timer = setTimeout(() => done(null), 7000);
+    function done(v) { clearTimeout(timer); img.onload = img.onerror = null; resolve(v); }
+    img.onload = () => done(img.naturalWidth ? img : null);
+    img.onerror = () => done(null);
+    img.src = url + (url.includes('?') ? '&' : '?') + 'cam-redaccion=1';
+  });
+  crests.set(url, task);
+  return task;
+}
+async function prepare(pkg) {
+  await Promise.all([prepareFonts(), prepareLogo()]);
+  if (pkg?.kind === 'power_rankings') {
+    await Promise.all((pkg.teams || []).map(async t => { t.crest = await loadCrest(t.logo); }));
+  }
+}
+
+/* ---------- piezas ---------- */
+function drawLogo(c, cx, y, width) {
+  if (!logo) return 0;
+  const h = width * logo.naturalHeight / logo.naturalWidth;
+  c.drawImage(logo, cx - width / 2, y, width, h);
+  return h;
+}
+function kicker(c, text, cx, y, u) {
+  c.font = FONT.sans(22 * u); c.fillStyle = K.gold;
+  drawSpaced(c, text.toUpperCase(), cx, y, 5 * u);
+}
+function pill(c, text, cx, y, u, size = 24) {
+  c.font = FONT.sans(size * u);
+  const gap = size * .22 * u, w = spacedWidth(c, text, gap) + 56 * u, h = size * 2 * u;
+  rounded(c, cx - w / 2, y, w, h, h / 2);
+  c.fillStyle = K.gold; c.fill();
+  c.fillStyle = K.pill; drawSpaced(c, text, cx, y + h / 2 + size * .36 * u, gap);
+  return h;
+}
+function crest(c, team, cx, cy, size) {
+  if (team?.crest) {
+    const img = team.crest, ratio = img.naturalWidth / img.naturalHeight;
+    const w = ratio >= 1 ? size : size * ratio, h = ratio >= 1 ? size / ratio : size;
+    c.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+    return;
+  }
+  c.save();
+  c.beginPath(); c.arc(cx, cy, size * .46, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(6,18,31,.55)'; c.fill();
+  c.lineWidth = Math.max(2, size * .03); c.strokeStyle = K.goldLine; c.stroke();
+  const abbr = clean(team?.id || '?', 4).toUpperCase();
+  c.font = FONT.sans(size * (abbr.length > 3 ? .22 : .27)); c.fillStyle = K.ink; c.textAlign = 'center';
+  c.fillText(abbr, cx, cy + size * .09);
+  c.restore();
+}
+// Subió (dorado), bajó (atenuado), igual o nuevo.
+function movement(c, move, x, y, u, align = 'left') {
+  let label, color, dir = 0;
+  if (move === 'new') { label = 'Nuevo'; color = K.gold; }
+  else if (!move) { label = '='; color = K.muted; }
+  else { label = String(Math.abs(move)); color = move > 0 ? K.gold : K.muted; dir = move > 0 ? 1 : -1; }
+  c.font = FONT.sans(24 * u);
+  const tw = c.measureText(label).width, tri = dir ? 18 * u : 0, w = tw + tri + (dir ? 8 * u : 0);
+  let at = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  c.fillStyle = color;
+  if (dir) {
+    const cy = y - 9 * u;
+    c.beginPath();
+    if (dir > 0) { c.moveTo(at, cy + 8 * u); c.lineTo(at + tri, cy + 8 * u); c.lineTo(at + tri / 2, cy - 8 * u); }
+    else { c.moveTo(at, cy - 8 * u); c.lineTo(at + tri, cy - 8 * u); c.lineTo(at + tri / 2, cy + 8 * u); }
+    c.closePath(); c.fill();
+    at += tri + 8 * u;
+  }
+  c.textAlign = 'left'; c.fillText(label, at, y);
+  return w;
+}
+function footer(c, F, index, total, u) {
+  const width = F.r - F.l;
+  c.fillStyle = K.goldSoft; c.fillRect(F.l, F.foot - 42 * u, width, 2);
+  c.font = FONT.sans(22 * u); c.fillStyle = K.muted;
+  drawSpaced(c, SITE, F.l, F.foot, 2.4 * u, 'left');
+  if (total > 1) { c.fillStyle = K.gold; drawSpaced(c, index + ' / ' + total, F.r, F.foot, 2.4 * u, 'right'); }
+}
+function header(c, F, label, u) {
+  const cx = (F.l + F.r) / 2;
+  const h = drawLogo(c, cx, F.t, 150 * u);
+  kicker(c, label, cx, F.t + h + 44 * u, u);
+  return F.t + h + 70 * u;
+}
+function coverPhoto(c, img, x, y, w, h, fx = 50, fy = 50) {
+  const ir = img.width / img.height, r = w / h;
+  let sw = img.width, sh = img.height, sx = 0, sy = 0;
+  if (ir > r) { sw = img.height * r; sx = (img.width - sw) * fx / 100; } else { sh = img.width / r; sy = (img.height - sh) * fy / 100; }
+  c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+/* ---------- Power Rankings ---------- */
+const sportLabel = pkg => pkg.sport === 'champions' ? 'Champions League' : 'NFL';
+function prCover(c, F, pkg, u) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l;
+  let y = F.t + 10 * u;
+  y += drawLogo(c, cx, y, 250 * u) + 46 * u;
+  y += pill(c, 'POWER RANKINGS · ' + sportLabel(pkg).toUpperCase(), cx, y, u) + 70 * u;
+  const t = fitLine(c, clean(pkg.edition || 'Esta semana', 60), width, FONT.title, 118 * u, 60 * u);
+  c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  c.fillText(t.text, cx, y + t.size * .8); y += t.size + 26 * u;
+  c.font = FONT.italic(36 * u); c.fillStyle = K.soft;
+  c.fillText('Los diez mejores, según CAM Sports', cx, y + 30 * u); y += 120 * u;
+  // Podio: el 1 al centro y más grande.
+  const teams = pkg.teams || [];
+  const spots = [[1, cx - 270 * u, 150 * u, 60 * u], [0, cx, 210 * u, 0], [2, cx + 270 * u, 150 * u, 60 * u]];
+  for (const [i, x, size, drop] of spots) {
+    if (!teams[i]) continue;
+    crest(c, teams[i], x, y + size / 2 + drop, size);
+    c.font = FONT.italic((i ? 54 : 70) * u); c.fillStyle = goldFill(c, y + size + drop + 80 * u, 70 * u); c.textAlign = 'center';
+    c.fillText(String(i + 1), x, y + size + drop + 74 * u);
+  }
+  c.font = FONT.sans(21 * u); c.fillStyle = K.muted;
+  drawSpaced(c, 'DESLIZA PARA VER EL TOP 10', cx, F.b - 6 * u, 4 * u);
+}
+function prLeader(c, F, pkg, u) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l, team = (pkg.teams || [])[0] || {};
+  const top = header(c, F, 'Power Rankings · ' + sportLabel(pkg), u);
+  c.font = FONT.italic(46 * u);
+  const fLines = fitWrap(c, clean(team.frase, 160), width - 40 * u, FONT.italic, 46 * u, 32 * u, 4);
+  const blockH = 168 * u + 330 * u + 80 * u + 64 * u + fLines.lines.length * fLines.size * 1.3;
+  let y = top + Math.max(20 * u, (F.b - 70 * u - top - blockH) / 2);
+  c.font = FONT.italic(150 * u); c.fillStyle = goldFill(c, y + 130 * u, 150 * u); c.textAlign = 'center';
+  c.fillText('1', cx, y + 128 * u); y += 168 * u;
+  crest(c, team, cx, y + 150 * u, 300 * u); y += 330 * u;
+  const n = fitLine(c, clean(team.name || team.id, 60), width, FONT.name, 54 * u, 34 * u);
+  c.font = FONT.name(n.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  c.fillText(n.text, cx, y + n.size); y += n.size + 26 * u;
+  movement(c, team.move, cx, y + 26 * u, u, 'center'); y += 64 * u;
+  const f = fLines;
+  c.font = FONT.italic(f.size); c.fillStyle = K.soft; c.textAlign = 'center';
+  f.lines.forEach((l, i) => c.fillText(l, cx, y + f.size * (1 + i * 1.3)));
+}
+function prRows(c, F, pkg, u, from) {
+  const width = F.r - F.l;
+  let y = header(c, F, 'Power Rankings · ' + sportLabel(pkg), u) + 6 * u;
+  const rows = (pkg.teams || []).slice(from, from + 3);
+  const rowH = (F.b - 60 * u - y) / 3;
+  rows.forEach((team, i) => {
+    const top = y + i * rowH, mid = top + rowH / 2;
+    if (i) { c.fillStyle = K.goldSoft; c.fillRect(F.l + 40 * u, top, width - 80 * u, 2); }
+    const rank = String(from + i + 1);
+    c.font = FONT.italic(96 * u); c.fillStyle = goldFill(c, mid + 30 * u, 96 * u); c.textAlign = 'center';
+    c.fillText(rank, F.l + 58 * u, mid + 32 * u);
+    crest(c, team, F.l + 190 * u, mid, 118 * u);
+    const tx = F.l + 280 * u, tw = F.r - tx;
+    const n = fitLine(c, clean(team.name || team.id, 60), tw - 130 * u, FONT.name, 38 * u, 26 * u);
+    const f = fitWrap(c, clean(team.frase, 160), tw, FONT.serif, 27 * u, 21 * u, 3);
+    const block = n.size + 22 * u + f.lines.length * f.size * 1.42;
+    let ty = mid - block / 2 + n.size * .85;
+    c.font = FONT.name(n.size); c.fillStyle = K.ink; c.textAlign = 'left';
+    c.fillText(n.text, tx, ty);
+    movement(c, team.move, F.r, ty - 2 * u, u * .9, 'right');
+    ty += 22 * u;
+    c.font = FONT.serif(f.size); c.fillStyle = K.soft;
+    f.lines.forEach((l, k) => c.fillText(l, tx, ty + f.size * (1.1 + k * 1.42)));
+  });
+}
+function closing(c, F, pkg, u, line2) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l;
+  let y = F.t + 40 * u;
+  y += drawLogo(c, cx, y, 300 * u) + 110 * u;
+  const q = fitWrap(c, clean(pkg.pregunta || '¿Tú qué opinas?', 120), width - 40 * u, FONT.title, 92 * u, 54 * u, 4);
+  c.font = FONT.title(q.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  q.lines.forEach((l, i) => c.fillText(l, cx, y + q.size * (.85 + i * 1.18)));
+  y += q.lines.length * q.size * 1.18 + 50 * u;
+  c.font = FONT.italic(38 * u); c.fillStyle = K.soft;
+  wrap(c, line2, width - 60 * u).forEach((l, i) => c.fillText(l, cx, y + 38 * u * (1 + i * 1.3)));
+  y += 140 * u;
+  pill(c, SITE.toUpperCase(), cx, y, u, 26);
+}
+
+/* ---------- Noticia / Opinión ---------- */
+function newsCover(c, F, pkg, u, photo) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l;
+  const label = clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
+  if (photo) {
+    coverPhoto(c, photo, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40);
+    const shade = c.createLinearGradient(0, F.h * .28, 0, F.h);
+    shade.addColorStop(0, 'rgba(9,27,44,0)'); shade.addColorStop(.45, 'rgba(9,27,44,.78)'); shade.addColorStop(1, 'rgba(9,27,44,.96)');
+    c.fillStyle = shade; c.fillRect(0, 0, F.w, F.h);
+    const top = c.createLinearGradient(0, 0, 0, F.t + 220 * u);
+    top.addColorStop(0, 'rgba(9,27,44,.7)'); top.addColorStop(1, 'rgba(9,27,44,0)');
+    c.fillStyle = top; c.fillRect(0, 0, F.w, F.t + 220 * u);
+    drawLogo(c, cx, F.t, 170 * u);
+    const t = fitWrap(c, clean(pkg.title, 160), width, FONT.title, 84 * u, 50 * u, 4);
+    const by = pkg.kind === 'opinion' && pkg.author ? 'Por ' + clean(pkg.author, 60) : '';
+    const blockH = 60 * u + t.lines.length * t.size * 1.14 + (by ? 70 * u : 0);
+    let y = F.b - 30 * u - blockH;
+    kicker(c, label, cx, y + 22 * u, u); y += 60 * u;
+    c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
+    t.lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (.85 + i * 1.14)));
+    y += t.lines.length * t.size * 1.14 + 30 * u;
+    if (by) { c.font = FONT.italic(32 * u); c.fillStyle = K.soft; c.fillText(by, cx, y + 30 * u); }
+    return;
+  }
+  let y = F.t + 10 * u;
+  y += drawLogo(c, cx, y, 230 * u) + 90 * u;
+  y += pill(c, label.toUpperCase(), cx, y, u) + 70 * u;
+  const t = fitWrap(c, clean(pkg.title, 160), width, FONT.title, 96 * u, 56 * u, 5);
+  c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  t.lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (.85 + i * 1.14)));
+  y += t.lines.length * t.size * 1.14 + 40 * u;
+  if (pkg.summary) {
+    const s = fitWrap(c, clean(pkg.summary, 260), width - 60 * u, FONT.italic, 36 * u, 28 * u, 4);
+    c.font = FONT.italic(s.size); c.fillStyle = K.soft;
+    s.lines.forEach((l, i) => c.fillText(l, cx, y + s.size * (1 + i * 1.32)));
+  }
+  if (pkg.kind === 'opinion' && pkg.author) {
+    c.font = FONT.sans(22 * u); c.fillStyle = K.gold;
+    drawSpaced(c, ('Por ' + clean(pkg.author, 60)).toUpperCase(), cx, F.b - 6 * u, 4 * u);
+  }
+}
+function newsPoint(c, F, pkg, u, i, total) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l;
+  const label = clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
+  const y0 = header(c, F, label, u);
+  const text = clean(pkg.puntos[i], 220);
+  const p = fitWrap(c, text, width - 50 * u, FONT.title, 72 * u, 42 * u, 7);
+  const lineH = p.size * 1.22, blockH = 120 * u + p.lines.length * lineH;
+  let y = y0 + Math.max(20 * u, (F.b - 60 * u - y0 - blockH) / 2);
+  const mark = pkg.kind === 'opinion' ? '“' : String(i + 1), ms = (pkg.kind === 'opinion' ? 150 : 84) * u;
+  c.font = FONT.italic(ms); c.fillStyle = goldFill(c, y + 66 * u, ms); c.textAlign = 'center';
+  c.fillText(mark, cx, y + (pkg.kind === 'opinion' ? 118 : 70) * u);
+  c.fillStyle = K.goldLine; c.fillRect(cx - 40 * u, y + 88 * u, 80 * u, 2);
+  y += 120 * u;
+  c.font = FONT.title(p.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  p.lines.forEach((l, k) => c.fillText(l, cx, y + p.size * .9 + k * lineH));
+}
+
+/* ---------- composición ---------- */
+function plan(pkg) {
+  if (pkg.kind === 'power_rankings') return ['cover', 'leader', 'rows:2', 'rows:5', 'rows:8', 'closing'];
+  const points = (pkg.puntos || []).filter(p => clean(p)).slice(0, 4);
+  return ['cover', ...points.map((_, i) => 'point:' + i), 'closing'];
+}
+function canvasFor(F) {
+  const canvas = document.createElement('canvas');
+  canvas.width = F.w; canvas.height = F.h;
+  const c = canvas.getContext('2d');
+  if (!c) throw Error('Este navegador no deja dibujar las fotos. Prueba con otro.');
+  return {canvas, c};
+}
+function slide(pkg, kind, format, index, total, photo) {
+  const F = FORMATS[format];
+  const {canvas, c} = canvasFor(F);
+  const u = (F.r - F.l) / 912;
+  const usePhoto = kind === 'cover' && pkg.kind !== 'power_rankings' && photo;
+  if (!usePhoto) paintBackground(c, F.w, F.h, F.foot - 120 * u, u * (F.w / 1080) * 1.1, 20261209 + index);
+  if (kind === 'cover') pkg.kind === 'power_rankings' ? prCover(c, F, pkg, u) : newsCover(c, F, pkg, u, photo);
+  else if (kind === 'leader') prLeader(c, F, pkg, u);
+  else if (kind.startsWith('rows:')) prRows(c, F, pkg, u, Number(kind.slice(5)) - 1);
+  else if (kind.startsWith('point:')) newsPoint(c, F, pkg, u, Number(kind.slice(6)), total);
+  else closing(c, F, pkg, u, pkg.kind === 'power_rankings' ? 'Deja tu Take en CAM Sports' : 'Lee la nota completa en CAM Sports');
+  footer(c, F, index, total, u);
+  return canvas;
+}
+function carousel(pkg, format = 'post', photo = null) {
+  const kinds = plan(pkg);
+  return kinds.map((k, i) => slide(pkg, k, format, i + 1, kinds.length, photo));
+}
+// Portada 16:9 de la nota (y de X). Con foto propia, la foto limpia: la web ya
+// pone el titular encima.
+function cover(pkg, photo = null) {
+  const F = FORMATS.web;
+  const {canvas, c} = canvasFor(F);
+  if (photo && pkg.kind !== 'power_rankings') { coverPhoto(c, photo, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40); return canvas; }
+  paintBackground(c, F.w, F.h, 700, 1.05);
+  const left = 110, colW = pkg.kind === 'power_rankings' ? 720 : 1380, cx = pkg.kind === 'power_rankings' ? left + colW / 2 : F.w / 2;
+  let y = 150;
+  y += drawLogo(c, cx, y - 40, 230) + 10;
+  const label = pkg.kind === 'power_rankings' ? 'POWER RANKINGS · ' + sportLabel(pkg).toUpperCase() : clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40).toUpperCase();
+  y += pill(c, label, cx, y + 10, 1, 22) + 60;
+  const text = pkg.kind === 'power_rankings' ? clean(pkg.edition || 'Esta semana', 60) : clean(pkg.title, 160);
+  const t = fitWrap(c, text, colW, FONT.title, pkg.kind === 'power_rankings' ? 110 : 78, 48, pkg.kind === 'power_rankings' ? 2 : 3);
+  c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  t.lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (.85 + i * 1.14)));
+  y += t.lines.length * t.size * 1.14 + 24;
+  if (pkg.kind === 'power_rankings') {
+    c.font = FONT.italic(34); c.fillStyle = K.soft; c.fillText('Los diez mejores, según CAM Sports', cx, y + 28);
+    const teams = pkg.teams || [], base = 1190;
+    [[1, base - 230, 170, 470], [0, base, 230, 430], [2, base + 230, 170, 470]].forEach(([i, x, size, cy]) => {
+      if (!teams[i]) return;
+      crest(c, teams[i], x, cy - size / 2 + 20, size);
+      c.font = FONT.italic(i ? 58 : 74); c.fillStyle = goldFill(c, cy + 120, 74); c.textAlign = 'center';
+      c.fillText(String(i + 1), x, cy + 116);
+    });
+  } else if (pkg.kind === 'opinion' && pkg.author) {
+    c.font = FONT.sans(22); c.fillStyle = K.gold; drawSpaced(c, ('Por ' + clean(pkg.author, 60)).toUpperCase(), cx, y + 30, 4);
+  }
+  c.fillStyle = K.goldSoft; c.fillRect(F.w / 2 - 160, 822, 320, 2);
+  c.font = FONT.sans(20); c.fillStyle = K.muted; drawSpaced(c, SITE, F.w / 2, 858, 2.4);
+  return canvas;
+}
+
+window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, slide, FORMATS, _test: {loadCrest}});
+})();

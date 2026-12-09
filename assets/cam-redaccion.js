@@ -1,0 +1,903 @@
+/* CAM SPORTS · Redacción (9 dic 2026) — redaccion/index.html
+ *
+ * Para los tres administradores: escriben o dictan lo que quieren publicar
+ * («Power Rankings de la semana 14: 1. 49ers…») y la página prepara todo junto:
+ *   · la nota de la web con su foto de portada,
+ *   · el carrusel de fotos para Instagram (4:5) y TikTok (9:16),
+ *   · la portada para X y el texto de cada red.
+ * Se revisa en una sola pantalla, se toca lo que haga falta y se publica con un botón.
+ * La web sale al momento; las redes, 10 minutos después (o a la hora programada),
+ * y mientras tanto se puede deshacer.
+ *
+ * Quién escribe: con la clave de Claude conectada, la función cam-redaccion
+ * convierte cualquier texto o dictado en la publicación. Sin ella, el modo guiado
+ * entiende listas («1. Chiefs: frase») y notas con título en la primera línea.
+ * Las fotos se dibujan aquí (cam-redaccion-slides.js) y se suben a la web.
+ * Publicar, deshacer y el estado van por cam_redaccion_publicar/deshacer/estado,
+ * que comprueban en la base que la cuenta es de administrador.
+ */
+(() => {
+'use strict';
+if (window.camRedaccion) return;
+
+const SUPABASE_URL = 'https://zahuhmvmqvxaunqebqaa.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_QK4qV6totowE4KjolNANrQ_O46olHYg';
+// Clave pública (anon) del acceso por usuario; la cuenta sigue necesitando su contraseña.
+const GATEWAY_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InphaHVobXZtcXZ4YXVucWVicWFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExNDQ1MTcsImV4cCI6MjEwNjcyMDUxN30.0tszsvlScd-IG4YoJ0LMs9F4J-q1ukiMTHeWFixom7o';
+const FUNCTION_URL = SUPABASE_URL + '/functions/v1/cam-redaccion';
+const BUCKET = 'article-images';
+const SITE = 'camsports.github.io';
+const CATEGORIES = ['NFL', 'Fútbol', 'Fútbol Americano Colegial', 'Básquetbol', 'Tenis', 'Ciclismo', 'Picks'];
+const OPINION_SPORTS = [['nfl', 'NFL'], ['futbol', 'Fútbol'], ['colegial', 'Colegial'], ['tenis', 'Tenis'], ['ciclismo', 'Ciclismo']];
+const NETWORKS = [['twitter', 'X', 'Portada + enlace'], ['instagram', 'Instagram', 'Carrusel 4:5'], ['tiktok', 'TikTok', 'Carrusel 9:16']];
+const TYPES = [['', 'Lo decide la Redacción'], ['power_rankings_nfl', 'Power Rankings NFL'], ['power_rankings_champions', 'Power Rankings Champions'], ['noticia', 'Noticia'], ['opinion', 'Opinión']];
+const SOCIAL_DELAY_MIN = 10;
+
+const Slides = window.CamRedaccionSlides;
+const sb = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+/* ---------- utilidades ---------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+function h(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else if (k in n && typeof v !== 'string') n[k] = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return n;
+}
+const clean = (v, max = 4000) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
+const oneLine = (v, max = 400) => clean(v, 5000).replace(/\s+/g, ' ').trim().slice(0, max);
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/[^a-z0-9]+/g, ' ').trim();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[ch]);
+const sentences = text => oneLine(text, 20000).match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g)?.map(s => s.trim()).filter(Boolean) || [];
+function shorten(text, max) {
+  const t = oneLine(text, 5000);
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), max * .6)).replace(/[,;:\s]+$/, '') + '…';
+}
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+const TZ = 'America/Toronto';
+const timeLabel = d => new Intl.DateTimeFormat('es-MX', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}).format(new Date(d));
+const dayLabel = d => new Intl.DateTimeFormat('es-MX', {timeZone: TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}).format(new Date(d));
+function ago(d) {
+  const m = Math.round((Date.now() - new Date(d)) / 60000);
+  if (m < 1) return 'ahora mismo';
+  if (m < 60) return 'hace ' + m + ' min';
+  if (m < 60 * 24) return 'hace ' + Math.round(m / 60) + ' h';
+  return dayLabel(d);
+}
+function friendly(error, fallback = 'Algo falló. Inténtalo de nuevo.') {
+  const msg = String(error?.message || error || '').replace(/^.*?ERROR:\s*/, '');
+  if (!msg) return fallback;
+  if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'No hay conexión con CAM Sports. Revisa el internet y vuelve a intentarlo.';
+  if (/JWT|jwt|session/i.test(msg) && !/[áéíóú]/.test(msg)) return 'Tu sesión caducó. Recarga la página y vuelve a entrar.';
+  return msg.length > 240 ? fallback : msg;
+}
+
+/* ---------- estado ---------- */
+const state = {
+  user: null, name: '', estado: null,
+  teams: {nfl: [], champions: []},
+  tipo: '', texto: '', author: '',
+  photo: null, photoUrl: '',
+  pkg: null, format: 'post', thumbs: {post: [], tiktok: []}, coverUrl: '',
+  networks: {twitter: true, instagram: true, tiktok: true},
+  when: 'now', at: '',
+  result: null, busy: false
+};
+try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
+
+const view = () => $('#rdView');
+function show(...nodes) {
+  const v = view();
+  v.replaceChildren(...nodes.filter(n => n != null && n !== false));
+  window.scrollTo({top: 0, behavior: 'instant' in window ? 'instant' : 'auto'});
+}
+function notice(text, kind = 'info') {
+  return h('p', {class: 'rd-notice rd-notice-' + kind, role: kind === 'error' ? 'alert' : 'status'}, text);
+}
+
+/* ---------- sesión ---------- */
+async function boot() {
+  if (!sb || !Slides) { show(h('section', {class: 'rd-card rd-center'}, notice('No se pudo cargar la Redacción. Recarga la página.', 'error'))); return; }
+  try {
+    const {data, error} = await sb.auth.getUser();
+    if (error || !data?.user) return showLogin();
+    state.user = data.user;
+    const meta = data.user.user_metadata || {};
+    state.name = meta.display_name || meta.username || (data.user.email || '').split('@')[0] || '';
+    const permission = await sb.from('editors').select('user_id').eq('user_id', data.user.id).maybeSingle();
+    if (permission.error) throw permission.error;
+    if (!permission.data) return showDenied();
+    if (!state.author) state.author = state.name;
+    await Promise.all([refreshEstado(), loadTeams()]);
+    $('#rdConnectionsButton').hidden = false;
+    showCompose();
+    renderHistory();
+  } catch (e) {
+    show(h('section', {class: 'rd-card rd-center'}, notice(friendly(e, 'No pude comprobar tu sesión.'), 'error'),
+      h('button', {type: 'button', class: 'rd-button', onclick: boot}, 'Reintentar')));
+  }
+}
+async function refreshEstado() {
+  const {data, error} = await sb.rpc('cam_redaccion_estado');
+  if (error) throw error;
+  state.estado = data || {};
+  return state.estado;
+}
+async function loadTeams() {
+  const [nfl, clubs] = await Promise.all([
+    sb.from('nfl_teams').select('id,name,logo').order('name'),
+    sb.from('champions_clubs').select('id,name,logo').eq('season', '2026/27').eq('participating', true).order('name')
+  ]);
+  state.teams.nfl = nfl.data || [];
+  state.teams.champions = clubs.data || [];
+}
+function showLogin(message) {
+  const user = h('input', {id: 'rdUser', name: 'username', autocomplete: 'username', required: true, autocapitalize: 'none', spellcheck: false});
+  const pass = h('input', {id: 'rdPass', name: 'password', type: 'password', autocomplete: 'current-password', required: true});
+  const status = h('p', {class: 'rd-form-status', role: 'status'}, message || '');
+  const form = h('form', {class: 'rd-card rd-login', onsubmit: async ev => {
+    ev.preventDefault();
+    const button = form.querySelector('button'); button.disabled = true; status.textContent = 'Entrando…';
+    try {
+      const res = await fetch(SUPABASE_URL + '/functions/v1/username-auth', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + GATEWAY_KEY},
+        body: JSON.stringify({action: 'login', username: user.value.trim(), password: pass.value})
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.session) throw Error(out.error || 'Usuario o contraseña incorrectos.');
+      const saved = await sb.auth.setSession({access_token: out.session.access_token, refresh_token: out.session.refresh_token});
+      if (saved.error) throw saved.error;
+      pass.value = '';
+      boot();
+    } catch (e) { status.textContent = friendly(e, 'No se pudo entrar.'); button.disabled = false; }
+  }},
+    h('h1', null, 'Entra con tu cuenta de administrador'),
+    h('p', {class: 'rd-muted'}, 'La misma de CAM Sports. Si ya entraste en la web desde este teléfono, no hace falta.'),
+    h('label', {for: 'rdUser'}, 'Usuario'), user,
+    h('label', {for: 'rdPass'}, 'Contraseña'), pass,
+    h('button', {type: 'submit', class: 'rd-button rd-primary'}, 'Entrar'),
+    status);
+  show(form);
+}
+function showDenied() {
+  show(h('section', {class: 'rd-card rd-center'},
+    h('h1', null, 'Esta página es solo para los administradores'),
+    h('p', {class: 'rd-muted'}, 'Tu cuenta no tiene permiso de administración en CAM Sports.'),
+    h('a', {class: 'rd-button', href: '../'}, 'Volver a CAM Sports')));
+}
+
+/* ---------- 1. Escribir o dictar ---------- */
+const PLACEHOLDER = {
+  '': 'Escríbelo o díctalo como se lo contarías a otro admin.\n\nEj.: «Voy a subir los Power Rankings de la semana 14: 1. 49ers, cuatro triunfos al hilo y una defensa que ahoga…»',
+  power_rankings_nfl: 'Power Rankings NFL · Semana 14\n1. 49ers: cuatro triunfos al hilo y una defensa que ahoga.\n2. Bills: ganan sin brillar…\n3. …',
+  power_rankings_champions: 'Power Rankings Champions · Jornada 6\n1. PSG: …\n2. Real Madrid: …\n3. …',
+  noticia: 'Título en la primera línea.\n\nDespués, lo que pasó, con tus palabras. Cada párrafo en su línea.',
+  opinion: 'Título de tu opinión en la primera línea.\n\nDespués, lo que piensas y por qué.'
+};
+function showCompose() {
+  state.result = null;
+  const claude = Boolean(state.estado?.claude);
+  const text = h('textarea', {id: 'rdText', rows: 9, maxlength: 12000, placeholder: PLACEHOLDER[state.tipo], 'aria-describedby': 'rdTextHelp',
+    oninput: () => { state.texto = text.value; }});
+  text.value = state.texto;
+  const chips = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': 'Tipo de publicación'},
+    TYPES.map(([value, label]) => h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String(state.tipo === value),
+      onclick: ev => {
+        state.tipo = value; text.placeholder = PLACEHOLDER[value];
+        chips.querySelectorAll('.rd-chip').forEach(c => c.setAttribute('aria-checked', String(c === ev.currentTarget)));
+        photoRow.hidden = value.startsWith('power_rankings');
+      }}, label)));
+  const mic = micButton(text);
+  const author = h('input', {id: 'rdAuthor', value: state.author, maxlength: 80, autocomplete: 'name',
+    oninput: () => { state.author = author.value; try { localStorage.setItem('cam_redaccion_author', author.value); } catch {} }});
+  const photoInput = h('input', {type: 'file', accept: 'image/*', id: 'rdPhoto', class: 'rd-visually-hidden', onchange: () => pickPhoto(photoInput.files?.[0], photoRow)});
+  const photoRow = h('div', {class: 'rd-photo-row'});
+  photoRow.hidden = state.tipo.startsWith('power_rankings');
+  paintPhotoRow(photoRow, photoInput);
+  const status = h('div', {class: 'rd-form-status', role: 'status'});
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: () => prepare(status, go)}, 'Preparar publicación');
+  show(h('section', {class: 'rd-card rd-compose'},
+    h('h1', null, state.name ? 'Hola, ' + state.name.split(/[\s_]/)[0] + '. ¿Qué vas a publicar?' : '¿Qué vas a publicar?'),
+    chips,
+    h('div', {class: 'rd-input'}, text, mic),
+    h('p', {id: 'rdTextHelp', class: 'rd-help'}, claude
+      ? 'Claude escribe la nota, las fotos y los textos de cada red a partir de lo que digas. No inventa datos: solo ordena lo tuyo.'
+      : 'Modo guiado: para un ranking, un equipo por línea («1. Chiefs: frase»); para una nota, el título en la primera línea. Conecta Claude para dictar libremente.'),
+    photoRow, photoInput,
+    h('div', {class: 'rd-field'}, h('label', {for: 'rdAuthor'}, 'Firma'), author),
+    go, status,
+    connectionsSummary()));
+  text.focus({preventScroll: true});
+}
+function paintPhotoRow(row, input) {
+  row.replaceChildren(...[
+    state.photoUrl ? h('img', {src: state.photoUrl, alt: 'Foto elegida', class: 'rd-photo-thumb'}) : null,
+    h('div', null,
+      h('button', {type: 'button', class: 'rd-button rd-ghost', onclick: () => input.click()}, state.photoUrl ? 'Cambiar foto' : 'Añadir una foto (opcional)'),
+      state.photoUrl ? h('button', {type: 'button', class: 'rd-link', onclick: () => { state.photo = null; state.photoUrl = ''; paintPhotoRow(row, input); }}, 'Quitar') : null,
+      h('p', {class: 'rd-help'}, 'Para noticias y opiniones: sale de fondo en la portada.'))
+  ].filter(Boolean));
+}
+async function pickPhoto(file, row) {
+  if (!file) return;
+  if (!/^image\//.test(file.type) || file.size > 25 * 1024 * 1024) { alert('Elige una foto de hasta 25 MB.'); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  try { await img.decode(); } catch { alert('No pude abrir esa foto. Prueba con otra.'); return; }
+  state.photo = img; state.photoUrl = url;
+  paintPhotoRow(row, $('#rdPhoto'));
+}
+function micButton(textarea) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return h('p', {class: 'rd-mic-tip'}, 'Para dictar, usa el micrófono del teclado del teléfono.');
+  let rec = null, base = '';
+  const button = h('button', {type: 'button', class: 'rd-mic', 'aria-pressed': 'false', 'aria-label': 'Dictar', title: 'Dictar',
+    onclick: () => rec ? rec.stop() : start()},
+    h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), h('span', {class: 'rd-mic-label'}, 'Dictar'));
+  function start() {
+    rec = new SR();
+    rec.lang = 'es-MX'; rec.continuous = true; rec.interimResults = true;
+    base = textarea.value ? textarea.value.replace(/\s*$/, '') + '\n' : '';
+    rec.onresult = ev => {
+      let finalText = '', interim = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+      }
+      textarea.value = base + (finalText + ' ' + interim).replace(/\s+/g, ' ').trim();
+      state.texto = textarea.value;
+    };
+    rec.onerror = ev => { if (ev.error === 'not-allowed') alert('Permite el micrófono para dictar, o usa el del teclado.'); };
+    rec.onend = () => { rec = null; button.setAttribute('aria-pressed', 'false'); button.querySelector('.rd-mic-label').textContent = 'Dictar'; };
+    try { rec.start(); } catch { rec = null; return; }
+    button.setAttribute('aria-pressed', 'true'); button.querySelector('.rd-mic-label').textContent = 'Escuchando… toca para parar';
+  }
+  return button;
+}
+function connectionsSummary() {
+  const e = state.estado || {};
+  const redes = e.redes || {};
+  const items = [
+    ['Claude', e.claude ? 'conectado' : 'sin conectar (modo guiado)', e.claude],
+    ['Redes', redes.activas && redes.clave_buffer ? 'conectadas' : 'sin conectar: solo se publica en la web', redes.activas && redes.clave_buffer]
+  ];
+  return h('div', {class: 'rd-connections-summary'},
+    items.map(([name, label, ok]) => h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, name + ': ' + label)),
+    h('button', {type: 'button', class: 'rd-link', onclick: openConnections}, 'Conexiones'));
+}
+
+/* ---------- 2. Preparar ---------- */
+async function prepare(status, button) {
+  const texto = clean(state.texto, 12000);
+  if (texto.length < 8) { status.replaceChildren(notice('Escribe o dicta un poco más de lo que quieres publicar.', 'error')); $('#rdText').focus(); return; }
+  button.disabled = true;
+  status.replaceChildren(notice(state.estado?.claude ? 'Claude está escribiendo la nota, las fotos y los textos…' : 'Preparando…'));
+  try {
+    let raw;
+    if (state.estado?.claude) {
+      try { raw = await callFunction({accion: 'preparar', texto, tipo: state.tipo, autor: state.author}); }
+      catch (e) {
+        if (e.status === 409) { await refreshEstado().catch(() => {}); }
+        throw e;
+      }
+      raw = raw.paquete;
+    } else raw = guided(texto, state.tipo);
+    const pkg = normalize(raw);
+    if (pkg.missing.length || raw.falta) return askMissing(pkg, raw.falta, status, button);
+    state.pkg = pkg;
+    await showPreview();
+  } catch (e) {
+    status.replaceChildren(notice(friendly(e, 'No se pudo preparar. Inténtalo de nuevo.'), 'error'));
+  } finally { button.disabled = false; }
+}
+async function callFunction(body) {
+  const {data} = await sb.auth.getSession();
+  const token = data?.session?.access_token;
+  if (!token) throw Error('Tu sesión caducó. Recarga la página y vuelve a entrar.');
+  const res = await fetch(FUNCTION_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token},
+    body: JSON.stringify(body)
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || out.ok === false) { const err = Error(out.error || 'La Redacción no respondió.'); err.status = res.status; throw err; }
+  return out;
+}
+function askMissing(pkg, question, status, button) {
+  const parts = [];
+  if (question) parts.push(question);
+  if (pkg.missing.length) parts.push(pkg.missing.join(' '));
+  const answer = h('textarea', {rows: 3, 'aria-label': 'Tu respuesta', placeholder: 'Responde aquí (también puedes dictarlo con el teclado)'});
+  const box = h('div', {class: 'rd-question'},
+    h('p', null, h('strong', null, 'Falta algo: '), parts.join(' ')),
+    answer,
+    h('div', {class: 'rd-actions'},
+      h('button', {type: 'button', class: 'rd-button rd-primary', onclick: () => {
+        if (!answer.value.trim()) { answer.focus(); return; }
+        state.texto = clean(state.texto, 11000) + '\n\n' + answer.value.trim();
+        $('#rdText').value = state.texto;
+        prepare(status, button);
+      }}, 'Responder y seguir'),
+      pkg.missing.length ? null : h('button', {type: 'button', class: 'rd-button', onclick: async () => { state.pkg = pkg; await showPreview(); }}, 'Seguir así')));
+  status.replaceChildren(box);
+  answer.focus();
+}
+
+/* El modo guiado: listas numeradas y notas con título. */
+const ALIASES = {
+  'paris saint germain': ['psg', 'paris', 'paris sg'], 'bayern munchen': ['bayern', 'bayern munich', 'bayern de munich'],
+  'inter': ['inter de milan', 'inter milan', 'internazionale'], 'leipzig': ['rb leipzig'], 'atletico de madrid': ['atletico', 'atletico madrid', 'atleti'],
+  'club brugge': ['brujas', 'club brujas', 'brugge'], 'manchester city': ['city', 'man city'], 'manchester united': ['united', 'man united'],
+  'barcelona': ['barca', 'fc barcelona'], 'fc barcelona': ['barca', 'barcelona'], 'real madrid': ['madrid', 'el madrid'],
+  'san francisco 49ers': ['niners', 'sf', '49ers'], 'new england patriots': ['pats'], 'kansas city chiefs': ['kc', 'chiefs', 'jefes'],
+  'tampa bay buccaneers': ['bucs'], 'green bay packers': ['packers', 'empacadores'], 'dallas cowboys': ['vaqueros'],
+  'pittsburgh steelers': ['acereros'], 'new york jets': ['jets'], 'new york giants': ['giants', 'gigantes'],
+  'los angeles rams': ['rams', 'carneros'], 'los angeles chargers': ['chargers', 'cargadores'], 'philadelphia eagles': ['eagles', 'aguilas']
+};
+function teamIndex(list) {
+  const keys = new Map(), count = new Map();
+  const partial = list.map(t => {
+    const w = norm(t.name).split(' ').filter(Boolean), out = [];
+    if (w.length >= 2) out.push(w.slice(0, -1).join(' '), w.at(-1));
+    if (w.length >= 3) out.push(w.slice(0, 2).join(' '), w.slice(-2).join(' '));
+    return [...new Set(out)];
+  });
+  partial.flat().forEach(k => count.set(k, (count.get(k) || 0) + 1));
+  list.forEach((t, i) => {
+    const own = [norm(t.name), norm(t.id), ...(ALIASES[norm(t.name)] || [])];
+    partial[i].forEach(k => { if (count.get(k) === 1 && k.length >= 3) own.push(k); });
+    own.filter(Boolean).forEach(k => { if (!keys.has(k)) keys.set(k, t.id); });
+  });
+  return [...keys.entries()].sort((a, b) => b[0].length - a[0].length);
+}
+function findTeam(text, index) {
+  const n = ' ' + norm(text).slice(0, 80) + ' ';
+  let best = null;
+  for (const [key, id] of index) {
+    const at = n.indexOf(' ' + key + ' ');
+    if (at >= 0 && (!best || at < best.at || (at === best.at && key.length > best.key.length))) best = {id, key, at};
+  }
+  return best;
+}
+const SPANISH_NUMBERS = {uno: 1, primero: 1, dos: 2, segundo: 2, tres: 3, tercero: 3, cuatro: 4, cuarto: 4, cinco: 5, quinto: 5, seis: 6, sexto: 6, siete: 7, septimo: 7, ocho: 8, octavo: 8, nueve: 9, noveno: 9, diez: 10, decimo: 10};
+function guidedKind(text, tipo) {
+  if (tipo.startsWith('power_rankings')) return {kind: 'power_rankings', sport: tipo.endsWith('champions') ? 'champions' : 'nfl'};
+  if (tipo) return {kind: tipo};
+  const n = norm(text);
+  if (/power ?rank/.test(n)) return {kind: 'power_rankings', sport: /champions|champ/.test(n) ? 'champions' : 'nfl'};
+  if (/\b(opinion|creo que|pienso que|para mi|en mi opinion)\b/.test(n)) return {kind: 'opinion'};
+  return {kind: 'noticia'};
+}
+function guessSport(text) {
+  const n = norm(text);
+  const football = /\b(champions|liga mx|laliga|premier|gol|goles|barca|real madrid|psg|bayern|futbol|america|chivas|liguilla)\b/.test(n);
+  const nfl = /\b(nfl|touchdown|quarterback|qb|super bowl|yardas)\b/.test(n) || state.teams.nfl.some(t => n.includes(' ' + norm(t.name).split(' ').at(-1) + ' '));
+  return football && !nfl ? 'futbol' : 'nfl';
+}
+function edition(text) {
+  const m = norm(text).match(/\b(semana|jornada|week|matchday)\s+(\d{1,2})\b/);
+  if (!m) return '';
+  return (m[1] === 'jornada' || m[1] === 'matchday' ? 'Jornada ' : 'Semana ') + m[2];
+}
+function guided(text, tipo) {
+  const {kind, sport} = guidedKind(text, tipo);
+  if (kind === 'power_rankings') {
+    const list = sport === 'champions' ? state.teams.champions : state.teams.nfl;
+    const index = teamIndex(list);
+    const slots = [];
+    let current = null, intro = [];
+    for (const raw of text.split(/\n+/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      let m = line.match(/^(?:#|n\.?\s*[ºo°]?\s*|n[uú]mero\s+|el\s+)?(\d{1,2})\s*(?:[.)\-–—:º°]\s*|\s+)(.+)$/i);
+      if (!m) {
+        // Dictado: «número uno, los 49ers…», «en el tercero los Bears…».
+        const w = line.match(/^(?:(?:en\s+)?el\s+|n[uú]mero\s+|puesto\s+)?(uno|primero|dos|segundo|tres|tercero|cuatro|cuarto|cinco|quinto|seis|sexto|siete|s[eé]ptimo|ocho|octavo|nueve|noveno|diez|d[eé]cimo)\b[\s,.:;\-–—]*(?:lugar\s+|puesto\s+)?(.+)$/i);
+        if (w) m = [line, String(SPANISH_NUMBERS[norm(w[1])]), w[2]];
+      }
+      const rank = m ? Number(m[1]) : 0;
+      if (rank >= 1 && rank <= 10) {
+        const rest = m[2];
+        const found = findTeam(rest, index);
+        let frase = rest;
+        if (found) {
+          const words = norm(rest).split(' '), keyWords = found.key.split(' ').length;
+          const start = norm(rest).split(' ').indexOf(found.key.split(' ')[0]);
+          const originalWords = rest.split(/\s+/);
+          frase = originalWords.slice(Math.max(0, start) + keyWords).join(' ');
+          void words;
+        }
+        frase = frase.replace(/^[\s,.:;\-–—)]+/, '').trim();
+        frase = frase.charAt(0).toUpperCase() + frase.slice(1);
+        current = {rank, id: found?.id || '', raw: rest, frase, texto: [frase].filter(Boolean)};
+        slots[rank - 1] = current;
+      } else if (current) current.texto.push(line);
+      else if (!/power ?rank/i.test(line)) intro.push(line);
+    }
+    const teams = Array.from({length: 10}, (_, i) => slots[i] ? {id: slots[i].id, frase: shorten(slots[i].frase, 110), texto: slots[i].texto.join('\n\n'), raw: slots[i].raw} : null);
+    return {kind, sport, edition: edition(text), teams, intro: intro.join('\n\n'), guided: true};
+  }
+  const lines = text.split(/\n/).map(l => l.trim());
+  let title = lines.find(Boolean) || '';
+  let rest = lines.slice(lines.indexOf(title) + 1).join('\n').trim();
+  if (!rest || title.length > 160) {
+    const s = sentences(text);
+    title = s[0] || title; rest = s.slice(1).join(' ') || text;
+  }
+  title = title.replace(/^(?:voy a (?:subir|publicar)|quiero (?:subir|publicar))\s*(?:una|la|el)?\s*(?:noticia|nota|opini[oó]n)?\s*(?:de|sobre)?\s*[:,-]?\s*/i, '').replace(/[.:;,]+$/, '');
+  const paragraphs = rest.split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean);
+  const body = paragraphs.map(p => /^##\s+/.test(p) ? {tipo: 'subtitulo', texto: p.replace(/^##\s+/, '')} : {tipo: 'parrafo', texto: p});
+  const allSentences = paragraphs.filter(p => !/^##/.test(p)).flatMap(sentences);
+  const firstOfEach = paragraphs.filter(p => !/^##/.test(p)).map(p => sentences(p)[0]).filter(Boolean);
+  const puntos = (firstOfEach.length >= 3 ? firstOfEach : allSentences).slice(0, 4).map(s => shorten(s, 120));
+  return {kind, sport: guessSport(text), title: shorten(title, 110), summary: shorten(allSentences[0] || '', 220), body, puntos, guided: true};
+}
+
+/* Paquete completo, venga de Claude o del modo guiado. */
+function normalize(raw) {
+  const kind = ['power_rankings', 'noticia', 'opinion'].includes(raw?.kind) ? raw.kind : 'noticia';
+  const pkg = {kind, missing: [], guided: Boolean(raw?.guided), author: oneLine(state.author || state.name, 80)};
+  if (kind === 'power_rankings') {
+    pkg.sport = raw.sport === 'champions' ? 'champions' : 'nfl';
+    const list = state.teams[pkg.sport];
+    const byId = new Map(list.map(t => [String(t.id), t]));
+    const current = pkg.sport === 'champions' ? state.estado?.champions : state.estado?.nfl;
+    const previous = (current?.team_ids || []).map(String);
+    pkg.expected = pkg.sport === 'champions' ? current?.id || null : current?.updated_at || null;
+    pkg.season = current?.season || '2026/27';
+    const src = Array.isArray(raw.teams) ? raw.teams : [];
+    const missingRanks = [], unknown = [];
+    pkg.teams = Array.from({length: 10}, (_, i) => {
+      const t = src[i];
+      const team = t && byId.get(String(t.id));
+      if (!t) missingRanks.push(i + 1);
+      else if (!team) unknown.push((i + 1) + '.º («' + oneLine(t.raw || t.id, 40) + '»)');
+      const prev = team ? previous.indexOf(String(team.id)) : -1;
+      return {id: team?.id || '', name: team?.name || '', logo: team?.logo || '',
+        frase: shorten(t?.frase || '', 110), texto: clean(t?.texto || t?.frase || '', 4000),
+        move: !team ? 0 : !previous.length ? 0 : prev < 0 ? 'new' : prev - i};
+    });
+    const ids = pkg.teams.map(t => t.id).filter(Boolean);
+    if (new Set(ids).size !== ids.length) pkg.missing.push('Hay un equipo repetido en el ranking.');
+    if (missingRanks.length) pkg.missing.push('Faltan los puestos ' + missingRanks.join(', ') + '.');
+    if (unknown.length) pkg.missing.push('No reconozco el equipo del ' + unknown.join(', ') + '. Escríbelo con su nombre o su ciudad.');
+    pkg.edition = oneLine(raw.edition, 60) || edition(state.texto);
+    const label = pkg.sport === 'champions' ? 'Champions' : 'NFL';
+    pkg.title = oneLine(raw.title, 110) && !raw.guided ? oneLine(raw.title, 110) : 'Power Rankings ' + label + (pkg.edition ? ' · ' + pkg.edition : '');
+    pkg.kicker = oneLine(raw.kicker, 40) || 'Power Rankings ' + label;
+    pkg.intro = clean(raw.intro, 3000);
+    const top3 = pkg.teams.slice(0, 3).map(t => t.name).filter(Boolean);
+    pkg.summary = oneLine(raw.summary, 220) || (top3.length === 3 ? `${top3[0]} manda; ${top3[1]} y ${top3[2]} completan el podio.` : 'Los diez mejores de la semana, según CAM Sports.');
+    pkg.pregunta = oneLine(raw.pregunta, 80) || '¿Quién falta en tu Top 10?';
+    pkg.category = pkg.sport === 'champions' ? 'Fútbol' : 'NFL';
+  } else {
+    pkg.title = oneLine(raw.title, 110);
+    if (pkg.title.length < 5) pkg.missing.push('Falta el título.');
+    pkg.kicker = oneLine(raw.kicker, 40) || (kind === 'opinion' ? 'Opinión' : (raw.category || (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL')));
+    pkg.summary = oneLine(raw.summary, 220);
+    pkg.body = (Array.isArray(raw.body) ? raw.body : []).map(b => ({tipo: b.tipo === 'subtitulo' ? 'subtitulo' : 'parrafo', texto: clean(b.texto, 6000)})).filter(b => b.texto);
+    if (!pkg.body.length) pkg.missing.push('Falta el texto de la nota.');
+    pkg.puntos = (Array.isArray(raw.puntos) ? raw.puntos : []).map(p => shorten(p, 120)).filter(Boolean).slice(0, 4);
+    if (pkg.puntos.length < 2) pkg.puntos = pkg.body.filter(b => b.tipo === 'parrafo').flatMap(b => sentences(b.texto)).slice(0, 3).map(s => shorten(s, 120));
+    pkg.pregunta = oneLine(raw.pregunta, 80) || (kind === 'opinion' ? '¿Estás de acuerdo?' : '¿Tú qué opinas?');
+    if (kind === 'opinion') pkg.sport = OPINION_SPORTS.some(([v]) => v === raw.sport) ? raw.sport : guessSport(state.texto);
+    else pkg.category = CATEGORIES.includes(raw.category) ? raw.category : (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL');
+    if (!pkg.summary) pkg.summary = shorten(sentences(pkg.body.find(b => b.tipo === 'parrafo')?.texto || '')[0] || '', 220);
+  }
+  pkg.texts = socialTexts(pkg, raw);
+  return pkg;
+}
+function hashtags(pkg) {
+  const tags = ['#CAMSports'];
+  if (pkg.kind === 'power_rankings') tags.push('#PowerRankings', pkg.sport === 'champions' ? '#ChampionsLeague' : '#NFL');
+  else if ((pkg.category || pkg.sport) === 'Fútbol' || pkg.sport === 'futbol') tags.push('#Fútbol');
+  else tags.push('#NFL');
+  return tags.join(' ');
+}
+function socialTexts(pkg, raw) {
+  const withSite = (t, max) => {
+    let text = clean(t, max);
+    if (!/camsports\.github\.io/i.test(text)) text = text.replace(/\s*$/, '') + '\n\n👉 Lee todo en ' + SITE;
+    if (!/#CAMSports/i.test(text)) text += '\n\n' + hashtags(pkg);
+    return text;
+  };
+  const podium = pkg.kind === 'power_rankings' ? pkg.teams.slice(0, 3).map((t, i) => (i + 1) + '. ' + (t.name || '…')).join('\n') : '';
+  const x = oneLine(raw?.x, 200) || (pkg.kind === 'power_rankings' ? pkg.title + '\n' + podium : pkg.title);
+  const ig = raw?.instagram || (pkg.kind === 'power_rankings'
+    ? pkg.title + '\n\n' + podium + '\n\n' + pkg.pregunta + ' Deja tu Take en CAM Sports.'
+    : pkg.title + '\n\n' + pkg.summary + '\n\n' + pkg.pregunta);
+  const tt = raw?.tiktok || (pkg.kind === 'power_rankings' ? pkg.title + ' 🔥 ' + pkg.pregunta : pkg.title + ' — ' + pkg.pregunta);
+  return {twitter: clean(x, 230) + '\n\n{enlace}', instagram: withSite(ig, 1700), tiktok: withSite(tt, 900)};
+}
+
+/* ---------- 3. Vista previa ---------- */
+let renderTimer = 0, renderToken = 0;
+function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(renderSlides, 450); }
+async function renderSlides() {
+  const pkg = state.pkg; if (!pkg) return;
+  const token = ++renderToken;
+  const strip = $('#rdStrip'), coverImg = $('#rdCoverImg');
+  try {
+    await Slides.prepare(pkg);
+    if (token !== renderToken) return;
+    const toUrl = cv => new Promise(res => cv.toBlob(b => res(b ? URL.createObjectURL(b) : cv.toDataURL('image/jpeg', .85)), 'image/jpeg', .85));
+    const cover = await toUrl(Slides.cover(pkg, state.photo));
+    const list = await Promise.all(Slides.carousel(pkg, state.format, state.photo).map(toUrl));
+    if (token !== renderToken) return;
+    [state.coverUrl, ...state.thumbs[state.format]].forEach(u => u && u.startsWith('blob:') && URL.revokeObjectURL(u));
+    state.coverUrl = cover; state.thumbs[state.format] = list;
+    if (coverImg) coverImg.src = cover;
+    if (strip) strip.replaceChildren(...list.map((src, i) => h('button', {type: 'button', class: 'rd-slide rd-slide-' + state.format, onclick: () => openViewer(i)},
+      h('img', {src, alt: 'Foto ' + (i + 1) + ' de ' + list.length, loading: 'lazy'}))));
+    const count = $('#rdSlideCount'); if (count) count.textContent = list.length + ' fotos';
+  } catch (e) {
+    if (strip) strip.replaceChildren(notice(friendly(e, 'No pude dibujar las fotos.'), 'error'));
+  }
+}
+function field(label, input, help) {
+  const id = input.id || ('rd' + Math.random().toString(36).slice(2, 8));
+  input.id = id;
+  return h('div', {class: 'rd-field'}, h('label', {for: id}, label), input, help ? h('p', {class: 'rd-help'}, help) : null);
+}
+function bind(input, apply, rerender = true) {
+  input.addEventListener('input', () => { apply(input.value); if (rerender) scheduleRender(); });
+  return input;
+}
+function teamOptions(sport, selected) {
+  return [h('option', {value: ''}, 'Elige equipo'), ...state.teams[sport].map(t => h('option', {value: t.id, selected: String(t.id) === String(selected)}, t.name))];
+}
+function rankingEditor(pkg) {
+  const rows = pkg.teams.map((t, i) => {
+    const select = h('select', {'aria-label': 'Equipo del puesto ' + (i + 1), onchange: () => {
+      const team = state.teams[pkg.sport].find(x => String(x.id) === select.value);
+      Object.assign(pkg.teams[i], {id: team?.id || '', name: team?.name || '', logo: team?.logo || ''});
+      recomputeMoves(pkg); scheduleRender();
+    }}, teamOptions(pkg.sport, t.id));
+    const frase = bind(h('input', {value: t.frase, maxlength: 110, 'aria-label': 'Frase del carrusel, puesto ' + (i + 1)}), v => { pkg.teams[i].frase = v; });
+    const texto = bind(h('textarea', {rows: 4, 'aria-label': 'Texto de la nota, puesto ' + (i + 1)}), v => { pkg.teams[i].texto = v; }, false);
+    texto.value = t.texto;
+    return h('li', {class: 'rd-rank-row'},
+      h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)),
+      h('div', null, select, frase, h('details', null, h('summary', null, 'Texto de la nota'), texto)));
+  });
+  return h('ol', {class: 'rd-rank-list'}, rows);
+}
+function recomputeMoves(pkg) {
+  const current = pkg.sport === 'champions' ? state.estado?.champions : state.estado?.nfl;
+  const previous = (current?.team_ids || []).map(String);
+  pkg.teams.forEach((t, i) => { const prev = previous.indexOf(String(t.id)); t.move = !t.id || !previous.length ? 0 : prev < 0 ? 'new' : prev - i; });
+}
+function bodyText(pkg) { return pkg.body.map(b => b.tipo === 'subtitulo' ? '## ' + b.texto : b.texto).join('\n\n'); }
+function parseBodyText(text) {
+  return text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => /^##\s+/.test(p) ? {tipo: 'subtitulo', texto: p.replace(/^##\s+/, '')} : {tipo: 'parrafo', texto: p});
+}
+function xCount(text) { return text.replace('{enlace}', 'x'.repeat(23)).length; }
+async function showPreview() {
+  const pkg = state.pkg;
+  state.thumbs = {post: [], tiktok: []};
+  const redes = state.estado?.redes || {};
+  const socialOn = Boolean(redes.activas && redes.clave_buffer);
+  const connected = new Set((redes.canales || []).filter(c => c.conectado).map(c => c.network));
+
+  const web = h('section', {class: 'rd-card'},
+    h('h2', null, 'La nota en la web'),
+    h('img', {id: 'rdCoverImg', class: 'rd-cover', alt: 'Portada de la nota', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}),
+    field('Título', bind(h('input', {value: pkg.title, maxlength: 160}), v => { pkg.title = v; })),
+    pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; }), 'Así sale en la portada del carrusel y en el ranking de la web.') : null,
+    field('Entradilla', bind(h('textarea', {rows: 2, maxlength: 300}), v => { pkg.summary = v; }), null),
+    pkg.kind === 'noticia' ? field('Sección', h('select', {onchange: ev => { pkg.category = ev.target.value; }}, CATEGORIES.map(c => h('option', {value: c, selected: c === pkg.category}, c)))) : null,
+    pkg.kind === 'opinion' ? field('Deporte', h('select', {onchange: ev => { pkg.sport = ev.target.value; }}, OPINION_SPORTS.map(([v, l]) => h('option', {value: v, selected: v === pkg.sport}, l)))) : null,
+    pkg.kind === 'power_rankings'
+      ? field('Entrada (opcional)', bind(h('textarea', {rows: 3}), v => { pkg.intro = v; }, false))
+      : h('details', {class: 'rd-body-details'}, h('summary', null, 'Texto completo de la nota'),
+          bind(h('textarea', {rows: 12, 'aria-label': 'Texto completo de la nota'}), v => { pkg.body = parseBodyText(v); }, false),
+          h('p', {class: 'rd-help'}, 'Un párrafo por bloque. Un subtítulo empieza por «## ».')));
+  web.querySelectorAll('textarea')[0].value = pkg.summary;
+  if (pkg.kind === 'power_rankings') web.querySelectorAll('textarea')[1].value = pkg.intro || '';
+  else web.querySelector('.rd-body-details textarea').value = bodyText(pkg);
+
+  const content = pkg.kind === 'power_rankings'
+    ? h('section', {class: 'rd-card'}, h('h2', null, 'Los diez del ranking'),
+        h('p', {class: 'rd-help'}, 'La frase sale en el carrusel; el texto, en la nota. Las flechas se calculan con el ranking vigente.'),
+        rankingEditor(pkg))
+    : h('section', {class: 'rd-card'}, h('h2', null, 'Ideas del carrusel'),
+        h('p', {class: 'rd-help'}, 'Una idea por foto (de 2 a 4).'),
+        ...[0, 1, 2, 3].map(i => field('Idea ' + (i + 1), bind(h('input', {value: pkg.puntos[i] || '', maxlength: 160}), v => { pkg.puntos[i] = v; pkg.puntos = pkg.puntos.map(x => x || ''); }))));
+  const question = field('Pregunta del cierre', bind(h('input', {value: pkg.pregunta, maxlength: 80}), v => { pkg.pregunta = v; }));
+  content.append(question);
+
+  const tabs = h('div', {class: 'rd-tabs', role: 'tablist'},
+    [['post', 'Instagram 4:5'], ['tiktok', 'TikTok 9:16']].map(([f, label]) => h('button', {type: 'button', role: 'tab', 'aria-selected': String(state.format === f), class: 'rd-tab',
+      onclick: ev => { state.format = f; tabs.querySelectorAll('.rd-tab').forEach(t => t.setAttribute('aria-selected', String(t === ev.currentTarget))); renderSlides(); }}, label)));
+  const carousel = h('section', {class: 'rd-card'},
+    h('div', {class: 'rd-row-between'}, h('h2', null, 'Carrusel'), h('span', {id: 'rdSlideCount', class: 'rd-muted'}, '')),
+    tabs,
+    h('div', {id: 'rdStrip', class: 'rd-strip', 'aria-label': 'Fotos del carrusel'}, h('p', {class: 'rd-muted'}, 'Dibujando las fotos…')),
+    h('p', {class: 'rd-help'}, 'Toca una foto para verla grande. Se actualizan solas al cambiar los textos.'));
+
+  const xCounter = h('span', {class: 'rd-counter'});
+  const xArea = h('textarea', {rows: 4});
+  const updateX = () => { const n = xCount(xArea.value); xCounter.textContent = n + ' / 280'; xCounter.classList.toggle('rd-over', n > 280); };
+  xArea.value = pkg.texts.twitter; xArea.addEventListener('input', () => { pkg.texts.twitter = xArea.value; updateX(); }); updateX();
+  const igArea = h('textarea', {rows: 7}); igArea.value = pkg.texts.instagram; igArea.addEventListener('input', () => { pkg.texts.instagram = igArea.value; });
+  const ttArea = h('textarea', {rows: 5}); ttArea.value = pkg.texts.tiktok; ttArea.addEventListener('input', () => { pkg.texts.tiktok = ttArea.value; });
+  const texts = h('section', {class: 'rd-card'},
+    h('h2', null, 'Textos para cada red'),
+    h('div', {class: 'rd-field'}, h('div', {class: 'rd-row-between'}, h('label', {for: 'rdTextX'}, 'X'), xCounter), Object.assign(xArea, {id: 'rdTextX'}),
+      h('p', {class: 'rd-help'}, '«{enlace}» se cambia solo por el enlace de la nota.')),
+    field('Instagram', Object.assign(igArea, {id: 'rdTextIg'})),
+    field('TikTok', Object.assign(ttArea, {id: 'rdTextTt'})));
+
+  const nets = h('div', {class: 'rd-nets'}, NETWORKS.map(([key, label, detail]) => {
+    const available = socialOn && connected.has(key);
+    if (!available) state.networks[key] = false;
+    return h('label', {class: 'rd-net' + (available ? '' : ' rd-net-off')},
+      h('input', {type: 'checkbox', checked: available && state.networks[key], disabled: !available, onchange: ev => { state.networks[key] = ev.target.checked; }}),
+      h('span', null, h('strong', null, label), h('small', null, available ? detail : 'sin conectar')));
+  }));
+  const at = h('input', {type: 'datetime-local', 'aria-label': 'Fecha y hora de las redes', hidden: state.when !== 'later', value: state.at, onchange: ev => { state.at = ev.target.value; }});
+  const whenGroup = h('div', {class: 'rd-when', role: 'radiogroup', 'aria-label': 'Cuándo salen las redes'},
+    h('label', null, h('input', {type: 'radio', name: 'rdWhen', value: 'now', checked: state.when === 'now', onchange: () => { state.when = 'now'; at.hidden = true; }}),
+      h('span', null, 'Ahora', h('small', null, 'La web al momento; las redes en ' + SOCIAL_DELAY_MIN + ' min (puedes deshacer).'))),
+    h('label', null, h('input', {type: 'radio', name: 'rdWhen', value: 'later', checked: state.when === 'later', onchange: () => { state.when = 'later'; at.hidden = false; at.focus(); }}),
+      h('span', null, 'Programar las redes', h('small', null, 'La web sale ahora.'))),
+    at);
+  const where = h('section', {class: 'rd-card'},
+    h('h2', null, 'Dónde y cuándo'),
+    h('p', {class: 'rd-help'}, 'La web siempre. Las redes que marques:'),
+    nets,
+    socialOn ? null : notice('Las redes no están conectadas. Conecta Buffer en «Conexiones» para que salgan solas; mientras, puedes guardar las fotos y subirlas a mano.', 'warn'),
+    whenGroup);
+
+  const status = h('div', {class: 'rd-form-status', role: 'status'});
+  const publishButton = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: () => publish(status, publishButton)}, 'Publicar');
+  const bar = h('div', {class: 'rd-bar'},
+    h('button', {type: 'button', class: 'rd-button', onclick: () => { state.pkg = null; showCompose(); }}, 'Volver'),
+    publishButton);
+
+  show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
+    pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Claude conectado salen redactados.', 'info') : null,
+    web, carousel, content, texts, where, status, bar);
+  renderSlides();
+}
+function openViewer(index) {
+  const list = state.thumbs[state.format];
+  let i = index;
+  const img = h('img', {class: 'rd-viewer-img rd-viewer-' + state.format, alt: ''});
+  const label = h('p', {class: 'rd-muted'});
+  const paint = () => { img.src = list[i]; img.alt = 'Foto ' + (i + 1) + ' de ' + list.length; label.textContent = (i + 1) + ' / ' + list.length; };
+  openDialog('Foto del carrusel', h('div', {class: 'rd-viewer'}, img,
+    h('div', {class: 'rd-actions'},
+      h('button', {type: 'button', class: 'rd-button', onclick: () => { i = (i + list.length - 1) % list.length; paint(); }}, 'Anterior'),
+      label,
+      h('button', {type: 'button', class: 'rd-button', onclick: () => { i = (i + 1) % list.length; paint(); }}, 'Siguiente'))));
+  paint();
+}
+
+/* ---------- 4. Publicar ---------- */
+function articleHtml(pkg) {
+  const paras = text => clean(text, 8000).split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean).map(p => '<p>' + esc(p) + '</p>').join('');
+  if (pkg.kind === 'power_rankings') {
+    return (pkg.intro ? paras(pkg.intro) : '') + pkg.teams.map((t, i) =>
+      '<h3 data-cam-rank-team="' + esc(t.id) + '" data-cam-rank="' + (i + 1) + '">' + (i + 1) + '. ' + esc(t.name) + '</h3>' + paras(t.texto || t.frase)).join('');
+  }
+  return pkg.body.map(b => b.tipo === 'subtitulo' ? '<h3>' + esc(b.texto) + '</h3>' : paras(b.texto)).join('');
+}
+function opinionText(pkg) { return pkg.body.map(b => b.texto.trim()).filter(Boolean).join('\n\n'); }
+function canvasBlob(canvas) {
+  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('No pude preparar una foto.')), 'image/jpeg', .9));
+}
+async function upload(path, canvas) {
+  const blob = await canvasBlob(canvas);
+  const {error} = await sb.storage.from(BUCKET).upload(path, blob, {contentType: 'image/jpeg', cacheControl: '31536000', upsert: false});
+  if (error) throw Error('No se pudo subir una foto (' + (error.message || 'error') + ').');
+  return SUPABASE_URL + '/storage/v1/object/public/' + BUCKET + '/' + path;
+}
+function validate(pkg) {
+  if (pkg.title.trim().length < 5) return 'El título necesita al menos 5 caracteres.';
+  if (pkg.kind === 'power_rankings') {
+    const ids = pkg.teams.map(t => t.id);
+    if (ids.some(id => !id)) return 'Elige los diez equipos del ranking.';
+    if (new Set(ids).size !== 10) return 'Hay un equipo repetido en el ranking.';
+    if (!pkg.edition.trim()) return 'Escribe la semana o jornada del ranking.';
+  } else {
+    if (!pkg.body.length) return 'Falta el texto de la nota.';
+    if (pkg.puntos.filter(p => oneLine(p)).length < 2) return 'El carrusel necesita al menos dos ideas.';
+    if (pkg.kind === 'opinion' && opinionText(pkg).length > 8000) return 'Una opinión puede tener hasta 8.000 caracteres.';
+  }
+  if (!oneLine(pkg.author || state.author)) return 'Falta la firma.';
+  if (state.networks.twitter && xCount(pkg.texts.twitter) > 280) return 'El texto de X pasa de 280 caracteres.';
+  if (state.when === 'later') {
+    const t = new Date(state.at);
+    if (!state.at || isNaN(t) || t < Date.now() + 3 * 60000) return 'Elige una hora para las redes (al menos dentro de 3 minutos).';
+  }
+  return '';
+}
+async function publish(status, button) {
+  if (state.busy) return;
+  const pkg = state.pkg;
+  pkg.puntos = (pkg.puntos || []).map(p => oneLine(p, 160)).filter(Boolean);
+  pkg.author = oneLine(state.author || pkg.author, 80);
+  const problem = validate(pkg);
+  if (problem) { status.replaceChildren(notice(problem, 'error')); return; }
+  const networks = Object.entries(state.networks).filter(([, on]) => on).map(([k]) => k);
+  state.busy = true; button.disabled = true;
+  const step = text => status.replaceChildren(notice(text));
+  try {
+    step('Dibujando las fotos…');
+    await Slides.prepare(pkg);
+    const folder = 'redaccion/' + uuid() + '/';
+    const jobs = [['web.jpg', Slides.cover(pkg, state.photo)]];
+    if (networks.includes('instagram')) Slides.carousel(pkg, 'post', state.photo).forEach((cv, i) => jobs.push(['ig-' + (i + 1) + '.jpg', cv]));
+    if (networks.includes('tiktok')) Slides.carousel(pkg, 'tiktok', state.photo).forEach((cv, i) => jobs.push(['tt-' + (i + 1) + '.jpg', cv]));
+    const urls = {};
+    for (let i = 0; i < jobs.length; i++) {
+      step('Subiendo fotos (' + (i + 1) + ' de ' + jobs.length + ')…');
+      urls[jobs[i][0]] = await upload(folder + jobs[i][0], jobs[i][1]);
+    }
+    const pick = prefix => Object.keys(urls).filter(k => k.startsWith(prefix)).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => urls[k]);
+    const images = {};
+    if (networks.includes('twitter')) images.twitter = [urls['web.jpg']];
+    if (networks.includes('instagram')) images.instagram = pick('ig-');
+    if (networks.includes('tiktok')) images.tiktok = pick('tt-');
+    step('Publicando…');
+    const payload = {
+      kind: pkg.kind, title: oneLine(pkg.title, 160), summary: oneLine(pkg.summary, 300),
+      body: pkg.kind === 'opinion' ? opinionText(pkg) : articleHtml(pkg),
+      author: pkg.author, cover_url: urls['web.jpg'], sport: pkg.sport, category: pkg.category,
+      image_focus_x: 50, image_focus_y: 40, prompt: clean(state.texto, 12000),
+      ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
+      slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase})) : pkg.puntos,
+      networks, images,
+      texts: {twitter: pkg.texts.twitter, instagram: pkg.texts.instagram, tiktok: pkg.texts.tiktok},
+      social_at: state.when === 'later' ? new Date(state.at).toISOString() : null
+    };
+    const {data, error} = await sb.rpc('cam_redaccion_publicar', {p: payload});
+    if (error) throw error;
+    state.result = {...data, title: payload.title, kind: pkg.kind};
+    state.texto = ''; state.photo = null; state.photoUrl = '';
+    await refreshEstado().catch(() => {});
+    showDone();
+    renderHistory();
+  } catch (e) {
+    status.replaceChildren(notice(friendly(e, 'No se pudo publicar. No salió nada; inténtalo de nuevo.'), 'error'));
+  } finally { state.busy = false; button.disabled = false; }
+}
+
+/* ---------- 5. Publicado ---------- */
+const NET_LABEL = {twitter: 'X', instagram: 'Instagram', tiktok: 'TikTok'};
+const STATUS_LABEL = {queued: 'en cola', submitting: 'enviando', accepted: 'enviada', published: 'publicada', failed: 'falló', uncertain: 'revisar en Buffer', cancelled: 'cancelada'};
+let doneTimer = 0;
+function showDone() {
+  clearInterval(doneTimer);
+  const r = state.result;
+  const box = h('section', {class: 'rd-card rd-done'});
+  const paint = () => {
+    const pub = (state.estado?.publicaciones || []).find(p => p.id === r.id);
+    const redes = pub?.redes || {};
+    const pending = Object.values(redes).some(d => d.status === 'queued');
+    const left = r.social_at ? Math.max(0, Math.round((new Date(r.social_at) - Date.now()) / 60000)) : 0;
+    box.replaceChildren(...[
+      h('p', {class: 'rd-done-mark', 'aria-hidden': 'true'}, '✓'),
+      h('h1', null, pub?.undone_at ? 'Retirado de la web' : 'Publicado'),
+      h('p', {class: 'rd-done-title'}, r.title),
+      pub?.undone_at ? null : h('a', {class: 'rd-button rd-primary', href: r.link, target: '_blank', rel: 'noopener'}, 'Ver la nota en la web'),
+      r.note ? notice(r.note, 'warn') : null,
+      (r.networks || []).length ? h('div', {class: 'rd-net-status'},
+        h('p', null, pending ? 'Las redes salen a las ' + timeLabel(r.social_at) + (left ? ' (en ' + left + ' min)' : '') + '.' : 'Redes:'),
+        h('ul', null, r.networks.map(n => {
+          const d = redes[n] || {status: 'queued'};
+          return h('li', null, h('strong', null, NET_LABEL[n]), ' · ', STATUS_LABEL[d.status] || d.status,
+            d.url ? [' · ', h('a', {href: d.url, target: '_blank', rel: 'noopener'}, 'ver')] : null,
+            d.status === 'failed' && d.error ? h('small', null, ' ' + d.error) : null);
+        }))) : null,
+      h('div', {class: 'rd-actions rd-actions-wrap'},
+        pending ? h('button', {type: 'button', class: 'rd-button', onclick: () => undo(r.id, false)}, 'Deshacer redes') : null,
+        pub && !pub.undone_at ? h('button', {type: 'button', class: 'rd-button rd-danger', onclick: () => undo(r.id, true)}, pending ? 'Deshacer todo (también la web)' : 'Quitar de la web') : null,
+        h('button', {type: 'button', class: 'rd-button', onclick: () => { clearInterval(doneTimer); state.pkg = null; showCompose(); }}, 'Nueva publicación'))
+    ].filter(Boolean));
+  };
+  paint();
+  show(box);
+  doneTimer = setInterval(async () => {
+    if (!document.body.contains(box)) { clearInterval(doneTimer); return; }
+    await refreshEstado().catch(() => {});
+    paint(); renderHistory();
+  }, 30000);
+}
+async function undo(id, web) {
+  const sure = web
+    ? confirm('¿Quitar la nota de la web y cancelar las redes que no han salido? Si era un ranking, vuelve el anterior si nadie lo cambió.')
+    : confirm('¿Cancelar las publicaciones en redes que todavía no han salido? La nota sigue en la web.');
+  if (!sure) return;
+  const {data, error} = await sb.rpc('cam_redaccion_deshacer', {p_id: id, p_quitar_web: web});
+  if (error) { alert(friendly(error)); return; }
+  const sent = (data?.ya_salieron || []).map(n => NET_LABEL[n]);
+  await refreshEstado().catch(() => {});
+  if (sent.length) alert('Ya había salido en ' + sent.join(' y ') + '. Bórrala desde esa red o desde Buffer.');
+  if (state.result?.id === id) showDone();
+  renderHistory();
+}
+
+/* ---------- historial ---------- */
+const KIND_LABEL = {power_rankings: 'Power Rankings', noticia: 'Noticia', opinion: 'Opinión'};
+function renderHistory() {
+  const wrap = $('#rdHistory');
+  const list = state.estado?.publicaciones || [];
+  if (!wrap) return;
+  wrap.hidden = !list.length;
+  if (!list.length) return;
+  wrap.replaceChildren(h('h2', {id: 'rdHistoryTitle'}, 'Últimas publicaciones'),
+    h('ul', {class: 'rd-history-list'}, list.map(p => {
+      const nets = Object.entries(p.redes || {});
+      const pending = nets.some(([, d]) => d.status === 'queued');
+      return h('li', {class: 'rd-history-item' + (p.undone_at ? ' rd-undone' : '')},
+        h('div', null,
+          h('span', {class: 'rd-history-kind'}, KIND_LABEL[p.kind] || p.kind, ' · ', p.author, ' · ', ago(p.created_at)),
+          p.undone_at ? h('strong', null, p.title) : h('a', {href: p.link, target: '_blank', rel: 'noopener'}, p.title),
+          h('div', {class: 'rd-history-nets'}, p.undone_at ? h('span', {class: 'rd-pill rd-off'}, 'retirada de la web') : null,
+            nets.map(([n, d]) => h('span', {class: 'rd-pill ' + (d.status === 'published' ? 'rd-ok' : d.status === 'failed' || d.status === 'uncertain' ? 'rd-bad' : '')},
+              NET_LABEL[n] + ' · ' + (d.status === 'queued' && p.social_at ? 'sale ' + timeLabel(p.social_at) : STATUS_LABEL[d.status] || d.status))))),
+        pending && !p.undone_at ? h('button', {type: 'button', class: 'rd-link', onclick: () => undo(p.id, false)}, 'Deshacer redes') : null);
+    })));
+}
+
+/* ---------- conexiones ---------- */
+function openConnections() {
+  const e = state.estado || {}, redes = e.redes || {};
+  const block = (service, title, ok, help, link) => {
+    const input = h('input', {type: 'password', autocomplete: 'off', spellcheck: false, placeholder: ok ? 'Pega una clave nueva para cambiarla' : 'Pega aquí la clave', 'aria-label': 'Clave de ' + title});
+    const status = h('p', {class: 'rd-form-status', role: 'status'});
+    const save = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
+      if (input.value.trim().length < 20) { status.textContent = 'Pega la clave completa.'; return; }
+      save.disabled = true; status.textContent = 'Comprobando la clave…';
+      try {
+        await callFunction({accion: 'conectar', servicio: service, clave: input.value.trim()});
+        input.value = ''; status.textContent = 'Conectado ✓';
+        await refreshEstado();
+        setTimeout(() => { closeDialog(); if (state.pkg) showPreview(); else showCompose(); }, 900);
+      } catch (err) { status.textContent = friendly(err); } finally { save.disabled = false; }
+    }}, 'Guardar');
+    return h('section', {class: 'rd-connection'},
+      h('h3', null, title, ' ', h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, ok ? 'conectado' : 'sin conectar')),
+      h('p', {class: 'rd-help'}, help, ' ', h('a', {href: link, target: '_blank', rel: 'noopener'}, 'Abrir')),
+      input, save, status);
+  };
+  openDialog('Conexiones', h('div', null,
+    block('claude', 'Claude', e.claude,
+      'Escribe la nota y los textos a partir de lo que dictas. Crea una clave en la consola de Claude (API keys); se paga por uso.',
+      'https://platform.claude.com/settings/keys'),
+    block('buffer', 'Redes (Buffer)', redes.activas && redes.clave_buffer,
+      'Publica en X, Instagram y TikTok. En Buffer: Settings → API → Personal access → Generate (permisos de publicar). La clave se comprueba antes de guardarse y nunca vuelve a mostrarse.',
+      'https://publish.buffer.com/settings/api'),
+    redes.ultimo_error ? h('p', {class: 'rd-help'}, 'Último error de las redes: ', redes.ultimo_error) : null));
+}
+
+/* ---------- diálogo ---------- */
+function openDialog(title, content) {
+  const d = $('#rdDialog');
+  d.replaceChildren(
+    h('div', {class: 'rd-dialog-head'}, h('h2', {id: 'rdDialogTitle'}, title),
+      h('button', {type: 'button', class: 'rd-icon-button', 'aria-label': 'Cerrar', onclick: closeDialog}, '×')),
+    content);
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+}
+function closeDialog() { const d = $('#rdDialog'); if (d.open && d.close) d.close(); else d.removeAttribute('open'); }
+
+$('#rdConnectionsButton')?.addEventListener('click', openConnections);
+$('#rdDialog')?.addEventListener('click', ev => { if (ev.target === ev.currentTarget) closeDialog(); });
+
+window.camRedaccion = Object.freeze({_state: () => state, _guided: guided, _normalize: normalize, _articleHtml: articleHtml, refresh: boot});
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

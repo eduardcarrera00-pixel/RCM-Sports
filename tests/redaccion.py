@@ -1,0 +1,333 @@
+"""Redacción (9 dic 2026): la página redaccion/ de principio a fin, en Chromium y sin red.
+
+Supabase es el falso de tests/fake-supabase.js (más subida de fotos y sesión con token) y
+la función cam-redaccion se responde aquí. Cubre:
+  · sin sesión → acceso con usuario y contraseña; cuenta sin permiso → aviso;
+  · modo guiado (sin Claude): Power Rankings NFL dictados en lista → 10 puestos con
+    flechas frente al ranking vigente, portada y carrusel de 6 fotos (4:5 y 9:16);
+    publicar sube 13 fotos y manda cam_redaccion_publicar con los 10 ids, la semana,
+    el texto de X con {enlace} y las fotos de cada red; pantalla «Publicado» con la hora
+    de las redes y «Deshacer redes» (cam_redaccion_deshacer);
+  · ranking incompleto → pregunta por los puestos que faltan;
+  · noticia con foto propia, sin TikTok → 5 fotos y solo X + Instagram;
+  · con Claude: el paquete de la función (opinión) llega a la vista previa y se publica
+    como opinión con el texto en párrafos;
+  · redes sin conectar → casillas desactivadas, aviso y publicación solo en la web;
+  · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
+
+Uso: python3 -B tests/redaccion.py [--shots DIR]
+"""
+import contextlib, functools, http.server, json, pathlib, re, sys, threading
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = pathlib.Path(sys.argv[sys.argv.index('--shots') + 1]) if '--shots' in sys.argv else None
+if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
+FAKE = (ROOT / 'tests/fake-supabase.js').read_text(encoding='utf8')
+# La Redacción además sube fotos, pide la sesión con su token y guarda sesiones.
+FAKE_EXTRA = """
+(() => {
+  const make = window.supabase.createClient;
+  window.supabase.createClient = (...a) => {
+    const c = make(...a), F = window.__fake;
+    F.uploads = F.uploads || [];
+    c.storage = { from: bucket => ({ upload: async (path, blob, opts) => { F.uploads.push({bucket, path, type: blob.type, size: blob.size, opts}); return {data: {path}, error: null}; } }) };
+    c.auth.getSession = async () => ({ data: { session: F.user ? { user: F.user, access_token: 'token-de-prueba' } : null }, error: null });
+    c.auth.setSession = async () => { F.user = F.loginUser; return { data: { user: F.user }, error: null }; };
+    return c;
+  };
+})();
+"""
+ME = 'b5b3c2ca-c2bd-418c-b9ea-6b34612b6976'
+NFL = [('SF', 'San Francisco 49ers'), ('BUF', 'Buffalo Bills'), ('CHI', 'Chicago Bears'), ('DEN', 'Denver Broncos'), ('JAX', 'Jacksonville Jaguars'),
+       ('DET', 'Detroit Lions'), ('KC', 'Kansas City Chiefs'), ('CIN', 'Cincinnati Bengals'), ('MIN', 'Minnesota Vikings'), ('LAR', 'Los Angeles Rams'),
+       ('GB', 'Green Bay Packers'), ('PHI', 'Philadelphia Eagles'), ('DAL', 'Dallas Cowboys'), ('LAC', 'Los Angeles Chargers')]
+CLUBS = [('psg', 'Paris Saint-Germain'), ('rma', 'Real Madrid'), ('bar', 'Barcelona'), ('bay', 'Bayern München')]
+
+
+def setup(user=True, editor=True, claude=False, social=True):
+    estado = dict(
+        redes=dict(activas=social, clave_buffer=social, pausa_hasta=None, ultimo_error=None,
+                   canales=[dict(network=n, conectado=True) for n in ('instagram', 'tiktok', 'twitter')]),
+        claude=claude,
+        nfl=dict(edition='Week 11', team_ids=['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB'], updated_at='2026-12-03T22:35:06.980689+00:00'),
+        champions=dict(id='c0000000-0000-4000-8000-000000000001', season='2026/27', edition='Jornada 5', team_ids=[c[0] for c in CLUBS]),
+        publicaciones=[])
+    return """
+    const F = window.__fake; F.tables = F.tables || {}; F.rpc = F.rpc || {};
+    F.loginUser = {id: '%(me)s', email: 'eduardcarrera00@example.com', user_metadata: {username: 'eduardcarrera00', display_name: 'Eduard Carrera'}};
+    if (%(user)s) F.user = F.loginUser;
+    F.tables.editors = %(editor)s ? [{user_id: '%(me)s'}] : [];
+    F.tables.nfl_teams = %(nfl)s;
+    F.tables.champions_clubs = %(clubs)s;
+    F.estado = %(estado)s;
+    F.rpc.cam_redaccion_estado = async () => ({data: JSON.parse(JSON.stringify(F.estado)), error: null});
+    F.rpc.cam_redaccion_publicar = async ({p}) => {
+      F.published = p;
+      const id = 'd0000000-0000-4000-8000-00000000000' + (F.estado.publicaciones.length + 1);
+      const at = p.networks.length ? new Date(Date.now() + 10 * 60000).toISOString() : null;
+      const link = 'https://camsports.github.io/?' + (p.kind === 'opinion' ? 'opinion=' : 'article=') + 'a1';
+      F.estado.publicaciones.unshift({id, kind: p.kind, title: p.title, author: p.author, link, created_at: new Date().toISOString(), social_at: at,
+        networks: p.networks, undone_at: null, social_cancelled_at: null,
+        redes: Object.fromEntries(p.networks.map(n => [n, {status: 'queued', url: null, error: null}]))});
+      return {data: {id, link, networks: p.networks, social_at: at, note: p.networks.length ? null : null}, error: null};
+    };
+    F.rpc.cam_redaccion_deshacer = async ({p_id, p_quitar_web}) => {
+      F.undone = {p_id, p_quitar_web};
+      const pub = F.estado.publicaciones.find(x => x.id === p_id);
+      for (const d of Object.values(pub.redes)) if (d.status === 'queued') d.status = 'cancelled';
+      return {data: {id: p_id, canceladas: pub.networks, ya_salieron: [], web: 'sigue'}, error: null};
+    };
+    """ % dict(me=ME, user='true' if user else 'false', editor='true' if editor else 'false',
+               nfl=json.dumps([dict(id=i, name=n, logo='') for i, n in NFL]),
+               clubs=json.dumps([dict(id=i, name=n, logo='') for i, n in CLUBS]), estado=json.dumps(estado))
+
+
+@contextlib.contextmanager
+def page_for(fake_js, width=390, dark=True, function=None):
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f'http://127.0.0.1:{srv.server_address[1]}'
+    calls = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = browser.new_context(viewport={'width': width, 'height': 860}, device_scale_factor=2)
+        def route(r):
+            url = r.request.url
+            if 'supabase-js' in url:
+                return r.fulfill(status=200, content_type='application/javascript', body=FAKE + FAKE_EXTRA)
+            if '/functions/v1/cam-redaccion' in url:
+                body = json.loads(r.request.post_data or '{}'); calls.append(body)
+                status, out = function(body) if function else (500, {'ok': False, 'error': 'sin función'})
+                return r.fulfill(status=status, content_type='application/json', body=json.dumps(out))
+            if '/functions/v1/username-auth' in url:
+                calls.append(json.loads(r.request.post_data or '{}'))
+                return r.fulfill(status=200, content_type='application/json', body=json.dumps({'session': {'access_token': 'a', 'refresh_token': 'b'}, 'username': 'eduardcarrera00'}))
+            if url.startswith(base) and url.split('?')[0].endswith('.html') or url.rstrip('/') == base + '/redaccion':
+                resp = r.fetch()
+                return r.fulfill(response=resp, body=re.sub(r'\s+integrity="[^"]*"', '', resp.text()))
+            if url.startswith(base): return r.continue_()
+            return r.abort()
+        ctx.route('**/*', route)
+        ctx.add_init_script('window.__fake=window.__fake||{};' + fake_js)
+        ctx.add_init_script("try{localStorage.setItem('rcm_sports_theme','%s')}catch(e){}" % ('dark' if dark else 'light'))
+        page = ctx.new_page()
+        page.errors = []
+        page.on('pageerror', lambda e: page.errors.append(str(e)))
+        page.on('dialog', lambda d: d.accept())
+        page.calls = calls
+        page.goto(base + '/redaccion/index.html', wait_until='load')
+        page.wait_for_timeout(500)
+        try:
+            yield page
+        finally:
+            browser.close(); srv.shutdown()
+
+
+def no_overflow(page, label):
+    assert not re.search(r'\bnull\b|\bundefined\b', page.inner_text('body')), label + ': texto «null» en la página'
+    over = page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+    assert over <= 0, f'{label}: la página se desborda {over}px'
+
+
+def shot(page, name):
+    if SHOTS: page.screenshot(path=str(SHOTS / f'{name}.png'), full_page=True)
+
+
+PR_TEXT = """Voy a subir los Power Rankings NFL semana 14
+1. 49ers: cuatro triunfos al hilo y una defensa que ahoga a cualquiera.
+Lo hicieron sin Purdy, que es lo que más dice de este equipo.
+2. Bills: ganan sin brillar, controlan el reloj.
+3. Broncos: la defensa sostiene.
+4. Bears: Caleb ya juega como franquicia.
+5. Chiefs: Mahomes saca agua de las piedras.
+6. Lions: muy sólidos en casa.
+7. Jaguars: la sorpresa del año no afloja.
+8. Bengals: Burrow los mantiene vivos.
+9. Vikings: irregulares pero peligrosos.
+10. Rams: vuelven al Top 10."""
+
+
+def test_guided_power_rankings():
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        assert 'Hola, Eduard' in page.inner_text('h1')
+        no_overflow(page, 'escribir 390')
+        shot(page, 'redaccion-escribir-390-noche')
+        assert page.is_visible('text=modo guiado')
+        page.fill('#rdText', PR_TEXT)
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-rank-list')
+        rows = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
+        assert rows == ['SF', 'BUF', 'DEN', 'CHI', 'KC', 'DET', 'JAX', 'CIN', 'MIN', 'LAR'], rows
+        state = page.evaluate('window.camRedaccion._state().pkg')
+        assert state['edition'] == 'Semana 14' and state['title'] == 'Power Rankings NFL · Semana 14', state['title']
+        moves = [t['move'] for t in state['teams']]
+        assert moves == [0, 0, 1, -1, 2, 0, -2, 0, 0, 'new'], moves
+        assert 'Purdy' in state['teams'][0]['texto'] and state['teams'][0]['frase'].startswith('Cuatro triunfos')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
+        assert page.inner_text('#rdSlideCount') == '6 fotos'
+        assert page.get_attribute('#rdCoverImg', 'src').startswith('blob:')
+        no_overflow(page, 'vista previa 390')
+        shot(page, 'redaccion-pr-preview-390-noche')
+        page.click('text=TikTok 9:16')
+        page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 6")
+        page.click('#rdStrip .rd-slide >> nth=1')
+        page.wait_for_selector('.rd-viewer-img')
+        page.click('.rd-dialog [aria-label=Cerrar]')
+        assert '{enlace}' in page.input_value('#rdTextX')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert p['kind'] == 'power_rankings' and p['sport'] == 'nfl'
+        assert p['ranking']['team_ids'] == rows and p['ranking']['edition'] == 'Semana 14'
+        assert p['ranking']['expected'] == '2026-12-03T22:35:06.980689+00:00'
+        assert sorted(p['networks']) == ['instagram', 'tiktok', 'twitter'], p['networks']
+        assert len(p['images']['instagram']) == 6 and len(p['images']['tiktok']) == 6 and len(p['images']['twitter']) == 1
+        assert all(re.match(r'^https://zahuhmvmqvxaunqebqaa\.supabase\.co/storage/v1/object/public/article-images/redaccion/[0-9a-f-]{36}/(web|ig-\d|tt-\d)\.jpg$', u) for u in p['images']['instagram'] + p['images']['tiktok'] + [p['cover_url']])
+        assert p['texts']['twitter'].endswith('{enlace}') and '#CAMSports' in p['texts']['instagram']
+        assert '<h3 data-cam-rank-team="SF" data-cam-rank="1">1. San Francisco 49ers</h3>' in p['body']
+        assert '<p>Lo hicieron sin Purdy, que es lo que más dice de este equipo.</p>' in p['body']
+        assert p['social_at'] is None and p['author'] == 'Eduard Carrera'
+        ups = page.evaluate('window.__fake.uploads')
+        assert len(ups) == 13 and all(u['bucket'] == 'article-images' and u['type'] == 'image/jpeg' and u['size'] > 20000 for u in ups), ups[:2]
+        done = page.inner_text('.rd-done')
+        assert 'Publicado' in done and 'Las redes salen a las' in done and 'Deshacer redes' in done, done
+        no_overflow(page, 'publicado 390')
+        shot(page, 'redaccion-pr-publicado')
+        page.click('text=Deshacer redes')
+        page.wait_for_function('window.__fake.undone')
+        assert page.evaluate('window.__fake.undone') == {'p_id': 'd0000000-0000-4000-8000-000000000001', 'p_quitar_web': False}
+        page.wait_for_function("!document.querySelector('.rd-done').innerText.includes('Deshacer redes')")
+        assert 'cancelada' in page.inner_text('.rd-done')
+        assert page.is_visible('#rdHistory >> text=Power Rankings NFL · Semana 14')
+        assert not page.errors, page.errors
+
+
+def test_missing_ranks():
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('text=Power Rankings NFL')
+        page.fill('#rdText', '1. 49ers: invictos\n2. Bills: sólidos\n3. Chiefs: vivos')
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-question')
+        text = page.inner_text('.rd-question')
+        assert 'Faltan los puestos 4, 5, 6, 7, 8, 9, 10' in text, text
+        assert not page.is_visible('text=Seguir así')
+        assert not page.errors, page.errors
+
+
+def test_news_with_photo_and_networks():
+    with page_for(setup(), dark=False) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-chip >> text=Noticia')
+        page.fill('#rdText', 'Los 49ers extienden a su coordinador defensivo hasta 2029\n\nLa franquicia aseguró la continuidad del plan defensivo tras cuatro victorias seguidas.\n\nEl vestidor pidió continuidad: el plan funciona incluso sin el quarterback titular.\n\nPara nosotros es la firma más importante del año en San Francisco.')
+        page.set_input_files('#rdPhoto', str(ROOT / 'assets/cam-login-arch-night-20261023.jpg'))
+        page.wait_for_selector('.rd-photo-thumb')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert page.input_value('.rd-card input >> nth=0') == 'Los 49ers extienden a su coordinador defensivo hasta 2029'
+        no_overflow(page, 'noticia 390 día')
+        shot(page, 'redaccion-noticia-preview-390-dia')
+        page.uncheck('.rd-net:has-text("TikTok") input')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert p['kind'] == 'noticia' and p['category'] == 'NFL', (p['kind'], p['category'])
+        assert sorted(p['networks']) == ['instagram', 'twitter'] and len(p['images']['instagram']) == 5 and 'tiktok' not in p['images']
+        assert p['body'].startswith('<p>La franquicia aseguró') and p['summary'].startswith('La franquicia aseguró')
+        assert len(page.evaluate('window.__fake.uploads')) == 6
+        assert not page.errors, page.errors
+
+
+def claude_function(body):
+    if body.get('accion') == 'preparar':
+        return 200, {'ok': True, 'modelo': 'claude-sonnet-5-5', 'paquete': {
+            'kind': 'opinion', 'falta': None, 'sport': 'nfl', 'title': 'Mahomes no está en declive: está solo',
+            'kicker': 'Opinión NFL', 'summary': 'El problema de Kansas City no es su quarterback.',
+            'body': [{'tipo': 'parrafo', 'texto': 'Nadie en esta liga hace más con menos.'}, {'tipo': 'subtitulo', 'texto': 'La línea'},
+                     {'tipo': 'parrafo', 'texto': 'El problema está en la línea ofensiva, no en el brazo.'}],
+            'puntos': ['Nadie hace más con menos.', 'El problema es la línea, no el brazo.', 'Denle armas y vuelve a ser el mejor.'],
+            'pregunta': '¿Estás de acuerdo?', 'x': 'Mahomes no está en declive: está solo.',
+            'instagram': 'MAHOMES NO ESTÁ EN DECLIVE\n\nEstá solo.\n\n#CAMSports #NFL', 'tiktok': 'Mahomes está solo #CAMSports'}}
+    return 400, {'ok': False, 'error': '?'}
+
+
+def test_claude_opinion():
+    with page_for(setup(claude=True), width=1280, function=claude_function) as page:
+        page.wait_for_selector('#rdText')
+        assert page.is_visible('text=Claude escribe la nota')
+        page.fill('#rdText', 'quiero decir que mahomes no está en declive, que está solo, que la línea es el problema')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert page.calls[-1]['accion'] == 'preparar' and page.calls[-1]['autor'] == 'Eduard Carrera'
+        assert page.input_value('#rdTextX') == 'Mahomes no está en declive: está solo.\n\n{enlace}'
+        assert 'camsports.github.io' in page.input_value('#rdTextIg')
+        no_overflow(page, 'opinión 1280')
+        shot(page, 'redaccion-opinion-preview-1280')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert p['kind'] == 'opinion' and p['sport'] == 'nfl'
+        assert p['body'] == 'Nadie en esta liga hace más con menos.\n\nLa línea\n\nEl problema está en la línea ofensiva, no en el brazo.', p['body']
+        assert not page.errors, page.errors
+
+
+def test_social_off_and_access():
+    with page_for(setup(social=False)) as page:
+        page.wait_for_selector('#rdText')
+        assert page.is_visible('text=sin conectar: solo se publica en la web')
+        page.fill('#rdText', PR_TEXT)
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-nets')
+        assert page.eval_on_selector_all('.rd-net input', 'els => els.every(e => e.disabled && !e.checked)')
+        assert page.is_visible('text=Las redes no están conectadas')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert p['networks'] == [] and p['images'] == {}
+        assert len(page.evaluate('window.__fake.uploads')) == 1
+        assert not page.errors, page.errors
+    with page_for(setup(user=False)) as page:
+        page.wait_for_selector('.rd-login')
+        page.fill('#rdUser', 'eduardcarrera00'); page.fill('#rdPass', 'secreta123')
+        page.click('.rd-login button')
+        page.wait_for_selector('#rdText')
+        assert page.calls[0] == {'action': 'login', 'username': 'eduardcarrera00', 'password': 'secreta123'}
+    with page_for(setup(editor=False)) as page:
+        page.wait_for_selector('text=solo para los administradores')
+        assert not page.is_visible('#rdConnectionsButton')
+
+
+def test_connections_dialog():
+    def fn(body):
+        return (200, {'ok': True, 'servicio': body.get('servicio')}) if body.get('accion') == 'conectar' else (400, {})
+    with page_for(setup(), function=fn) as page:
+        page.wait_for_selector('#rdText')
+        page.click('#rdConnectionsButton')
+        page.wait_for_selector('.rd-dialog[open] >> text=Redes (Buffer)')
+        page.fill('.rd-connection >> nth=0 >> input', 'sk-ant-api03-' + 'x' * 40)
+        page.evaluate("window.__fake.estado.claude = true")
+        page.click('.rd-connection >> nth=0 >> text=Guardar')
+        page.wait_for_selector('text=Conectado ✓')
+        assert page.calls[-1] == {'accion': 'conectar', 'servicio': 'claude', 'clave': 'sk-ant-api03-' + 'x' * 40}
+        page.wait_for_selector('text=Claude escribe la nota')
+        assert not page.errors, page.errors
+
+
+def test_guided_parser_spoken():
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        out = page.evaluate("""() => window.camRedaccion._guided(
+          'power rankings de la semana 9\\nnúmero uno los Niners que siguen invictos\\nel dos Buffalo, sólidos\\ntercero los Jefes', '')""")
+        assert out['kind'] == 'power_rankings' and out['edition'] == 'Semana 9'
+        assert [t and t['id'] for t in out['teams'][:3]] == ['SF', 'BUF', 'KC'], out['teams'][:3]
+        assert out['teams'][0]['frase'] == 'Que siguen invictos', out['teams'][0]
+
+
+if __name__ == '__main__':
+    for name, fn in list(globals().items()):
+        if name.startswith('test_'):
+            fn(); print('ok', name)
