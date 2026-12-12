@@ -4,17 +4,18 @@
 //
 //  · preparar  → convierte lo que el administrador dijo o escribió en un paquete:
 //                tipo, título, resumen, texto de la nota, frases para el carrusel y
-//                textos para X, Instagram y TikTok. Lo escribe Claude (API de
-//                Anthropic) con la clave guardada en Vault. No publica nada: la
-//                página enseña la vista previa y publica con cam_redaccion_publicar().
+//                textos para X, Instagram y TikTok. No publica nada: la página
+//                enseña la vista previa y publica con cam_redaccion_publicar().
+//                Escribe Claude si su clave está conectada (de pago, opcional); si no,
+//                el modelo abierto Llama 3.3 70B de Cloudflare Workers AI (gratis).
 //                modo «nota» (por defecto): la redacta como nota periodística de CAM
 //                Sports; modo «literal»: respeta las palabras del administrador.
-//  · ilustrar  → pinta con Gemini (Google) una ilustración al óleo para la
-//                portada: una horizontal (16:9, nota y X) y una vertical (9:16,
-//                carrusel). Sin personas reconocibles, sin logos y sin texto.
-//                Devuelve las dos en base64; no guarda nada.
-//  · conectar  → comprueba y guarda en Vault la clave de Claude, de Buffer o de
-//                Google (imágenes). Buffer: al guardarla se reactiva la cola.
+//  · ilustrar  → pinta una ilustración al óleo para la portada con FLUX.1 schnell
+//                de Cloudflare Workers AI (gratis: 10.000 «neuronas» al día, ≈100
+//                imágenes). Sin personas reconocibles, sin logos y sin texto.
+//                Devuelve la imagen en base64; no guarda nada.
+//  · conectar  → comprueba y guarda en Vault la cuenta de Cloudflare (gratis), la
+//                clave de Buffer o la de Claude. Buffer: al guardarla se reactiva la cola.
 //
 // Acceso: la sesión del administrador (su token de Supabase) y su fila en `editors`.
 // Las claves nunca vuelven al navegador. Sin dependencias externas.
@@ -27,8 +28,9 @@ const ORIGINS = new Set([
   "http://127.0.0.1:5500", "http://localhost:5500",
 ]);
 const MODELS = ["claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-5"];
-// Mismo precio por imagen; se prueba primero el más nuevo (dic 2026).
-const IMAGE_MODELS = ["gemini-nano-banana-3", "gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image", "gemini-3.1-flash-image", "gemini-2.5-flash-image"];
+// Cloudflare Workers AI (plan gratis, sin tarjeta).
+const CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const CF_IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORIES = ["NFL", "Fútbol", "Fútbol Americano Colegial", "Básquetbol", "Tenis", "Ciclismo", "Picks"];
 
@@ -106,12 +108,19 @@ async function conectar(args: Json) {
     const saved = await rest("rpc/cam_redaccion_secret_set", { secret: true, body: { p_name: "cam_buffer_api_key", p_value: key } });
     return { ok: true, servicio: "buffer", caducadas: saved?.caducadas ?? 0 };
   }
-  if (service === "imagenes") {
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key } });
-    if (res.status === 400 || res.status === 401 || res.status === 403) throw new Problem("Google no aceptó esa clave. Revisa que la copiaste entera.");
-    if (!res.ok) throw new Problem("No pude comprobar la clave de Google ahora mismo. Inténtalo en un momento.", 502);
-    await rest("rpc/cam_redaccion_secret_set", { secret: true, body: { p_name: "cam_gemini_api_key", p_value: key } });
-    return { ok: true, servicio: "imagenes" };
+  if (service === "cloudflare") {
+    const account = String(args.cuenta ?? "").trim().toLowerCase();
+    if (!/^[0-9a-f]{32}$/.test(account)) throw new Problem("El Account ID son 32 letras y números. Cópialo de la página de Workers AI.");
+    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/models/search?per_page=1`, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403 || data?.success === false) {
+      throw new Problem("Cloudflare no aceptó esa cuenta o ese token. Revisa que el token sea de Workers AI y que el Account ID sea de la misma cuenta.");
+    }
+    if (!res.ok) throw new Problem("No pude comprobar Cloudflare ahora mismo. Inténtalo en un momento.", 502);
+    await rest("rpc/cam_redaccion_secret_set", { secret: true, body: { p_name: "cam_cloudflare_ai", p_value: `${account}:${key}` } });
+    return { ok: true, servicio: "cloudflare" };
   }
   throw new Problem("Servicio desconocido.");
 }
@@ -220,8 +229,12 @@ async function preparar(args: Json, who: { name: string }) {
   const autor = String(args.autor ?? who.name).slice(0, 80);
   const modo = args.modo === "literal" ? "literal" : "nota";
   const key = await secret("cam_anthropic_api_key");
-  if (!key) throw new Problem("Todavía no está conectada la clave de Claude.", 409);
   const ctx = await context(tipo, autor, modo);
+  if (!key) {
+    const cf = await cloudflare();
+    if (!cf) throw new Problem("Todavía no está conectada la escritura (Cloudflare o Claude).", 409);
+    return await prepararGratis(cf, ctx, texto);
+  }
   const body = {
     max_tokens: 6000,
     system: systemPrompt(ctx),
@@ -250,66 +263,86 @@ async function preparar(args: Json, who: { name: string }) {
   throw new Problem(`Claude no pudo preparar la publicación (${lastError.slice(0, 160)}).`, 502);
 }
 
-// ── Ilustración al óleo con Gemini ────────────────────────────────────────
+// ── Gratis con Cloudflare Workers AI: escritura e ilustración al óleo ─────
 const SCENES: Record<string, string> = {
   nfl: "an American football stadium at dusk seen from high in the stands, an empty green field with white yard lines, soft mist and distant floodlights",
   futbol: "a football (soccer) stadium at dusk seen from the stands, an empty pitch with a ball resting near the centre circle, soft mist and distant floodlights",
   general: "an empty sports stadium at dusk, soft mist over the field and warm distant lights",
 };
-function imagePrompt(escena: string, ratio: string): string {
+// Cuenta de Cloudflare guardada como «accountId:token».
+async function cloudflare(): Promise<{ account: string; token: string } | null> {
+  const raw = await secret("cam_cloudflare_ai");
+  const at = raw ? raw.indexOf(":") : -1;
+  return raw && at > 0 ? { account: raw.slice(0, at), token: raw.slice(at + 1) } : null;
+}
+async function cfRun(cf: { account: string; token: string }, model: string, body: Json): Promise<any> {
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/ai/run/${model}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data?.success !== false) return data?.result ?? data;
+  const msg = String(data?.errors?.[0]?.message ?? res.status);
+  if (res.status === 429 || /neuron|free allocation|daily/i.test(msg)) {
+    throw new Problem("Se acabó el cupo gratis de hoy en Cloudflare (se renueva cada día a las 7 de la noche, hora de Toronto; 8 en verano). Mientras, puedes publicar con las plantillas.", 429);
+  }
+  if (res.status === 401 || res.status === 403) throw new Problem("Cloudflare ya no acepta el token. Vuelve a conectarlo en Conexiones.", 409);
+  const err = new Problem(`Cloudflare no respondió bien (${msg.slice(0, 140)}).`, 502);
+  (err as any).raw = msg;
+  throw err;
+}
+function firstJson(text: string): any {
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(text.slice(start, end + 1)); } catch { return null; }
+}
+// Llama 3.3 70B en modo JSON con el mismo esquema que Claude; si el modelo no
+// cumple el esquema, se repite pidiendo el JSON en texto.
+async function prepararGratis(cf: { account: string; token: string }, ctx: Json, texto: string) {
+  const schema = JSON.parse(JSON.stringify(PACKAGE_TOOL.input_schema));
+  schema.properties.falta = { type: "string", description: "Una sola pregunta si falta algo imprescindible; vacío si no falta nada." };
+  const messages = [
+    { role: "system", content: systemPrompt(ctx) + "\n\nResponde únicamente con el objeto JSON de la publicación." },
+    { role: "user", content: `Esto es lo que quiero publicar:\n\n${texto}` },
+  ];
+  let out: any = null;
+  try {
+    const r = await cfRun(cf, CF_TEXT_MODEL, { messages, max_tokens: 4096, temperature: 0.4, response_format: { type: "json_schema", json_schema: schema } });
+    out = typeof r?.response === "string" ? firstJson(r.response) : r?.response;
+  } catch (e) {
+    if (e instanceof Problem && e.status !== 502) throw e;
+  }
+  if (!out || typeof out !== "object") {
+    const keys = Object.keys(schema.properties).join(", ");
+    const r = await cfRun(cf, CF_TEXT_MODEL, {
+      messages: [messages[0], { role: "user", content: `${messages[1].content}\n\nDevuelve SOLO un objeto JSON válido con estas claves: ${keys}.` }],
+      max_tokens: 4096, temperature: 0.4,
+    });
+    out = typeof r?.response === "string" ? firstJson(r.response) : r?.response;
+  }
+  if (!out || typeof out !== "object" || !out.title) throw new Problem("La escritura gratis no devolvió la publicación. Inténtalo otra vez.", 502);
+  if (out.falta === "") out.falta = null;
+  return { ok: true, modelo: CF_TEXT_MODEL, paquete: out };
+}
+function imagePrompt(escena: string): string {
   return [
-    "A calm, elegant classical oil painting with visible brushstrokes, in the spirit of 19th-century landscape painters.",
-    "Palette: deep night blue and slate, warm cream highlights and touches of soft gold; gentle evening light and a little mist; a serene, trustworthy mood.",
-    `Scene: ${escena}.`,
-    ratio === "9:16"
-      ? "Vertical composition with calm, uncluttered space in the upper and middle areas so text can be placed on top."
-      : "Wide composition with calm, uncluttered space in the centre so text can be placed on top.",
-    "Strictly no text, letters, numbers, scoreboards, logos, crests, brand marks or flags. No recognizable people or faces; if any people appear they are tiny distant silhouettes seen from behind.",
+    `Classical oil painting, visible brushstrokes, 19th-century landscape style: ${escena}.`,
+    "Deep night blue and slate palette with warm cream highlights and soft gold light, gentle evening mist, serene and calm mood.",
+    "Wide, quiet composition with open sky. Pure painting: no lettering, no signs, no logos, no flags. Any people are tiny distant silhouettes seen from behind.",
   ].join(" ");
 }
-async function paint(key: string, prompt: string, ratio: string): Promise<{ data: string; mime: string; model: string }> {
-  let last = "";
-  for (const model of IMAGE_MODELS) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: ratio } },
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
-      const parts = data?.candidates?.[0]?.content?.parts ?? [];
-      const img = parts.find((p: any) => !p.thought && p.inlineData?.data);
-      if (img) return { data: img.inlineData.data, mime: img.inlineData.mimeType || "image/png", model };
-      last = String(data?.candidates?.[0]?.finishReason ?? "sin imagen");
-      if (/SAFETY|PROHIBITED|BLOCK/i.test(last)) throw new Problem("Google no quiso pintar esa escena. Prueba con «Otra ilustración».", 422);
-      continue;
-    }
-    last = String(data?.error?.message ?? res.status);
-    if (/billing|quota|FREE_TIER|limit: 0/i.test(last) || res.status === 429) {
-      throw new Problem("Google pide activar la facturación (o se agotó la cuota) para pintar imágenes. Revísalo en Google AI Studio → Billing.", 402);
-    }
-    if ((res.status === 400 && /API key/i.test(last)) || res.status === 401 || (res.status === 403 && /key|permission/i.test(last))) {
-      throw new Problem("La clave de Google ya no es válida. Vuelve a conectarla en Conexiones.", 409);
-    }
-    if (!(res.status === 404 || /not found|not supported|model/i.test(last))) break;
-  }
-  throw new Problem(`No se pudo pintar la ilustración (${last.slice(0, 140)}).`, 502);
-}
 async function ilustrar(args: Json) {
-  const key = await secret("cam_gemini_api_key");
-  if (!key) throw new Problem("Todavía no está conectada la clave de imágenes (Google).", 409);
+  const cf = await cloudflare();
+  if (!cf) throw new Problem("Todavía no está conectada la cuenta de Cloudflare (gratis).", 409);
   const sport = args.sport === "futbol" || args.sport === "champions" ? "futbol" : args.sport === "nfl" ? "nfl" : "general";
   let escena = String(args.escena ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 400);
   if (escena.length < 12) escena = SCENES[sport];
-  const [wide, tall] = await Promise.all([paint(key, imagePrompt(escena, "16:9"), "16:9"), paint(key, imagePrompt(escena, "9:16"), "9:16")]);
-  return {
-    ok: true, modelo: wide.model, escena,
-    wide: `data:${wide.mime};base64,${wide.data}`,
-    tall: `data:${tall.mime};base64,${tall.data}`,
-  };
+  const r = await cfRun(cf, CF_IMAGE_MODEL, { prompt: imagePrompt(escena), steps: 8, seed: Math.floor(Math.random() * 2_000_000_000) });
+  const image = r?.image;
+  if (typeof image !== "string" || image.length < 1000) throw new Problem("No llegó la ilustración. Prueba con «Otra ilustración».", 502);
+  const url = `data:image/jpeg;base64,${image}`;
+  return { ok: true, modelo: CF_IMAGE_MODEL, escena, wide: url, tall: url };
 }
 
 Deno.serve(async (req) => {

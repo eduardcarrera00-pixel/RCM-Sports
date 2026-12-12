@@ -7,9 +7,10 @@ a la pantalla de inicio del teléfono como app.
 ## Qué hace
 1. El administrador escribe o dicta lo que quiere publicar («Power Rankings de la
    semana 14: 1. 49ers…», una noticia o una opinión). Puede añadir una foto.
-2. **Preparar**: con la clave de Claude conectada, la función `cam-redaccion`
-   convierte el texto en un paquete (título, entradilla, nota, frases del carrusel,
-   textos de X/Instagram/TikTok). Sin clave, el modo guiado entiende listas
+2. **Preparar**: con la cuenta gratis de Cloudflare (o la clave de Claude, opcional y
+   de pago) conectada, la función `cam-redaccion` convierte el texto en un paquete
+   (título, entradilla, nota, frases del carrusel, textos de X/Instagram/TikTok).
+   Sin nada conectado, el modo guiado entiende listas
    numeradas y notas con el título en la primera línea. Si falta algo (un puesto del
    ranking), pregunta solo eso.
 3. **Vista previa** en una pantalla: portada de la nota, carrusel (Instagram 4:5 y
@@ -20,26 +21,38 @@ a la pantalla de inicio del teléfono como app.
    10 minutos después (o la hora programada). Mientras no salgan, **Deshacer redes**;
    también **Quitar de la web** (si era un ranking y nadie lo cambió, vuelve el anterior).
 
+## Todo gratis con Cloudflare Workers AI (12 dic, «No dinero»)
+- Una cuenta gratis de Cloudflare (sin tarjeta) da 10.000 «neuronas» al día, que se
+  renuevan a medianoche UTC. Una publicación gasta unas 500 (≈400 la escritura con
+  Llama 3.3 70B y ≈100 la ilustración con FLUX.1 schnell): unas 15–20 al día.
+- Se conecta en Redacción → Conexiones → «Cloudflare · gratis»: Account ID + token de
+  Workers AI (dash.cloudflare.com → Workers AI → «Use REST API» → «Create a Workers AI
+  API Token»). Se comprueba con `/ai/models/search` y se guarda en Vault como
+  `cam_cloudflare_ai` = `accountId:token`.
+- Si se acaba el cupo del día, la página lo dice y se puede publicar con las plantillas
+  (sin ilustración) y con el modo guiado.
+- Claude queda **opcional** (de pago): si su clave está, escribe Claude en vez de Llama.
+- Google/Gemini se quitó (no tiene nivel gratis para imágenes). La clave
+  `cam_gemini_api_key` ya no se usa.
+
 ## Redactar como nota o dejarla como se escribió (12 dic)
-- En la página: «El texto de la nota» → **Que la redacte como nota** (por defecto; Claude la
+- En la página: «El texto de la nota» → **Que la redacte como nota** (por defecto; la
   escribe con estilo periodístico de CAM Sports, con la opinión y los datos del admin) o
-  **Dejarla como la escribí** (las palabras del admin tal cual; Claude solo pone título,
+  **Dejarla como la escribí** (las palabras del admin tal cual; solo se escriben título,
   frases del carrusel y textos de redes). La elección se recuerda en el teléfono.
 - En modo literal la página además fuerza el texto: el cuerpo de la nota son los párrafos
   escritos (sin la primera línea si es el título); en rankings, el texto de cada equipo del
   modo guiado si coincide el equipo.
 
 ## Ilustración al óleo (12 dic)
-- Con la clave de Google (Gemini) en «Conexiones», al llegar a la vista previa se pinta
-  sola una ilustración al óleo (2 imágenes: 16:9 y 9:16, unos 3 centavos de dólar cada
-  una; Google no tiene nivel gratis para imágenes, hay que activar la facturación).
-- Escena: la propone Claude (`escena`, en inglés) o una genérica por deporte. El prompt
-  pide paleta azul noche/crema/dorado, calma, espacio para texto y **sin texto, logos ni
-  personas reconocibles**. Las imágenes llevan la marca de agua invisible SynthID de Google.
+- Con Cloudflare conectado, al llegar a la vista previa se pinta sola una ilustración
+  al óleo (FLUX.1 schnell, 8 pasos, 1024×1024; la misma imagen se recorta a 16:9 y 9:16).
+- Escena: la propone quien escribe (`escena`, en inglés) o una genérica por deporte. El
+  prompt pide óleo del siglo XIX, paleta azul noche/crema/dorado, calma y **sin texto,
+  logos ni personas reconocibles** (siluetas lejanas de espaldas).
 - Va de fondo en la portada y el cierre del carrusel (con velo azul) y como foto de la nota
   (limpia; en rankings con velo, título y podio). La foto propia del admin tiene prioridad.
 - «Otra ilustración», «Quitarla/Ponerla». La función no guarda nada: devuelve base64.
-- Modelos (mismo precio): `gemini-nano-banana-3`, luego 2.1, 3.1-flash-lite-image…
 
 ## Fotos (`assets/cam-redaccion-slides.js`)
 Plantillas fijas: azul noche con montañas, crema y dorado, Playfair Display y Libre
@@ -54,8 +67,8 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
 - `cam_redaccion_publicar(p)`, `cam_redaccion_deshacer(id, quitar_web)`,
   `cam_redaccion_estado()`: solo editores (`rcm_is_editor()`).
 - `cam_redaccion_secret(_set)`: solo `service_role` (la función). Claves en Vault:
-  `cam_anthropic_api_key`, `cam_buffer_api_key` y `cam_gemini_api_key` (migración
-  `20261212194811_cam_redaccion_imagenes.sql`). Guardar la de Buffer reactiva
+  `cam_anthropic_api_key`, `cam_buffer_api_key` y `cam_cloudflare_ai` (migración
+  `20261212200001_cam_redaccion_cloudflare.sql`). Guardar la de Buffer reactiva
   `cam_social.settings.enabled` y cancela lo que llevaba más de 6 h en cola.
 - Cola de redes: `x_only_delivery` deja pasar Instagram/TikTok **solo** para eventos
   `redaccion:%` (lo automático sigue siendo solo X, decisión del 9 nov);
@@ -64,12 +77,13 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
 - `{enlace}` en los textos se cambia por el enlace de la nota (X lo cuenta como 23).
 
 ## Función `cam-redaccion` (verify_jwt = false; comprueba la sesión y `editors`)
-- `preparar`: Claude (`claude-sonnet-5-5`, con respaldo) con una herramienta
-  `paquete` obligatoria; contexto: equipos NFL, clubes de Champions y rankings vigentes.
-  Regla: no inventar datos.
-- `ilustrar`: Gemini, dos imágenes en paralelo; errores claros si falta facturación.
-- `conectar`: comprueba la clave (Anthropic `/v1/models`, Buffer `account`, Google
-  `/v1beta/models`) y la guarda.
+- `preparar`: Claude (`claude-sonnet-5-5`, con respaldo) con la herramienta `paquete`
+  si su clave está; si no, Llama 3.3 70B de Cloudflare en modo JSON con el mismo esquema
+  (y un segundo intento pidiendo el JSON en texto). Contexto: equipos NFL, clubes de
+  Champions y rankings vigentes. Regla: no inventar datos.
+- `ilustrar`: FLUX.1 schnell de Cloudflare; aviso claro si se acabó el cupo del día (429).
+- `conectar`: comprueba la clave (Cloudflare `/ai/models/search`, Buffer `account`,
+  Anthropic `/v1/models`) y la guarda.
 
 ## Pruebas
 `python3 -B tests/redaccion.py [--shots DIR]` (Chromium, Supabase falso, sin red).

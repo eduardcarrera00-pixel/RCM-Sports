@@ -15,6 +15,8 @@ la función cam-redaccion se responde aquí. Cubre:
   · redes sin conectar → casillas desactivadas, aviso y publicación solo en la web;
   · (12 dic) «Dejarla como la escribí» → la nota lleva las palabras del administrador
     aunque Claude la reescriba; por defecto se pide el modo «nota»;
+  · (12 dic) Cloudflare gratis: con solo Cloudflare conectado se escribe con la función;
+    Conexiones guarda Account ID + token;
   · (12 dic) ilustración al óleo: se pinta sola al llegar a la vista previa, «Otra
     ilustración», «Quitarla», error de facturación con «Reintentar», y publicar espera;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
@@ -49,11 +51,12 @@ NFL = [('SF', 'San Francisco 49ers'), ('BUF', 'Buffalo Bills'), ('CHI', 'Chicago
 CLUBS = [('psg', 'Paris Saint-Germain'), ('rma', 'Real Madrid'), ('bar', 'Barcelona'), ('bay', 'Bayern München')]
 
 
-def setup(user=True, editor=True, claude=False, social=True, imagenes=False):
+def setup(user=True, editor=True, claude=False, social=True, imagenes=False, cloudflare=None):
+    cloudflare = imagenes if cloudflare is None else cloudflare
     estado = dict(
         redes=dict(activas=social, clave_buffer=social, pausa_hasta=None, ultimo_error=None,
                    canales=[dict(network=n, conectado=True) for n in ('instagram', 'tiktok', 'twitter')]),
-        claude=claude, imagenes=imagenes,
+        claude=claude, imagenes=imagenes, cloudflare=cloudflare,
         nfl=dict(edition='Week 11', team_ids=['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB'], updated_at='2026-12-03T22:35:06.980689+00:00'),
         champions=dict(id='c0000000-0000-4000-8000-000000000001', season='2026/27', edition='Jornada 5', team_ids=[c[0] for c in CLUBS]),
         publicaciones=[])
@@ -262,7 +265,7 @@ def claude_function(body):
 def test_claude_opinion():
     with page_for(setup(claude=True), width=1280, function=claude_function) as page:
         page.wait_for_selector('#rdText')
-        assert page.is_visible('text=Claude escribe la nota')
+        assert page.is_visible('text=La Redacción escribe la nota')
         assert page.is_checked('input[name=rdModo][value=nota]')
         page.fill('#rdText', 'quiero decir que mahomes no está en declive, que está solo, que la línea es el problema')
         page.click('text=Preparar publicación')
@@ -312,14 +315,35 @@ def test_connections_dialog():
         return (200, {'ok': True, 'servicio': body.get('servicio')}) if body.get('accion') == 'conectar' else (400, {})
     with page_for(setup(), function=fn) as page:
         page.wait_for_selector('#rdText')
+        assert page.is_visible('text=Escritura: sin conectar')
         page.click('#rdConnectionsButton')
-        page.wait_for_selector('.rd-dialog[open] >> text=Redes (Buffer)')
-        page.fill('.rd-connection >> nth=0 >> input', 'sk-ant-api03-' + 'x' * 40)
-        page.evaluate("window.__fake.estado.claude = true")
-        page.click('.rd-connection >> nth=0 >> text=Guardar')
+        page.wait_for_selector('.rd-dialog[open] >> text=Cloudflare · gratis')
+        assert page.inner_text('.rd-connection >> nth=0').startswith('Cloudflare · gratis')
+        assert 'opcional, de pago' in page.inner_text('.rd-connection >> nth=2')
+        cf = page.locator('.rd-connection >> nth=0')
+        cf.locator('input >> nth=0').fill('xyz')
+        cf.locator('text=Guardar').click()
+        page.wait_for_selector('text=El Account ID son 32 letras y números.')
+        cf.locator('input >> nth=0').fill('0123456789abcdef0123456789abcdef')
+        cf.locator('input >> nth=1').fill('cf-token-' + 'x' * 30)
+        page.evaluate("window.__fake.estado.cloudflare = true; window.__fake.estado.imagenes = true")
+        cf.locator('text=Guardar').click()
         page.wait_for_selector('text=Conectado ✓')
-        assert page.calls[-1] == {'accion': 'conectar', 'servicio': 'claude', 'clave': 'sk-ant-api03-' + 'x' * 40}
-        page.wait_for_selector('text=Claude escribe la nota')
+        assert page.calls[-1] == {'accion': 'conectar', 'servicio': 'cloudflare', 'cuenta': '0123456789abcdef0123456789abcdef', 'clave': 'cf-token-' + 'x' * 30}
+        page.wait_for_selector('text=Escritura: conectada (gratis)')
+        assert page.is_visible('text=Ilustraciones: conectadas (gratis)')
+        assert page.is_visible('text=La Redacción escribe la nota')
+        assert not page.errors, page.errors
+
+
+def test_free_writer_only():
+    with page_for(setup(cloudflare=True), function=art_function()) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', 'mahomes está solo, la línea es el problema')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert [c['accion'] for c in page.calls][:1] == ['preparar']
+        assert not page.is_visible('text=Preparado en modo guiado')
         assert not page.errors, page.errors
 
 
@@ -403,7 +427,7 @@ def test_illustration():
         page.wait_for_selector('#rdText')
         page.fill('#rdText', PR_TEXT)
         page.click('text=Preparar publicación')
-        page.wait_for_selector('#rdArtBar >> text=Conecta Google')
+        page.wait_for_selector('#rdArtBar >> text=Conecta Cloudflare (gratis)')
         assert not page.errors, page.errors
 
 

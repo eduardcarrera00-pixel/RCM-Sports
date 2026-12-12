@@ -9,13 +9,14 @@
  * La web sale al momento; las redes, 10 minutos después (o a la hora programada),
  * y mientras tanto se puede deshacer.
  *
- * Quién escribe: con la clave de Claude conectada, la función cam-redaccion
- * convierte cualquier texto o dictado en la publicación: por defecto la redacta
- * como nota; con «Dejarla como la escribí» respeta las palabras del administrador.
- * Sin Claude, el modo guiado entiende listas («1. Chiefs: frase») y notas con
- * título en la primera línea (sale tal cual).
- * Ilustración (12 dic): con la clave de Google conectada, cada publicación lleva
- * una ilustración al óleo (Gemini) de fondo en la portada y el cierre; la foto
+ * Quién escribe: con la cuenta gratis de Cloudflare conectada (o la clave de
+ * Claude, opcional y de pago), la función cam-redaccion convierte cualquier texto
+ * o dictado en la publicación: por defecto la redacta como nota; con «Dejarla
+ * como la escribí» respeta las palabras del administrador. Sin nada conectado,
+ * el modo guiado entiende listas («1. Chiefs: frase») y notas con título en la
+ * primera línea (sale tal cual).
+ * Ilustración (12 dic): con Cloudflare conectado (gratis), cada publicación lleva
+ * una ilustración al óleo (FLUX) de fondo en la portada y el cierre; la foto
  * propia del administrador tiene prioridad.
  * Las fotos se dibujan aquí (cam-redaccion-slides.js) y se suben a la web.
  * Publicar, deshacer y el estado van por cam_redaccion_publicar/deshacer/estado,
@@ -102,6 +103,8 @@ try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch
 try { if (localStorage.getItem('cam_redaccion_modo') === 'literal') state.modo = 'literal'; } catch {}
 // Lo que va de fondo en portada y cierre: la foto propia o la ilustración.
 const artSource = () => state.photo || (state.useArt && state.art) || null;
+// ¿Hay quién escriba? Cloudflare (gratis) o Claude (de pago).
+const writer = () => Boolean(state.estado?.cloudflare || state.estado?.claude);
 
 const view = () => $('#rdView');
 function show(...nodes) {
@@ -195,7 +198,7 @@ const PLACEHOLDER = {
 };
 function showCompose() {
   state.result = null;
-  const claude = Boolean(state.estado?.claude);
+  const claude = writer();
   const text = h('textarea', {id: 'rdText', rows: 9, maxlength: 12000, placeholder: PLACEHOLDER[state.tipo], 'aria-describedby': 'rdTextHelp',
     oninput: () => { state.texto = text.value; }});
   text.value = state.texto;
@@ -220,8 +223,8 @@ function showCompose() {
     chips,
     h('div', {class: 'rd-input'}, text, mic),
     h('p', {id: 'rdTextHelp', class: 'rd-help'}, claude
-      ? 'Claude escribe la nota, las fotos y los textos de cada red a partir de lo que digas. No inventa datos: solo ordena lo tuyo.'
-      : 'Modo guiado: para un ranking, un equipo por línea («1. Chiefs: frase»); para una nota, el título en la primera línea. Conecta Claude para dictar libremente.'),
+      ? 'La Redacción escribe la nota, las fotos y los textos de cada red a partir de lo que digas. No inventa datos: solo ordena lo tuyo.'
+      : 'Modo guiado: para un ranking, un equipo por línea («1. Chiefs: frase»); para una nota, el título en la primera línea. Conecta Cloudflare (gratis) para dictar libremente.'),
     modeChoice(claude),
     photoRow, photoInput,
     h('div', {class: 'rd-field'}, h('label', {for: 'rdAuthor'}, 'Firma'), author),
@@ -236,7 +239,7 @@ function modeChoice(claude) {
     h('span', null, title, h('small', null, detail)));
   return h('fieldset', {class: 'rd-mode'},
     h('legend', null, 'El texto de la nota'),
-    option('nota', 'Que la redacte como nota', claude ? 'Claude la escribe con estilo de CAM Sports, con tu opinión y tus datos.' : 'Necesita la clave de Claude; mientras, sale como la escribiste.'),
+    option('nota', 'Que la redacte como nota', claude ? 'La escribe con estilo de CAM Sports, con tu opinión y tus datos.' : 'Necesita conectar Cloudflare (gratis); mientras, sale como la escribiste.'),
     option('literal', 'Dejarla como la escribí', 'Tus palabras tal cual; solo se separan los párrafos.'));
 }
 function paintPhotoRow(row, input) {
@@ -289,9 +292,9 @@ function connectionsSummary() {
   const e = state.estado || {};
   const redes = e.redes || {};
   const items = [
-    ['Claude', e.claude ? 'conectado' : 'sin conectar (modo guiado)', e.claude],
-    ['Redes', redes.activas && redes.clave_buffer ? 'conectadas' : 'sin conectar: solo se publica en la web', redes.activas && redes.clave_buffer],
-    ['Ilustraciones', e.imagenes ? 'conectadas' : 'sin conectar', e.imagenes]
+    ['Escritura', e.claude ? 'Claude' : e.cloudflare ? 'conectada (gratis)' : 'sin conectar (modo guiado)', writer()],
+    ['Ilustraciones', e.imagenes ? 'conectadas (gratis)' : 'sin conectar', e.imagenes],
+    ['Redes', redes.activas && redes.clave_buffer ? 'conectadas' : 'sin conectar: solo se publica en la web', redes.activas && redes.clave_buffer]
   ];
   return h('div', {class: 'rd-connections-summary'},
     items.map(([name, label, ok]) => h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, name + ': ' + label)),
@@ -303,10 +306,10 @@ async function prepare(status, button) {
   const texto = clean(state.texto, 12000);
   if (texto.length < 8) { status.replaceChildren(notice('Escribe o dicta un poco más de lo que quieres publicar.', 'error')); $('#rdText').focus(); return; }
   button.disabled = true;
-  status.replaceChildren(notice(state.estado?.claude ? 'Claude está escribiendo la nota, las fotos y los textos…' : 'Preparando…'));
+  status.replaceChildren(notice(writer() ? 'Escribiendo la nota, las fotos y los textos… (unos segundos)' : 'Preparando…'));
   try {
     let raw;
-    if (state.estado?.claude) {
+    if (writer()) {
       try { raw = await callFunction({accion: 'preparar', texto, tipo: state.tipo, autor: state.author, modo: state.modo}); }
       catch (e) {
         if (e.status === 409) { await refreshEstado().catch(() => {}); }
@@ -711,7 +714,7 @@ async function showPreview() {
     publishButton);
 
   show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
-    pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Claude conectado salen redactados.', 'info') : null,
+    pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Cloudflare (gratis) conectado salen redactados.', 'info') : null,
     web, carousel, content, texts, where, status, bar);
   paintArtBar();
   if (!state.photo && state.estado?.imagenes && !state.art && state.artStatus !== 'loading') generateArt();
@@ -723,7 +726,7 @@ function paintArtBar() {
   const button = (label, onclick, cls = 'rd-link') => h('button', {type: 'button', class: cls, onclick}, label);
   let content;
   if (state.photo) content = [h('span', null, 'De fondo va tu foto.')];
-  else if (!state.estado?.imagenes) content = [h('span', null, 'Sin ilustración. Conecta Google (imágenes) para que cada publicación lleve su óleo. '), button('Conexiones', openConnections)];
+  else if (!state.estado?.imagenes) content = [h('span', null, 'Sin ilustración. Conecta Cloudflare (gratis) para que cada publicación lleve su óleo. '), button('Conexiones', openConnections)];
   else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Pintando la ilustración al óleo… (unos segundos)')];
   else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo pintar la ilustración.'), ' ', button('Reintentar', generateArt)];
   else if (state.art) content = [
@@ -936,34 +939,62 @@ function renderHistory() {
 /* ---------- conexiones ---------- */
 function openConnections() {
   const e = state.estado || {}, redes = e.redes || {};
-  const block = (service, title, ok, help, link) => {
-    const input = h('input', {type: 'password', autocomplete: 'off', spellcheck: false, placeholder: ok ? 'Pega una clave nueva para cambiarla' : 'Pega aquí la clave', 'aria-label': 'Clave de ' + title});
-    const status = h('p', {class: 'rd-form-status', role: 'status'});
-    const save = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
-      if (input.value.trim().length < 20) { status.textContent = 'Pega la clave completa.'; return; }
-      save.disabled = true; status.textContent = 'Comprobando la clave…';
-      try {
-        await callFunction({accion: 'conectar', servicio: service, clave: input.value.trim()});
-        input.value = ''; status.textContent = 'Conectado ✓';
-        await refreshEstado();
-        setTimeout(() => { closeDialog(); if (state.pkg) showPreview(); else showCompose(); }, 900);
-      } catch (err) { status.textContent = friendly(err); } finally { save.disabled = false; }
+  const after = async (status) => {
+    status.textContent = 'Conectado ✓';
+    await refreshEstado();
+    setTimeout(() => { closeDialog(); if (state.pkg) showPreview(); else showCompose(); }, 900);
+  };
+  const saveButton = (status, run) => {
+    const b = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
+      b.disabled = true; status.textContent = 'Comprobando…';
+      try { await run(); await after(status); } catch (err) { status.textContent = friendly(err); } finally { b.disabled = false; }
     }}, 'Guardar');
+    return b;
+  };
+  const pill = ok => h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, ok ? 'conectado' : 'sin conectar');
+  const keyInput = (label, ok) => h('input', {type: 'password', autocomplete: 'off', spellcheck: false, placeholder: ok ? 'Pega una nueva para cambiarla' : 'Pega aquí', 'aria-label': label});
+
+  // Cloudflare: gratis, escribe e ilustra.
+  const account = h('input', {autocomplete: 'off', spellcheck: false, autocapitalize: 'none', placeholder: 'Account ID (32 letras y números)', 'aria-label': 'Account ID de Cloudflare'});
+  const cfToken = keyInput('Token de Workers AI', e.cloudflare);
+  const cfStatus = h('p', {class: 'rd-form-status', role: 'status'});
+  const cloudflare = h('section', {class: 'rd-connection'},
+    h('h3', null, 'Cloudflare · gratis ', pill(e.cloudflare)),
+    h('p', {class: 'rd-help'}, 'Escribe la nota a partir de lo que dictas y pinta la ilustración al óleo. Gratis y sin tarjeta (alcanza para unas 15 publicaciones al día).'),
+    h('ol', {class: 'rd-steps-list'},
+      h('li', null, 'Crea una cuenta gratis en ', h('a', {href: 'https://dash.cloudflare.com/sign-up', target: '_blank', rel: 'noopener'}, 'dash.cloudflare.com'), '.'),
+      h('li', null, 'Entra en ', h('a', {href: 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai', target: '_blank', rel: 'noopener'}, 'Workers AI'), ' y toca «Use REST API».'),
+      h('li', null, 'Copia el «Account ID» y pégalo abajo.'),
+      h('li', null, 'Toca «Create a Workers AI API Token» → «Create API Token» → «Copy API Token» y pégalo abajo.')),
+    account, cfToken,
+    saveButton(cfStatus, async () => {
+      if (!/^[0-9a-f]{32}$/i.test(account.value.trim())) throw Error('El Account ID son 32 letras y números.');
+      if (cfToken.value.trim().length < 20) throw Error('Pega el token completo.');
+      await callFunction({accion: 'conectar', servicio: 'cloudflare', cuenta: account.value.trim(), clave: cfToken.value.trim()});
+      cfToken.value = '';
+    }), cfStatus);
+
+  const simple = (service, title, ok, help, link, linkText) => {
+    const input = keyInput('Clave de ' + title, ok);
+    const status = h('p', {class: 'rd-form-status', role: 'status'});
     return h('section', {class: 'rd-connection'},
-      h('h3', null, title, ' ', h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, ok ? 'conectado' : 'sin conectar')),
-      h('p', {class: 'rd-help'}, help, ' ', h('a', {href: link, target: '_blank', rel: 'noopener'}, 'Abrir')),
-      input, save, status);
+      h('h3', null, title, ' ', pill(ok)),
+      h('p', {class: 'rd-help'}, help, ' ', h('a', {href: link, target: '_blank', rel: 'noopener'}, linkText)),
+      input,
+      saveButton(status, async () => {
+        if (input.value.trim().length < 20) throw Error('Pega la clave completa.');
+        await callFunction({accion: 'conectar', servicio: service, clave: input.value.trim()});
+        input.value = '';
+      }), status);
   };
   openDialog('Conexiones', h('div', null,
-    block('claude', 'Claude', e.claude,
-      'Escribe la nota y los textos a partir de lo que dictas. Crea una clave en la consola de Claude (API keys); se paga por uso.',
-      'https://platform.claude.com/settings/keys'),
-    block('buffer', 'Redes (Buffer)', redes.activas && redes.clave_buffer,
-      'Publica en X, Instagram y TikTok. En Buffer: Settings → API → Personal access → Generate (permisos de publicar). La clave se comprueba antes de guardarse y nunca vuelve a mostrarse.',
-      'https://publish.buffer.com/settings/api'),
-    block('imagenes', 'Ilustraciones (Google)', e.imagenes,
-      'Pinta una ilustración al óleo para cada publicación (unos 3 centavos de dólar por imagen; se pintan 2). En Google AI Studio: Get API key → Create API key, y activa la facturación del proyecto.',
-      'https://aistudio.google.com/apikey'),
+    cloudflare,
+    simple('buffer', 'Redes (Buffer)', redes.activas && redes.clave_buffer,
+      'Publica en X, Instagram y TikTok. En Buffer: Settings → API → Personal Access → + New Key (vencimiento 1 year). La clave se comprueba antes de guardarse y nunca vuelve a mostrarse.',
+      'https://publish.buffer.com/settings/api', 'Abrir Buffer'),
+    simple('claude', 'Claude · opcional, de pago', e.claude,
+      'Escribe mejor que la opción gratis. Si la conectas, se usa en lugar de Cloudflare para escribir. Se paga por uso con créditos de la consola de Claude.',
+      'https://platform.claude.com/settings/keys', 'Abrir la consola'),
     redes.ultimo_error ? h('p', {class: 'rd-help'}, 'Último error de las redes: ', redes.ultimo_error) : null));
 }
 
