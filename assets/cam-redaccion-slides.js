@@ -282,11 +282,19 @@ function coverPhoto(c, img, x, y, w, h, fx = 50, fy = 50) {
   c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
-// Foto propia (una imagen) o ilustración ({wide, tall}): la que mejor encaja.
+// Foto propia (una imagen), ilustración ({wide, tall}) o icono ({icon, bg}).
 function pickArt(art, shape) {
   if (!art) return null;
+  if (art.icon) return art;
   if (art.wide || art.tall) return art[shape] || art.wide || art.tall || null;
   return art;
+}
+const isIcon = art => Boolean(art && art.icon);
+// Icono dorado sobre su azul marino, como los de las publicaciones de CAM Sports.
+function iconFill(c, art, w, h) { c.fillStyle = art.bg || '#021B43'; c.fillRect(0, 0, w, h); }
+function drawIcon(c, art, cx, cy, size) {
+  const img = art.icon, side = Math.min(img.width, img.height);
+  c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, cx - size / 2, cy - size / 2, size, size);
 }
 function veil(c, w, h, strength = 1) {
   const g = c.createLinearGradient(0, 0, 0, h);
@@ -364,10 +372,11 @@ function prRows(c, F, pkg, u, from) {
     f.lines.forEach((l, k) => c.fillText(l, tx, ty + f.size * (1.1 + k * 1.42)));
   });
 }
-function closing(c, F, pkg, u, line2) {
+function closing(c, F, pkg, u, line2, art) {
   const cx = (F.l + F.r) / 2, width = F.r - F.l;
   let y = F.t + 40 * u;
-  y += drawLogo(c, cx, y, 300 * u) + 110 * u;
+  if (isIcon(art)) { drawIcon(c, art, cx, y + 230 * u, 460 * u); y += 520 * u; }
+  else y += drawLogo(c, cx, y, 300 * u) + 110 * u;
   const q = fitWrap(c, clean(pkg.pregunta || '¿Tú qué opinas?', 120), width - 40 * u, FONT.title, 92 * u, 54 * u, 4);
   c.font = FONT.title(q.size); c.fillStyle = K.ink; c.textAlign = 'center';
   q.lines.forEach((l, i) => c.fillText(l, cx, y + q.size * (.85 + i * 1.18)));
@@ -379,9 +388,28 @@ function closing(c, F, pkg, u, line2) {
 }
 
 /* ---------- Noticia / Opinión ---------- */
+// Portada con icono: logo pequeño, el icono grande y el titular debajo.
+function iconCover(c, F, pkg, u, art) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l;
+  const label = clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
+  const logoH = drawLogo(c, cx, F.t, 150 * u);
+  const t = fitWrap(c, clean(pkg.title, 160), width, FONT.title, 76 * u, 46 * u, 3);
+  const by = pkg.kind === 'opinion' && pkg.author ? 'Por ' + clean(pkg.author, 60) : '';
+  const blockH = 60 * u + t.lines.length * t.size * 1.14 + (by ? 60 * u : 0);
+  let y = F.b - 20 * u - blockH;
+  const top = F.t + logoH + 30 * u, room = y - 30 * u - top;
+  const size = Math.min(width, room);
+  drawIcon(c, art, cx, top + room / 2, size);
+  kicker(c, label, cx, y + 22 * u, u); y += 60 * u;
+  c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  t.lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (.85 + i * 1.14)));
+  y += t.lines.length * t.size * 1.14 + 20 * u;
+  if (by) { c.font = FONT.italic(30 * u); c.fillStyle = K.soft; c.fillText(by, cx, y + 30 * u); }
+}
 function newsCover(c, F, pkg, u, photo) {
   const cx = (F.l + F.r) / 2, width = F.r - F.l;
   const label = clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
+  if (isIcon(photo)) return iconCover(c, F, pkg, u, photo);
   if (photo) {
     coverPhoto(c, photo, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40);
     const shade = c.createLinearGradient(0, F.h * .28, 0, F.h);
@@ -453,9 +481,13 @@ function slide(pkg, kind, format, index, total, photo) {
   const F = FORMATS[format];
   const {canvas, c} = canvasFor(F);
   const u = (F.r - F.l) / 912;
-  const art = pickArt(photo, 'tall');
+  let art = pickArt(photo, 'tall');
+  // El icono va en la portada de noticias/opiniones y en el cierre; la portada del
+  // ranking es el podio con los escudos.
+  if (isIcon(art) && kind === 'cover' && pkg.kind === 'power_rankings') art = null;
   const onArt = art && (kind === 'cover' || kind === 'closing');
-  if (onArt && !(kind === 'cover' && pkg.kind !== 'power_rankings')) {
+  if (onArt && isIcon(art)) iconFill(c, art, F.w, F.h);
+  else if (onArt && !(kind === 'cover' && pkg.kind !== 'power_rankings')) {
     coverPhoto(c, art, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 45);
     veil(c, F.w, F.h, kind === 'closing' ? 1.15 : 1);
   } else if (!onArt) paintBackground(c, F.w, F.h, F.foot - 120 * u, u * (F.w / 1080) * 1.1, 20261209 + index);
@@ -463,7 +495,7 @@ function slide(pkg, kind, format, index, total, photo) {
   else if (kind === 'leader') prLeader(c, F, pkg, u);
   else if (kind.startsWith('rows:')) prRows(c, F, pkg, u, Number(kind.slice(5)) - 1);
   else if (kind.startsWith('point:')) newsPoint(c, F, pkg, u, Number(kind.slice(6)), total);
-  else closing(c, F, pkg, u, pkg.kind === 'power_rankings' ? 'Deja tu Take en CAM Sports' : 'Lee la nota completa en CAM Sports');
+  else closing(c, F, pkg, u, pkg.kind === 'power_rankings' ? 'Deja tu Take en CAM Sports' : 'Lee la nota completa en CAM Sports', onArt ? art : null);
   footer(c, F, index, total, u);
   return canvas;
 }
@@ -476,7 +508,10 @@ function carousel(pkg, format = 'post', photo = null) {
 function cover(pkg, photo = null) {
   const F = FORMATS.web;
   const {canvas, c} = canvasFor(F);
-  const art = pickArt(photo, 'wide');
+  let art = pickArt(photo, 'wide');
+  // Noticia u opinión con icono: el icono sobre su azul, como en las publicaciones.
+  if (isIcon(art) && pkg.kind !== 'power_rankings') { iconFill(c, art, F.w, F.h); drawIcon(c, art, F.w / 2, F.h / 2, 780); return canvas; }
+  if (isIcon(art)) art = null;
   if (art && pkg.kind !== 'power_rankings') { coverPhoto(c, art, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40); return canvas; }
   if (art) { coverPhoto(c, art, 0, 0, F.w, F.h, 50, 50); veil(c, F.w, F.h, 1); }
   else paintBackground(c, F.w, F.h, 700, 1.05);

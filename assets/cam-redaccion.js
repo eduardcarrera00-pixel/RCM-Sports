@@ -15,9 +15,9 @@
  * como la escribí» respeta las palabras del administrador. Sin nada conectado,
  * el modo guiado entiende listas («1. Chiefs: frase») y notas con título en la
  * primera línea (sale tal cual).
- * Ilustración (12 dic): con Cloudflare conectado (gratis), cada publicación lleva
- * una ilustración al óleo (FLUX) de fondo en la portada y el cierre; la foto
- * propia del administrador tiene prioridad.
+ * Icono (12 dic): con Cloudflare conectado (gratis), cada publicación lleva un
+ * icono dorado sobre azul marino, como los del Instagram de CAM Sports, en la
+ * portada y el cierre; la foto propia del administrador tiene prioridad.
  * Las fotos se dibujan aquí (cam-redaccion-slides.js) y se suben a la web.
  * Publicar, deshacer y el estado van por cam_redaccion_publicar/deshacer/estado,
  * que comprueban en la base que la cuenta es de administrador.
@@ -101,7 +101,7 @@ const state = {
 };
 try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
 try { if (localStorage.getItem('cam_redaccion_modo') === 'literal') state.modo = 'literal'; } catch {}
-// Lo que va de fondo en portada y cierre: la foto propia o la ilustración.
+// Lo que va en portada y cierre: la foto propia o el icono.
 const artSource = () => state.photo || (state.useArt && state.art) || null;
 // ¿Hay quién escriba? Cloudflare (gratis) o Claude (de pago).
 const writer = () => Boolean(state.estado?.cloudflare || state.estado?.claude);
@@ -726,15 +726,24 @@ function paintArtBar() {
   const button = (label, onclick, cls = 'rd-link') => h('button', {type: 'button', class: cls, onclick}, label);
   let content;
   if (state.photo) content = [h('span', null, 'De fondo va tu foto.')];
-  else if (!state.estado?.imagenes) content = [h('span', null, 'Sin ilustración. Conecta Cloudflare (gratis) para que cada publicación lleve su óleo. '), button('Conexiones', openConnections)];
-  else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Pintando la ilustración al óleo… (unos segundos)')];
-  else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo pintar la ilustración.'), ' ', button('Reintentar', generateArt)];
+  else if (!state.estado?.imagenes) content = [h('span', null, 'Sin icono. Conecta Cloudflare (gratis) para que cada publicación lleve su icono. '), button('Conexiones', openConnections)];
+  else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Dibujando el icono… (unos segundos)')];
+  else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo dibujar el icono.'), ' ', button('Reintentar', generateArt)];
   else if (state.art) content = [
-    h('span', null, state.useArt ? 'Ilustración al óleo de fondo.' : 'Sin ilustración.'), ' ',
-    state.useArt ? button('Otra ilustración', generateArt) : null,
-    button(state.useArt ? 'Quitarla' : 'Ponerla', () => { state.useArt = !state.useArt; paintArtBar(); renderSlides(); })];
-  else content = [button('Pintar ilustración', generateArt)];
+    h('span', null, state.useArt ? 'Icono de CAM Sports en la portada.' : 'Sin icono.'), ' ',
+    state.useArt ? button('Otro icono', generateArt) : null,
+    button(state.useArt ? 'Quitarlo' : 'Ponerlo', () => { state.useArt = !state.useArt; paintArtBar(); renderSlides(); })];
+  else content = [button('Dibujar icono', generateArt)];
   bar.replaceChildren(...content.filter(Boolean));
+}
+// Color de fondo del icono (su esquina), para que no se note el borde.
+function iconBackground(img, fallback) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 4;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0, 8, 8, 0, 0, 4, 4);
+    const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  } catch { return fallback || '#021B43'; }
 }
 async function generateArt() {
   const pkg = state.pkg;
@@ -742,12 +751,18 @@ async function generateArt() {
   state.artStatus = 'loading'; state.artError = ''; paintArtBar();
   try {
     const out = await callFunction({accion: 'ilustrar', escena: pkg.escena, sport: pkg.kind === 'power_rankings' ? pkg.sport : (pkg.sport || (pkg.category === 'Fútbol' ? 'futbol' : 'nfl')), kind: pkg.kind, title: pkg.title});
-    const load = src => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('La ilustración llegó dañada. Prueba otra.')); img.src = src; });
-    const [wide, tall] = await Promise.all([load(out.wide), load(out.tall)]);
-    state.art = {wide, tall}; state.useArt = true; state.artStatus = 'ready';
+    const load = src => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('El icono llegó dañado. Prueba otro.')); img.src = src; });
+    if (out.icono) {
+      const icon = await load(out.icono);
+      state.art = {icon, bg: iconBackground(icon, out.fondo)};
+    } else {
+      const [wide, tall] = await Promise.all([load(out.wide), load(out.tall)]);
+      state.art = {wide, tall};
+    }
+    state.useArt = true; state.artStatus = 'ready';
     if (!pkg.escena && out.escena) pkg.escena = out.escena;
   } catch (e) {
-    state.artStatus = 'error'; state.artError = friendly(e, 'No se pudo pintar la ilustración.');
+    state.artStatus = 'error'; state.artError = friendly(e, 'No se pudo dibujar el icono.');
     if (e.status === 409) refreshEstado().catch(() => {});
   }
   paintArtBar(); renderSlides();
@@ -819,7 +834,7 @@ async function publish(status, button) {
     step('Dibujando las fotos…');
     await Slides.prepare(pkg);
     const folder = 'redaccion/' + uuid() + '/';
-    if (state.artStatus === 'loading') { step('Esperando la ilustración…'); while (state.artStatus === 'loading') await new Promise(r => setTimeout(r, 400)); }
+    if (state.artStatus === 'loading') { step('Esperando el icono…'); while (state.artStatus === 'loading') await new Promise(r => setTimeout(r, 400)); }
     const art = artSource();
     const jobs = [['web.jpg', Slides.cover(pkg, art)]];
     if (networks.includes('instagram')) Slides.carousel(pkg, 'post', art).forEach((cv, i) => jobs.push(['ig-' + (i + 1) + '.jpg', cv]));
@@ -960,7 +975,7 @@ function openConnections() {
   const cfStatus = h('p', {class: 'rd-form-status', role: 'status'});
   const cloudflare = h('section', {class: 'rd-connection'},
     h('h3', null, 'Cloudflare · gratis ', pill(e.cloudflare)),
-    h('p', {class: 'rd-help'}, 'Escribe la nota a partir de lo que dictas y pinta la ilustración sobre las pinturas de CAM Sports. Gratis y sin tarjeta (alcanza para unas 13 publicaciones al día).'),
+    h('p', {class: 'rd-help'}, 'Escribe la nota a partir de lo que dictas y dibuja el icono dorado de cada publicación, como los de Instagram. Gratis y sin tarjeta (alcanza para unas 18 publicaciones al día).'),
     h('ol', {class: 'rd-steps-list'},
       h('li', null, 'Crea una cuenta gratis en ', h('a', {href: 'https://dash.cloudflare.com/sign-up', target: '_blank', rel: 'noopener'}, 'dash.cloudflare.com'), '.'),
       h('li', null, 'Entra en ', h('a', {href: 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai', target: '_blank', rel: 'noopener'}, 'Workers AI'), ' y toca «Use REST API».'),

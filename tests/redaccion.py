@@ -17,8 +17,8 @@ la función cam-redaccion se responde aquí. Cubre:
     aunque Claude la reescriba; por defecto se pide el modo «nota»;
   · (12 dic) Cloudflare gratis: con solo Cloudflare conectado se escribe con la función;
     Conexiones guarda Account ID + token;
-  · (12 dic) ilustración al óleo: se pinta sola al llegar a la vista previa, «Otra
-    ilustración», «Quitarla», error de facturación con «Reintentar», y publicar espera;
+  · (12 dic) icono dorado (como los de Instagram): se dibuja solo al llegar a la vista
+    previa, «Otro icono», «Quitarlo», cupo agotado con «Reintentar», y publicar espera;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -376,7 +376,7 @@ def test_literal_mode_keeps_words():
         assert not page.errors, page.errors
 
 
-ART = 'data:image/webp;base64,' + base64.b64encode((ROOT / 'assets/cam-welcome-dia-oleo-960.webp').read_bytes()).decode()
+ART = 'data:image/jpeg;base64,' + base64.b64encode((ROOT / 'assets/redaccion-base/icono-podio.jpg').read_bytes()).decode()
 
 
 def art_function(fail_first=False):
@@ -385,8 +385,9 @@ def art_function(fail_first=False):
         if body.get('accion') == 'ilustrar':
             state['n'] += 1
             if fail_first and state['n'] == 1:
-                return 402, {'ok': False, 'error': 'Google pide activar la facturación (o se agotó la cuota) para pintar imágenes.'}
-            return 200, {'ok': True, 'modelo': 'gemini-nano-banana-3', 'escena': body.get('escena') or 'stadium', 'wide': ART, 'tall': ART}
+                return 429, {'ok': False, 'error': 'Se acabó el cupo gratis de hoy en Cloudflare.'}
+            return 200, {'ok': True, 'modelo': '@cf/black-forest-labs/flux-2-klein-4b', 'escena': body.get('escena') or 'podium',
+                         'estilo': 'icono', 'fondo': '#021B43', 'icono': ART, 'wide': ART, 'tall': ART}
         return claude_function(body)
     return fn
 
@@ -397,20 +398,23 @@ def test_illustration():
         assert page.is_visible('text=Ilustraciones: conectadas')
         page.fill('#rdText', 'mahomes está solo, la línea es el problema')
         page.click('text=Preparar publicación')
-        page.wait_for_selector('#rdArtBar >> text=Ilustración al óleo de fondo', timeout=15000)
+        page.wait_for_selector('#rdArtBar >> text=Icono de CAM Sports en la portada', timeout=15000)
         ilu = [c for c in page.calls if c.get('accion') == 'ilustrar']
         assert len(ilu) == 1 and ilu[0]['sport'] == 'nfl' and ilu[0]['kind'] == 'opinion', ilu
-        assert page.evaluate('Boolean(window.camRedaccion._state().art?.wide?.naturalWidth)')
+        assert page.evaluate('Boolean(window.camRedaccion._state().art?.icon?.naturalWidth)')
+        bg = page.evaluate('window.camRedaccion._state().art.bg')
+        r, g, b = [int(x) for x in bg[4:-1].split(',')]
+        assert r < 30 and g < 50 and 40 < b < 100, bg  # azul marino del icono
         page.wait_for_function("document.querySelector('#rdCoverImg').src.startsWith('blob:') && document.querySelectorAll('#rdStrip img').length === 5")
         page.wait_for_timeout(1200)
-        no_overflow(page, 'ilustración 390')
-        shot(page, 'redaccion-ilustracion-390')
-        page.click('#rdArtBar >> text=Otra ilustración')
-        page.wait_for_selector('#rdArtBar >> text=Quitarla')
+        no_overflow(page, 'icono 390')
+        shot(page, 'redaccion-icono-390')
+        page.click('#rdArtBar >> text=Otro icono')
+        page.wait_for_selector('#rdArtBar >> text=Quitarlo')
         assert len([c for c in page.calls if c.get('accion') == 'ilustrar']) == 2
-        page.click('#rdArtBar >> text=Quitarla')
-        page.wait_for_selector('#rdArtBar >> text=Ponerla')
-        page.click('#rdArtBar >> text=Ponerla')
+        page.click('#rdArtBar >> text=Quitarlo')
+        page.wait_for_selector('#rdArtBar >> text=Ponerlo')
+        page.click('#rdArtBar >> text=Ponerlo')
         page.click('.rd-bar >> text=Publicar')
         page.wait_for_selector('.rd-done', timeout=20000)
         assert len(page.evaluate('window.__fake.uploads')) == 11
@@ -419,9 +423,9 @@ def test_illustration():
         page.wait_for_selector('#rdText')
         page.fill('#rdText', 'mahomes está solo, la línea es el problema')
         page.click('text=Preparar publicación')
-        page.wait_for_selector('#rdArtBar >> text=activar la facturación', timeout=15000)
+        page.wait_for_selector('#rdArtBar >> text=Se acabó el cupo gratis', timeout=15000)
         page.click('#rdArtBar >> text=Reintentar')
-        page.wait_for_selector('#rdArtBar >> text=Ilustración al óleo de fondo', timeout=15000)
+        page.wait_for_selector('#rdArtBar >> text=Icono de CAM Sports en la portada', timeout=15000)
         assert not page.errors, page.errors
     with page_for(setup()) as page:
         page.wait_for_selector('#rdText')

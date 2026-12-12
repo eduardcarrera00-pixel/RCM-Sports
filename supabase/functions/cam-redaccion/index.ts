@@ -10,11 +10,11 @@
 //                el modelo abierto Llama 3.3 70B de Cloudflare Workers AI (gratis).
 //                modo «nota» (por defecto): la redacta como nota periodística de CAM
 //                Sports; modo «literal»: respeta las palabras del administrador.
-//  · ilustrar  → pinta la ilustración de la portada con FLUX.2 [klein] 4B de
-//                Cloudflare Workers AI (gratis: 10.000 «neuronas» al día) tomando
-//                como base las pinturas de CAM Sports (assets/redaccion-base/: la
-//                terraza con arcos y balaustrada de noche): una ancha (16:9) y una
-//                alta (2:3), ≈335 neuronas. Si FLUX.2 falla, FLUX.1 schnell sin base.
+//  · ilustrar  → dibuja el icono de la publicación con FLUX.2 [klein] 4B de
+//                Cloudflare Workers AI (gratis: 10.000 «neuronas» al día) con el
+//                estilo de los iconos del Instagram de CAM Sports (dorado plano sobre
+//                azul marino; referencias en assets/redaccion-base/). Uno cuadrado
+//                de 1024 px, ≈115 neuronas. Si FLUX.2 falla, FLUX.1 schnell sin base.
 //                Sin personas reconocibles, sin logos y sin texto. Devuelve base64.
 //  · conectar  → comprueba y guarda en Vault la cuenta de Cloudflare (gratis), la
 //                clave de Buffer o la de Claude. Buffer: al guardarla se reactiva la cola.
@@ -34,15 +34,13 @@ const MODELS = ["claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-5"];
 const CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const CF_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const CF_IMAGE_FALLBACK = "@cf/black-forest-labs/flux-1-schnell";
-// Pinturas de CAM Sports recortadas a ≤512 px (límite del modelo para referencias).
+// Iconos del Instagram de CAM Sports a ≤512 px (límite del modelo para referencias).
 const BASE_URLS = [
   "https://camsports.github.io/assets/redaccion-base/",
   "https://raw.githubusercontent.com/eduardcarrera00-pixel/RCM-Sports/main/assets/redaccion-base/",
 ];
-const BASES = {
-  wide: { refs: ["terraza-noche.jpg", "arco-balones.jpg"], width: 1536, height: 864 },
-  tall: { refs: ["arco-noche.jpg", "arco-balones.jpg"], width: 1024, height: 1536 },
-};
+const ICON_REFS = ["icono-podio.jpg", "icono-caida.jpg"];
+const ICON_NAVY = "#021B43", ICON_GOLD = "#FABC55";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORIES = ["NFL", "Fútbol", "Fútbol Americano Colegial", "Básquetbol", "Tenis", "Ciclismo", "Picks"];
 
@@ -175,7 +173,7 @@ const PACKAGE_TOOL = {
       },
       puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: 3–4 ideas clave para el carrusel, máx. 120 caracteres cada una." },
       pregunta: { type: "string", description: "Pregunta de cierre para la última foto, máx. 80 caracteres." },
-      escena: { type: "string", description: "En inglés, 1–2 frases: lo que se ve de noche desde la terraza de CAM Sports, entre los arcos, para la ilustración al óleo de la portada (un estadio a lo lejos, un campo iluminado, un balón sobre la balaustrada, una ciudad…). Tranquila y genérica: sin personas reconocibles, sin nombres, sin logos ni texto." },
+      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a fallen crown beside a cracked column and a downward zigzag arrow», «a whistle and a referee card»). Sin personas reconocibles, nombres, logos ni texto." },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
       instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 3–6 hashtags. Máx. 1200 caracteres." },
       tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 3–5 hashtags. Máx. 600 caracteres." },
@@ -275,11 +273,11 @@ async function preparar(args: Json, who: { name: string }) {
   throw new Problem(`Claude no pudo preparar la publicación (${lastError.slice(0, 160)}).`, 502);
 }
 
-// ── Gratis con Cloudflare Workers AI: escritura e ilustración al óleo ─────
+// ── Gratis con Cloudflare Workers AI: escritura e icono ───────────────────
 const SCENES: Record<string, string> = {
-  nfl: "an American football stadium glowing at night in the valley below, floodlights over an empty green field with white yard lines, soft mist",
-  futbol: "a football (soccer) stadium glowing at night in the valley below, floodlights over the empty pitch, soft mist over the city",
-  general: "a sports stadium glowing at night in the distance below the hills, soft mist and warm distant lights",
+  nfl: "an American football on a winners' podium with light rays",
+  futbol: "a soccer ball inside a laurel wreath with light rays",
+  general: "a trophy inside a laurel wreath with light rays",
 };
 // Cuenta de Cloudflare guardada como «accountId:token».
 async function cloudflare(): Promise<{ account: string; token: string } | null> {
@@ -375,34 +373,32 @@ async function baseImage(name: string): Promise<Blob | null> {
   }
   return null;
 }
-function basePrompt(escena: string, conBase: boolean): string {
+function iconPrompt(escena: string, conBase: boolean): string {
   return [
     conBase
-      ? "Image 0 and image 1 are paintings from the CAM Sports series. Paint a new painting for the same series, by the same painter:"
-      : "A painting for the CAM Sports series:",
-    "classical oil painting with visible brushstrokes, the same night palette (deep navy sky, warm golden lamplight, cream stone, soft gold accents)",
-    "and the same stone terrace with classical arches and a balustrade in the foreground framing the view.",
-    `Through the arches, the view now shows: ${escena}.`,
-    "Calm, serene and elegant, gentle evening mist.",
-    "No text, letters, numbers, logos, flags, team colors or recognizable people; any people are tiny distant silhouettes seen from behind.",
+      ? "Image 0 and image 1 are icons from the CAM Sports Instagram. Draw a new icon in exactly the same style:"
+      : "An icon for the CAM Sports Instagram:",
+    `flat vector pictogram with only two colors, warm golden yellow (${ICON_GOLD}) shapes on a plain solid deep navy (${ICON_NAVY}) background.`,
+    "Bold, simple, chunky silhouettes; no outlines, no gradients, no shadows, no texture, no 3D.",
+    `The subject, centered with generous navy margins: ${escena}.`,
+    "No words, letters, logos, team colors or recognizable people.",
   ].join(" ");
 }
 function dataUrl(b64: string): string {
   const mime = b64.startsWith("iVBOR") ? "image/png" : b64.startsWith("UklGR") ? "image/webp" : "image/jpeg";
   return `data:${mime};base64,${b64}`;
 }
-async function paintBase(cf: { account: string; token: string }, escena: string, shape: "wide" | "tall"): Promise<string> {
-  const spec = BASES[shape];
-  const refs = (await Promise.all(spec.refs.map(baseImage))).filter(Boolean) as Blob[];
+async function paintIcon(cf: { account: string; token: string }, escena: string): Promise<string> {
+  const refs = (await Promise.all(ICON_REFS.map(baseImage))).filter(Boolean) as Blob[];
   const form = new FormData();
-  form.append("prompt", basePrompt(escena, refs.length > 0));
-  refs.forEach((blob, i) => form.append(`input_image_${i}`, blob, `base-${i}.jpg`));
-  form.append("width", String(spec.width));
-  form.append("height", String(spec.height));
+  form.append("prompt", iconPrompt(escena, refs.length > 0));
+  refs.forEach((blob, i) => form.append(`input_image_${i}`, blob, `icono-${i}.jpg`));
+  form.append("width", "1024");
+  form.append("height", "1024");
   form.append("seed", String(Math.floor(Math.random() * 2_000_000_000)));
   const r = await cfRun(cf, CF_IMAGE_MODEL, form);
   const image = r?.image ?? r?.result?.image;
-  if (typeof image !== "string" || image.length < 1000) throw new Problem("No llegó la ilustración.", 502);
+  if (typeof image !== "string" || image.length < 1000) throw new Problem("No llegó el icono.", 502);
   return dataUrl(image);
 }
 async function ilustrar(args: Json) {
@@ -411,20 +407,18 @@ async function ilustrar(args: Json) {
   const sport = args.sport === "futbol" || args.sport === "champions" ? "futbol" : args.sport === "nfl" ? "nfl" : "general";
   let escena = String(args.escena ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 400);
   if (escena.length < 12) escena = SCENES[sport];
-  const [wide, tall] = await Promise.allSettled([paintBase(cf, escena, "wide"), paintBase(cf, escena, "tall")]);
-  const ok = (x: PromiseSettledResult<string>) => x.status === "fulfilled" ? x.value : null;
-  if (ok(wide) || ok(tall)) {
-    return { ok: true, modelo: CF_IMAGE_MODEL, escena, wide: ok(wide) ?? ok(tall), tall: ok(tall) ?? ok(wide) };
+  let url = "", modelo = CF_IMAGE_MODEL;
+  try {
+    url = await paintIcon(cf, escena);
+  } catch (why) {
+    if (why instanceof Problem && (why.status === 429 || why.status === 409)) throw why;
+    console.error("cam-redaccion flux-2", (why as Error)?.message ?? why);
+    // Respaldo: FLUX.1 schnell, solo con texto.
+    const r = await cfRun(cf, CF_IMAGE_FALLBACK, { prompt: iconPrompt(escena, false), steps: 8, seed: Math.floor(Math.random() * 2_000_000_000) });
+    if (typeof r?.image !== "string" || r.image.length < 1000) throw new Problem("No llegó el icono. Prueba con «Otro icono».", 502);
+    url = dataUrl(r.image); modelo = CF_IMAGE_FALLBACK;
   }
-  const why = (wide as PromiseRejectedResult).reason;
-  if (why instanceof Problem && (why.status === 429 || why.status === 409)) throw why;
-  console.error("cam-redaccion flux-2", why?.message ?? why);
-  // Respaldo: FLUX.1 schnell, solo con texto (cuadrada; la página la recorta).
-  const r = await cfRun(cf, CF_IMAGE_FALLBACK, { prompt: basePrompt(escena, false), steps: 8, seed: Math.floor(Math.random() * 2_000_000_000) });
-  const image = r?.image;
-  if (typeof image !== "string" || image.length < 1000) throw new Problem("No llegó la ilustración. Prueba con «Otra ilustración».", 502);
-  const url = dataUrl(image);
-  return { ok: true, modelo: CF_IMAGE_FALLBACK, escena, wide: url, tall: url };
+  return { ok: true, modelo, escena, estilo: "icono", fondo: ICON_NAVY, icono: url, wide: url, tall: url };
 }
 
 Deno.serve(async (req) => {
