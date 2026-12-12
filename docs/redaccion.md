@@ -35,6 +35,38 @@ a la pantalla de inicio del teléfono como app.
 - Google/Gemini se quitó (no tiene nivel gratis para imágenes). La clave
   `cam_gemini_api_key` ya no se usa.
 
+## Secciones (12 dic): Notas · Power Rankings · Quiniela
+Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
+- **Notas**: lo de siempre (escribir o dictar; noticia, opinión o ranking dictado).
+- **Power Rankings**: NFL o Fútbol (Champions). Empieza con el ranking vigente y la
+  semana siguiente («Semana 12» si el vigente es la 11); se eligen los diez tocando y
+  una frase opcional por equipo → la misma vista previa y publicación.
+- **Quiniela** (NFL, de los admins): migración `20261212203239_cam_redaccion_quiniela.sql`.
+  - `cam_redaccion_quiniela(p_week)`: la jornada (por defecto la primera sin terminar),
+    sus partidos (`open` = se puede elegir), y por admin sus elecciones, el récord de la
+    semana previa, el de la jornada y el total antes/después.
+  - Admins de la imagen: `cam_redaccion.quiniela_admins` (Eduard, Adrián, Marco, en ese orden).
+  - Elegir: `cam_redaccion_quiniela_elegir(user, game, team)` guarda en `cam_nfl_picks`
+    (cuenta en la clasificación, como las semanas 7–9) con las reglas de cierre de la web.
+    Un admin puede elegir por otro (queda en `cam_nfl_audit`, acción `redaccion_admin_pick`).
+  - Récord total: los admins llevan su propia cuenta. El total de la imagen (corregible a
+    mano) se guarda en `cam_redaccion.quiniela_records` como «hasta la jornada N»
+    (`cam_redaccion_quiniela_records`) y las jornadas siguientes suman desde ahí.
+  - Imagen: `CamStandingsShare.adminWeek()` (en `assets/cam-standings-share.js`): la misma
+    ficha que las publicaciones de Instagram («Quiniela NFL», «Pronósticos jornada N»,
+    columnas EDUARD/ADRIÁN/MARCO, récord semana previa y total, «Participa con tus amigos
+    para competir contra los Admins»). Con todos los partidos terminados: «Resultados» con ✓/✗.
+  - Descargar (4:5 o 9:16) o publicar: `cam_redaccion_publicar_quiniela` (kind `quiniela`,
+    sin nota en la web; 4:5 a Instagram y X, 9:16 a TikTok; misma cola y «Deshacer redes»).
+
+## Iconos como las publicaciones (12 dic)
+- Lo que dibuja la IA es un **icono dorado plano sobre azul marino**, como los de Instagram
+  (referencias `assets/redaccion-base/icono-podio.jpg` e `icono-caida.jpg`, sacadas de la
+  captura del Instagram que mandó Eduard). FLUX.2 [klein] 4B, 1024×1024, ≈115 neuronas.
+- Portada del carrusel (noticia/opinión): logo, el icono grande y el titular; cierre con el
+  icono arriba; portada web/X: el icono centrado sobre su azul. En rankings el icono va solo
+  en el cierre (la portada es el podio).
+
 ## Redactar como nota o dejarla como se escribió (12 dic)
 - En la página: «El texto de la nota» → **Que la redacte como nota** (por defecto; la
   escribe con estilo periodístico de CAM Sports, con la opinión y los datos del admin) o

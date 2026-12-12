@@ -97,9 +97,12 @@ const state = {
   pkg: null, format: 'post', thumbs: {post: [], tiktok: []}, coverUrl: '',
   networks: {twitter: true, instagram: true, tiktok: true},
   when: 'now', at: '',
-  result: null, busy: false
+  result: null, busy: false,
+  // Secciones (12 dic): nota u opinión, Power Rankings y Quiniela de los admins.
+  section: 'nota', rankSport: 'nfl', rankDraft: {}, quiniela: null
 };
 try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
+try { const v = localStorage.getItem('cam_redaccion_seccion'); if (['nota', 'ranking', 'quiniela'].includes(v)) state.section = v; } catch {}
 try { if (localStorage.getItem('cam_redaccion_modo') === 'literal') state.modo = 'literal'; } catch {}
 // Lo que va en portada y cierre: la foto propia o el icono.
 const artSource = () => state.photo || (state.useArt && state.art) || null;
@@ -196,8 +199,20 @@ const PLACEHOLDER = {
   noticia: 'Título en la primera línea.\n\nDespués, lo que pasó, con tus palabras. Cada párrafo en su línea.',
   opinion: 'Título de tu opinión en la primera línea.\n\nDespués, lo que piensas y por qué.'
 };
+const SECTIONS = [['nota', 'Notas'], ['ranking', 'Power Rankings'], ['quiniela', 'Quiniela']];
+function sectionTabs() {
+  return h('nav', {class: 'rd-tabs', 'aria-label': 'Secciones de la Redacción'}, SECTIONS.map(([value, label]) =>
+    h('button', {type: 'button', class: 'rd-tab', 'aria-current': state.section === value ? 'page' : null, onclick: () => {
+      if (state.section === value) return;
+      state.section = value; state.pkg = null;
+      try { localStorage.setItem('cam_redaccion_seccion', value); } catch {}
+      showCompose();
+    }}, label)));
+}
 function showCompose() {
   state.result = null;
+  if (state.section === 'ranking') return showRankingSection();
+  if (state.section === 'quiniela') return showQuinielaSection();
   const claude = writer();
   const text = h('textarea', {id: 'rdText', rows: 9, maxlength: 12000, placeholder: PLACEHOLDER[state.tipo], 'aria-describedby': 'rdTextHelp',
     oninput: () => { state.texto = text.value; }});
@@ -218,7 +233,7 @@ function showCompose() {
   paintPhotoRow(photoRow, photoInput);
   const status = h('div', {class: 'rd-form-status', role: 'status'});
   const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: () => prepare(status, go)}, 'Preparar publicación');
-  show(h('section', {class: 'rd-card rd-compose'},
+  show(sectionTabs(), h('section', {class: 'rd-card rd-compose'},
     h('h1', null, state.name ? 'Hola, ' + state.name.split(/[\s_]/)[0] + '. ¿Qué vas a publicar?' : '¿Qué vas a publicar?'),
     chips,
     h('div', {class: 'rd-input'}, text, mic),
@@ -299,6 +314,297 @@ function connectionsSummary() {
   return h('div', {class: 'rd-connections-summary'},
     items.map(([name, label, ok]) => h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, name + ': ' + label)),
     h('button', {type: 'button', class: 'rd-link', onclick: openConnections}, 'Conexiones'));
+}
+
+/* ---------- Sección Power Rankings (12 dic) ----------
+ * Los diez equipos se eligen tocando (empieza con el ranking vigente), con una
+ * frase opcional por equipo; luego, la misma vista previa y publicación. */
+function nextEdition(current, sport) {
+  const m = String(current || '').match(/(\d+)/);
+  return m ? (sport === 'champions' ? 'Jornada ' : 'Semana ') + (Number(m[1]) + 1) : '';
+}
+function rankDraft(sport) {
+  if (!state.rankDraft[sport]) {
+    const current = sport === 'champions' ? state.estado?.champions : state.estado?.nfl;
+    state.rankDraft[sport] = {
+      edition: nextEdition(current?.edition, sport),
+      teams: Array.from({length: 10}, (_, i) => ({id: String((current?.team_ids || [])[i] || ''), frase: ''}))
+    };
+  }
+  return state.rankDraft[sport];
+}
+function showRankingSection() {
+  const sport = state.rankSport === 'champions' ? 'champions' : 'nfl';
+  const draft = rankDraft(sport);
+  const label = sport === 'champions' ? 'Champions' : 'NFL';
+  const sports = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': 'Deporte del ranking'},
+    [['nfl', 'NFL'], ['champions', 'Fútbol · Champions']].map(([value, text]) => h('button', {type: 'button', class: 'rd-chip', role: 'radio',
+      'aria-checked': String(sport === value), onclick: () => { state.rankSport = value; showRankingSection(); }}, text)));
+  const edition = h('input', {id: 'rdRankEdition', value: draft.edition, maxlength: 60, placeholder: sport === 'champions' ? 'Jornada 6' : 'Semana 15',
+    oninput: () => { draft.edition = edition.value; }});
+  const rows = draft.teams.map((t, i) => {
+    const select = h('select', {'aria-label': 'Equipo del puesto ' + (i + 1), onchange: () => { draft.teams[i].id = select.value; }}, teamOptions(sport, t.id));
+    const frase = h('input', {value: t.frase, maxlength: 110, placeholder: 'Frase para la foto (opcional)', 'aria-label': 'Frase del puesto ' + (i + 1),
+      oninput: () => { draft.teams[i].frase = frase.value; }});
+    return h('li', {class: 'rd-rank-row'}, h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)), h('div', null, select, frase));
+  });
+  const status = h('div', {class: 'rd-form-status', role: 'status'});
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async () => {
+    const ids = draft.teams.map(t => t.id);
+    if (ids.some(id => !id)) { status.replaceChildren(notice('Elige los diez equipos.', 'error')); return; }
+    if (new Set(ids).size !== 10) { status.replaceChildren(notice('Hay un equipo repetido.', 'error')); return; }
+    if (!oneLine(draft.edition)) { status.replaceChildren(notice('Escribe la semana o jornada.', 'error')); edition.focus(); return; }
+    state.texto = '';
+    const pkg = normalize({kind: 'power_rankings', sport, edition: draft.edition,
+      title: 'Power Rankings ' + label + ' · ' + oneLine(draft.edition, 60),
+      teams: draft.teams.map(t => ({id: t.id, frase: oneLine(t.frase, 110), texto: oneLine(t.frase, 4000)}))});
+    if (pkg.missing.length) { status.replaceChildren(notice(pkg.missing.join(' '), 'error')); return; }
+    state.pkg = pkg;
+    await showPreview();
+  }}, 'Preparar publicación');
+  show(sectionTabs(), h('section', {class: 'rd-card rd-compose'},
+    h('h1', null, 'Power Rankings'),
+    sports,
+    field('Semana o jornada', edition),
+    h('p', {class: 'rd-help'}, 'Empieza con el ranking vigente: cambia los equipos que se movieron. Las flechas se calculan solas.'),
+    h('ol', {class: 'rd-rank-list'}, rows),
+    go, status,
+    h('p', {class: 'rd-help'}, '¿Prefieres dictarlo? En «Notas» di «Power Rankings…» con los diez equipos.')));
+}
+
+/* ---------- Sección Quiniela de los admins (12 dic) ----------
+ * Cada admin elige el ganador de cada partido de la jornada (se guarda al tocar,
+ * en la quiniela de la web) y se genera la imagen de Instagram «Quiniela NFL ·
+ * Pronósticos jornada N», con los récords, para descargarla o publicarla. */
+const recordText = r => (Number(r?.won) || 0) + '-' + (Number(r?.lost) || 0);
+const parseRecord = t => { const m = String(t || '').trim().match(/^(\d{1,3})\s*[-–]\s*(\d{1,3})$/); return m ? {won: Number(m[1]), lost: Number(m[2])} : null; };
+function quinielaMode(data) {
+  const games = data?.games || [];
+  return games.length && games.every(g => g.status === 'final' && g.winner_id) ? 'resultados' : 'pronosticos';
+}
+function quinielaTexts(data) {
+  const label = (quinielaMode(data) === 'resultados' ? 'Resultados' : 'Pronósticos') + ' jornada ' + data.week;
+  const tags = '#CAMSports #NFL #QuinielaNFL';
+  return {
+    instagram: 'Quiniela NFL · ' + label + ' 🏈\n\nAsí vamos los admins esta semana. ¿Con quién vas tú?\n\nParticipa con tus amigos para competir contra los Admins en ' + SITE + '\n\n' + tags,
+    tiktok: 'Quiniela NFL · ' + label + ' 🏈 ¿Con quién vas? Compite contra los Admins en ' + SITE + ' ' + tags,
+    twitter: 'Quiniela NFL · ' + label + ' 🏈 ¿Con quién vas? Compite contra los Admins:\n\n{enlace}'
+  };
+}
+async function showQuinielaSection(week) {
+  const loading = h('section', {class: 'rd-card'}, h('h1', null, 'Quiniela NFL'), notice('Cargando la jornada…'));
+  show(sectionTabs(), loading);
+  try {
+    const {data, error} = await sb.rpc('cam_redaccion_quiniela', {p_week: week ?? state.quiniela?.week ?? null});
+    if (error) throw error;
+    const prev = state.quiniela || {};
+    const q = state.quiniela = {data, week: data.week, format: prev.format || 'post',
+      networks: prev.networks || {twitter: true, instagram: true, tiktok: true}, when: 'now', at: ''};
+    const me = (data.admins || []).find(a => a.user_id === state.user?.id);
+    q.who = (data.admins || []).some(a => a.user_id === prev.who) ? prev.who : me?.user_id || data.admins?.[0]?.user_id;
+    const results = quinielaMode(data) === 'resultados';
+    q.records = Object.fromEntries((data.admins || []).map(a => [a.user_id,
+      results ? [recordText(a.week), recordText(a.total_after)] : [recordText(a.prev), recordText(a.total_before)]]));
+    q.texts = quinielaTexts(data);
+    paintQuiniela();
+  } catch (e) {
+    loading.replaceChildren(h('h1', null, 'Quiniela NFL'), notice(friendly(e, 'No pude cargar la jornada.'), 'error'),
+      h('button', {type: 'button', class: 'rd-button', onclick: () => showQuinielaSection(week)}, 'Reintentar'));
+  }
+}
+function teamById(id) { return state.teams.nfl.find(t => String(t.id) === String(id)) || {id, name: id, logo: ''}; }
+function paintQuiniela() {
+  const q = state.quiniela, data = q.data;
+  const results = quinielaMode(data) === 'resultados';
+  const admins = data.admins || [];
+  const who = admins.find(a => a.user_id === q.who) || admins[0];
+  const weekSelect = h('select', {id: 'rdQWeek', 'aria-label': 'Jornada', onchange: () => showQuinielaSection(Number(weekSelect.value))},
+    (data.weeks || []).map(w => h('option', {value: String(w), selected: w === data.week}, 'Jornada ' + w)));
+  const count = a => (data.games || []).filter(g => a.picks?.[g.id]).length;
+  const whoTabs = h('div', {class: 'rd-chips rd-q-who', role: 'radiogroup', 'aria-label': 'Admin que elige'},
+    admins.map(a => h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String(a === who),
+      onclick: () => { q.who = a.user_id; paintQuiniela(); }}, a.label + ' · ' + count(a) + '/' + (data.games || []).length)));
+  const status = h('div', {class: 'rd-form-status', role: 'status', id: 'rdQStatus'});
+  const games = h('ul', {class: 'rd-q-list'}, (data.games || []).map(g => {
+    const mine = who?.picks?.[g.id];
+    const side = id => {
+      const t = teamById(id);
+      const won = g.status === 'final' && g.winner_id === id;
+      return h('button', {type: 'button', class: 'rd-q-team' + (won ? ' rd-q-won' : ''), 'aria-pressed': String(mine === id), disabled: !g.open,
+        'aria-label': (t.name || id) + (mine === id ? ' (elegido)' : ''), onclick: () => choose(g, id)},
+        t.logo ? h('img', {src: t.logo, alt: '', width: 28, height: 28, loading: 'lazy', referrerpolicy: 'no-referrer'}) : null,
+        h('span', null, id));
+    };
+    return h('li', {class: 'rd-q-game' + (g.open ? '' : ' rd-q-closed')},
+      h('span', {class: 'rd-q-when'}, g.status === 'final' ? 'Final' : g.open ? dayLabel(g.kickoff) : 'Cerrado'),
+      h('div', {class: 'rd-q-pair'}, side(g.away_id), h('span', {class: 'rd-q-at', 'aria-hidden': 'true'}, '@'), side(g.home_id)));
+  }));
+  const missing = admins.map(a => [a.label, (data.games || []).length - count(a)]).filter(([, n]) => n > 0);
+
+  // La imagen
+  const preview = h('img', {id: 'rdQPreview', class: 'rd-q-preview rd-q-preview-' + q.format, alt: 'Imagen de la quiniela'});
+  const formats = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': 'Formato de la imagen'},
+    [['post', 'Instagram y X · 4:5'], ['tiktok', 'TikTok · 9:16']].map(([value, text]) => h('button', {type: 'button', class: 'rd-chip', role: 'radio',
+      'aria-checked': String(q.format === value), onclick: () => { q.format = value; paintQuiniela(); }}, text)));
+  const boxNames = results ? ['Jornada ' + data.week, 'Total'] : ['Semana previa', 'Total'];
+  const records = h('table', {class: 'rd-q-records'},
+    h('thead', null, h('tr', null, h('th', null, 'Récord'), h('th', {scope: 'col'}, boxNames[0]), h('th', {scope: 'col'}, boxNames[1]))),
+    h('tbody', null, admins.map(a => h('tr', null, h('th', {scope: 'row'}, a.label), ...[0, 1].map(i => h('td', null,
+      h('input', {value: q.records[a.user_id][i], inputmode: 'numeric', maxlength: 7, 'aria-label': 'Récord ' + boxNames[i] + ' de ' + a.label,
+        oninput: ev => { q.records[a.user_id][i] = ev.target.value; scheduleQuiniela(); }})))))));
+  const textField = (net, label, rows) => {
+    const area = h('textarea', {rows, maxlength: 2200, 'aria-label': 'Texto para ' + label, oninput: () => { q.texts[net] = area.value; }});
+    area.value = q.texts[net];
+    return h('div', {class: 'rd-field'}, h('label', null, label), area);
+  };
+  const socialOn = state.estado?.redes?.activas && state.estado?.redes?.clave_buffer;
+  const nets = h('div', {class: 'rd-nets'}, NETWORKS.map(([net, label]) => h('label', {class: 'rd-net' + (socialOn ? '' : ' rd-net-off')},
+    h('input', {type: 'checkbox', checked: socialOn && q.networks[net], disabled: !socialOn, onchange: ev => { q.networks[net] = ev.target.checked; }}),
+    h('span', null, label, h('small', null, net === 'tiktok' ? 'Imagen 9:16' : 'Imagen 4:5')))));
+  const at = h('input', {type: 'datetime-local', hidden: q.when !== 'later', value: q.at, 'aria-label': 'Hora de las redes', onchange: () => { q.at = at.value; }});
+  const when = h('div', {class: 'rd-when'},
+    h('label', null, h('input', {type: 'radio', name: 'rdQWhen', checked: q.when === 'now', onchange: () => { q.when = 'now'; at.hidden = true; }}),
+      h('span', null, 'Publicar en ' + SOCIAL_DELAY_MIN + ' minutos', h('small', null, 'Tiempo para deshacer.'))),
+    h('label', null, h('input', {type: 'radio', name: 'rdQWhen', checked: q.when === 'later', onchange: () => { q.when = 'later'; at.hidden = false; at.focus(); }}),
+      h('span', null, 'Programar')),
+    at);
+  const out = h('div', {class: 'rd-form-status', role: 'status', id: 'rdQOut'});
+  const publishButton = h('button', {type: 'button', class: 'rd-button rd-primary', disabled: !socialOn, onclick: () => publishQuiniela(out, publishButton)}, 'Publicar en redes');
+  show(sectionTabs(),
+    h('section', {class: 'rd-card'},
+      h('h1', null, 'Quiniela NFL'),
+      field('Jornada', weekSelect),
+      h('p', {class: 'rd-help'}, 'Toca el equipo que gana. Se guarda al momento en la quiniela de la web (cuenta en la clasificación). Puedes elegir por cualquiera de los tres.'),
+      whoTabs, games, status),
+    h('section', {class: 'rd-card'},
+      h('h2', null, 'La imagen'),
+      missing.length ? notice('Faltan elecciones: ' + missing.map(([n, k]) => n + ' (' + k + ')').join(', ') + '. Salen con «—».', 'warn') : null,
+      formats,
+      h('div', {class: 'rd-q-frame'}, preview),
+      h('details', {class: 'rd-q-details'}, h('summary', null, 'Récords de la imagen'), records,
+        h('p', {class: 'rd-help'}, 'Se calculan solos. Si alguno no cuadra con su cuenta, corrígelo aquí: el total se recuerda para las próximas jornadas.')),
+      h('div', {class: 'rd-actions rd-actions-wrap'},
+        h('button', {type: 'button', class: 'rd-button', onclick: () => downloadQuiniela(out)}, 'Descargar imagen'))),
+    h('section', {class: 'rd-card'},
+      h('h2', null, 'Redes'),
+      socialOn ? null : notice('Las redes no están conectadas: descarga la imagen y súbela a mano.', 'warn'),
+      nets, when,
+      h('details', {class: 'rd-q-details'}, h('summary', null, 'Textos de cada red'),
+        textField('instagram', 'Instagram', 6), textField('tiktok', 'TikTok', 3), textField('twitter', 'X', 3)),
+      h('div', {class: 'rd-bar'}, publishButton),
+      out));
+  renderQuiniela();
+}
+async function choose(game, teamId) {
+  const q = state.quiniela, admin = q.data.admins.find(a => a.user_id === q.who);
+  if (!admin || !game.open) return;
+  const before = admin.picks?.[game.id];
+  if (before === teamId) return;
+  admin.picks = {...(admin.picks || {}), [game.id]: teamId};
+  const y = window.scrollY;
+  paintQuiniela(); window.scrollTo(0, y);
+  const {error} = await sb.rpc('cam_redaccion_quiniela_elegir', {p_user: admin.user_id, p_game: game.id, p_team: teamId});
+  if (error) {
+    if (before) admin.picks[game.id] = before; else delete admin.picks[game.id];
+    paintQuiniela(); window.scrollTo(0, y);
+    const st = $('#rdQStatus'); if (st) st.replaceChildren(notice(friendly(error, 'No se guardó la elección.'), 'error'));
+  }
+}
+let quinielaTimer = 0, quinielaToken = 0;
+function scheduleQuiniela() { clearTimeout(quinielaTimer); quinielaTimer = setTimeout(renderQuiniela, 400); }
+function quinielaSource() {
+  const q = state.quiniela, data = q.data, results = quinielaMode(data) === 'resultados';
+  const admins = data.admins || [];
+  const box = i => admins.map(a => { const r = parseRecord(q.records[a.user_id]?.[i]); return r ? r.won + '-' + r.lost : '—'; });
+  return {
+    week: data.week, games: data.games, teams: state.teams.nfl,
+    admins: admins.map(a => ({label: a.label, picks: a.picks || {}})),
+    pill: results ? 'Resultados jornada ' + data.week : null,
+    boxes: [{label: ['RÉCORD', results ? 'JORNADA ' + data.week : 'SEMANA PREVIA'], values: box(0)}, {label: ['RÉCORD', 'TOTAL'], values: box(1)}]
+  };
+}
+async function quinielaCanvas(size) {
+  const Share = window.CamStandingsShare;
+  if (!Share?.adminWeek) throw Error('No se pudo cargar el dibujo de la quiniela. Recarga la página.');
+  return Share.adminWeek(quinielaSource(), size);
+}
+async function renderQuiniela() {
+  const img = $('#rdQPreview'); if (!img) return;
+  const token = ++quinielaToken;
+  try {
+    const canvas = await quinielaCanvas(state.quiniela.format);
+    if (token !== quinielaToken) return;
+    const url = await new Promise(res => canvas.toBlob(b => res(b ? URL.createObjectURL(b) : canvas.toDataURL('image/jpeg', .9)), 'image/jpeg', .9));
+    if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+    img.src = url;
+  } catch (e) {
+    img.replaceWith(notice(friendly(e, 'No pude dibujar la imagen.'), 'error'));
+  }
+}
+// El total que sale en la imagen se guarda: las jornadas siguientes suman desde ahí.
+async function saveQuinielaRecords() {
+  const q = state.quiniela, data = q.data, results = quinielaMode(data) === 'resultados';
+  const rows = [];
+  for (const a of data.admins || []) {
+    const r = parseRecord(q.records[a.user_id]?.[1]);
+    if (!r) throw Error('El récord total de ' + a.label + ' debe ser como «42-15».');
+    if (!parseRecord(q.records[a.user_id]?.[0])) throw Error('El récord de ' + a.label + ' debe ser como «9-5».');
+    rows.push({user_id: a.user_id, won: r.won, lost: r.lost});
+  }
+  const week = results ? data.week : (data.previous_week || 0);
+  const {error} = await sb.rpc('cam_redaccion_quiniela_records', {p_week: week, p: rows});
+  if (error) throw error;
+}
+async function downloadQuiniela(out) {
+  try {
+    await saveQuinielaRecords();
+    const q = state.quiniela;
+    const canvas = await quinielaCanvas(q.format);
+    const blob = await canvasBlob(canvas);
+    const a = h('a', {href: URL.createObjectURL(blob), download: 'quiniela-nfl-jornada-' + q.data.week + (q.format === 'tiktok' ? '-tiktok' : '') + '.jpg'});
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    out.replaceChildren(notice('Imagen descargada.', 'info'));
+  } catch (e) { out.replaceChildren(notice(friendly(e, 'No se pudo descargar.'), 'error')); }
+}
+async function publishQuiniela(out, button) {
+  if (state.busy) return;
+  const q = state.quiniela, data = q.data;
+  const networks = Object.entries(q.networks).filter(([, on]) => on).map(([k]) => k);
+  if (!networks.length) { out.replaceChildren(notice('Elige al menos una red.', 'error')); return; }
+  if (q.networks.twitter && xCount(q.texts.twitter) > 280) { out.replaceChildren(notice('El texto de X pasa de 280 caracteres.', 'error')); return; }
+  if (q.when === 'later' && (!q.at || isNaN(new Date(q.at)) || new Date(q.at) < Date.now() + 3 * 60000)) {
+    out.replaceChildren(notice('Elige una hora para las redes (al menos dentro de 3 minutos).', 'error')); return;
+  }
+  state.busy = true; button.disabled = true;
+  const step = text => out.replaceChildren(notice(text));
+  try {
+    step('Guardando los récords…');
+    await saveQuinielaRecords();
+    step('Dibujando las imágenes…');
+    const folder = 'redaccion/' + uuid() + '/';
+    const images = {};
+    let post = null, tall = null;
+    if (networks.includes('instagram') || networks.includes('twitter')) post = await upload(folder + 'quiniela-post.jpg', await quinielaCanvas('post'));
+    if (networks.includes('tiktok')) tall = await upload(folder + 'quiniela-tiktok.jpg', await quinielaCanvas('tiktok'));
+    if (networks.includes('instagram')) images.instagram = [post];
+    if (networks.includes('twitter')) images.twitter = [post];
+    if (networks.includes('tiktok')) images.tiktok = [tall];
+    step('Publicando…');
+    const title = 'Quiniela NFL · ' + (quinielaMode(data) === 'resultados' ? 'Resultados' : 'Pronósticos') + ' jornada ' + data.week;
+    const payload = {title, author: oneLine(state.author || state.name, 80) || 'CAM Sports', season: data.season, week: data.week,
+      networks, images, texts: {twitter: q.texts.twitter, instagram: q.texts.instagram, tiktok: q.texts.tiktok},
+      social_at: q.when === 'later' ? new Date(q.at).toISOString() : null,
+      quiniela: Object.fromEntries((data.admins || []).map(a => [a.label, {picks: a.picks || {}, records: q.records[a.user_id]}]))};
+    const {data: res, error} = await sb.rpc('cam_redaccion_publicar_quiniela', {p: payload});
+    if (error) throw error;
+    state.result = {...res, title, kind: 'quiniela'};
+    await refreshEstado().catch(() => {});
+    showDone();
+    renderHistory();
+  } catch (e) {
+    out.replaceChildren(notice(friendly(e, 'No se pudo publicar. No salió nada; inténtalo de nuevo.'), 'error'));
+  } finally { state.busy = false; button.disabled = false; }
 }
 
 /* ---------- 2. Preparar ---------- */
@@ -890,7 +1196,7 @@ function showDone() {
       h('p', {class: 'rd-done-mark', 'aria-hidden': 'true'}, '✓'),
       h('h1', null, pub?.undone_at ? 'Retirado de la web' : 'Publicado'),
       h('p', {class: 'rd-done-title'}, r.title),
-      pub?.undone_at ? null : h('a', {class: 'rd-button rd-primary', href: r.link, target: '_blank', rel: 'noopener'}, 'Ver la nota en la web'),
+      pub?.undone_at || r.kind === 'quiniela' ? null : h('a', {class: 'rd-button rd-primary', href: r.link, target: '_blank', rel: 'noopener'}, 'Ver la nota en la web'),
       r.note ? notice(r.note, 'warn') : null,
       (r.networks || []).length ? h('div', {class: 'rd-net-status'},
         h('p', null, pending ? 'Las redes salen a las ' + timeLabel(r.social_at) + (left ? ' (en ' + left + ' min)' : '') + '.' : 'Redes:'),
@@ -902,7 +1208,7 @@ function showDone() {
         }))) : null,
       h('div', {class: 'rd-actions rd-actions-wrap'},
         pending ? h('button', {type: 'button', class: 'rd-button', onclick: () => undo(r.id, false)}, 'Deshacer redes') : null,
-        pub && !pub.undone_at ? h('button', {type: 'button', class: 'rd-button rd-danger', onclick: () => undo(r.id, true)}, pending ? 'Deshacer todo (también la web)' : 'Quitar de la web') : null,
+        pub && !pub.undone_at && r.kind !== 'quiniela' ? h('button', {type: 'button', class: 'rd-button rd-danger', onclick: () => undo(r.id, true)}, pending ? 'Deshacer todo (también la web)' : 'Quitar de la web') : null,
         h('button', {type: 'button', class: 'rd-button', onclick: () => { clearInterval(doneTimer); state.pkg = null; showCompose(); }}, 'Nueva publicación'))
     ].filter(Boolean));
   };
@@ -929,7 +1235,7 @@ async function undo(id, web) {
 }
 
 /* ---------- historial ---------- */
-const KIND_LABEL = {power_rankings: 'Power Rankings', noticia: 'Noticia', opinion: 'Opinión'};
+const KIND_LABEL = {power_rankings: 'Power Rankings', noticia: 'Noticia', opinion: 'Opinión', quiniela: 'Quiniela'};
 function renderHistory() {
   const wrap = $('#rdHistory');
   const list = state.estado?.publicaciones || [];

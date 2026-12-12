@@ -390,7 +390,9 @@ function weekBody(board) {
     const matchW = Math.min(width * .42, Math.max(width * .26, (need || width * .3) + 34 * u, 190 * u));
     const colW = (width - matchW) / k;
     // Nombres largos en dos líneas antes que en letra diminuta.
-    const heads = probe ? columns.map(m => nameLines(probe, '@' + handle(m.name), u, colW - 14 * u)) : columns.map(m => ({lines: ['@' + handle(m.name)], size: 15 * u}));
+    // Columnas con nombre propio (los admins: «EDUARD», «ADRIÁN»…) o con @usuario.
+    const headOf = m => m.label ? clean(m.label, 20).toLocaleUpperCase('es') : '@' + handle(m.name);
+    const heads = probe ? columns.map(m => nameLines(probe, headOf(m), u, colW - 14 * u)) : columns.map(m => ({lines: [headOf(m)], size: 15 * u}));
     const twoLines = heads.some(hd => hd.lines.length > 1);
     const headH = (twoLines ? 78 : 56) * u, rowH = 47 * u, boxH = 82 * u, boxGap = 14 * u;
     const gridH = headH + games.length * rowH;
@@ -1076,8 +1078,47 @@ function openParty(src) {
   return ui;
 }
 
+/* ---------- Quiniela de los admins (Redacción, 12 dic) ---------- */
+// La misma ficha que las publicaciones de Instagram de los admins: «Quiniela NFL ·
+// Pronósticos jornada N», una columna por admin y los dos récords debajo.
+// src: {week, games:[{id, home_id, away_id, status, winner_id}], teams:[{id, logo}],
+//       admins:[{label, picks:{game_id: team_id}}], boxes:[{label:[..], values:[..]}],
+//       pill?, tagline?}
+async function adminWeek(src, size = 'post') {
+  await Promise.all([prepareFonts(), prepareLogo()]);
+  const teams = new Map((src.teams || []).map(t => [String(t.id), t]));
+  const urls = new Set();
+  for (const g of src.games || []) { urls.add(teams.get(g.home_id)?.logo); urls.add(teams.get(g.away_id)?.logo); }
+  const loaded = new Map();
+  await Promise.all([...urls].filter(Boolean).map(async u => { loaded.set(u, await loadCrest(u)); }));
+  const crest = id => (!crestsBlocked && loaded.get(teams.get(id)?.logo)) || null;
+  const games = (src.games || []).map(g => ({id: g.id, home_id: g.home_id,
+    home: {side: 'home', abbr: clean(g.home_id, 4) || '?', crest: crest(g.home_id)},
+    away: {side: 'away', abbr: clean(g.away_id, 4) || '?', crest: crest(g.away_id)},
+    final: g.status === 'final' && !!g.winner_id, winner_id: g.winner_id}));
+  const columns = (src.admins || []).map(a => {
+    const picks = new Map();
+    for (const g of games) {
+      const team = a.picks?.[g.id];
+      if (!team) continue;
+      picks.set(g.id, {locked: false, team: team === g.home_id ? g.home : g.away,
+        result: g.final ? (team === g.winner_id ? 'won' : 'lost') : null});
+    }
+    return {name: a.label, label: a.label, picks};
+  });
+  const card = {
+    title: 'Quiniela NFL',
+    pill: src.pill || 'Pronósticos jornada ' + src.week,
+    party: null,
+    tagline: src.tagline || 'Participa con tus amigos para competir contra los Admins',
+    body: weekBody({games, columns, boxes: src.boxes || [], sport: 'nfl'}),
+    maxScale: 1
+  };
+  return compose(card, size);
+}
+
 window.CamStandingsShare = Object.freeze({
-  openStandings, openParty, openMyPicks,
+  openStandings, openParty, openMyPicks, adminWeek,
   // Para pruebas: las mismas funciones que pintan las imágenes.
   _test: {compose, standingsCard, partyRankingCard, weekCard, myPicksCard, prepareFonts, prepareLogo, loadCrest, SIZES}
 });

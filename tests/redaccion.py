@@ -19,6 +19,9 @@ la función cam-redaccion se responde aquí. Cubre:
     Conexiones guarda Account ID + token;
   · (12 dic) icono dorado (como los de Instagram): se dibuja solo al llegar a la vista
     previa, «Otro icono», «Quitarlo», cupo agotado con «Reintentar», y publicar espera;
+  · (12 dic) secciones: «Power Rankings» (los diez tocando, desde el ranking vigente) y
+    «Quiniela NFL» (cada admin elige al tocar, por él o por otro admin; imagen 4:5 y
+    9:16 con los récords; el total corregido se guarda; publicar en redes);
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -432,6 +435,120 @@ def test_illustration():
         page.fill('#rdText', PR_TEXT)
         page.click('text=Preparar publicación')
         page.wait_for_selector('#rdArtBar >> text=Conecta Cloudflare (gratis)')
+        assert not page.errors, page.errors
+
+
+MARCO = 'c7baa0e0-2922-4983-84c3-c05335d96354'
+ADRIAN = '4380c777-7bc5-4b6c-846d-408070701e3a'
+
+
+def quiniela_setup():
+    games = [
+        dict(id='g1', home_id='SF', away_id='MIN', kickoff='2026-12-11T01:15:00Z', status='final', winner_id='MIN', open=False),
+        dict(id='g2', home_id='BUF', away_id='KC', kickoff='2026-12-14T18:00:00Z', status='scheduled', winner_id=None, open=True),
+        dict(id='g3', home_id='CHI', away_id='GB', kickoff='2026-12-14T18:00:00Z', status='scheduled', winner_id=None, open=True),
+        dict(id='g4', home_id='DAL', away_id='PHI', kickoff='2026-12-14T21:25:00Z', status='scheduled', winner_id=None, open=True)]
+    admins = [
+        dict(user_id=ME, label='Eduard', picks=dict(g1='MIN', g2='BUF'), prev=dict(won=3, lost=4), week=dict(won=1, lost=0),
+             total_before=dict(won=49, lost=18), total_after=dict(won=50, lost=18)),
+        dict(user_id=ADRIAN, label='Adrián', picks=dict(g1='SF'), prev=dict(won=0, lost=0), week=dict(won=0, lost=1),
+             total_before=dict(won=46, lost=28), total_after=dict(won=46, lost=29)),
+        dict(user_id=MARCO, label='Marco', picks={}, prev=dict(won=0, lost=0), week=dict(won=0, lost=0),
+             total_before=dict(won=46, lost=13), total_after=dict(won=46, lost=13))]
+    q = dict(season=2026, week=14, previous_week=13, weeks=[12, 13, 14, 15], games=games, admins=admins)
+    return setup() + """
+    F.q = %s; F.elegidas = [];
+    F.rpc.cam_redaccion_quiniela = async ({p_week}) => ({data: JSON.parse(JSON.stringify({...F.q, week: p_week || F.q.week})), error: null});
+    F.rpc.cam_redaccion_quiniela_elegir = async (a) => { F.elegidas.push(a); return {data: a, error: null}; };
+    F.rpc.cam_redaccion_quiniela_records = async (a) => { F.records = a; return {data: {guardados: a.p.length}, error: null}; };
+    F.rpc.cam_redaccion_publicar_quiniela = async ({p}) => {
+      F.pubq = p;
+      const id = 'q0000000-0000-4000-8000-000000000001', at = new Date(Date.now() + 10 * 60000).toISOString();
+      F.estado.publicaciones.unshift({id, kind: 'quiniela', title: p.title, author: p.author, link: 'https://camsports.github.io/', created_at: new Date().toISOString(),
+        social_at: at, networks: p.networks, undone_at: null, social_cancelled_at: null,
+        redes: Object.fromEntries(p.networks.map(n => [n, {status: 'queued', url: null, error: null}]))});
+      return {data: {id, link: 'https://camsports.github.io/', networks: p.networks, social_at: at}, error: null};
+    };
+    """ % json.dumps(q)
+
+
+def test_quiniela_section():
+    with page_for(quiniela_setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-tabs >> text=Quiniela')
+        page.wait_for_selector('.rd-q-game')
+        assert page.locator('.rd-q-game').count() == 4
+        assert page.get_attribute('.rd-q-who [aria-checked=true]', 'aria-checked') == 'true'
+        assert page.inner_text('.rd-q-who [aria-checked=true]').startswith('Eduard · 2/4')
+        # El partido que ya se jugó no se puede tocar; el resto se guarda al tocar.
+        assert page.locator('.rd-q-game').nth(0).locator('button').first.is_disabled()
+        page.locator('.rd-q-game').nth(2).locator('button', has_text='GB').click()
+        page.wait_for_function('window.__fake.elegidas.length === 1')
+        assert page.evaluate('window.__fake.elegidas[0]') == {'p_user': ME, 'p_game': 'g3', 'p_team': 'GB'}
+        assert page.get_attribute('.rd-q-game:nth-child(3) button:has-text("GB")', 'aria-pressed') == 'true'
+        # Por otro admin.
+        page.click('.rd-q-who >> text=Marco')
+        page.locator('.rd-q-game').nth(1).locator('button', has_text='KC').click()
+        page.wait_for_function('window.__fake.elegidas.length === 2')
+        assert page.evaluate('window.__fake.elegidas[1]') == {'p_user': MARCO, 'p_game': 'g2', 'p_team': 'KC'}
+        page.wait_for_function("document.querySelector('#rdQPreview')?.src.startsWith('blob:')", timeout=15000)
+        size = page.evaluate("(() => { const i = document.querySelector('#rdQPreview'); return [i.naturalWidth, i.naturalHeight]; })()")
+        assert size == [1080, 1350], size
+        assert page.is_visible('text=Faltan elecciones')
+        page.click('summary:has-text("Récords de la imagen")')
+        vals = page.eval_on_selector_all('.rd-q-records input', 'els => els.map(e => e.value)')
+        assert vals == ['3-4', '49-18', '0-0', '46-28', '0-0', '46-13'], vals
+        page.fill('[aria-label="Récord Total de Marco"]', '45-12')
+        no_overflow(page, 'quiniela 390')
+        shot(page, 'redaccion-quiniela-390')
+        page.click('.rd-chips >> text=TikTok · 9:16')
+        page.wait_for_function("(() => { const i = document.querySelector('#rdQPreview'); return i && i.naturalHeight === 1920; })()", timeout=15000)
+        page.click('text=Publicar en redes')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        rec = page.evaluate('window.__fake.records')
+        assert rec['p_week'] == 13 and {'user_id': MARCO, 'won': 45, 'lost': 12} in rec['p'], rec
+        pub = page.evaluate('window.__fake.pubq')
+        assert pub['title'] == 'Quiniela NFL · Pronósticos jornada 14' and pub['week'] == 14, pub['title']
+        assert sorted(pub['networks']) == ['instagram', 'tiktok', 'twitter']
+        assert len(pub['images']['instagram']) == 1 and pub['images']['instagram'] == pub['images']['twitter'] and len(pub['images']['tiktok']) == 1
+        assert '{enlace}' in pub['texts']['twitter']
+        ups = page.evaluate('window.__fake.uploads')
+        assert [u['path'].split('/')[-1] for u in ups] == ['quiniela-post.jpg', 'quiniela-tiktok.jpg'], ups
+        assert not page.is_visible('text=Ver la nota en la web') and not page.is_visible('text=Quitar de la web')
+        assert page.is_visible('text=Deshacer redes')
+        assert not page.errors, page.errors
+    # La imagen sola, para revisarla.
+    if SHOTS:
+        with page_for(quiniela_setup()) as page:
+            page.evaluate("localStorage.setItem('cam_redaccion_seccion', 'quiniela')")
+            page.reload(); page.wait_for_function("document.querySelector('#rdQPreview')?.src.startsWith('blob:')", timeout=15000)
+            data = page.evaluate("fetch(document.querySelector('#rdQPreview').src).then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }))")
+            (SHOTS / 'quiniela-imagen-post.jpg').write_bytes(base64.b64decode(data.split(',')[1]))
+
+
+def test_ranking_section():
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-tabs >> text=Power Rankings')
+        page.wait_for_selector('#rdRankEdition')
+        assert page.input_value('#rdRankEdition') == 'Semana 12'
+        vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
+        assert vals == ['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB'], vals
+        page.select_option('[aria-label="Equipo del puesto 10"]', 'LAR')
+        page.fill('[aria-label="Frase del puesto 1"]', 'Cuatro triunfos al hilo.')
+        no_overflow(page, 'ranking 390')
+        shot(page, 'redaccion-ranking-390')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
+        pkg = page.evaluate('window.camRedaccion._state().pkg')
+        assert pkg['title'] == 'Power Rankings NFL · Semana 12' and pkg['teams'][9]['id'] == 'LAR' and pkg['teams'][9]['move'] == 'new'
+        assert pkg['teams'][0]['frase'] == 'Cuatro triunfos al hilo.'
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert p['ranking']['team_ids'][-1] == 'LAR' and p['ranking']['edition'] == 'Semana 12'
+        page.click('text=Nueva publicación')
+        page.wait_for_selector('#rdRankEdition')  # vuelve a su sección
         assert not page.errors, page.errors
 
 
