@@ -65,6 +65,17 @@ input[type=datetime-local]{margin-top:8px}
 .rd-mic-tip{color:var(--muted);font-size:.82rem;margin:6px 0 0}
 
 .rd-field{margin:14px 0 0}
+.rd-mode{border:1px solid var(--line2);border-radius:14px;margin:14px 0 0;padding:10px 14px 4px;display:grid;gap:2px}
+.rd-mode legend{font-weight:600;font-size:.9rem;padding:0 6px}
+.rd-mode label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.rd-mode input{width:22px;height:22px;accent-color:var(--gold);flex:0 0 auto;margin-top:2px}
+.rd-mode span{display:flex;flex-direction:column}
+.rd-mode small{color:var(--muted);font-size:.82rem}
+.rd-art-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0 0;font-size:.88rem;color:var(--soft);min-height:40px}
+.rd-art-error{color:var(--bad)}
+.rd-spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--gold);animation:rd-spin .9s linear infinite}
+@keyframes rd-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rd-spinner{animation:none}}
 .rd-field label,.rd-login label{display:block;font-weight:600;font-size:.9rem;margin:0 0 6px}
 .rd-login label{margin-top:12px}
 .rd-photo-row{display:flex;align-items:center;gap:12px;margin:14px 0 0}

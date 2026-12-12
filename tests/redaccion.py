@@ -13,11 +13,15 @@ la función cam-redaccion se responde aquí. Cubre:
   · con Claude: el paquete de la función (opinión) llega a la vista previa y se publica
     como opinión con el texto en párrafos;
   · redes sin conectar → casillas desactivadas, aviso y publicación solo en la web;
+  · (12 dic) «Dejarla como la escribí» → la nota lleva las palabras del administrador
+    aunque Claude la reescriba; por defecto se pide el modo «nota»;
+  · (12 dic) ilustración al óleo: se pinta sola al llegar a la vista previa, «Otra
+    ilustración», «Quitarla», error de facturación con «Reintentar», y publicar espera;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
 """
-import contextlib, functools, http.server, json, pathlib, re, sys, threading
+import base64, contextlib, functools, http.server, json, pathlib, re, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -45,11 +49,11 @@ NFL = [('SF', 'San Francisco 49ers'), ('BUF', 'Buffalo Bills'), ('CHI', 'Chicago
 CLUBS = [('psg', 'Paris Saint-Germain'), ('rma', 'Real Madrid'), ('bar', 'Barcelona'), ('bay', 'Bayern München')]
 
 
-def setup(user=True, editor=True, claude=False, social=True):
+def setup(user=True, editor=True, claude=False, social=True, imagenes=False):
     estado = dict(
         redes=dict(activas=social, clave_buffer=social, pausa_hasta=None, ultimo_error=None,
                    canales=[dict(network=n, conectado=True) for n in ('instagram', 'tiktok', 'twitter')]),
-        claude=claude,
+        claude=claude, imagenes=imagenes,
         nfl=dict(edition='Week 11', team_ids=['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB'], updated_at='2026-12-03T22:35:06.980689+00:00'),
         champions=dict(id='c0000000-0000-4000-8000-000000000001', season='2026/27', edition='Jornada 5', team_ids=[c[0] for c in CLUBS]),
         publicaciones=[])
@@ -259,10 +263,12 @@ def test_claude_opinion():
     with page_for(setup(claude=True), width=1280, function=claude_function) as page:
         page.wait_for_selector('#rdText')
         assert page.is_visible('text=Claude escribe la nota')
+        assert page.is_checked('input[name=rdModo][value=nota]')
         page.fill('#rdText', 'quiero decir que mahomes no está en declive, que está solo, que la línea es el problema')
         page.click('text=Preparar publicación')
         page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
         assert page.calls[-1]['accion'] == 'preparar' and page.calls[-1]['autor'] == 'Eduard Carrera'
+        assert page.calls[-1]['modo'] == 'nota'
         assert page.input_value('#rdTextX') == 'Mahomes no está en declive: está solo.\n\n{enlace}'
         assert 'camsports.github.io' in page.input_value('#rdTextIg')
         no_overflow(page, 'opinión 1280')
@@ -325,6 +331,80 @@ def test_guided_parser_spoken():
         assert out['kind'] == 'power_rankings' and out['edition'] == 'Semana 9'
         assert [t and t['id'] for t in out['teams'][:3]] == ['SF', 'BUF', 'KC'], out['teams'][:3]
         assert out['teams'][0]['frase'] == 'Que siguen invictos', out['teams'][0]
+
+
+def test_literal_mode_keeps_words():
+    texto = 'Mahomes no está en declive: está solo\n\nNadie en esta liga hace más con menos, eh, de verdad.\n\nLa línea ofensiva es el problema.'
+    with page_for(setup(claude=True), function=claude_function) as page:
+        page.wait_for_selector('#rdText')
+        page.check('input[name=rdModo][value=literal]')
+        page.fill('#rdText', texto)
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert page.calls[-1]['modo'] == 'literal'
+        assert page.evaluate("localStorage.getItem('cam_redaccion_modo')") == 'literal'
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        # Claude propuso otro texto; la nota lleva lo que se escribió.
+        assert p['body'] == 'Nadie en esta liga hace más con menos, eh, de verdad.\n\nLa línea ofensiva es el problema.', p['body']
+        assert p['title'] == 'Mahomes no está en declive: está solo'
+        assert not page.errors, page.errors
+
+
+ART = 'data:image/webp;base64,' + base64.b64encode((ROOT / 'assets/cam-welcome-dia-oleo-960.webp').read_bytes()).decode()
+
+
+def art_function(fail_first=False):
+    state = {'n': 0}
+    def fn(body):
+        if body.get('accion') == 'ilustrar':
+            state['n'] += 1
+            if fail_first and state['n'] == 1:
+                return 402, {'ok': False, 'error': 'Google pide activar la facturación (o se agotó la cuota) para pintar imágenes.'}
+            return 200, {'ok': True, 'modelo': 'gemini-nano-banana-3', 'escena': body.get('escena') or 'stadium', 'wide': ART, 'tall': ART}
+        return claude_function(body)
+    return fn
+
+
+def test_illustration():
+    with page_for(setup(claude=True, imagenes=True), function=art_function()) as page:
+        page.wait_for_selector('#rdText')
+        assert page.is_visible('text=Ilustraciones: conectadas')
+        page.fill('#rdText', 'mahomes está solo, la línea es el problema')
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('#rdArtBar >> text=Ilustración al óleo de fondo', timeout=15000)
+        ilu = [c for c in page.calls if c.get('accion') == 'ilustrar']
+        assert len(ilu) == 1 and ilu[0]['sport'] == 'nfl' and ilu[0]['kind'] == 'opinion', ilu
+        assert page.evaluate('Boolean(window.camRedaccion._state().art?.wide?.naturalWidth)')
+        page.wait_for_function("document.querySelector('#rdCoverImg').src.startsWith('blob:') && document.querySelectorAll('#rdStrip img').length === 5")
+        page.wait_for_timeout(1200)
+        no_overflow(page, 'ilustración 390')
+        shot(page, 'redaccion-ilustracion-390')
+        page.click('#rdArtBar >> text=Otra ilustración')
+        page.wait_for_selector('#rdArtBar >> text=Quitarla')
+        assert len([c for c in page.calls if c.get('accion') == 'ilustrar']) == 2
+        page.click('#rdArtBar >> text=Quitarla')
+        page.wait_for_selector('#rdArtBar >> text=Ponerla')
+        page.click('#rdArtBar >> text=Ponerla')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        assert len(page.evaluate('window.__fake.uploads')) == 11
+        assert not page.errors, page.errors
+    with page_for(setup(claude=True, imagenes=True), function=art_function(fail_first=True)) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', 'mahomes está solo, la línea es el problema')
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('#rdArtBar >> text=activar la facturación', timeout=15000)
+        page.click('#rdArtBar >> text=Reintentar')
+        page.wait_for_selector('#rdArtBar >> text=Ilustración al óleo de fondo', timeout=15000)
+        assert not page.errors, page.errors
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', PR_TEXT)
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('#rdArtBar >> text=Conecta Google')
+        assert not page.errors, page.errors
 
 
 if __name__ == '__main__':

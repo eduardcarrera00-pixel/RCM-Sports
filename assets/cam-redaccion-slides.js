@@ -11,6 +11,9 @@
  *
  * Power Rankings (6): portada con el podio · el n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
  * Noticia / Opinión (5–6): portada · una idea clave por foto · cierre.
+ * Fondo de la portada y del cierre (12 dic): la foto del administrador o la
+ * ilustración al óleo de la Redacción ({wide: 16:9, tall: 9:16}), con un velo
+ * azul noche para que el texto se lea; el resto, el paisaje de siempre.
  * Sin colores de equipos ni verdes/rojos (regla del 3 dic): las subidas en dorado,
  * las bajadas atenuadas. Si un escudo no llega, se dibuja su abreviatura.
  */
@@ -279,6 +282,21 @@ function coverPhoto(c, img, x, y, w, h, fx = 50, fy = 50) {
   c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
+// Foto propia (una imagen) o ilustración ({wide, tall}): la que mejor encaja.
+function pickArt(art, shape) {
+  if (!art) return null;
+  if (art.wide || art.tall) return art[shape] || art.wide || art.tall || null;
+  return art;
+}
+function veil(c, w, h, strength = 1) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(9,27,44,' + (.72 * strength) + ')');
+  g.addColorStop(.38, 'rgba(9,27,44,' + (.5 * strength) + ')');
+  g.addColorStop(.7, 'rgba(9,27,44,' + (.62 * strength) + ')');
+  g.addColorStop(1, 'rgba(9,27,44,' + Math.min(.96, .9 * strength) + ')');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+}
+
 /* ---------- Power Rankings ---------- */
 const sportLabel = pkg => pkg.sport === 'champions' ? 'Champions League' : 'NFL';
 function prCover(c, F, pkg, u) {
@@ -435,9 +453,13 @@ function slide(pkg, kind, format, index, total, photo) {
   const F = FORMATS[format];
   const {canvas, c} = canvasFor(F);
   const u = (F.r - F.l) / 912;
-  const usePhoto = kind === 'cover' && pkg.kind !== 'power_rankings' && photo;
-  if (!usePhoto) paintBackground(c, F.w, F.h, F.foot - 120 * u, u * (F.w / 1080) * 1.1, 20261209 + index);
-  if (kind === 'cover') pkg.kind === 'power_rankings' ? prCover(c, F, pkg, u) : newsCover(c, F, pkg, u, photo);
+  const art = pickArt(photo, 'tall');
+  const onArt = art && (kind === 'cover' || kind === 'closing');
+  if (onArt && !(kind === 'cover' && pkg.kind !== 'power_rankings')) {
+    coverPhoto(c, art, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 45);
+    veil(c, F.w, F.h, kind === 'closing' ? 1.15 : 1);
+  } else if (!onArt) paintBackground(c, F.w, F.h, F.foot - 120 * u, u * (F.w / 1080) * 1.1, 20261209 + index);
+  if (kind === 'cover') pkg.kind === 'power_rankings' ? prCover(c, F, pkg, u) : newsCover(c, F, pkg, u, art);
   else if (kind === 'leader') prLeader(c, F, pkg, u);
   else if (kind.startsWith('rows:')) prRows(c, F, pkg, u, Number(kind.slice(5)) - 1);
   else if (kind.startsWith('point:')) newsPoint(c, F, pkg, u, Number(kind.slice(6)), total);
@@ -454,8 +476,10 @@ function carousel(pkg, format = 'post', photo = null) {
 function cover(pkg, photo = null) {
   const F = FORMATS.web;
   const {canvas, c} = canvasFor(F);
-  if (photo && pkg.kind !== 'power_rankings') { coverPhoto(c, photo, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40); return canvas; }
-  paintBackground(c, F.w, F.h, 700, 1.05);
+  const art = pickArt(photo, 'wide');
+  if (art && pkg.kind !== 'power_rankings') { coverPhoto(c, art, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40); return canvas; }
+  if (art) { coverPhoto(c, art, 0, 0, F.w, F.h, 50, 50); veil(c, F.w, F.h, 1); }
+  else paintBackground(c, F.w, F.h, 700, 1.05);
   const left = 110, colW = pkg.kind === 'power_rankings' ? 720 : 1380, cx = pkg.kind === 'power_rankings' ? left + colW / 2 : F.w / 2;
   let y = 150;
   y += drawLogo(c, cx, y - 40, 230) + 10;

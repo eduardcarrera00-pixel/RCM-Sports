@@ -10,8 +10,13 @@
  * y mientras tanto se puede deshacer.
  *
  * Quién escribe: con la clave de Claude conectada, la función cam-redaccion
- * convierte cualquier texto o dictado en la publicación. Sin ella, el modo guiado
- * entiende listas («1. Chiefs: frase») y notas con título en la primera línea.
+ * convierte cualquier texto o dictado en la publicación: por defecto la redacta
+ * como nota; con «Dejarla como la escribí» respeta las palabras del administrador.
+ * Sin Claude, el modo guiado entiende listas («1. Chiefs: frase») y notas con
+ * título en la primera línea (sale tal cual).
+ * Ilustración (12 dic): con la clave de Google conectada, cada publicación lleva
+ * una ilustración al óleo (Gemini) de fondo en la portada y el cierre; la foto
+ * propia del administrador tiene prioridad.
  * Las fotos se dibujan aquí (cam-redaccion-slides.js) y se suben a la web.
  * Publicar, deshacer y el estado van por cam_redaccion_publicar/deshacer/estado,
  * que comprueban en la base que la cuenta es de administrador.
@@ -87,12 +92,16 @@ const state = {
   teams: {nfl: [], champions: []},
   tipo: '', texto: '', author: '',
   photo: null, photoUrl: '',
+  modo: 'nota', art: null, artStatus: 'idle', artError: '', useArt: true,
   pkg: null, format: 'post', thumbs: {post: [], tiktok: []}, coverUrl: '',
   networks: {twitter: true, instagram: true, tiktok: true},
   when: 'now', at: '',
   result: null, busy: false
 };
 try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
+try { if (localStorage.getItem('cam_redaccion_modo') === 'literal') state.modo = 'literal'; } catch {}
+// Lo que va de fondo en portada y cierre: la foto propia o la ilustración.
+const artSource = () => state.photo || (state.useArt && state.art) || null;
 
 const view = () => $('#rdView');
 function show(...nodes) {
@@ -213,11 +222,22 @@ function showCompose() {
     h('p', {id: 'rdTextHelp', class: 'rd-help'}, claude
       ? 'Claude escribe la nota, las fotos y los textos de cada red a partir de lo que digas. No inventa datos: solo ordena lo tuyo.'
       : 'Modo guiado: para un ranking, un equipo por línea («1. Chiefs: frase»); para una nota, el título en la primera línea. Conecta Claude para dictar libremente.'),
+    modeChoice(claude),
     photoRow, photoInput,
     h('div', {class: 'rd-field'}, h('label', {for: 'rdAuthor'}, 'Firma'), author),
     go, status,
     connectionsSummary()));
   text.focus({preventScroll: true});
+}
+function modeChoice(claude) {
+  const pick = value => { state.modo = value; try { localStorage.setItem('cam_redaccion_modo', value); } catch {} };
+  const option = (value, title, detail) => h('label', null,
+    h('input', {type: 'radio', name: 'rdModo', value, checked: state.modo === value, onchange: () => pick(value)}),
+    h('span', null, title, h('small', null, detail)));
+  return h('fieldset', {class: 'rd-mode'},
+    h('legend', null, 'El texto de la nota'),
+    option('nota', 'Que la redacte como nota', claude ? 'Claude la escribe con estilo de CAM Sports, con tu opinión y tus datos.' : 'Necesita la clave de Claude; mientras, sale como la escribiste.'),
+    option('literal', 'Dejarla como la escribí', 'Tus palabras tal cual; solo se separan los párrafos.'));
 }
 function paintPhotoRow(row, input) {
   row.replaceChildren(...[
@@ -270,7 +290,8 @@ function connectionsSummary() {
   const redes = e.redes || {};
   const items = [
     ['Claude', e.claude ? 'conectado' : 'sin conectar (modo guiado)', e.claude],
-    ['Redes', redes.activas && redes.clave_buffer ? 'conectadas' : 'sin conectar: solo se publica en la web', redes.activas && redes.clave_buffer]
+    ['Redes', redes.activas && redes.clave_buffer ? 'conectadas' : 'sin conectar: solo se publica en la web', redes.activas && redes.clave_buffer],
+    ['Ilustraciones', e.imagenes ? 'conectadas' : 'sin conectar', e.imagenes]
   ];
   return h('div', {class: 'rd-connections-summary'},
     items.map(([name, label, ok]) => h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, name + ': ' + label)),
@@ -286,12 +307,13 @@ async function prepare(status, button) {
   try {
     let raw;
     if (state.estado?.claude) {
-      try { raw = await callFunction({accion: 'preparar', texto, tipo: state.tipo, autor: state.author}); }
+      try { raw = await callFunction({accion: 'preparar', texto, tipo: state.tipo, autor: state.author, modo: state.modo}); }
       catch (e) {
         if (e.status === 409) { await refreshEstado().catch(() => {}); }
         throw e;
       }
       raw = raw.paquete;
+      if (state.modo === 'literal') raw = keepWords(raw, texto);
     } else raw = guided(texto, state.tipo);
     const pkg = normalize(raw);
     if (pkg.missing.length || raw.falta) return askMissing(pkg, raw.falta, status, button);
@@ -444,6 +466,26 @@ function guided(text, tipo) {
   return {kind, sport: guessSport(text), title: shorten(title, 110), summary: shorten(allSentences[0] || '', 220), body, puntos, guided: true};
 }
 
+/* «Dejarla como la escribí»: el texto de la nota son las palabras del
+ * administrador; Claude solo pone título, frases del carrusel y textos de redes. */
+function keepWords(raw, texto) {
+  if (!raw) return raw;
+  const out = {...raw};
+  if (raw.kind === 'power_rankings') {
+    const mine = guided(texto, raw.sport === 'champions' ? 'power_rankings_champions' : 'power_rankings_nfl');
+    out.teams = (raw.teams || []).map((t, i) => {
+      const own = mine.teams[i];
+      return own && own.id && String(own.id) === String(t?.id) && own.texto ? {...t, texto: own.texto} : t;
+    });
+    return out;
+  }
+  let paragraphs = texto.split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean);
+  const first = paragraphs[0] || '';
+  if (paragraphs.length > 1 && (norm(first) === norm(raw.title) || (first.length <= 120 && !/[.!?…]$/.test(first)))) paragraphs = paragraphs.slice(1);
+  out.body = paragraphs.map(p => /^##\s+/.test(p) ? {tipo: 'subtitulo', texto: p.replace(/^##\s+/, '')} : {tipo: 'parrafo', texto: p});
+  return out;
+}
+
 /* Paquete completo, venga de Claude o del modo guiado. */
 function normalize(raw) {
   const kind = ['power_rankings', 'noticia', 'opinion'].includes(raw?.kind) ? raw.kind : 'noticia';
@@ -495,6 +537,7 @@ function normalize(raw) {
     else pkg.category = CATEGORIES.includes(raw.category) ? raw.category : (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL');
     if (!pkg.summary) pkg.summary = shorten(sentences(pkg.body.find(b => b.tipo === 'parrafo')?.texto || '')[0] || '', 220);
   }
+  pkg.escena = oneLine(raw.escena, 400);
   pkg.texts = socialTexts(pkg, raw);
   return pkg;
 }
@@ -532,8 +575,8 @@ async function renderSlides() {
     await Slides.prepare(pkg);
     if (token !== renderToken) return;
     const toUrl = cv => new Promise(res => cv.toBlob(b => res(b ? URL.createObjectURL(b) : cv.toDataURL('image/jpeg', .85)), 'image/jpeg', .85));
-    const cover = await toUrl(Slides.cover(pkg, state.photo));
-    const list = await Promise.all(Slides.carousel(pkg, state.format, state.photo).map(toUrl));
+    const cover = await toUrl(Slides.cover(pkg, artSource()));
+    const list = await Promise.all(Slides.carousel(pkg, state.format, artSource()).map(toUrl));
     if (token !== renderToken) return;
     [state.coverUrl, ...state.thumbs[state.format]].forEach(u => u && u.startsWith('blob:') && URL.revokeObjectURL(u));
     state.coverUrl = cover; state.thumbs[state.format] = list;
@@ -592,7 +635,8 @@ async function showPreview() {
 
   const web = h('section', {class: 'rd-card'},
     h('h2', null, 'La nota en la web'),
-    h('img', {id: 'rdCoverImg', class: 'rd-cover', alt: 'Portada de la nota', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}),
+    h('img', {id: 'rdCoverImg', class: 'rd-cover', alt: 'Portada de la nota', src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}),
+    h('div', {id: 'rdArtBar', class: 'rd-art-bar', role: 'status'}),
     field('Título', bind(h('input', {value: pkg.title, maxlength: 160}), v => { pkg.title = v; })),
     pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; }), 'Así sale en la portada del carrusel y en el ranking de la web.') : null,
     field('Entradilla', bind(h('textarea', {rows: 2, maxlength: 300}), v => { pkg.summary = v; }), null),
@@ -669,7 +713,41 @@ async function showPreview() {
   show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
     pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Claude conectado salen redactados.', 'info') : null,
     web, carousel, content, texts, where, status, bar);
+  paintArtBar();
+  if (!state.photo && state.estado?.imagenes && !state.art && state.artStatus !== 'loading') generateArt();
   renderSlides();
+}
+function paintArtBar() {
+  const bar = $('#rdArtBar');
+  if (!bar) return;
+  const button = (label, onclick, cls = 'rd-link') => h('button', {type: 'button', class: cls, onclick}, label);
+  let content;
+  if (state.photo) content = [h('span', null, 'De fondo va tu foto.')];
+  else if (!state.estado?.imagenes) content = [h('span', null, 'Sin ilustración. Conecta Google (imágenes) para que cada publicación lleve su óleo. '), button('Conexiones', openConnections)];
+  else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Pintando la ilustración al óleo… (unos segundos)')];
+  else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo pintar la ilustración.'), ' ', button('Reintentar', generateArt)];
+  else if (state.art) content = [
+    h('span', null, state.useArt ? 'Ilustración al óleo de fondo.' : 'Sin ilustración.'), ' ',
+    state.useArt ? button('Otra ilustración', generateArt) : null,
+    button(state.useArt ? 'Quitarla' : 'Ponerla', () => { state.useArt = !state.useArt; paintArtBar(); renderSlides(); })];
+  else content = [button('Pintar ilustración', generateArt)];
+  bar.replaceChildren(...content.filter(Boolean));
+}
+async function generateArt() {
+  const pkg = state.pkg;
+  if (!pkg || state.artStatus === 'loading') return;
+  state.artStatus = 'loading'; state.artError = ''; paintArtBar();
+  try {
+    const out = await callFunction({accion: 'ilustrar', escena: pkg.escena, sport: pkg.kind === 'power_rankings' ? pkg.sport : (pkg.sport || (pkg.category === 'Fútbol' ? 'futbol' : 'nfl')), kind: pkg.kind, title: pkg.title});
+    const load = src => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('La ilustración llegó dañada. Prueba otra.')); img.src = src; });
+    const [wide, tall] = await Promise.all([load(out.wide), load(out.tall)]);
+    state.art = {wide, tall}; state.useArt = true; state.artStatus = 'ready';
+    if (!pkg.escena && out.escena) pkg.escena = out.escena;
+  } catch (e) {
+    state.artStatus = 'error'; state.artError = friendly(e, 'No se pudo pintar la ilustración.');
+    if (e.status === 409) refreshEstado().catch(() => {});
+  }
+  paintArtBar(); renderSlides();
 }
 function openViewer(index) {
   const list = state.thumbs[state.format];
@@ -738,9 +816,11 @@ async function publish(status, button) {
     step('Dibujando las fotos…');
     await Slides.prepare(pkg);
     const folder = 'redaccion/' + uuid() + '/';
-    const jobs = [['web.jpg', Slides.cover(pkg, state.photo)]];
-    if (networks.includes('instagram')) Slides.carousel(pkg, 'post', state.photo).forEach((cv, i) => jobs.push(['ig-' + (i + 1) + '.jpg', cv]));
-    if (networks.includes('tiktok')) Slides.carousel(pkg, 'tiktok', state.photo).forEach((cv, i) => jobs.push(['tt-' + (i + 1) + '.jpg', cv]));
+    if (state.artStatus === 'loading') { step('Esperando la ilustración…'); while (state.artStatus === 'loading') await new Promise(r => setTimeout(r, 400)); }
+    const art = artSource();
+    const jobs = [['web.jpg', Slides.cover(pkg, art)]];
+    if (networks.includes('instagram')) Slides.carousel(pkg, 'post', art).forEach((cv, i) => jobs.push(['ig-' + (i + 1) + '.jpg', cv]));
+    if (networks.includes('tiktok')) Slides.carousel(pkg, 'tiktok', art).forEach((cv, i) => jobs.push(['tt-' + (i + 1) + '.jpg', cv]));
     const urls = {};
     for (let i = 0; i < jobs.length; i++) {
       step('Subiendo fotos (' + (i + 1) + ' de ' + jobs.length + ')…');
@@ -766,7 +846,7 @@ async function publish(status, button) {
     const {data, error} = await sb.rpc('cam_redaccion_publicar', {p: payload});
     if (error) throw error;
     state.result = {...data, title: payload.title, kind: pkg.kind};
-    state.texto = ''; state.photo = null; state.photoUrl = '';
+    state.texto = ''; state.photo = null; state.photoUrl = ''; state.art = null; state.artStatus = 'idle'; state.useArt = true;
     await refreshEstado().catch(() => {});
     showDone();
     renderHistory();
@@ -881,6 +961,9 @@ function openConnections() {
     block('buffer', 'Redes (Buffer)', redes.activas && redes.clave_buffer,
       'Publica en X, Instagram y TikTok. En Buffer: Settings → API → Personal access → Generate (permisos de publicar). La clave se comprueba antes de guardarse y nunca vuelve a mostrarse.',
       'https://publish.buffer.com/settings/api'),
+    block('imagenes', 'Ilustraciones (Google)', e.imagenes,
+      'Pinta una ilustración al óleo para cada publicación (unos 3 centavos de dólar por imagen; se pintan 2). En Google AI Studio: Get API key → Create API key, y activa la facturación del proyecto.',
+      'https://aistudio.google.com/apikey'),
     redes.ultimo_error ? h('p', {class: 'rd-help'}, 'Último error de las redes: ', redes.ultimo_error) : null));
 }
 

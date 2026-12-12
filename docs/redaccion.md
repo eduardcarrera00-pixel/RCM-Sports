@@ -20,6 +20,27 @@ a la pantalla de inicio del teléfono como app.
    10 minutos después (o la hora programada). Mientras no salgan, **Deshacer redes**;
    también **Quitar de la web** (si era un ranking y nadie lo cambió, vuelve el anterior).
 
+## Redactar como nota o dejarla como se escribió (12 dic)
+- En la página: «El texto de la nota» → **Que la redacte como nota** (por defecto; Claude la
+  escribe con estilo periodístico de CAM Sports, con la opinión y los datos del admin) o
+  **Dejarla como la escribí** (las palabras del admin tal cual; Claude solo pone título,
+  frases del carrusel y textos de redes). La elección se recuerda en el teléfono.
+- En modo literal la página además fuerza el texto: el cuerpo de la nota son los párrafos
+  escritos (sin la primera línea si es el título); en rankings, el texto de cada equipo del
+  modo guiado si coincide el equipo.
+
+## Ilustración al óleo (12 dic)
+- Con la clave de Google (Gemini) en «Conexiones», al llegar a la vista previa se pinta
+  sola una ilustración al óleo (2 imágenes: 16:9 y 9:16, unos 3 centavos de dólar cada
+  una; Google no tiene nivel gratis para imágenes, hay que activar la facturación).
+- Escena: la propone Claude (`escena`, en inglés) o una genérica por deporte. El prompt
+  pide paleta azul noche/crema/dorado, calma, espacio para texto y **sin texto, logos ni
+  personas reconocibles**. Las imágenes llevan la marca de agua invisible SynthID de Google.
+- Va de fondo en la portada y el cierre del carrusel (con velo azul) y como foto de la nota
+  (limpia; en rankings con velo, título y podio). La foto propia del admin tiene prioridad.
+- «Otra ilustración», «Quitarla/Ponerla». La función no guarda nada: devuelve base64.
+- Modelos (mismo precio): `gemini-nano-banana-3`, luego 2.1, 3.1-flash-lite-image…
+
 ## Fotos (`assets/cam-redaccion-slides.js`)
 Plantillas fijas: azul noche con montañas, crema y dorado, Playfair Display y Libre
 Baskerville. Sin colores de equipos (regla del 3 dic).
@@ -33,7 +54,8 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
 - `cam_redaccion_publicar(p)`, `cam_redaccion_deshacer(id, quitar_web)`,
   `cam_redaccion_estado()`: solo editores (`rcm_is_editor()`).
 - `cam_redaccion_secret(_set)`: solo `service_role` (la función). Claves en Vault:
-  `cam_anthropic_api_key` y `cam_buffer_api_key`. Guardar la de Buffer reactiva
+  `cam_anthropic_api_key`, `cam_buffer_api_key` y `cam_gemini_api_key` (migración
+  `20261212194811_cam_redaccion_imagenes.sql`). Guardar la de Buffer reactiva
   `cam_social.settings.enabled` y cancela lo que llevaba más de 6 h en cola.
 - Cola de redes: `x_only_delivery` deja pasar Instagram/TikTok **solo** para eventos
   `redaccion:%` (lo automático sigue siendo solo X, decisión del 9 nov);
@@ -45,7 +67,9 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
 - `preparar`: Claude (`claude-sonnet-5-5`, con respaldo) con una herramienta
   `paquete` obligatoria; contexto: equipos NFL, clubes de Champions y rankings vigentes.
   Regla: no inventar datos.
-- `conectar`: comprueba la clave (Anthropic `/v1/models`, Buffer `account`) y la guarda.
+- `ilustrar`: Gemini, dos imágenes en paralelo; errores claros si falta facturación.
+- `conectar`: comprueba la clave (Anthropic `/v1/models`, Buffer `account`, Google
+  `/v1beta/models`) y la guarda.
 
 ## Pruebas
 `python3 -B tests/redaccion.py [--shots DIR]` (Chromium, Supabase falso, sin red).

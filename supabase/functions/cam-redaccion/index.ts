@@ -7,8 +7,14 @@
 //                textos para X, Instagram y TikTok. Lo escribe Claude (API de
 //                Anthropic) con la clave guardada en Vault. No publica nada: la
 //                página enseña la vista previa y publica con cam_redaccion_publicar().
-//  · conectar  → comprueba y guarda en Vault la clave de Claude o la de Buffer.
-//                Buffer: al guardarla se reactivan las publicaciones de la cola.
+//                modo «nota» (por defecto): la redacta como nota periodística de CAM
+//                Sports; modo «literal»: respeta las palabras del administrador.
+//  · ilustrar  → pinta con Gemini (Google) una ilustración al óleo para la
+//                portada: una horizontal (16:9, nota y X) y una vertical (9:16,
+//                carrusel). Sin personas reconocibles, sin logos y sin texto.
+//                Devuelve las dos en base64; no guarda nada.
+//  · conectar  → comprueba y guarda en Vault la clave de Claude, de Buffer o de
+//                Google (imágenes). Buffer: al guardarla se reactiva la cola.
 //
 // Acceso: la sesión del administrador (su token de Supabase) y su fila en `editors`.
 // Las claves nunca vuelven al navegador. Sin dependencias externas.
@@ -21,9 +27,10 @@ const ORIGINS = new Set([
   "http://127.0.0.1:5500", "http://localhost:5500",
 ]);
 const MODELS = ["claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-5"];
+// Mismo precio por imagen; se prueba primero el más nuevo (dic 2026).
+const IMAGE_MODELS = ["gemini-nano-banana-3", "gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image", "gemini-3.1-flash-image", "gemini-2.5-flash-image"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATEGORIES = ["NFL", "Fútbol", "Fútbol Americano Colegial", "Básquetbol", "Tenis", "Ciclismo", "Picks"];
-const OPINION_SPORTS = ["nfl", "futbol", "colegial", "ciclismo", "tenis"];
 
 type Json = Record<string, unknown>;
 class Problem extends Error { constructor(msg: string, public status = 400) { super(msg); } }
@@ -99,6 +106,13 @@ async function conectar(args: Json) {
     const saved = await rest("rpc/cam_redaccion_secret_set", { secret: true, body: { p_name: "cam_buffer_api_key", p_value: key } });
     return { ok: true, servicio: "buffer", caducadas: saved?.caducadas ?? 0 };
   }
+  if (service === "imagenes") {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key } });
+    if (res.status === 400 || res.status === 401 || res.status === 403) throw new Problem("Google no aceptó esa clave. Revisa que la copiaste entera.");
+    if (!res.ok) throw new Problem("No pude comprobar la clave de Google ahora mismo. Inténtalo en un momento.", 502);
+    await rest("rpc/cam_redaccion_secret_set", { secret: true, body: { p_name: "cam_gemini_api_key", p_value: key } });
+    return { ok: true, servicio: "imagenes" };
+  }
   throw new Problem("Servicio desconocido.");
 }
 
@@ -140,6 +154,7 @@ const PACKAGE_TOOL = {
       },
       puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: 3–4 ideas clave para el carrusel, máx. 120 caracteres cada una." },
       pregunta: { type: "string", description: "Pregunta de cierre para la última foto, máx. 80 caracteres." },
+      escena: { type: "string", description: "En inglés, 1–2 frases: una escena tranquila y genérica para una ilustración al óleo de la portada (estadio, campo, balón, afición en silueta lejana, ciudad de noche…). Sin personas reconocibles, sin nombres, sin logos ni texto." },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
       instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 3–6 hashtags. Máx. 1200 caracteres." },
       tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 3–5 hashtags. Máx. 600 caracteres." },
@@ -159,11 +174,14 @@ function systemPrompt(ctx: Json): string {
     "- Si dice «igual que la semana pasada» para algún puesto, usa el ranking vigente que te paso.",
     "- La edición del ranking: si no la dice, deja «edition» vacío y no preguntes por eso.",
     "- Noticia u opinión: si habla en primera persona y argumenta, es opinión; si informa de algo, es noticia.",
+    ctx.modo === "literal"
+      ? "- MODO LITERAL: el administrador quiere su texto tal cual. En «body» (y en «texto» de cada equipo) copia sus palabras exactas, en su orden; solo puedes separar párrafos, quitar muletillas evidentes del dictado («eh», «este…») y poner la puntuación que falte. No resumas ni reescribas. El título, la entradilla, las frases del carrusel y los textos de redes sí los escribes tú."
+      : "- MODO NOTA: redacta una nota periodística con el estilo de CAM Sports: un primer párrafo que enganche y diga lo esencial, párrafos cortos y claros, subtítulos solo si ayudan, y un cierre con criterio. Conserva la opinión, el tono y todos los datos del administrador; mejora la forma, no el fondo.",
     "- Textos de redes: X directo (sin enlace, se añade solo); Instagram y TikTok con un gancho al inicio y hashtags al final (siempre #CAMSports). Sin emojis en exceso (máx. 2).",
     "- Nada de avisos sobre automatización ni de mencionar que lo escribió una IA.",
     "",
     `Hoy es ${ctx.hoy} (hora de Toronto). Firma: ${ctx.autor || "el administrador"}.`,
-    `Tipo elegido en la página: ${ctx.tipo || "el que corresponda"}.`,
+    `Tipo elegido en la página: ${ctx.tipo || "el que corresponda"}. Modo: ${ctx.modo}.`,
     "",
     "Equipos de la NFL (id = nombre):",
     String(ctx.nfl_teams),
@@ -175,7 +193,7 @@ function systemPrompt(ctx: Json): string {
   ].join("\n");
 }
 
-async function context(tipo: string, autor: string): Promise<Json> {
+async function context(tipo: string, autor: string, modo: string): Promise<Json> {
   const [teams, nfl, clubs, champ] = await Promise.all([
     rest("nfl_teams?select=id,name&order=id"),
     rest("nfl_rankings?select=edition,team_ids&id=eq.1"),
@@ -184,7 +202,7 @@ async function context(tipo: string, autor: string): Promise<Json> {
   ]);
   const hoy = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Toronto", dateStyle: "full" }).format(new Date());
   return {
-    hoy, tipo, autor,
+    hoy, tipo, autor, modo,
     nfl_teams: (teams ?? []).map((t: Json) => `${t.id} = ${t.name}`).join("; "),
     nfl_edition: nfl?.[0]?.edition ?? "sin publicar",
     nfl_ranking: (nfl?.[0]?.team_ids ?? []).map((id: string, i: number) => `${i + 1}. ${id}`).join(", ") || "—",
@@ -200,9 +218,10 @@ async function preparar(args: Json, who: { name: string }) {
   if (texto.length > 12000) throw new Problem("El texto es demasiado largo (máximo 12.000 caracteres).");
   const tipo = ["power_rankings_nfl", "power_rankings_champions", "noticia", "opinion"].includes(String(args.tipo)) ? String(args.tipo) : "";
   const autor = String(args.autor ?? who.name).slice(0, 80);
+  const modo = args.modo === "literal" ? "literal" : "nota";
   const key = await secret("cam_anthropic_api_key");
   if (!key) throw new Problem("Todavía no está conectada la clave de Claude.", 409);
-  const ctx = await context(tipo, autor);
+  const ctx = await context(tipo, autor, modo);
   const body = {
     max_tokens: 6000,
     system: systemPrompt(ctx),
@@ -231,6 +250,68 @@ async function preparar(args: Json, who: { name: string }) {
   throw new Problem(`Claude no pudo preparar la publicación (${lastError.slice(0, 160)}).`, 502);
 }
 
+// ── Ilustración al óleo con Gemini ────────────────────────────────────────
+const SCENES: Record<string, string> = {
+  nfl: "an American football stadium at dusk seen from high in the stands, an empty green field with white yard lines, soft mist and distant floodlights",
+  futbol: "a football (soccer) stadium at dusk seen from the stands, an empty pitch with a ball resting near the centre circle, soft mist and distant floodlights",
+  general: "an empty sports stadium at dusk, soft mist over the field and warm distant lights",
+};
+function imagePrompt(escena: string, ratio: string): string {
+  return [
+    "A calm, elegant classical oil painting with visible brushstrokes, in the spirit of 19th-century landscape painters.",
+    "Palette: deep night blue and slate, warm cream highlights and touches of soft gold; gentle evening light and a little mist; a serene, trustworthy mood.",
+    `Scene: ${escena}.`,
+    ratio === "9:16"
+      ? "Vertical composition with calm, uncluttered space in the upper and middle areas so text can be placed on top."
+      : "Wide composition with calm, uncluttered space in the centre so text can be placed on top.",
+    "Strictly no text, letters, numbers, scoreboards, logos, crests, brand marks or flags. No recognizable people or faces; if any people appear they are tiny distant silhouettes seen from behind.",
+  ].join(" ");
+}
+async function paint(key: string, prompt: string, ratio: string): Promise<{ data: string; mime: string; model: string }> {
+  let last = "";
+  for (const model of IMAGE_MODELS) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: ratio } },
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      const parts = data?.candidates?.[0]?.content?.parts ?? [];
+      const img = parts.find((p: any) => !p.thought && p.inlineData?.data);
+      if (img) return { data: img.inlineData.data, mime: img.inlineData.mimeType || "image/png", model };
+      last = String(data?.candidates?.[0]?.finishReason ?? "sin imagen");
+      if (/SAFETY|PROHIBITED|BLOCK/i.test(last)) throw new Problem("Google no quiso pintar esa escena. Prueba con «Otra ilustración».", 422);
+      continue;
+    }
+    last = String(data?.error?.message ?? res.status);
+    if (/billing|quota|FREE_TIER|limit: 0/i.test(last) || res.status === 429) {
+      throw new Problem("Google pide activar la facturación (o se agotó la cuota) para pintar imágenes. Revísalo en Google AI Studio → Billing.", 402);
+    }
+    if ((res.status === 400 && /API key/i.test(last)) || res.status === 401 || (res.status === 403 && /key|permission/i.test(last))) {
+      throw new Problem("La clave de Google ya no es válida. Vuelve a conectarla en Conexiones.", 409);
+    }
+    if (!(res.status === 404 || /not found|not supported|model/i.test(last))) break;
+  }
+  throw new Problem(`No se pudo pintar la ilustración (${last.slice(0, 140)}).`, 502);
+}
+async function ilustrar(args: Json) {
+  const key = await secret("cam_gemini_api_key");
+  if (!key) throw new Problem("Todavía no está conectada la clave de imágenes (Google).", 409);
+  const sport = args.sport === "futbol" || args.sport === "champions" ? "futbol" : args.sport === "nfl" ? "nfl" : "general";
+  let escena = String(args.escena ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 400);
+  if (escena.length < 12) escena = SCENES[sport];
+  const [wide, tall] = await Promise.all([paint(key, imagePrompt(escena, "16:9"), "16:9"), paint(key, imagePrompt(escena, "9:16"), "9:16")]);
+  return {
+    ok: true, modelo: wide.model, escena,
+    wide: `data:${wide.mime};base64,${wide.data}`,
+    tall: `data:${tall.mime};base64,${tall.data}`,
+  };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   const headers: Record<string, string> = {
@@ -249,6 +330,7 @@ Deno.serve(async (req) => {
     if (!args || typeof args !== "object") throw new Problem("Solicitud no válida.");
     const who = await editor(req);
     if (args.accion === "preparar") return respond(await preparar(args, who));
+    if (args.accion === "ilustrar") return respond(await ilustrar(args));
     if (args.accion === "conectar") return respond(await conectar(args));
     throw new Problem("Acción desconocida.");
   } catch (e) {
