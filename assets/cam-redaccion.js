@@ -960,7 +960,7 @@ function openConnections() {
   const cfStatus = h('p', {class: 'rd-form-status', role: 'status'});
   const cloudflare = h('section', {class: 'rd-connection'},
     h('h3', null, 'Cloudflare · gratis ', pill(e.cloudflare)),
-    h('p', {class: 'rd-help'}, 'Escribe la nota a partir de lo que dictas y pinta la ilustración al óleo. Gratis y sin tarjeta (alcanza para unas 15 publicaciones al día).'),
+    h('p', {class: 'rd-help'}, 'Escribe la nota a partir de lo que dictas y pinta la ilustración sobre las pinturas de CAM Sports. Gratis y sin tarjeta (alcanza para unas 13 publicaciones al día).'),
     h('ol', {class: 'rd-steps-list'},
       h('li', null, 'Crea una cuenta gratis en ', h('a', {href: 'https://dash.cloudflare.com/sign-up', target: '_blank', rel: 'noopener'}, 'dash.cloudflare.com'), '.'),
       h('li', null, 'Entra en ', h('a', {href: 'https://dash.cloudflare.com/?to=/:account/ai/workers-ai', target: '_blank', rel: 'noopener'}, 'Workers AI'), ' y toca «Use REST API».'),

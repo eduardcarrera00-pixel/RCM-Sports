@@ -23,8 +23,8 @@ a la pantalla de inicio del teléfono como app.
 
 ## Todo gratis con Cloudflare Workers AI (12 dic, «No dinero»)
 - Una cuenta gratis de Cloudflare (sin tarjeta) da 10.000 «neuronas» al día, que se
-  renuevan a medianoche UTC. Una publicación gasta unas 500 (≈400 la escritura con
-  Llama 3.3 70B y ≈100 la ilustración con FLUX.1 schnell): unas 15–20 al día.
+  renuevan a medianoche UTC. Una publicación gasta unas 700 (≈400 la escritura con
+  Llama 3.3 70B y ≈335 las dos ilustraciones con FLUX.2 [klein]): unas 13 al día.
 - Se conecta en Redacción → Conexiones → «Cloudflare · gratis»: Account ID + token de
   Workers AI (dash.cloudflare.com → Workers AI → «Use REST API» → «Create a Workers AI
   API Token»). Se comprueba con `/ai/models/search` y se guarda en Vault como
@@ -45,11 +45,16 @@ a la pantalla de inicio del teléfono como app.
   modo guiado si coincide el equipo.
 
 ## Ilustración al óleo (12 dic)
-- Con Cloudflare conectado, al llegar a la vista previa se pinta sola una ilustración
-  al óleo (FLUX.1 schnell, 8 pasos, 1024×1024; la misma imagen se recorta a 16:9 y 9:16).
-- Escena: la propone quien escribe (`escena`, en inglés) o una genérica por deporte. El
-  prompt pide óleo del siglo XIX, paleta azul noche/crema/dorado, calma y **sin texto,
-  logos ni personas reconocibles** (siluetas lejanas de espaldas).
+- Con Cloudflare conectado, al llegar a la vista previa se pinta sola la ilustración
+  **tomando como base las pinturas de CAM Sports** (pedido de Eduard, 12 dic: «que las
+  fotos que hay sean la base»): FLUX.2 [klein] 4B con referencias de
+  `assets/redaccion-base/` (≤512 px: `terraza-noche`, `arco-noche`, `arco-balones`;
+  `terraza-dia` queda lista para un modo de día). Se pinta una ancha 1536×864 y una alta
+  1024×1536 (≈335 neuronas) con la misma terraza de arcos y balaustrada, y entre los
+  arcos la escena de la nota. Si FLUX.2 falla, respaldo con FLUX.1 schnell sin base.
+- Escena: la propone quien escribe (`escena`, en inglés: lo que se ve desde la terraza)
+  o una genérica por deporte. Sin texto, logos, colores de equipos ni personas
+  reconocibles (siluetas lejanas de espaldas).
 - Va de fondo en la portada y el cierre del carrusel (con velo azul) y como foto de la nota
   (limpia; en rankings con velo, título y podio). La foto propia del admin tiene prioridad.
 - «Otra ilustración», «Quitarla/Ponerla». La función no guarda nada: devuelve base64.
@@ -81,7 +86,8 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
   si su clave está; si no, Llama 3.3 70B de Cloudflare en modo JSON con el mismo esquema
   (y un segundo intento pidiendo el JSON en texto). Contexto: equipos NFL, clubes de
   Champions y rankings vigentes. Regla: no inventar datos.
-- `ilustrar`: FLUX.1 schnell de Cloudflare; aviso claro si se acabó el cupo del día (429).
+- `ilustrar`: FLUX.2 [klein] 4B (multipart, con las bases de CAM Sports) y respaldo FLUX.1
+  schnell; aviso claro si se acabó el cupo del día (429).
 - `conectar`: comprueba la clave (Cloudflare `/ai/models/search`, Buffer `account`,
   Anthropic `/v1/models`) y la guarda.
 
