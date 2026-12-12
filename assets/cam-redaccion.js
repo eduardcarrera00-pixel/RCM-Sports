@@ -99,8 +99,12 @@ const state = {
   when: 'now', at: '',
   result: null, busy: false,
   // Secciones (12 dic): nota u opinión, Power Rankings y Quiniela de los admins.
-  section: 'nota', rankSport: 'nfl', rankDraft: {}, quiniela: null
+  section: 'nota', rankSport: 'nfl', rankDraft: {}, quiniela: null,
+  // Canción (12 dic): «no» = sale sola; «app» = Instagram y TikTok van como aviso de
+  // Buffer y la canción se elige en la app.
+  cancion: 'no'
 };
+try { if (localStorage.getItem('cam_redaccion_cancion') === 'app') state.cancion = 'app'; } catch {}
 try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
 try { const v = localStorage.getItem('cam_redaccion_seccion'); if (['nota', 'ranking', 'quiniela'].includes(v)) state.section = v; } catch {}
 try { if (localStorage.getItem('cam_redaccion_modo') === 'literal') state.modo = 'literal'; } catch {}
@@ -201,8 +205,8 @@ const PLACEHOLDER = {
 };
 const SECTIONS = [['nota', 'Notas'], ['ranking', 'Power Rankings'], ['quiniela', 'Quiniela']];
 function sectionTabs() {
-  return h('nav', {class: 'rd-tabs', 'aria-label': 'Secciones de la Redacción'}, SECTIONS.map(([value, label]) =>
-    h('button', {type: 'button', class: 'rd-tab', 'aria-current': state.section === value ? 'page' : null, onclick: () => {
+  return h('nav', {class: 'rd-sections', 'aria-label': 'Secciones de la Redacción'}, SECTIONS.map(([value, label]) =>
+    h('button', {type: 'button', class: 'rd-section-tab', 'aria-current': state.section === value ? 'page' : null, onclick: () => {
       if (state.section === value) return;
       state.section = value; state.pkg = null;
       try { localStorage.setItem('cam_redaccion_seccion', value); } catch {}
@@ -237,6 +241,7 @@ function showCompose() {
     h('h1', null, state.name ? 'Hola, ' + state.name.split(/[\s_]/)[0] + '. ¿Qué vas a publicar?' : '¿Qué vas a publicar?'),
     chips,
     h('div', {class: 'rd-input'}, text, mic),
+    claude ? improveBox(() => text.value, v => { text.value = v; state.texto = v; }, 'nota') : null,
     h('p', {id: 'rdTextHelp', class: 'rd-help'}, claude
       ? 'La Redacción escribe la nota, las fotos y los textos de cada red a partir de lo que digas. No inventa datos: solo ordena lo tuyo.'
       : 'Modo guiado: para un ranking, un equipo por línea («1. Chiefs: frase»); para una nota, el título en la primera línea. Conecta Cloudflare (gratis) para dictar libremente.'),
@@ -276,7 +281,7 @@ async function pickPhoto(file, row) {
   state.photo = img; state.photoUrl = url;
   paintPhotoRow(row, $('#rdPhoto'));
 }
-function micButton(textarea) {
+function micButton(textarea, onText = v => { state.texto = v; }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return h('p', {class: 'rd-mic-tip'}, 'Para dictar, usa el micrófono del teclado del teléfono.');
   let rec = null, base = '';
@@ -294,7 +299,7 @@ function micButton(textarea) {
         if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
       }
       textarea.value = base + (finalText + ' ' + interim).replace(/\s+/g, ' ').trim();
-      state.texto = textarea.value;
+      onText(textarea.value);
     };
     rec.onerror = ev => { if (ev.error === 'not-allowed') alert('Permite el micrófono para dictar, o usa el del teclado.'); };
     rec.onend = () => { rec = null; button.setAttribute('aria-pressed', 'false'); button.querySelector('.rd-mic-label').textContent = 'Dictar'; };
@@ -314,6 +319,57 @@ function connectionsSummary() {
   return h('div', {class: 'rd-connections-summary'},
     items.map(([name, label, ok]) => h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, name + ': ' + label)),
     h('button', {type: 'button', class: 'rd-link', onclick: openConnections}, 'Conexiones'));
+}
+
+/* ---------- Canción (12 dic) ----------
+ * Buffer no deja poner canciones de moda por API. «Elegir en la app»: Instagram y
+ * TikTok salen como aviso de Buffer al teléfono y ahí se elige la canción. */
+function songChoice() {
+  const pick = value => { state.cancion = value; try { localStorage.setItem('cam_redaccion_cancion', value); } catch {} };
+  const option = (value, title, detail) => h('label', null,
+    h('input', {type: 'radio', name: 'rdSong' + (state.section === 'quiniela' ? 'Q' : ''), value, checked: state.cancion === value, onchange: () => pick(value)}),
+    h('span', null, title, h('small', null, detail)));
+  return h('fieldset', {class: 'rd-mode rd-song'},
+    h('legend', null, 'Canción para Instagram y TikTok'),
+    option('no', 'Sin canción', 'Salen solas, a la hora elegida.'),
+    option('app', 'Elegir la canción en la app', 'Te llega un aviso de Buffer al teléfono: lo abres, eliges la canción de moda en Instagram o TikTok y publicas. X sale sola.'));
+}
+const avisoFor = networks => state.cancion === 'app' ? networks.filter(n => n === 'instagram' || n === 'tiktok') : [];
+
+/* ---------- Mejorar texto (12 dic) ----------
+ * Botón bajo un texto: la IA lo pule sin cambiar lo que dice y enseña cómo quedó,
+ * al lado del original, para usarlo o quedarse con el propio. */
+function improveBox(get, set, para) {
+  const box = h('div', {class: 'rd-improve'});
+  let original = '';
+  const idle = () => box.replaceChildren(h('button', {type: 'button', class: 'rd-button rd-ghost rd-improve-go', onclick: run}, '✨ Mejorar texto'));
+  async function run() {
+    const texto = get();
+    if (oneLine(texto).length < 4) { box.replaceChildren(notice('Escribe algo primero.', 'warn')); setTimeout(idle, 1800); return; }
+    original = texto;
+    box.replaceChildren(h('p', {class: 'rd-improve-wait'}, h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), ' Mejorando el texto…'));
+    try {
+      const out = await callFunction({accion: 'mejorar', texto, para});
+      const better = clean(out.texto, 12000);
+      box.replaceChildren(
+        h('p', {class: 'rd-improve-title'}, 'Así quedó:'),
+        h('div', {class: 'rd-improve-text', tabindex: '0'}, better),
+        h('div', {class: 'rd-actions rd-actions-wrap'},
+          h('button', {type: 'button', class: 'rd-button rd-primary', onclick: () => { set(better); done(); }}, 'Usar este'),
+          h('button', {type: 'button', class: 'rd-button', onclick: run}, 'Otra versión'),
+          h('button', {type: 'button', class: 'rd-link', onclick: idle}, 'Dejar el mío')));
+    } catch (e) {
+      box.replaceChildren(notice(friendly(e, 'No se pudo mejorar el texto.'), 'error'),
+        h('button', {type: 'button', class: 'rd-link', onclick: idle}, 'Cerrar'));
+    }
+  }
+  function done() {
+    box.replaceChildren(h('p', {class: 'rd-improve-done'}, 'Texto mejorado. ',
+      h('button', {type: 'button', class: 'rd-link', onclick: () => { set(original); idle(); }}, 'Deshacer'), ' · ',
+      h('button', {type: 'button', class: 'rd-link', onclick: run}, 'Mejorar otra vez')));
+  }
+  idle();
+  return box;
 }
 
 /* ---------- Sección Power Rankings (12 dic) ----------
@@ -455,7 +511,8 @@ function paintQuiniela() {
   const textField = (net, label, rows) => {
     const area = h('textarea', {rows, maxlength: 2200, 'aria-label': 'Texto para ' + label, oninput: () => { q.texts[net] = area.value; }});
     area.value = q.texts[net];
-    return h('div', {class: 'rd-field'}, h('label', null, label), area);
+    return h('div', {class: 'rd-field'}, h('label', null, label), area,
+      writer() ? improveBox(() => area.value, v => { area.value = v; q.texts[net] = v; }, net) : null);
   };
   const socialOn = state.estado?.redes?.activas && state.estado?.redes?.clave_buffer;
   const nets = h('div', {class: 'rd-nets'}, NETWORKS.map(([net, label]) => h('label', {class: 'rd-net' + (socialOn ? '' : ' rd-net-off')},
@@ -474,8 +531,8 @@ function paintQuiniela() {
     h('section', {class: 'rd-card'},
       h('h1', null, 'Quiniela NFL'),
       field('Jornada', weekSelect),
-      h('p', {class: 'rd-help'}, 'Toca el equipo que gana. Se guarda al momento en la quiniela de la web (cuenta en la clasificación). Puedes elegir por cualquiera de los tres.'),
-      whoTabs, games, status),
+      h('p', {class: 'rd-help'}, 'Toca el equipo que gana, o llénalas de una con «Favoritos», «Igual que…» o escribiéndolas. Se guardan al momento en la quiniela de la web (cuentan en la clasificación).'),
+      whoTabs, quickTools(who, admins), games, status),
     h('section', {class: 'rd-card'},
       h('h2', null, 'La imagen'),
       missing.length ? notice('Faltan elecciones: ' + missing.map(([n, k]) => n + ' (' + k + ')').join(', ') + '. Salen con «—».', 'warn') : null,
@@ -488,12 +545,137 @@ function paintQuiniela() {
     h('section', {class: 'rd-card'},
       h('h2', null, 'Redes'),
       socialOn ? null : notice('Las redes no están conectadas: descarga la imagen y súbela a mano.', 'warn'),
-      nets, when,
+      nets, socialOn ? songChoice() : null, when,
       h('details', {class: 'rd-q-details'}, h('summary', null, 'Textos de cada red'),
         textField('instagram', 'Instagram', 6), textField('tiktok', 'TikTok', 3), textField('twitter', 'X', 3)),
       h('div', {class: 'rd-bar'}, publishButton),
       out));
   renderQuiniela();
+}
+/* Elegir rápido (12 dic): favoritos de un toque, copiar de otro admin, o
+ * escribir/dictar «Eduard: Chiefs, Packers… Marco: igual que Eduard pero Bills». */
+function quickTools(who, admins) {
+  const q = state.quiniela, data = q.data;
+  if (!who) return null;
+  const open = (data.games || []).filter(g => g.open);
+  const status = h('div', {class: 'rd-form-status', role: 'status'});
+  const run = async plan => { await applyQuick(plan, status); };
+  const favs = open.filter(g => g.favorite);
+  const buttons = h('div', {class: 'rd-q-quick'},
+    favs.length ? h('button', {type: 'button', class: 'rd-button rd-ghost', onclick: () => run(new Map([[who.user_id, Object.fromEntries(favs.map(g => [g.id, g.favorite]))]]))}, 'Favoritos para ' + who.label) : null,
+    admins.filter(a => a !== who && open.some(g => a.picks?.[g.id])).map(a => h('button', {type: 'button', class: 'rd-button rd-ghost',
+      onclick: () => run(new Map([[who.user_id, Object.fromEntries(open.filter(g => a.picks?.[g.id]).map(g => [g.id, a.picks[g.id]]))]]))}, 'Igual que ' + a.label)));
+  const area = h('textarea', {id: 'rdQText', rows: 4, placeholder: 'Eduard: Chiefs, Packers, Eagles, Bills…\nMarco: igual que Eduard pero Bears\nAdrián: favoritos',
+    'aria-label': 'Elecciones escritas o dictadas'});
+  area.value = q.text || '';
+  area.addEventListener('input', () => { q.text = area.value; });
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
+    const parsed = parseQuinielaText(area.value, data, who.user_id);
+    if (!parsed.plan.size) {
+      status.replaceChildren(notice(['No reconocí equipos de esta jornada en lo que escribiste. Usa sus nombres (Chiefs, Packers…) o siglas (KC, GB…).',
+        ...parsed.notes.filter(n => n.startsWith('Ya empezaron'))].join(' '), 'warn'));
+      return;
+    }
+    q.text = '';
+    await applyQuick(parsed.plan, status, parsed.notes);
+  }}, 'Elegir con este texto');
+  const details = h('details', {class: 'rd-q-details', open: Boolean(q.text || q.textOpen), ontoggle: () => { q.textOpen = details.open; }},
+    h('summary', null, 'Escribir o dictar las elecciones'),
+      h('div', {class: 'rd-input'}, area, micButton(area, v => { q.text = v; })),
+      h('p', {class: 'rd-help'}, 'Un admin por renglón (o dictado seguido). «Todos:» vale para los tres; sin nombre, es para ' + who.label + '. También entiende «favoritos» e «igual que Eduard».'),
+      go);
+  return h('div', {class: 'rd-q-tools'}, buttons, details, status);
+}
+function quinielaTeamIndex(data) {
+  const playing = new Set((data.games || []).flatMap(g => [String(g.home_id), String(g.away_id)]));
+  const list = state.teams.nfl.filter(t => playing.has(String(t.id)));
+  // Siglas que son palabras en español: solo cuentan escritas en MAYÚSCULAS.
+  const risky = new Set(['no', 'ten', 'sea', 'mia', 'den', 'min', 'car', 'was', 'ne', 'ind', 'dal', 'det', 'ari']);
+  return {list, index: teamIndex(list).filter(([key, id]) => !(risky.has(key) && key === norm(id)))};
+}
+function teamsIn(rawText, idx) {
+  const n = ' ' + norm(rawText) + ' ';
+  const taken = new Array(n.length).fill(false), found = [];
+  for (const [key, id] of idx.index) {
+    let from = 0;
+    for (;;) {
+      const at = n.indexOf(' ' + key + ' ', from);
+      if (at < 0) break;
+      const a = at + 1, b = a + key.length;
+      if (!taken.slice(a, b).some(Boolean)) { for (let i = a; i < b; i++) taken[i] = true; found.push({id: String(id), at: a}); }
+      from = at + 1;
+    }
+  }
+  const ids = new Set(idx.list.map(t => String(t.id)));
+  for (const m of String(rawText).matchAll(/\b[A-Z]{2,3}\b/g)) if (ids.has(m[0]) && !found.some(f => f.id === m[0])) found.push({id: m[0], at: 1e9 + m.index});
+  return found.sort((x, y) => x.at - y.at).map(f => f.id);
+}
+function parseQuinielaText(text, data, defaultWho) {
+  const admins = data.admins || [];
+  const idx = quinielaTeamIndex(data);
+  const byTeam = new Map();
+  for (const g of data.games || []) { byTeam.set(String(g.home_id), g); byTeam.set(String(g.away_id), g); }
+  const names = admins.map(a => [norm(a.label), a.user_id]);
+  // Trozos por admin: «Eduard … Marco …»; un nombre después de «igual que»/«como» no corta.
+  const n = norm(text);
+  const re = new RegExp('\\b(' + [...names.map(([k]) => k), 'todos', 'los tres', 'los 3'].join('|') + ')\\b', 'g');
+  const cuts = [];
+  for (const m of n.matchAll(re)) {
+    const before = n.slice(Math.max(0, m.index - 16), m.index);
+    if (/(igual que|igual a|como|mismo que|mismas que|copia de)\s*(a\s+)?$/.test(before)) continue;
+    cuts.push({at: m.index, end: m.index + m[0].length, who: /^(todos|los tres|los 3)$/.test(m[0]) ? 'all' : names.find(([k]) => k === m[0])[1]});
+  }
+  const segments = [];
+  if (!cuts.length || cuts[0].at > 0) segments.push({who: defaultWho, text: n.slice(0, cuts.length ? cuts[0].at : n.length)});
+  cuts.forEach((c, i) => segments.push({who: c.who, text: n.slice(c.end, i + 1 < cuts.length ? cuts[i + 1].at : n.length)}));
+  // Lo que se va a guardar: copia de lo que hay, con los cambios encima.
+  const planned = new Map(admins.map(a => [a.user_id, {...(a.picks || {})}]));
+  const plan = new Map(), notes = [], closed = new Set();
+  const set = (uid, game, team) => {
+    if (!game.open) { closed.add(game.away_id + ' @ ' + game.home_id); return; }
+    planned.get(uid)[game.id] = team;
+    if (!plan.has(uid)) plan.set(uid, {});
+    plan.get(uid)[game.id] = team;
+  };
+  for (const seg of segments) {
+    const targets = seg.who === 'all' ? admins.map(a => a.user_id) : [seg.who];
+    const t = seg.text;
+    if (!t.trim()) continue;
+    const copy = t.match(/\b(?:igual que|igual a|como|mismo que|mismas que|copia de)\s+(?:a\s+)?([a-z]+)/);
+    let used = false;
+    for (const uid of targets) {
+      if (/\bfavorit/.test(t)) { used = true; for (const g of data.games || []) if (g.favorite) set(uid, g, g.favorite); }
+      if (copy) {
+        const src = names.find(([k]) => k === copy[1]);
+        if (src && src[1] !== uid) { used = true; for (const [gid, team] of Object.entries(planned.get(src[1]) || {})) { const g = (data.games || []).find(x => x.id === gid); if (g) set(uid, g, team); } }
+      }
+    }
+    const teams = teamsIn(t.replace(copy ? copy[0] : '', ' '), idx);
+    for (const uid of targets) for (const id of teams) { const g = byTeam.get(id); if (g) set(uid, g, id); }
+    if (!teams.length && !used) notes.push('No entendí «' + shorten(t, 40) + '».');
+  }
+  if (closed.size) notes.push('Ya empezaron (no se cambian): ' + [...closed].join(', ') + '.');
+  return {plan, notes};
+}
+async function applyQuick(plan, status, notes = []) {
+  const q = state.quiniela, data = q.data;
+  const items = [];
+  for (const [uid, picks] of plan) for (const [gid, team] of Object.entries(picks)) {
+    const a = data.admins.find(x => x.user_id === uid);
+    if (a && a.picks?.[gid] !== team) items.push({user_id: uid, game_id: gid, team_id: team});
+  }
+  if (!items.length) { status.replaceChildren(notice(['Ya estaban así.', ...notes].join(' '), 'info')); return; }
+  status.replaceChildren(notice('Guardando ' + items.length + ' elecciones…'));
+  const {data: res, error} = await sb.rpc('cam_redaccion_quiniela_elegir_varias', {p: items});
+  if (error) { status.replaceChildren(notice(friendly(error, 'No se guardaron las elecciones.'), 'error')); return; }
+  const saved = Array.isArray(res?.guardadas) ? res.guardadas : [];
+  for (const x of saved) { const a = data.admins.find(y => y.user_id === x.user_id); if (a) a.picks = {...(a.picks || {}), [x.game_id]: x.team_id}; }
+  const per = data.admins.map(a => [a.label, saved.filter(x => x.user_id === a.user_id).length]).filter(([, k]) => k);
+  const skipped = Array.isArray(res?.saltadas) ? res.saltadas.length : 0;
+  const y = window.scrollY;
+  paintQuiniela(); window.scrollTo(0, y);
+  const st = $('#rdQStatus');
+  if (st) st.replaceChildren(notice(['Listo: ' + per.map(([l, k]) => l + ' ' + k).join(' · ') + '.', skipped ? skipped + ' no se pudieron (partido ya empezado).' : '', ...notes].filter(Boolean).join(' '), skipped || notes.length ? 'warn' : 'info'));
 }
 async function choose(game, teamId) {
   const q = state.quiniela, admin = q.data.admins.find(a => a.user_id === q.who);
@@ -593,12 +775,12 @@ async function publishQuiniela(out, button) {
     step('Publicando…');
     const title = 'Quiniela NFL · ' + (quinielaMode(data) === 'resultados' ? 'Resultados' : 'Pronósticos') + ' jornada ' + data.week;
     const payload = {title, author: oneLine(state.author || state.name, 80) || 'CAM Sports', season: data.season, week: data.week,
-      networks, images, texts: {twitter: q.texts.twitter, instagram: q.texts.instagram, tiktok: q.texts.tiktok},
+      networks, images, aviso: avisoFor(networks), texts: {twitter: q.texts.twitter, instagram: q.texts.instagram, tiktok: q.texts.tiktok},
       social_at: q.when === 'later' ? new Date(q.at).toISOString() : null,
       quiniela: Object.fromEntries((data.admins || []).map(a => [a.label, {picks: a.picks || {}, records: q.records[a.user_id]}]))};
     const {data: res, error} = await sb.rpc('cam_redaccion_publicar_quiniela', {p: payload});
     if (error) throw error;
-    state.result = {...res, title, kind: 'quiniela'};
+    state.result = {...res, title, kind: 'quiniela', aviso: payload.aviso};
     await refreshEstado().catch(() => {});
     showDone();
     renderHistory();
@@ -955,7 +1137,8 @@ async function showPreview() {
       ? field('Entrada (opcional)', bind(h('textarea', {rows: 3}), v => { pkg.intro = v; }, false))
       : h('details', {class: 'rd-body-details'}, h('summary', null, 'Texto completo de la nota'),
           bind(h('textarea', {rows: 12, 'aria-label': 'Texto completo de la nota'}), v => { pkg.body = parseBodyText(v); }, false),
-          h('p', {class: 'rd-help'}, 'Un párrafo por bloque. Un subtítulo empieza por «## ».')));
+          h('p', {class: 'rd-help'}, 'Un párrafo por bloque. Un subtítulo empieza por «## ».'),
+          writer() ? improveBox(() => bodyText(pkg), v => { pkg.body = parseBodyText(v); const ta = web.querySelector('.rd-body-details textarea'); if (ta) ta.value = v; scheduleRender(); }, 'nota') : null));
   web.querySelectorAll('textarea')[0].value = pkg.summary;
   if (pkg.kind === 'power_rankings') web.querySelectorAll('textarea')[1].value = pkg.intro || '';
   else web.querySelector('.rd-body-details textarea').value = bodyText(pkg);
@@ -985,12 +1168,13 @@ async function showPreview() {
   xArea.value = pkg.texts.twitter; xArea.addEventListener('input', () => { pkg.texts.twitter = xArea.value; updateX(); }); updateX();
   const igArea = h('textarea', {rows: 7}); igArea.value = pkg.texts.instagram; igArea.addEventListener('input', () => { pkg.texts.instagram = igArea.value; });
   const ttArea = h('textarea', {rows: 5}); ttArea.value = pkg.texts.tiktok; ttArea.addEventListener('input', () => { pkg.texts.tiktok = ttArea.value; });
+  const better = (area, net, after) => writer() ? improveBox(() => area.value, v => { area.value = v; pkg.texts[net] = v; if (after) after(); }, net) : null;
   const texts = h('section', {class: 'rd-card'},
     h('h2', null, 'Textos para cada red'),
     h('div', {class: 'rd-field'}, h('div', {class: 'rd-row-between'}, h('label', {for: 'rdTextX'}, 'X'), xCounter), Object.assign(xArea, {id: 'rdTextX'}),
-      h('p', {class: 'rd-help'}, '«{enlace}» se cambia solo por el enlace de la nota.')),
-    field('Instagram', Object.assign(igArea, {id: 'rdTextIg'})),
-    field('TikTok', Object.assign(ttArea, {id: 'rdTextTt'})));
+      h('p', {class: 'rd-help'}, '«{enlace}» se cambia solo por el enlace de la nota.'), better(xArea, 'twitter', updateX)),
+    field('Instagram', Object.assign(igArea, {id: 'rdTextIg'})), better(igArea, 'instagram'),
+    field('TikTok', Object.assign(ttArea, {id: 'rdTextTt'})), better(ttArea, 'tiktok'));
 
   const nets = h('div', {class: 'rd-nets'}, NETWORKS.map(([key, label, detail]) => {
     const available = socialOn && connected.has(key);
@@ -1010,6 +1194,7 @@ async function showPreview() {
     h('h2', null, 'Dónde y cuándo'),
     h('p', {class: 'rd-help'}, 'La web siempre. Las redes que marques:'),
     nets,
+    socialOn ? songChoice() : null,
     socialOn ? null : notice('Las redes no están conectadas. Conecta Buffer en «Conexiones» para que salgan solas; mientras, puedes guardar las fotos y subirlas a mano.', 'warn'),
     whenGroup);
 
@@ -1163,13 +1348,13 @@ async function publish(status, button) {
       image_focus_x: 50, image_focus_y: 40, prompt: clean(state.texto, 12000),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase})) : pkg.puntos,
-      networks, images,
+      networks, images, aviso: avisoFor(networks),
       texts: {twitter: pkg.texts.twitter, instagram: pkg.texts.instagram, tiktok: pkg.texts.tiktok},
       social_at: state.when === 'later' ? new Date(state.at).toISOString() : null
     };
     const {data, error} = await sb.rpc('cam_redaccion_publicar', {p: payload});
     if (error) throw error;
-    state.result = {...data, title: payload.title, kind: pkg.kind};
+    state.result = {...data, title: payload.title, kind: pkg.kind, aviso: payload.aviso};
     state.texto = ''; state.photo = null; state.photoUrl = ''; state.art = null; state.artStatus = 'idle'; state.useArt = true;
     await refreshEstado().catch(() => {});
     showDone();
@@ -1198,11 +1383,14 @@ function showDone() {
       h('p', {class: 'rd-done-title'}, r.title),
       pub?.undone_at || r.kind === 'quiniela' ? null : h('a', {class: 'rd-button rd-primary', href: r.link, target: '_blank', rel: 'noopener'}, 'Ver la nota en la web'),
       r.note ? notice(r.note, 'warn') : null,
+      (r.aviso || []).length && !pub?.undone_at ? notice('Te llegará un aviso de Buffer al teléfono para ' + r.aviso.map(n => NET_LABEL[n]).join(' y ') +
+        ': ábrelo, elige la canción en la app y publica. X sale sola.', 'info') : null,
       (r.networks || []).length ? h('div', {class: 'rd-net-status'},
         h('p', null, pending ? 'Las redes salen a las ' + timeLabel(r.social_at) + (left ? ' (en ' + left + ' min)' : '') + '.' : 'Redes:'),
         h('ul', null, r.networks.map(n => {
           const d = redes[n] || {status: 'queued'};
-          return h('li', null, h('strong', null, NET_LABEL[n]), ' · ', STATUS_LABEL[d.status] || d.status,
+          const aviso = (r.aviso || []).includes(n) && d.status === 'accepted';
+          return h('li', null, h('strong', null, NET_LABEL[n]), ' · ', aviso ? 'aviso enviado: falta elegir la canción' : STATUS_LABEL[d.status] || d.status,
             d.url ? [' · ', h('a', {href: d.url, target: '_blank', rel: 'noopener'}, 'ver')] : null,
             d.status === 'failed' && d.error ? h('small', null, ' ' + d.error) : null);
         }))) : null,
@@ -1252,7 +1440,8 @@ function renderHistory() {
           p.undone_at ? h('strong', null, p.title) : h('a', {href: p.link, target: '_blank', rel: 'noopener'}, p.title),
           h('div', {class: 'rd-history-nets'}, p.undone_at ? h('span', {class: 'rd-pill rd-off'}, 'retirada de la web') : null,
             nets.map(([n, d]) => h('span', {class: 'rd-pill ' + (d.status === 'published' ? 'rd-ok' : d.status === 'failed' || d.status === 'uncertain' ? 'rd-bad' : '')},
-              NET_LABEL[n] + ' · ' + (d.status === 'queued' && p.social_at ? 'sale ' + timeLabel(p.social_at) : STATUS_LABEL[d.status] || d.status))))),
+              NET_LABEL[n] + ' · ' + (d.status === 'queued' && p.social_at ? 'sale ' + timeLabel(p.social_at)
+                : d.status === 'accepted' && (p.aviso || []).includes(n) ? 'aviso: elige la canción' : STATUS_LABEL[d.status] || d.status))))),
         pending && !p.undone_at ? h('button', {type: 'button', class: 'rd-link', onclick: () => undo(p.id, false)}, 'Deshacer redes') : null);
     })));
 }

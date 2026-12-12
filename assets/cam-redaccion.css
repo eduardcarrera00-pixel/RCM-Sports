@@ -183,9 +183,9 @@ input[type=datetime-local]{margin-top:8px}
 }
 
 /* Secciones (12 dic): Nota u opinión · Power Rankings · Quiniela NFL */
-.rd-tabs{display:flex;gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
-.rd-tab{flex:1 1 auto;border:0;background:transparent;border-radius:999px;padding:9px 10px;min-height:44px;cursor:pointer;font-size:.9rem;color:var(--soft);white-space:nowrap}
-.rd-tab[aria-current="page"]{background:var(--gold);color:var(--gold-ink);font-weight:700}
+.rd-sections{display:flex;gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.rd-section-tab{flex:1 1 auto;border:0;background:transparent;border-radius:999px;padding:9px 10px;min-height:44px;cursor:pointer;font-size:.9rem;color:var(--soft);white-space:nowrap}
+.rd-section-tab[aria-current="page"]{background:var(--gold);color:var(--gold-ink);font-weight:700}
 
 /* Quiniela de los admins */
 .rd-q-who{margin-top:14px}
@@ -210,3 +210,15 @@ input[type=datetime-local]{margin-top:8px}
 .rd-q-records th,.rd-q-records td{padding:6px 4px;text-align:left;font-size:.88rem}
 .rd-q-records thead th{color:var(--muted);font-weight:600}
 .rd-q-records input{min-height:42px;padding:8px 10px;text-align:center}
+
+/* Elegir rápido, canción y «Mejorar texto» (12 dic) */
+.rd-q-tools{margin:12px 0 4px}
+.rd-q-quick{display:flex;flex-wrap:wrap;gap:8px}
+.rd-q-quick .rd-button{min-height:42px;padding:8px 14px;font-size:.9rem}
+#rdQText{min-height:118px;padding-bottom:64px}
+.rd-song{margin-top:14px}
+.rd-improve{margin:8px 0 2px}
+.rd-improve-go{min-height:40px;padding:8px 14px;font-size:.9rem}
+.rd-improve-title{margin:6px 0 4px;color:var(--gold);font-weight:700;font-size:.9rem}
+.rd-improve-text{white-space:pre-wrap;padding:12px 14px;border:1px solid var(--gold);border-radius:12px;background:color-mix(in srgb,var(--gold) 8%,var(--field));max-height:320px;overflow:auto;font-size:.95rem}
+.rd-improve-wait,.rd-improve-done{margin:6px 0;color:var(--muted);font-size:.9rem}

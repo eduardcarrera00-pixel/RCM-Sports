@@ -59,6 +59,27 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
   - Descargar (4:5 o 9:16) o publicar: `cam_redaccion_publicar_quiniela` (kind `quiniela`,
     sin nota en la web; 4:5 a Instagram y X, 9:16 a TikTok; misma cola y «Deshacer redes»).
 
+## Canción, quiniela rápida y «Mejorar texto» (12 dic, tarde)
+Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
+- **Canción**: Buffer no deja poner canciones de moda por API (Instagram solo con Reels y
+  reconectando por Facebook; TikTok sin campo de música). En «Dónde y cuándo» (y en la
+  Quiniela): «Sin canción» (salen solas) o **«Elegir la canción en la app»**: Instagram y
+  TikTok van con `schedulingType: notification`; a Buffer le llega un aviso al teléfono y
+  se termina en la app eligiendo la canción. X siempre sale sola. Va en el evento como
+  `payload.aviso` y en `publicaciones.package.aviso`; la pantalla «Publicado» y el
+  historial lo dicen. Se recuerda en el teléfono (`cam_redaccion_cancion`).
+- **Quiniela rápida**: «Favoritos para X» (favorito por las cuotas congeladas), «Igual que
+  Y», y «Escribir o dictar las elecciones» («Eduard: Chiefs, Packers… Marco: igual que
+  Eduard pero Bears · Adrián: favoritos · Todos: …»; sin nombre, para el admin elegido).
+  Reconoce nombres, apodos, ciudades y siglas (las siglas que son palabras —NO, TEN,
+  SEA…— solo en mayúsculas). Se guarda en lote con `cam_redaccion_quiniela_elegir_varias`
+  (los partidos ya empezados se saltan y se avisa).
+- **Mejorar texto** (acción `mejorar` de la función): botón «✨ Mejorar texto» bajo el
+  texto que se escribe o dicta, el texto completo de la nota y los textos de X,
+  Instagram y TikTok (también en la Quiniela). Enseña «Así quedó:» con «Usar este»,
+  «Otra versión» o «Dejar el mío»; después, «Deshacer». Usa Claude si está, si no Llama
+  (gratis). No cambia lo que se piensa ni inventa datos; en X conserva `{enlace}`.
+
 ## Iconos como las publicaciones (12 dic)
 - Lo que dibuja la IA es un **icono dorado plano sobre azul marino**, como los de Instagram
   (referencias `assets/redaccion-base/icono-podio.jpg` e `icono-caida.jpg`, sacadas de la

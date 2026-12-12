@@ -16,6 +16,9 @@
 //                azul marino; referencias en assets/redaccion-base/). Uno cuadrado
 //                de 1024 px, ≈115 neuronas. Si FLUX.2 falla, FLUX.1 schnell sin base.
 //                Sin personas reconocibles, sin logos y sin texto. Devuelve base64.
+//  · mejorar   → «Mejorar texto» (12 dic): pule un texto que escribió el admin (la
+//                nota o el texto de una red) sin cambiar lo que dice; devuelve el
+//                texto nuevo para que la página lo enseñe al lado del original.
 //  · conectar  → comprueba y guarda en Vault la cuenta de Cloudflare (gratis), la
 //                clave de Buffer o la de Claude. Buffer: al guardarla se reactiva la cola.
 //
@@ -421,6 +424,59 @@ async function ilustrar(args: Json) {
   return { ok: true, modelo, escena, estilo: "icono", fondo: ICON_NAVY, icono: url, wide: url, tall: url };
 }
 
+// ── Mejorar texto ─────────────────────────────────────────────────────────
+const MEJORAR: Record<string, { max: number; rule: string }> = {
+  nota: { max: 12000, rule: "Es el texto de una nota u opinión para la web. Corrige ortografía, acentos y puntuación, ordena las ideas y hazlo más claro y fluido, con párrafos cortos. Conserva los párrafos (separados por una línea en blanco) y los subtítulos que empiezan por «## »." },
+  instagram: { max: 1500, rule: "Es el pie de una publicación de Instagram. Empieza con un gancho, frases cortas, una llamada a entrar a CAM Sports y los hashtags al final (siempre #CAMSports). Máximo 1200 caracteres y 2 emojis." },
+  tiktok: { max: 800, rule: "Es el texto de un TikTok: corto y directo, con gancho y 3–5 hashtags al final (siempre #CAMSports). Máximo 500 caracteres y 2 emojis." },
+  twitter: { max: 400, rule: "Es un post de X. Directo, con gancho, máximo 220 caracteres sin contar «{enlace}». Si el texto trae «{enlace}», déjalo tal cual al final en su propia línea." },
+  frase: { max: 300, rule: "Es una frase corta para una foto del carrusel. Máximo 110 caracteres." },
+};
+async function mejorar(args: Json) {
+  const para = MEJORAR[String(args.para)] ? String(args.para) : "nota";
+  const spec = MEJORAR[para];
+  const texto = String(args.texto ?? "").replace(/\r/g, "").trim();
+  if (texto.length < 4) throw new Problem("Escribe algo para mejorarlo.");
+  if (texto.length > spec.max) throw new Problem("El texto es demasiado largo para mejorarlo de una vez.");
+  const system = [
+    "Eres editor de CAM Sports, una web deportiva en español de México con tono sereno, cercano y con criterio.",
+    "Mejoras textos que escribió (o dictó) un administrador. " + spec.rule,
+    "Reglas: no cambies lo que piensa ni los datos; no inventes marcadores, estadísticas, nombres ni declaraciones; no añadas avisos ni digas que es IA.",
+    "Responde SOLO con el texto mejorado, sin comillas, sin títulos y sin explicaciones.",
+  ].join("\n");
+  const user = `Texto:\n\n${texto}`;
+  let out = "";
+  const key = await secret("cam_anthropic_api_key");
+  if (key) {
+    for (const model of MODELS) {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model, max_tokens: 3000, system, messages: [{ role: "user", content: user }] }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) { out = (data?.content ?? []).filter((c: Json) => c.type === "text").map((c: Json) => c.text).join(""); break; }
+      if (res.status === 401 || res.status === 403 || res.status === 429 || res.status === 529) break;
+    }
+  }
+  if (!out) {
+    const cf = await cloudflare();
+    if (!cf) throw new Problem("Para mejorar textos hace falta conectar Cloudflare (gratis) en Conexiones.", 409);
+    const r = await cfRun(cf, CF_TEXT_MODEL, {
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      max_tokens: para === "nota" ? 3000 : 700, temperature: 0.5,
+    });
+    const v = r?.response ?? r?.choices?.[0]?.message?.content;
+    out = typeof v === "string" ? v : "";
+  }
+  out = out.replace(/\r/g, "").trim()
+    .replace(/^(?:aquí (?:tienes|está)[^\n]*:|texto mejorado:)\s*/i, "")
+    .replace(/^["«“]([\s\S]*)["»”]$/, "$1").trim();
+  if (out.length < 3) throw new Problem("No salió el texto mejorado. Inténtalo otra vez.", 502);
+  if (para === "twitter" && texto.includes("{enlace}") && !out.includes("{enlace}")) out = out.replace(/\s*$/, "") + "\n\n{enlace}";
+  return { ok: true, para, texto: out.slice(0, spec.max) };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   const headers: Record<string, string> = {
@@ -440,6 +496,7 @@ Deno.serve(async (req) => {
     const who = await editor(req);
     if (args.accion === "preparar") return respond(await preparar(args, who));
     if (args.accion === "ilustrar") return respond(await ilustrar(args));
+    if (args.accion === "mejorar") return respond(await mejorar(args));
     if (args.accion === "conectar") return respond(await conectar(args));
     throw new Problem("Acción desconocida.");
   } catch (e) {

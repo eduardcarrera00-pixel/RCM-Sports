@@ -19,6 +19,8 @@ la función cam-redaccion se responde aquí. Cubre:
     Conexiones guarda Account ID + token;
   · (12 dic) icono dorado (como los de Instagram): se dibuja solo al llegar a la vista
     previa, «Otro icono», «Quitarlo», cupo agotado con «Reintentar», y publicar espera;
+  · (12 dic, tarde) quiniela rápida (favoritos, «igual que», texto «Marco: igual que
+    Eduard pero Bears»), canción en la app (aviso de Buffer) y «Mejorar texto»;
   · (12 dic) secciones: «Power Rankings» (los diez tocando, desde el ranking vigente) y
     «Quiniela NFL» (cada admin elige al tocar, por él o por otro admin; imagen 4:5 y
     9:16 con los récords; el total corregido se guarda; publicar en redes);
@@ -445,9 +447,9 @@ ADRIAN = '4380c777-7bc5-4b6c-846d-408070701e3a'
 def quiniela_setup():
     games = [
         dict(id='g1', home_id='SF', away_id='MIN', kickoff='2026-12-11T01:15:00Z', status='final', winner_id='MIN', open=False),
-        dict(id='g2', home_id='BUF', away_id='KC', kickoff='2026-12-14T18:00:00Z', status='scheduled', winner_id=None, open=True),
-        dict(id='g3', home_id='CHI', away_id='GB', kickoff='2026-12-14T18:00:00Z', status='scheduled', winner_id=None, open=True),
-        dict(id='g4', home_id='DAL', away_id='PHI', kickoff='2026-12-14T21:25:00Z', status='scheduled', winner_id=None, open=True)]
+        dict(id='g2', home_id='BUF', away_id='KC', kickoff='2026-12-14T18:00:00Z', status='scheduled', winner_id=None, open=True, favorite='BUF'),
+        dict(id='g3', home_id='CHI', away_id='GB', kickoff='2026-12-14T18:00:00Z', status='scheduled', winner_id=None, open=True, favorite='GB'),
+        dict(id='g4', home_id='DAL', away_id='PHI', kickoff='2026-12-14T21:25:00Z', status='scheduled', winner_id=None, open=True, favorite='PHI')]
     admins = [
         dict(user_id=ME, label='Eduard', picks=dict(g1='MIN', g2='BUF'), prev=dict(won=3, lost=4), week=dict(won=1, lost=0),
              total_before=dict(won=49, lost=18), total_after=dict(won=50, lost=18)),
@@ -461,6 +463,8 @@ def quiniela_setup():
     F.rpc.cam_redaccion_quiniela = async ({p_week}) => ({data: JSON.parse(JSON.stringify({...F.q, week: p_week || F.q.week})), error: null});
     F.rpc.cam_redaccion_quiniela_elegir = async (a) => { F.elegidas.push(a); return {data: a, error: null}; };
     F.rpc.cam_redaccion_quiniela_records = async (a) => { F.records = a; return {data: {guardados: a.p.length}, error: null}; };
+    F.varias = [];
+    F.rpc.cam_redaccion_quiniela_elegir_varias = async ({p}) => { F.varias.push(p); return {data: {guardadas: p, saltadas: []}, error: null}; };
     F.rpc.cam_redaccion_publicar_quiniela = async ({p}) => {
       F.pubq = p;
       const id = 'q0000000-0000-4000-8000-000000000001', at = new Date(Date.now() + 10 * 60000).toISOString();
@@ -475,7 +479,7 @@ def quiniela_setup():
 def test_quiniela_section():
     with page_for(quiniela_setup()) as page:
         page.wait_for_selector('#rdText')
-        page.click('.rd-tabs >> text=Quiniela')
+        page.click('.rd-sections >> text=Quiniela')
         page.wait_for_selector('.rd-q-game')
         assert page.locator('.rd-q-game').count() == 4
         assert page.get_attribute('.rd-q-who [aria-checked=true]', 'aria-checked') == 'true'
@@ -529,7 +533,7 @@ def test_quiniela_section():
 def test_ranking_section():
     with page_for(setup()) as page:
         page.wait_for_selector('#rdText')
-        page.click('.rd-tabs >> text=Power Rankings')
+        page.click('.rd-sections >> text=Power Rankings')
         page.wait_for_selector('#rdRankEdition')
         assert page.input_value('#rdRankEdition') == 'Semana 12'
         vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
@@ -549,6 +553,79 @@ def test_ranking_section():
         assert p['ranking']['team_ids'][-1] == 'LAR' and p['ranking']['edition'] == 'Semana 12'
         page.click('text=Nueva publicación')
         page.wait_for_selector('#rdRankEdition')  # vuelve a su sección
+        assert not page.errors, page.errors
+
+
+def test_quick_quiniela():
+    with page_for(quiniela_setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-sections >> text=Quiniela')
+        page.wait_for_selector('.rd-q-game')
+        # Favoritos de un toque para Eduard: solo lo que cambia (g2 ya era BUF).
+        page.click('text=Favoritos para Eduard')
+        page.wait_for_function('window.__fake.varias.length === 1')
+        assert page.evaluate('window.__fake.varias[0]') == [
+            {'user_id': ME, 'game_id': 'g3', 'team_id': 'GB'}, {'user_id': ME, 'game_id': 'g4', 'team_id': 'PHI'}]
+        page.wait_for_selector('text=Listo: Eduard 2.')
+        assert page.inner_text('.rd-q-who [aria-checked=true]').startswith('Eduard · 4/4')
+        # Texto (como dictado): Marco copia a Eduard pero cambia un partido; Adrián, equipos sueltos.
+        page.click('summary:has-text("Escribir o dictar")')
+        page.fill('#rdQText', 'Marco igual que Eduard pero los Bears. Adrián: Chiefs, Packers y Eagles')
+        page.click('text=Elegir con este texto')
+        page.wait_for_function('window.__fake.varias.length === 2')
+        items = page.evaluate('window.__fake.varias[1]')
+        marco = {i['game_id']: i['team_id'] for i in items if i['user_id'] == MARCO}
+        adrian = {i['game_id']: i['team_id'] for i in items if i['user_id'] == ADRIAN}
+        assert marco == {'g2': 'BUF', 'g3': 'CHI', 'g4': 'PHI'}, marco   # g1 ya empezó
+        assert adrian == {'g2': 'KC', 'g3': 'GB', 'g4': 'PHI'}, adrian
+        page.wait_for_selector('#rdQStatus >> text=Listo')
+        # «Todos: favoritos» y algo que no se entiende.
+        assert page.is_visible('#rdQText')  # sigue abierto
+        page.fill('#rdQText', 'todos favoritos')
+        page.click('text=Elegir con este texto')
+        page.wait_for_selector('#rdQStatus >> text=Listo')
+        page.fill('#rdQText', 'mañana vemos')
+        page.click('text=Elegir con este texto')
+        page.wait_for_selector('.rd-q-tools >> text=No reconocí equipos')
+        no_overflow(page, 'quiniela rápida 390')
+        shot(page, 'redaccion-quiniela-rapida-390')
+        assert not page.errors, page.errors
+
+
+def improve_function(body):
+    if body.get('accion') == 'mejorar':
+        return 200, {'ok': True, 'para': body['para'], 'texto': 'MEJORADO ' + body['para'] + ('\n\n{enlace}' if body['para'] == 'twitter' else '')}
+    return claude_function(body)
+
+
+def test_song_and_improve():
+    with page_for(setup(cloudflare=True), function=improve_function) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', 'mahomes está solo, la línea es el problema')
+        # Mejorar el texto antes de preparar: se ve cómo quedó y se elige.
+        page.click('.rd-compose >> text=✨ Mejorar texto')
+        page.wait_for_selector('.rd-compose >> text=Así quedó:')
+        assert page.inner_text('.rd-compose .rd-improve-text') == 'MEJORADO nota'
+        page.click('.rd-compose >> text=Usar este')
+        assert page.input_value('#rdText') == 'MEJORADO nota'
+        page.click('.rd-compose >> text=Deshacer')
+        assert page.input_value('#rdText') == 'mahomes está solo, la línea es el problema'
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        # Mejorar el texto de X.
+        xbox = page.locator('#rdTextX ~ .rd-improve')
+        xbox.locator('text=✨ Mejorar texto').click()
+        xbox.locator('text=Usar este').click()
+        assert page.input_value('#rdTextX') == 'MEJORADO twitter\n\n{enlace}'
+        assert [c['para'] for c in page.calls if c.get('accion') == 'mejorar'] == ['nota', 'twitter']
+        # Canción en la app: Instagram y TikTok como aviso; X sola.
+        page.check('input[name=rdSong][value=app]')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert p['aviso'] == ['instagram', 'tiktok'] and p['texts']['twitter'].startswith('MEJORADO twitter'), p['aviso']
+        assert page.is_visible('text=Te llegará un aviso de Buffer')
+        assert page.evaluate("localStorage.getItem('cam_redaccion_cancion')") == 'app'
         assert not page.errors, page.errors
 
 
