@@ -795,44 +795,64 @@ async function prepare(status, button) {
   if (texto.length < 8) { status.replaceChildren(notice('Escribe o dicta un poco más de lo que quieres publicar.', 'error')); $('#rdText').focus(); return; }
   button.disabled = true;
   status.replaceChildren(notice(writer() ? 'Escribiendo la nota, las fotos y los textos… (unos segundos)' : 'Preparando…'));
+  // Si tarda, se avisa de que sigue trabajando (la escritura gratis a veces pasa de 20 s).
+  const slow = writer() ? setTimeout(() => status.replaceChildren(notice('Sigue escribiendo… a veces tarda hasta un minuto. No cierres la página.')), 20000) : 0;
   try {
     let raw;
     if (writer()) {
-      try { raw = await callFunction({accion: 'preparar', texto, tipo: state.tipo, autor: state.author, modo: state.modo}); }
-      catch (e) {
-        if (e.status === 409) { await refreshEstado().catch(() => {}); }
-        throw e;
+      try {
+        raw = (await callFunction({accion: 'preparar', texto, tipo: state.tipo, autor: state.author, modo: state.modo}, 120000)).paquete;
+        if (!raw || typeof raw !== 'object') throw Object.assign(Error('La Redacción no devolvió la publicación.'), {status: 502});
+        if (state.modo === 'literal') raw = keepWords(raw, texto);
+      } catch (e) {
+        // Sesión o permiso: eso sí hay que arreglarlo. Todo lo demás (la escritura gratis
+        // no contestó, tardó demasiado, se acabó el cupo, no hay conexión con ella) no
+        // deja al administrador sin publicar: se prepara con su texto, como el modo guiado.
+        if (e.status === 401 || e.status === 403) throw e;
+        if (e.status === 409) await refreshEstado().catch(() => {});
+        raw = {...guided(texto, state.tipo), respaldo: e.status === 429
+          ? 'Se acabó el cupo gratis de hoy para redactar, así que preparé la publicación con tu texto tal cual. Revísala antes de publicar.'
+          : 'La redacción automática no respondió esta vez, así que preparé la publicación con tu texto tal cual. Revísala antes de publicar, o pulsa «Volver» y prueba otra vez en un momento.'};
       }
-      raw = raw.paquete;
-      if (state.modo === 'literal') raw = keepWords(raw, texto);
     } else raw = guided(texto, state.tipo);
+    clearTimeout(slow);
     const pkg = normalize(raw);
-    if (pkg.missing.length || raw.falta) return askMissing(pkg, raw.falta, status, button);
+    if (pkg.missing.length || raw.falta) return askMissing(pkg, raw.falta, status, button, raw.respaldo);
     state.pkg = pkg;
     await showPreview();
   } catch (e) {
     status.replaceChildren(notice(friendly(e, 'No se pudo preparar. Inténtalo de nuevo.'), 'error'));
-  } finally { button.disabled = false; }
+  } finally { clearTimeout(slow); button.disabled = false; }
 }
-async function callFunction(body) {
+async function callFunction(body, timeoutMs = 90000) {
   const {data} = await sb.auth.getSession();
   const token = data?.session?.access_token;
-  if (!token) throw Error('Tu sesión caducó. Recarga la página y vuelve a entrar.');
-  const res = await fetch(FUNCTION_URL, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token},
-    body: JSON.stringify(body)
-  });
+  if (!token) throw Object.assign(Error('Tu sesión caducó. Recarga la página y vuelve a entrar.'), {status: 401});
+  const stop = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = stop ? setTimeout(() => stop.abort(), timeoutMs) : 0;
+  let res;
+  try {
+    res = await fetch(FUNCTION_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token},
+      body: JSON.stringify(body),
+      signal: stop?.signal
+    });
+  } catch (e) {
+    if (stop?.signal.aborted) throw Object.assign(Error('La Redacción tardó demasiado en contestar. Inténtalo otra vez.'), {status: 504});
+    throw e;
+  } finally { clearTimeout(timer); }
   const out = await res.json().catch(() => ({}));
-  if (!res.ok || out.ok === false) { const err = Error(out.error || 'La Redacción no respondió.'); err.status = res.status; throw err; }
+  if (!res.ok || out.ok === false) { const err = Error(out.error || 'La Redacción no respondió.'); err.status = res.status; err.respaldo = Boolean(out.respaldo); throw err; }
   return out;
 }
-function askMissing(pkg, question, status, button) {
+function askMissing(pkg, question, status, button, lead = '') {
   const parts = [];
   if (question) parts.push(question);
   if (pkg.missing.length) parts.push(pkg.missing.join(' '));
   const answer = h('textarea', {rows: 3, 'aria-label': 'Tu respuesta', placeholder: 'Responde aquí (también puedes dictarlo con el teclado)'});
   const box = h('div', {class: 'rd-question'},
+    lead ? notice(lead.replace(/ Revísala antes de publicar.*$/, ' Solo falta esto:'), 'info') : null,
     h('p', null, h('strong', null, 'Falta algo: '), parts.join(' ')),
     answer,
     h('div', {class: 'rd-actions'},
@@ -980,7 +1000,7 @@ function keepWords(raw, texto) {
 /* Paquete completo, venga de Claude o del modo guiado. */
 function normalize(raw) {
   const kind = ['power_rankings', 'noticia', 'opinion'].includes(raw?.kind) ? raw.kind : 'noticia';
-  const pkg = {kind, missing: [], guided: Boolean(raw?.guided), author: oneLine(state.author || state.name, 80)};
+  const pkg = {kind, missing: [], guided: Boolean(raw?.guided), respaldo: typeof raw?.respaldo === 'string' ? raw.respaldo : '', author: oneLine(state.author || state.name, 80)};
   if (kind === 'power_rankings') {
     pkg.sport = raw.sport === 'champions' ? 'champions' : 'nfl';
     const list = state.teams[pkg.sport];
@@ -1205,7 +1225,7 @@ async function showPreview() {
     publishButton);
 
   show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
-    pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Cloudflare (gratis) conectado salen redactados.', 'info') : null,
+    pkg.respaldo ? notice(pkg.respaldo, 'info') : pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Cloudflare (gratis) conectado salen redactados.', 'info') : null,
     web, carousel, content, texts, where, status, bar);
   paintArtBar();
   if (!state.photo && state.estado?.imagenes && !state.art && state.artStatus !== 'loading') generateArt();

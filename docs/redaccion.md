@@ -23,15 +23,20 @@ a la pantalla de inicio del teléfono como app.
 
 ## Todo gratis con Cloudflare Workers AI (12 dic, «No dinero»)
 - Una cuenta gratis de Cloudflare (sin tarjeta) da 10.000 «neuronas» al día, que se
-  renuevan a medianoche UTC. Una publicación gasta unas 700 (≈400 la escritura con
-  Llama 3.3 70B y ≈335 las dos ilustraciones con FLUX.2 [klein]): unas 13 al día.
+  renuevan a medianoche UTC. Desde el 13 dic una publicación gasta unas 200 (≈60–75 la
+  escritura con Mistral Small 3.1 y ≈115 por ilustración con FLUX.2 [klein]): decenas al día.
 - Se conecta en Redacción → Conexiones → «Cloudflare · gratis»: Account ID + token de
   Workers AI (dash.cloudflare.com → Workers AI → «Use REST API» → «Create a Workers AI
   API Token»). Se comprueba con `/ai/models/search` y se guarda en Vault como
   `cam_cloudflare_ai` = `accountId:token`.
 - Si se acaba el cupo del día, la página lo dice y se puede publicar con las plantillas
   (sin ilustración) y con el modo guiado.
-- Claude queda **opcional** (de pago): si su clave está, escribe Claude en vez de Llama.
+- **Nunca se queda en el error (13 dic)**: si la escritura gratis no contesta, tarda
+  demasiado o se acabó el cupo, «Preparar publicación» sigue con el texto del admin tal
+  cual (como el modo guiado) y lo avisa arriba de la vista previa. Solo la sesión o el
+  permiso (401/403) paran con error.
+- Claude queda **opcional** (de pago): si su clave está, escribe Claude en vez de los
+  modelos gratis.
 - Google/Gemini se quitó (no tiene nivel gratis para imágenes). La clave
   `cam_gemini_api_key` ya no se usa.
 
@@ -77,7 +82,7 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 - **Mejorar texto** (acción `mejorar` de la función): botón «✨ Mejorar texto» bajo el
   texto que se escribe o dicta, el texto completo de la nota y los textos de X,
   Instagram y TikTok (también en la Quiniela). Enseña «Así quedó:» con «Usar este»,
-  «Otra versión» o «Dejar el mío»; después, «Deshacer». Usa Claude si está, si no Llama
+  «Otra versión» o «Dejar el mío»; después, «Deshacer». Usa Claude si está, si no los modelos
   (gratis). No cambia lo que se piensa ni inventa datos; en X conserva `{enlace}`.
 
 ## Iconos como las publicaciones (12 dic)
@@ -136,9 +141,21 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
 
 ## Función `cam-redaccion` (verify_jwt = false; comprueba la sesión y `editors`)
 - `preparar`: Claude (`claude-sonnet-5-5`, con respaldo) con la herramienta `paquete`
-  si su clave está; si no, Llama 3.3 70B de Cloudflare en modo JSON con el mismo esquema
-  (y un segundo intento pidiendo el JSON en texto). Contexto: equipos NFL, clubes de
-  Champions y rankings vigentes. Regla: no inventar datos.
+  si su clave está; si no, los modelos gratis de Cloudflare en orden (`CF_WRITERS`):
+  Mistral Small 3.1 24B → gpt-oss-120b → Llama 4 Scout, **sin modo JSON** (la forma va
+  escrita en el prompt), 45 s como mucho cada uno y 80 s en total; lo que devuelven se
+  lee con tolerancia (`looseJson`: ```, saltos de línea dentro de textos, comas de más,
+  JSON cortado) y se ordena (`tidyPackage`: cuerpo en párrafos, 6/5 hashtags como mucho
+  en Instagram/TikTok, «falta» solo si es una pregunta). Si ninguno sirve: 502 con
+  `respaldo: true` y la página prepara con el texto del admin. El prompt gratis solo
+  lleva la lista de equipos de la liga del ranking (en notas, ninguna). Log por llamada:
+  `cam-redaccion escritura {"tried":[{model, ms, ok, fin, neuronas}]}`.
+  - Por qué (13 dic, Adrián en Cancún: «La escritura gratis no devolvió la publicación»):
+    Llama 3.3 70B en modo JSON se quedaba repitiendo hashtags hasta 4096 tokens (≈60 s y
+    ≈870 neuronas por intento, JSON cortado); con el reintento, 123 s y 502. Medido el
+    13 dic con la cuenta real: Mistral Small 3.1 ≈10–13 s y ≈55–75 neuronas, JSON válido;
+    gpt-oss-120b ≈10 s y ≈150 neuronas. DeepSeek no está en el plan gratis.
+- `mejorar`: Claude si está; si no, los mismos `CF_WRITERS` con el mismo tiempo máximo.
 - `ilustrar`: FLUX.2 [klein] 4B (multipart, con las bases de CAM Sports) y respaldo FLUX.1
   schnell; aviso claro si se acabó el cupo del día (429).
 - `conectar`: comprueba la clave (Cloudflare `/ai/models/search`, Buffer `account`,

@@ -352,6 +352,36 @@ def test_free_writer_only():
         assert not page.errors, page.errors
 
 
+def test_free_writer_fallback():
+    """13 dic: si la escritura gratis no contesta (502 con «respaldo», cupo agotado o la
+    red), la página no se queda en el error: prepara con el texto del admin y lo avisa."""
+    for status, out, expect in [
+        (502, {'ok': False, 'error': 'La escritura gratis no respondió a tiempo. Inténtalo otra vez.', 'respaldo': True}, 'no respondió esta vez'),
+        (429, {'ok': False, 'error': 'Se acabó el cupo gratis de hoy en Cloudflare.'}, 'Se acabó el cupo gratis de hoy para redactar'),
+    ]:
+        def fn(body, status=status, out=out):
+            if body.get('accion') == 'preparar':
+                return status, out
+            return art_function()(body)
+        with page_for(setup(cloudflare=True), function=fn) as page:
+            page.wait_for_selector('#rdText')
+            page.fill('#rdText', 'Los Chiefs ya no son los de antes\nMahomes está solo y la línea no lo protege.\n\nLa directiva no fichó receptores.\n\nCon Mahomes nunca hay que darlos por muertos.')
+            page.click('text=Preparar publicación')
+            page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+            assert page.is_visible('text=' + expect), expect
+            assert not page.is_visible('text=Preparado en modo guiado')
+            assert not page.is_visible('text=La escritura gratis no respondió')
+            assert page.calls[0]['accion'] == 'preparar'
+            no_overflow(page, 'respaldo ' + str(status))
+            shot(page, f'redaccion-respaldo-{status}')
+            page.click('.rd-bar >> text=Publicar')
+            page.wait_for_selector('.rd-done', timeout=20000)
+            p = page.evaluate('window.__fake.published')
+            assert p['title'] == 'Los Chiefs ya no son los de antes', p['title']
+            assert 'La directiva no fichó receptores.' in p['body'], p['body']
+            assert not page.errors, page.errors
+
+
 def test_guided_parser_spoken():
     with page_for(setup()) as page:
         page.wait_for_selector('#rdText')

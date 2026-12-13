@@ -7,7 +7,10 @@
 //                textos para X, Instagram y TikTok. No publica nada: la página
 //                enseña la vista previa y publica con cam_redaccion_publicar().
 //                Escribe Claude si su clave está conectada (de pago, opcional); si no,
-//                el modelo abierto Llama 3.3 70B de Cloudflare Workers AI (gratis).
+//                los modelos abiertos de Cloudflare Workers AI (gratis; CF_WRITERS,
+//                13 dic: Mistral Small 3.1, luego gpt-oss-120b y Llama 4 Scout). Si
+//                ninguno contesta a tiempo, responde con «respaldo» y la página prepara
+//                la publicación con el texto del administrador (modo guiado).
 //                modo «nota» (por defecto): la redacta como nota periodística de CAM
 //                Sports; modo «literal»: respeta las palabras del administrador.
 //  · ilustrar  → dibuja el icono de la publicación con FLUX.2 [klein] 4B de
@@ -33,8 +36,7 @@ const ORIGINS = new Set([
   "http://127.0.0.1:5500", "http://localhost:5500",
 ]);
 const MODELS = ["claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-5"];
-// Cloudflare Workers AI (plan gratis, sin tarjeta).
-const CF_TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+// Cloudflare Workers AI (plan gratis, sin tarjeta). Los modelos de texto: CF_WRITERS, más abajo.
 const CF_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const CF_IMAGE_FALLBACK = "@cf/black-forest-labs/flux-1-schnell";
 // Iconos del Instagram de CAM Sports a ≤512 px (límite del modelo para referencias).
@@ -288,76 +290,230 @@ async function cloudflare(): Promise<{ account: string; token: string } | null> 
   const at = raw ? raw.indexOf(":") : -1;
   return raw && at > 0 ? { account: raw.slice(0, at), token: raw.slice(at + 1) } : null;
 }
-async function cfRun(cf: { account: string; token: string }, model: string, body: Json | FormData): Promise<any> {
+async function cfRun(cf: { account: string; token: string }, model: string, body: Json | FormData, timeoutMs = 60000): Promise<any> {
   const form = body instanceof FormData;
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/ai/run/${model}`, {
-    method: "POST",
-    headers: form ? { Authorization: `Bearer ${cf.token}` } : { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
-    body: form ? body : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), timeoutMs);
+  let res: Response, data: any;
+  try {
+    res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/ai/run/${model}`, {
+      method: "POST",
+      headers: form ? { Authorization: `Bearer ${cf.token}` } : { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
+      body: form ? body : JSON.stringify(body),
+      signal: stop.signal,
+    });
+    data = await res.json().catch(() => ({}));
+  } catch (why) {
+    const late = stop.signal.aborted;
+    const err = new Problem(late ? "Cloudflare tardó demasiado en contestar." : "No hubo conexión con Cloudflare.", 504);
+    (err as any).raw = late ? "timeout" : String((why as Error)?.message ?? why).slice(0, 140);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
   if (res.ok && data?.success !== false) return data?.result ?? data;
   const msg = String(data?.errors?.[0]?.message ?? res.status);
   if (res.status === 429 || /neuron|free allocation|daily/i.test(msg)) {
     throw new Problem("Se acabó el cupo gratis de hoy en Cloudflare (se renueva cada día a las 7 de la noche, hora de Toronto; 8 en verano). Mientras, puedes publicar con las plantillas.", 429);
   }
-  if (res.status === 401 || res.status === 403) throw new Problem("Cloudflare ya no acepta el token. Vuelve a conectarlo en Conexiones.", 409);
+  if (res.status === 401 || (res.status === 403 && !/not available|model/i.test(msg))) throw new Problem("Cloudflare ya no acepta el token. Vuelve a conectarlo en Conexiones.", 409);
   const err = new Problem(`Cloudflare no respondió bien (${msg.slice(0, 140)}).`, 502);
-  (err as any).raw = msg;
+  (err as any).raw = msg.slice(0, 140);
   throw err;
 }
-function firstJson(text: string): any {
-  const start = text.indexOf("{"), end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try { return JSON.parse(text.slice(start, end + 1)); } catch { return null; }
+
+// ── Escritura gratis ─────────────────────────────────────────────────────
+// Probado el 13 dic 2026 con la misma opinión dictada (Cloudflare, cuenta gratis):
+//  · Llama 3.3 70B en modo JSON (lo de antes) se quedaba repitiendo hashtags hasta el
+//    límite de 4096 tokens: ≈60 s y ≈870 neuronas por intento, JSON cortado, y con el
+//    reintento ≈2 minutos → «La escritura gratis no devolvió la publicación».
+//  · Sin modo JSON y con la forma escrita en el prompt: Mistral Small 3.1 24B devuelve
+//    JSON válido y buen español con ≈60 neuronas; gpt-oss-120b y Llama 4 Scout también.
+// Se prueban en orden, cada uno con su tiempo máximo, y lo que devuelven se lee con
+// tolerancia (saltos de línea dentro de textos, comas de más, JSON cortado al final).
+const CF_WRITERS = [
+  "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "@cf/openai/gpt-oss-120b",
+  "@cf/meta/llama-4-scout-17b-16e-instruct",
+];
+const WRITE_BUDGET_MS = 80000;   // la función entera tiene 150 s; la página espera 2 min
+const WRITE_TRY_MS = 45000;
+
+function cfReply(r: any): any {
+  const v = r?.choices?.[0]?.message?.content ?? r?.response ?? r?.output_text;
+  if (typeof v === "string") return v;
+  if (v && typeof v === "object") return v;
+  // Formato «Responses» (gpt-oss): output[].content[].text
+  const parts = Array.isArray(r?.output) ? r.output.flatMap((o: any) => Array.isArray(o?.content) ? o.content : []) : [];
+  const text = parts.filter((c: any) => typeof c?.text === "string" && c?.type !== "reasoning_text").map((c: any) => c.text).join("");
+  return text || "";
 }
-// Llama 3.3 70B en modo JSON. El esquema se ajusta al tipo (ranking o nota) para
-// que el modelo no deje vacíos los campos que hacen falta; si aun así llega sin
-// texto, se repite una vez pidiendo el JSON en texto.
-function cfText(r: any): any {
-  const v = r?.response ?? r?.choices?.[0]?.message?.content;
-  return typeof v === "string" ? firstJson(v) : v;
+// Lee el primer objeto JSON de un texto aunque venga con ```, con saltos de línea
+// sin escapar dentro de las comillas, con comas de más o cortado al final.
+function looseJson(input: unknown): any {
+  if (input && typeof input === "object") return input;
+  let text = String(input ?? "").replace(/^\uFEFF/, "");
+  text = text.replace(/```(?:json)?/gi, "");
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  text = text.slice(start);
+  const end = text.lastIndexOf("}");
+  try { if (end > 0) return JSON.parse(text.slice(0, end + 1)); } catch { /* se repara abajo */ }
+  let out = "", inString = false, escaped = false;
+  const stack: string[] = [];
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) { out += ch; escaped = false; continue; }
+      if (ch === "\\") { out += ch; escaped = true; continue; }
+      if (ch === '"') { inString = false; out += ch; continue; }
+      if (ch === "\n") { out += "\\n"; continue; }
+      if (ch === "\r") continue;
+      if (ch === "\t") { out += " "; continue; }
+      if (ch < " ") continue;
+      out += ch; continue;
+    }
+    if (ch === '"') { inString = true; out += ch; continue; }
+    if (ch === "{" || ch === "[") { stack.push(ch === "{" ? "}" : "]"); out += ch; continue; }
+    if (ch === "}" || ch === "]") {
+      out = out.replace(/,\s*$/, "");
+      if (stack.length && stack[stack.length - 1] === ch) stack.pop();
+      out += ch;
+      if (!stack.length) break;
+      continue;
+    }
+    out += ch;
+  }
+  if (escaped) out = out.slice(0, -1);
+  if (inString) out += '"';
+  // Cortado: se quita la última clave sin valor y se cierran llaves y corchetes.
+  out = out.replace(/,\s*"[^"]*"\s*:?\s*$/, "").replace(/[,:]\s*$/, "");
+  while (stack.length) out += stack.pop();
+  try { return JSON.parse(out); } catch { return null; }
+}
+const str = (v: unknown, max: number) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "")
+  .replace(/\r/g, "").replace(/\\n/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max).trim();
+// Como mucho `max` hashtags (siempre #CAMSports) y sin repetir.
+function tidyTags(text: string, max: number): string {
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  const body = text.replace(/#[\p{L}\p{N}_]+/gu, (tag) => {
+    const key = tag.toLowerCase();
+    if (!seen.has(key)) { seen.add(key); tags.push(tag); }
+    return "";
+  }).replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const keep = tags.filter((t) => t.toLowerCase() !== "#camsports").slice(0, max - 1);
+  return `${body}\n\n${[...keep, "#CAMSports"].join(" ")}`.trim();
+}
+// Deja el paquete como lo espera la página, venga del modelo que venga.
+function tidyPackage(o: any, ranking: boolean): any {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const out: Json = {};
+  out.kind = ranking ? "power_rankings" : (o.kind === "noticia" || o.kind === "opinion" ? o.kind : "opinion");
+  for (const [k, max] of [["sport", 20], ["category", 40], ["edition", 40], ["kicker", 60], ["title", 140], ["summary", 300], ["pregunta", 120], ["escena", 400]] as const) {
+    const v = str(o[k], max).replace(/\n+/g, " ");
+    if (v) out[k] = v;
+  }
+  if (!out.title) return null;
+  out.x = str(o.x, 260).replace(/\s*\bX directo\b\.?/gi, "").replace(/\s*#CAMSports\b/gi, "").trim();
+  out.instagram = tidyTags(str(o.instagram, 1400), 6);
+  out.tiktok = tidyTags(str(o.tiktok, 700), 5);
+  if (!str(o.x, 10)) delete out.x;
+  if (!str(o.instagram, 10)) delete out.instagram;
+  if (!str(o.tiktok, 10)) delete out.tiktok;
+  const falta = str(o.falta, 240);
+  out.falta = falta.includes("?") ? falta : null;
+  if (ranking) {
+    const teams = (Array.isArray(o.teams) ? o.teams : []).slice(0, 10).map((t: any) => t && typeof t === "object"
+      ? { id: str(t.id, 20), frase: str(t.frase, 160).replace(/\n+/g, " "), texto: str(t.texto ?? t.frase, 4000) }
+      : null).filter((t: any) => t && t.id);
+    if (!teams.length) return null;
+    out.teams = teams;
+    out.intro = str(o.intro, 3000);
+  } else {
+    let body: any[] = Array.isArray(o.body) ? o.body : typeof o.body === "string" ? o.body.split(/\n\s*\n/) : [];
+    body = body.map((b) => typeof b === "string"
+      ? { tipo: /^##\s+/.test(b.trim()) ? "subtitulo" : "parrafo", texto: str(b.replace(/^\s*##\s+/, ""), 6000) }
+      : { tipo: b?.tipo === "subtitulo" ? "subtitulo" : "parrafo", texto: str(b?.texto, 6000) })
+      .flatMap((b) => b.tipo === "parrafo" ? b.texto.split(/\n\s*\n/).map((t: string) => ({ tipo: "parrafo", texto: t.trim() })) : [b])
+      .filter((b) => b.texto);
+    if (!body.length) return null;
+    out.body = body;
+    out.puntos = (Array.isArray(o.puntos) ? o.puntos : []).map((p: unknown) => str(p, 160).replace(/\n+/g, " ")).filter(Boolean).slice(0, 4);
+  }
+  return out;
+}
+function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
+  const literal = ctx.modo === "literal";
+  const lines: (string | null)[] = [
+    "Eres la mesa de redacción de CAM Sports, una web deportiva en español con tono sereno, cercano y con criterio.",
+    "Un administrador te dice —a veces dictado por voz, con muletillas— qué quiere publicar. Tú lo conviertes en una publicación lista para revisar.",
+    "Reglas:",
+    "- Escribe en español natural de México, claro y sin relleno. Respeta la opinión y la voz del administrador: ordena, corrige y pule, pero no cambies lo que piensa.",
+    "- No inventes datos: ni marcadores, ni estadísticas, ni lesiones, ni fichajes, ni declaraciones que el administrador no haya dicho. Si no lo dijo, no lo pongas.",
+    literal
+      ? "- MODO LITERAL: el texto de la nota son las palabras exactas del administrador, en su orden; solo separa párrafos, quita muletillas del dictado («eh», «este…») y pon la puntuación que falte. El título, la entradilla, las ideas y los textos de redes sí los escribes tú."
+      : "- MODO NOTA: redacta una nota con el estilo de CAM Sports: un primer párrafo que enganche y diga lo esencial, párrafos cortos y claros, subtítulos solo si ayudan, y un cierre con criterio. Conserva la opinión, el tono y todos los datos del administrador; mejora la forma, no el fondo.",
+    "- Redes: Instagram y TikTok empiezan con un gancho y terminan con 3 a 5 hashtags (siempre #CAMSports), nunca más. Máximo 2 emojis. Nada de avisos sobre automatización ni de decir que lo escribió una IA.",
+    `- Hoy es ${ctx.hoy} (hora de Toronto). Firma: ${ctx.autor || "el administrador"}.`,
+  ];
+  if (ranking) {
+    lines.push(
+      "- Es un Power Ranking: necesitas los 10 puestos en orden. En cada equipo usa el id exacto de la lista. Si dice «igual que la semana pasada», usa el ranking vigente. Si falta un puesto o no reconoces un equipo, pon UNA pregunta en «falta» y devuelve lo que sí tengas. Si no dice la semana, deja «edition» vacío. En la frase y el texto de cada equipo usa solo lo que dijo el administrador de ese equipo (ordenado y bien escrito); si no dijo nada, una frase corta y neutra sobre su puesto, sin inventar datos.",
+      "",
+      champions
+        ? `Clubes de la Champions 2026/27 (id = nombre): ${ctx.champions_clubs}\nRanking vigente (${ctx.champions_edition}): ${ctx.champions_ranking}`
+        : `Equipos de la NFL (id = nombre): ${ctx.nfl_teams}\nRanking vigente (${ctx.nfl_edition}): ${ctx.nfl_ranking}`,
+      "",
+      "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
+      `{"kind":"power_rankings","sport":"${champions ? "champions" : "nfl"}","edition":"Semana 14, o vacío","kicker":"Power Rankings ${champions ? "Champions" : "NFL"}","title":"titular","summary":"1 o 2 frases, máximo 220 caracteres","intro":"párrafo breve de entrada, o vacío","teams":[{"id":"id exacto","frase":"una frase para la foto, máximo 110 caracteres","texto":"párrafo de la nota sobre ese equipo, con lo que dijo el administrador"}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: a flat symbolic icon made of simple objects, no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+    );
+  } else {
+    lines.push(
+      "- Si habla en primera persona y argumenta, es «opinion»; si informa de algo, es «noticia».",
+      ctx.tipo === "noticia" || ctx.tipo === "opinion" ? `- El administrador eligió el tipo: ${ctx.tipo}.` : null,
+      "",
+      "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
+      `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":["3 o 4 ideas clave, máximo 120 caracteres cada una"],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: a flat symbolic icon made of simple objects, no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+    );
+  }
+  lines.push("«falta» va vacío salvo que falte algo imprescindible. Dentro de los textos escribe los saltos de línea como \\n.");
+  return lines.filter((l) => l !== null).join("\n");
 }
 async function prepararGratis(cf: { account: string; token: string }, ctx: Json, texto: string) {
-  const schema = JSON.parse(JSON.stringify(PACKAGE_TOOL.input_schema));
-  const p = schema.properties;
-  p.falta = { type: "string", description: "Una sola pregunta si falta algo imprescindible; vacío si no falta nada." };
   const tipo = String(ctx.tipo ?? "");
   const ranking = tipo.startsWith("power_rankings") || (!tipo && /power\s*rank|ranking/i.test(texto));
-  if (ranking) {
-    p.kind = { type: "string", enum: ["power_rankings"] };
-    p.teams.minItems = 1; p.teams.maxItems = 10;
-    delete p.body; delete p.puntos; delete p.category;
-    schema.required = [...schema.required, "teams", "kicker", "escena"];
-  } else {
-    p.kind = { type: "string", enum: tipo === "noticia" || tipo === "opinion" ? [tipo] : ["noticia", "opinion"] };
-    p.body.minItems = 2; p.puntos.minItems = 3; p.puntos.maxItems = 4;
-    delete p.teams; delete p.intro; delete p.edition;
-    schema.required = [...schema.required, "body", "puntos", "kicker", "escena"];
-  }
-  const thin = (o: any) => !o || typeof o !== "object" || !o.title ||
-    (ranking ? !Array.isArray(o.teams) || !o.teams.length : !Array.isArray(o.body) || !o.body.length);
+  const champions = tipo === "power_rankings_champions" || (!tipo.startsWith("power_rankings") && /champions|champ/i.test(texto));
   const messages = [
-    { role: "system", content: systemPrompt(ctx) + "\n\nResponde únicamente con el objeto JSON de la publicación, con todos sus campos llenos." },
+    { role: "system", content: freePrompt(ctx, ranking, champions) },
     { role: "user", content: `Esto es lo que quiero publicar:\n\n${texto}` },
   ];
-  let out: any = null;
-  try {
-    out = cfText(await cfRun(cf, CF_TEXT_MODEL, { messages, max_tokens: 4096, temperature: 0.4, response_format: { type: "json_schema", json_schema: schema } }));
-  } catch (e) {
-    if (e instanceof Problem && e.status !== 502) throw e;
+  const started = Date.now();
+  const tried: Json[] = [];
+  for (const model of CF_WRITERS) {
+    const left = WRITE_BUDGET_MS - (Date.now() - started);
+    if (left < 10000) break;
+    const t0 = Date.now();
+    try {
+      const r = await cfRun(cf, model, { messages, max_tokens: ranking ? 3500 : 2500, temperature: 0.4 }, Math.min(WRITE_TRY_MS, left));
+      const out = tidyPackage(looseJson(cfReply(r)), ranking);
+      tried.push({ model, ms: Date.now() - t0, ok: Boolean(out), fin: r?.choices?.[0]?.finish_reason ?? null, neuronas: Math.round(r?.usage?.neurons ?? 0) });
+      if (out) {
+        console.log("cam-redaccion escritura", JSON.stringify({ tried }));
+        if (champions && ranking && !out.sport) out.sport = "champions";
+        return { ok: true, modelo: model, paquete: out };
+      }
+    } catch (e) {
+      tried.push({ model, ms: Date.now() - t0, ok: false, error: (e as any)?.raw ?? (e as Error)?.message });
+      if (e instanceof Problem && (e.status === 429 || e.status === 409)) {
+        console.error("cam-redaccion escritura", JSON.stringify({ tried }));
+        throw e;
+      }
+    }
   }
-  if (thin(out)) {
-    const keys = Object.keys(p).join(", ");
-    const again = cfText(await cfRun(cf, CF_TEXT_MODEL, {
-      messages: [messages[0], { role: "user", content: `${messages[1].content}\n\nDevuelve SOLO un objeto JSON válido con estas claves: ${keys}. ${ranking ? "«teams» lleva los puestos en orden." : "«body» lleva la nota completa en párrafos."}` }],
-      max_tokens: 4096, temperature: 0.4,
-    }));
-    if (!thin(again) || thin(out) && again?.title) out = again;
-  }
-  if (!out || typeof out !== "object" || !out.title) throw new Problem("La escritura gratis no devolvió la publicación. Inténtalo otra vez.", 502);
-  if (out.falta === "") out.falta = null;
-  return { ok: true, modelo: CF_TEXT_MODEL, paquete: out };
+  console.error("cam-redaccion escritura", JSON.stringify({ tried }));
+  const err = new Problem("La escritura gratis no respondió a tiempo. Inténtalo otra vez.", 502);
+  (err as any).respaldo = true;
+  throw err;
 }
 // Bases de estilo: se descargan una vez por instancia.
 const baseCache = new Map<string, Blob>();
@@ -462,12 +618,28 @@ async function mejorar(args: Json) {
   if (!out) {
     const cf = await cloudflare();
     if (!cf) throw new Problem("Para mejorar textos hace falta conectar Cloudflare (gratis) en Conexiones.", 409);
-    const r = await cfRun(cf, CF_TEXT_MODEL, {
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      max_tokens: para === "nota" ? 3000 : 700, temperature: 0.5,
-    });
-    const v = r?.response ?? r?.choices?.[0]?.message?.content;
-    out = typeof v === "string" ? v : "";
+    // Los mismos modelos gratis que la escritura, cada uno con su tiempo máximo.
+    const started = Date.now();
+    const tried: Json[] = [];
+    for (const model of CF_WRITERS) {
+      const left = WRITE_BUDGET_MS - (Date.now() - started);
+      if (left < 10000) break;
+      const t0 = Date.now();
+      try {
+        const r = await cfRun(cf, model, {
+          messages: [{ role: "system", content: system }, { role: "user", content: user }],
+          max_tokens: para === "nota" ? 3500 : 1200, temperature: 0.4,
+        }, Math.min(WRITE_TRY_MS, left));
+        const v = cfReply(r);
+        out = typeof v === "string" ? v.trim() : "";
+        tried.push({ model, ms: Date.now() - t0, ok: out.length >= 3 });
+        if (out.length >= 3) break;
+      } catch (e) {
+        tried.push({ model, ms: Date.now() - t0, ok: false, error: (e as any)?.raw ?? (e as Error)?.message });
+        if (e instanceof Problem && (e.status === 429 || e.status === 409)) throw e;
+      }
+    }
+    if (out.length < 3) console.error("cam-redaccion mejorar", JSON.stringify({ tried }));
   }
   out = out.replace(/\r/g, "").trim()
     .replace(/^(?:aquí (?:tienes|está)[^\n]*:|texto mejorado:)\s*/i, "")
@@ -503,6 +675,6 @@ Deno.serve(async (req) => {
     const status = e instanceof Problem ? e.status : 500;
     const message = e instanceof Problem ? e.message : "Algo falló en la Redacción. Inténtalo de nuevo.";
     if (!(e instanceof Problem)) console.error("cam-redaccion", e);
-    return respond({ ok: false, error: message }, status);
+    return respond({ ok: false, error: message, ...((e as any)?.respaldo ? { respaldo: true } : {}) }, status);
   }
 });
