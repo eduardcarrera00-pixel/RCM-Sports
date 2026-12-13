@@ -155,7 +155,36 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
     ≈870 neuronas por intento, JSON cortado); con el reintento, 123 s y 502. Medido el
     13 dic con la cuenta real: Mistral Small 3.1 ≈10–13 s y ≈55–75 neuronas, JSON válido;
     gpt-oss-120b ≈10 s y ≈150 neuronas. DeepSeek no está en el plan gratis.
+- **Fidelidad (v8, 13 dic)**, probada con Cloudflare de verdad (`tests/redaccion-real/`):
+  - El prompt pide no añadir nada que el admin no dijo y pone un **límite de palabras**
+    (`maxWords`: 1,5 × lo dicho + 30, entre 60 y 900); si aun así se alarga, `trimBody`
+    deja los primeros párrafos.
+  - `inventos`: cifras y nombres propios que no están en lo dicho (ni en las listas de
+    equipos). Si aparecen, se pide **una vez** al mismo modelo que los quite; si siguen,
+    `quitarInventos` quita esas frases. Ejemplos reales: «la lesión de Eric Fisher» y
+    «derribado 47 veces» con 8 palabras dictadas; «los Diablos Rojos».
+  - Rankings: cada equipo trae `nombre` y el servidor **manda el nombre** sobre el id
+    (`fixTeams`; el modelo puso el id de Brujas al Atlético). `trimUnsaid`: si no pidió
+    «igual que la semana pasada», los últimos puestos con equipos que no nombró se quitan y
+    la página pregunta por ellos (dijo 6 → el modelo completaba 10). `fixTeamTexts`: lo de
+    cada equipo sale de lo que dijo de ESE equipo; si solo dijo el nombre, frase y texto
+    vacíos (la nota pone «5. Detroit Lions»), y se quitan nombres que no dijo de él
+    (Lamine en el PSG).
+  - Párrafos repetidos fuera; saltos de línea = párrafos.
 - `mejorar`: Claude si está; si no, los mismos `CF_WRITERS` con el mismo tiempo máximo.
+
+## Pruebas reales (13 dic) · `tests/redaccion-real/`
+- `casos.json`: 11 textos (opinión, noticia dictada con muletillas, literal, corto, largo
+  de 3.000 caracteres, rankings NFL dictado y en lista, Champions, incompleto, «igual que
+  la semana pasada»). Se pasaron 4 veces por la función real (una temporal,
+  `cam-redaccion-prueba`, ya retirada: responde 410) con 16 llamadas a la vez: 16/16 bien,
+  7–37 s cada una; una vez Mistral no sirvió y contestó gpt-oss-120b (el respaldo funcionó).
+- `resultados.json`: las respuestas reales de la última vuelta. `pagina.py` las pasa por la
+  página (teléfono, 32 equipos NFL y 36 clubes reales) hasta «Publicar»: 11/11 (10
+  publicadas, el incompleto pregunta por los puestos 7–10).
+- `funcion.mjs`: 44 comprobaciones sin red de la función (lectura del JSON, cadena de
+  modelos, cupo, token, red, inventos, equipos). `node --experimental-transform-types
+  --no-warnings tests/redaccion-real/funcion.mjs`.
 - `ilustrar`: FLUX.2 [klein] 4B (multipart, con las bases de CAM Sports) y respaldo FLUX.1
   schnell; aviso claro si se acabó el cupo del día (429).
 - `conectar`: comprueba la clave (Cloudflare `/ai/models/search`, Buffer `account`,

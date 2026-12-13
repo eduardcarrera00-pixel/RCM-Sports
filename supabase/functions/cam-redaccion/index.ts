@@ -434,13 +434,209 @@ function tidyPackage(o: any, ranking: boolean): any {
     body = body.map((b) => typeof b === "string"
       ? { tipo: /^##\s+/.test(b.trim()) ? "subtitulo" : "parrafo", texto: str(b.replace(/^\s*##\s+/, ""), 6000) }
       : { tipo: b?.tipo === "subtitulo" ? "subtitulo" : "parrafo", texto: str(b?.texto, 6000) })
-      .flatMap((b) => b.tipo === "parrafo" ? b.texto.split(/\n\s*\n/).map((t: string) => ({ tipo: "parrafo", texto: t.trim() })) : [b])
+      .flatMap((b) => b.tipo === "parrafo" ? b.texto.split(/\n+/).map((t: string) => ({ tipo: "parrafo", texto: t.trim() })) : [b])
       .filter((b) => b.texto);
+    const seen = new Set<string>();
+    body = body.filter((b) => { const k = norm(b.texto); if (seen.has(k)) return false; seen.add(k); return true; });
     if (!body.length) return null;
     out.body = body;
     out.puntos = (Array.isArray(o.puntos) ? o.puntos : []).map((p: unknown) => str(p, 160).replace(/\n+/g, " ")).filter(Boolean).slice(0, 4);
   }
   return out;
+}
+// Minúsculas y sin acentos, para comparar.
+function norm(v: unknown): string {
+  return String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+// «ID = Nombre; ID = Nombre» (como los pone context()) → lista.
+function teamList(raw: unknown): { id: string; name: string }[] {
+  return String(raw ?? "").split(";").map((x) => x.split(" = ")).filter((x) => x.length >= 2)
+    .map(([id, ...name]) => ({ id: id.trim(), name: name.join(" = ").trim() })).filter((t) => t.id && t.name);
+}
+// El modelo a veces pone bien el nombre y mal el id (13 dic: «Atlético de Madrid» con el
+// id de Brujas). Manda el nombre; si no hay nombre, vale el id si existe.
+function fixTeams(o: any, list: { id: string; name: string }[]) {
+  if (!o || !Array.isArray(o.teams) || !list.length) return;
+  const byId = new Map(list.map((t) => [norm(t.id), t]));
+  const byName = (v: unknown) => {
+    const n = norm(v);
+    if (n.length < 3) return null;
+    return list.find((t) => norm(t.name) === n) ?? list.find((t) => n.length >= 4 && (norm(t.name).includes(n) || n.includes(norm(t.name)))) ?? null;
+  };
+  for (const t of o.teams) {
+    if (!t || typeof t !== "object") continue;
+    const hit = byName(t.nombre ?? t.name) ?? byId.get(norm(t.id)) ?? byName(t.id);
+    if (hit) t.id = hit.id;
+  }
+}
+// Datos que el modelo añadió y el administrador no dijo: cifras y nombres propios.
+const NUMEROS: Record<string, number> = {
+  cero: 0, un: 1, uno: 1, una: 1, primero: 1, primer: 1, dos: 2, segundo: 2, tres: 3, tercero: 3, tercer: 3, cuatro: 4, cuarto: 4,
+  cinco: 5, quinto: 5, seis: 6, sexto: 6, siete: 7, septimo: 7, ocho: 8, octavo: 8, nueve: 9, noveno: 9, diez: 10, decimo: 10,
+  once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20,
+  treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100,
+};
+const SIEMPRE = new Set(["cam", "sports", "nfl", "super", "bowl", "champions", "league", "liga", "liguilla", "playoffs", "playoff",
+  "semana", "jornada", "power", "rankings", "ranking", "top", "instagram", "tiktok", "mvp", "draft", "aquiles"]);
+function numbersIn(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\d+/g)) out.add(String(Number(m[0])));
+  for (const w of norm(text).split(/[^a-z0-9]+/)) if (w in NUMEROS) out.add(String(NUMEROS[w]));
+  return out;
+}
+function sentencesOf(text: string): string[] {
+  return String(text ?? "").split(/\n+/).flatMap((line) => line.split(/(?<=[.!?…:;])\s+/)).map((x) => x.trim()).filter(Boolean);
+}
+function inventos(o: any, texto: string, allowNames: string[], ranking: boolean): string[] {
+  const said = numbersIn(texto + " " + allowNames.join(" "));
+  if (ranking) for (let i = 1; i <= 10; i++) said.add(String(i));
+  const words = new Set([...norm(texto + " " + allowNames.join(" ")).split(/[^a-z0-9]+/), ...SIEMPRE]);
+  const bad = new Set<string>();
+  const prose: string[] = [o.summary, o.intro, ...(o.body ?? []).map((b: any) => b?.texto), ...(o.puntos ?? []),
+    ...(o.teams ?? []).flatMap((t: any) => [t?.frase, t?.texto])].filter((v) => typeof v === "string");
+  const social: string[] = [o.x, o.instagram, o.tiktok].filter((v) => typeof v === "string").map((v) => v.replace(/#[\p{L}\p{N}_]+/gu, ""));
+  for (const text of [...prose, ...social, String(o.title ?? "")]) {
+    for (const m of text.matchAll(/\d+/g)) if (!said.has(String(Number(m[0])))) bad.add(m[0]);
+  }
+  // Nombres propios en medio de una frase (dos o más palabras con mayúscula seguidas, o
+  // una sola si no está en el texto): valen si alguna de sus palabras la dijo el admin.
+  for (const text of [...prose, ...social]) {
+    for (const name of namesIn(text)) {
+      if (!name.some((w) => words.has(w))) bad.add(name.original);
+    }
+  }
+  return [...bad];
+}
+// Nombres propios de un texto: palabras con mayúscula seguidas. La primera palabra de la
+// frase entra en el nombre si le sigue otra con mayúscula («Caleb Williams»), pero sola no
+// cuenta (es mayúscula de inicio). Las palabras vacías («Los», «De») no sirven para validar.
+const VACIAS = new Set(["el", "la", "los", "las", "lo", "un", "una", "unos", "de", "del", "y", "e", "o", "en", "con", "por", "para", "a", "al", "su", "sus", "que", "se", "este", "esta", "te", "me", "nos", "les", "le", "mi", "ya"]);
+function namesIn(text: string): (string[] & { original: string })[] {
+  const out: (string[] & { original: string })[] = [];
+  for (const sentence of sentencesOf(text)) {
+    const tokens = sentence.replace(/^[¿¡"«“(\s]+/, "").split(/\s+/);
+    let run: string[] = [];
+    let first = false;
+    const flush = () => {
+      const real = first ? run.slice(1) : run;
+      if (real.length) {
+        const original = run.join(" ").replace(/[^\p{L}\p{N} ]/gu, "").trim();
+        const keys = run.map((w) => norm(w).replace(/[^a-z0-9]/g, "")).filter((w) => w && !VACIAS.has(w));
+        if (real.join("").replace(/[^\p{L}]/gu, "").length >= 3 && keys.length) out.push(Object.assign(keys, { original }));
+      }
+      run = []; first = false;
+    };
+    tokens.forEach((raw, i) => {
+      const w = raw.replace(/^[¿¡"«“(]+|[.,;:!?…"»”)]+$/g, "");
+      if (/^[A-ZÁÉÍÓÚÑ][\p{L}\p{N}'’-]*$/u.test(w) && !/^[A-ZÁÉÍÓÚÑ]{1,2}$/.test(w)) { if (i === 0) first = true; run.push(w); }
+      else flush();
+      if (/[.,;:!?…)]$/.test(raw)) flush();
+    });
+    flush();
+  }
+  return out;
+}
+// Último recurso: quita las frases que llevan algo inventado.
+function quitarInventos(o: any, bad: string[], texto: string) {
+  if (!bad.length) return;
+  const hits = (s: string) => bad.some((b) => /^\d+$/.test(b) ? new RegExp(`(?<!\\d)${b}(?!\\d)`).test(s) : norm(s).includes(norm(b)));
+  const clean = (t: unknown) => typeof t !== "string" ? t : t.split(/\n/).map((line) => line.trim().startsWith("#") ? line
+    : line.split(/(?<=[.!?…])\s+/).filter((x) => !hits(x)).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  for (const k of ["summary", "intro", "x", "instagram", "tiktok"]) if (typeof o[k] === "string") o[k] = clean(o[k]);
+  if (Array.isArray(o.body)) {
+    o.body = o.body.map((b: any) => ({ ...b, texto: clean(b.texto) })).filter((b: any) => b.texto);
+    if (!o.body.length) o.body = texto.split(/\n\s*\n|\n/).map((t) => t.trim()).filter(Boolean).map((t) => ({ tipo: "parrafo", texto: t }));
+  }
+  if (Array.isArray(o.puntos)) o.puntos = o.puntos.map(clean).filter(Boolean);
+  if (Array.isArray(o.teams)) for (const t of o.teams) { t.frase = clean(t.frase) || ""; t.texto = clean(t.texto) || t.frase; }
+  for (const k of ["x", "instagram", "tiktok"]) if (o[k] === "") delete o[k];
+}
+// Cuántas palabras puede tener la nota: algo más que lo dicho, nunca un relleno largo.
+function maxWords(texto: string): number {
+  const n = texto.split(/\s+/).filter(Boolean).length;
+  return Math.max(60, Math.min(900, Math.round(n * 1.5) + 30));
+}
+// Si aun así se alarga (13 dic: 8 palabras dictadas → 4 párrafos), se queda con los
+// primeros párrafos hasta el límite.
+function trimBody(o: any, texto: string) {
+  if (!Array.isArray(o?.body)) return;
+  const limit = maxWords(texto) * 1.25;
+  let total = 0;
+  const keep: any[] = [];
+  for (const b of o.body) {
+    const w = String(b.texto ?? "").split(/\s+/).filter(Boolean).length;
+    if (keep.length && total + w > limit) break;
+    keep.push(b); total += w;
+  }
+  o.body = keep;
+}
+// Power Rankings: el modelo a veces completa los puestos que el admin no dijo (13 dic:
+// dijo 6 y «los demás luego» → puso 4 más del ranking anterior). Si no pidió «igual
+// que la semana pasada», los últimos puestos con equipos que no nombró se quitan y la
+// página pregunta por ellos.
+const GENERICAS = new Set(["city", "new", "york", "los", "angeles", "san", "bay", "real", "club", "united", "de", "fc", "the", "las"]);
+const APODOS: Record<string, string[]> = {
+  SF: ["niners", "ninos"], KC: ["jefes"], NE: ["pats"], GB: ["empacadores"], DAL: ["vaqueros"], PIT: ["acereros"],
+  LAR: ["carneros"], LAC: ["cargadores"], PHI: ["aguilas"], NYG: ["gigantes"], TB: ["bucs"], "52747": ["psg", "paris"],
+  "50080": ["barca", "barza"], "50124": ["atleti", "atletico"], "50043": ["brujas"], "50037": ["bayern"], "50138": ["inter"],
+};
+function said(team: { id: string; name: string }, texto: string): boolean {
+  const words = new Set(norm(texto).split(/[^a-z0-9]+/).filter(Boolean));
+  const own = [...norm(team.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !GENERICAS.has(w)), norm(team.id), ...(APODOS[team.id] ?? [])];
+  return own.some((w) => words.has(w));
+}
+function trimUnsaid(o: any, list: { id: string; name: string }[], texto: string) {
+  if (!Array.isArray(o?.teams) || !list.length) return;
+  if (/igual|mism[oa]s?|semana pasada|jornada pasada|anterior|vigente|sin cambios/i.test(norm(texto))) return;
+  const byId = new Map(list.map((t) => [String(t.id), t]));
+  let last = -1;
+  o.teams.forEach((t: any, i: number) => { const team = byId.get(String(t.id)); if (team && said(team, texto)) last = i; });
+  if (last >= 0 && last < o.teams.length - 1) o.teams = o.teams.slice(0, last + 1);
+}
+// Power Rankings, equipo por equipo: lo que se escribe de cada uno sale de lo que el
+// admin dijo de ESE equipo (13 dic: el modelo le adjudicó Lamine al PSG y describió
+// equipos de los que solo se dijo el nombre). Si de un equipo solo dijo el nombre, su
+// frase y su texto quedan vacíos (la nota pone «5. Detroit Lions» y nada más); si dijo
+// algo, se quitan las frases con nombres que no dijo de ese equipo.
+const RELLENO = new Set(["lugar", "puesto", "numero", "top", "sigue", "siguen", "semana", "jornada", "power", "rankings", "ranking",
+  "luego", "despues", "demas", "digo", "voy", "subir", "nfl", "champions", "va", "van", "esta", "estan", "ahi", "pues", "este", "eh"]);
+function teamKeys(team: { id: string; name: string }): string[] {
+  return [...norm(team.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !GENERICAS.has(w)), norm(team.id), ...(APODOS[team.id] ?? [])];
+}
+function fixTeamTexts(o: any, list: { id: string; name: string }[], texto: string) {
+  if (!Array.isArray(o?.teams) || !list.length) return;
+  const byId = new Map(list.map((t) => [String(t.id), t]));
+  const tokens = norm(texto).split(/[^a-z0-9]+/).filter(Boolean);
+  // Palabras que nombran a cada equipo; para saber dónde empieza lo que se dijo de uno,
+  // valen las que no comparte con otro («atletico», no «madrid»).
+  const keysOf = new Map(list.map((t) => [String(t.id), new Set(teamKeys(t))]));
+  const count = new Map<string, number>();
+  for (const keys of keysOf.values()) for (const k of keys) count.set(k, (count.get(k) ?? 0) + 1);
+  const anyTeam = new Set([...keysOf.values()].flatMap((k) => [...k]));
+  o.teams.forEach((t: any) => {
+    const team = byId.get(String(t.id));
+    if (!team) return;
+    const own = keysOf.get(String(team.id))!;
+    const unique = [...own].filter((k) => count.get(k) === 1);
+    const lookFor = new Set(unique.length ? unique : [...own]);
+    const from = tokens.findIndex((w) => lookFor.has(w));
+    // Lo dicho de este equipo llega hasta que se nombra a otro.
+    let next = tokens.length;
+    if (from >= 0) for (let i = from + 1; i < tokens.length; i++) if (anyTeam.has(tokens[i]) && !own.has(tokens[i])) { next = i; break; }
+    const seg = from >= 0 ? tokens.slice(from, next) : [];
+    const meaningful = seg.filter((w) => !own.has(w) && !VACIAS.has(w) && !RELLENO.has(w) && !(w in NUMEROS) && !/^\d+$/.test(w));
+    if (!meaningful.length) { t.frase = ""; t.texto = ""; return; }
+    // Nombres de personas que no dijo de este equipo (otros equipos sí se pueden nombrar).
+    const allowed = new Set([...seg, ...anyTeam, ...SIEMPRE]);
+    const bad: string[] = [];
+    for (const field of [t.frase, t.texto]) for (const name of namesIn(String(field ?? ""))) if (!name.some((w) => allowed.has(w))) bad.push(name.original);
+    if (bad.length) {
+      const hit = (x: string) => bad.some((b) => norm(x).includes(norm(b)));
+      const keep = (v: unknown) => String(v ?? "").split(/(?<=[.!?…])\s+/).filter((x) => !hit(x)).join(" ").trim();
+      t.frase = keep(t.frase); t.texto = keep(t.texto);
+    }
+    if (!t.texto) t.texto = t.frase || "";
+  });
 }
 function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
   const literal = ctx.modo === "literal";
@@ -450,6 +646,8 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
     "Reglas:",
     "- Escribe en español natural de México, claro y sin relleno. Respeta la opinión y la voz del administrador: ordena, corrige y pule, pero no cambies lo que piensa.",
     "- No inventes datos: ni marcadores, ni estadísticas, ni lesiones, ni fichajes, ni declaraciones que el administrador no haya dicho. Si no lo dijo, no lo pongas.",
+    "- Fidelidad: cada dato (nombres de personas, cifras, lesiones, cómo fue una jugada o un gol, estadios, ciudades, apodos) tiene que estar en lo que dijo el administrador. No añadas nada de lo que tú sepas: puede estar desactualizado o ser falso. Solo puedes añadir frases que unan sus ideas.",
+    `- Extensión: la nota dice lo mismo que el administrador, bien escrito, sin rellenar: como mucho ${maxWords(String(ctx.texto ?? ""))} palabras en total. Si dijo una o dos frases, la nota es un solo párrafo corto. Nunca repitas un párrafo.`,
     literal
       ? "- MODO LITERAL: el texto de la nota son las palabras exactas del administrador, en su orden; solo separa párrafos, quita muletillas del dictado («eh», «este…») y pon la puntuación que falte. El título, la entradilla, las ideas y los textos de redes sí los escribes tú."
       : "- MODO NOTA: redacta una nota con el estilo de CAM Sports: un primer párrafo que enganche y diga lo esencial, párrafos cortos y claros, subtítulos solo si ayudan, y un cierre con criterio. Conserva la opinión, el tono y todos los datos del administrador; mejora la forma, no el fondo.",
@@ -458,14 +656,14 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
   ];
   if (ranking) {
     lines.push(
-      "- Es un Power Ranking: necesitas los 10 puestos en orden. En cada equipo usa el id exacto de la lista. Si dice «igual que la semana pasada», usa el ranking vigente. Si falta un puesto o no reconoces un equipo, pon UNA pregunta en «falta» y devuelve lo que sí tengas. Si no dice la semana, deja «edition» vacío. En la frase y el texto de cada equipo usa solo lo que dijo el administrador de ese equipo (ordenado y bien escrito); si no dijo nada, una frase corta y neutra sobre su puesto, sin inventar datos.",
+      "- Es un Power Ranking: necesitas los 10 puestos en orden. En cada equipo pon el id y el nombre exactos de la lista. Si dice «igual que la semana pasada», usa el ranking vigente. Si falta un puesto o no reconoces un equipo, pon UNA pregunta en «falta» y devuelve lo que sí tengas. Si no dice la semana, deja «edition» vacío. En la frase y el texto de cada equipo usa solo lo que dijo el administrador de ese equipo (ordenado y bien escrito); si no dijo nada, una frase corta y neutra sobre su puesto, sin inventar datos.",
       "",
       champions
         ? `Clubes de la Champions 2026/27 (id = nombre): ${ctx.champions_clubs}\nRanking vigente (${ctx.champions_edition}): ${ctx.champions_ranking}`
         : `Equipos de la NFL (id = nombre): ${ctx.nfl_teams}\nRanking vigente (${ctx.nfl_edition}): ${ctx.nfl_ranking}`,
       "",
       "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
-      `{"kind":"power_rankings","sport":"${champions ? "champions" : "nfl"}","edition":"Semana 14, o vacío","kicker":"Power Rankings ${champions ? "Champions" : "NFL"}","title":"titular","summary":"1 o 2 frases, máximo 220 caracteres","intro":"párrafo breve de entrada, o vacío","teams":[{"id":"id exacto","frase":"una frase para la foto, máximo 110 caracteres","texto":"párrafo de la nota sobre ese equipo, con lo que dijo el administrador"}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: a flat symbolic icon made of simple objects, no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+      `{"kind":"power_rankings","sport":"${champions ? "champions" : "nfl"}","edition":"${champions ? "Jornada 6" : "Semana 14"}, o vacío","kicker":"Power Rankings ${champions ? "Champions" : "NFL"}","title":"titular","summary":"1 o 2 frases, máximo 220 caracteres","intro":"párrafo breve de entrada, o vacío","teams":[{"id":"id exacto","nombre":"nombre exacto de la lista","frase":"una frase para la foto, máximo 110 caracteres","texto":"párrafo de la nota sobre ese equipo, con lo que dijo el administrador"}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: a flat symbolic icon made of simple objects, no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
     );
   } else {
     lines.push(
@@ -484,20 +682,45 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
   const ranking = tipo.startsWith("power_rankings") || (!tipo && /power\s*rank|ranking/i.test(texto));
   const champions = tipo === "power_rankings_champions" || (!tipo.startsWith("power_rankings") && /champions|champ/i.test(texto));
   const messages = [
-    { role: "system", content: freePrompt(ctx, ranking, champions) },
+    { role: "system", content: freePrompt({ ...ctx, texto }, ranking, champions) },
     { role: "user", content: `Esto es lo que quiero publicar:\n\n${texto}` },
   ];
   const started = Date.now();
   const tried: Json[] = [];
+  const list = ranking ? teamList(champions ? ctx.champions_clubs : ctx.nfl_teams) : [];
+  const allow = [...teamList(ctx.nfl_teams), ...teamList(ctx.champions_clubs)].map((t) => t.name);
+  const write = async (model: string, extra: string, left: number) => {
+    const t0 = Date.now();
+    const msgs = extra ? [{ role: "system", content: messages[0].content + "\n\n" + extra }, messages[1]] : messages;
+    const r = await cfRun(cf, model, { messages: msgs, max_tokens: ranking ? 3500 : 2500, temperature: 0.3 }, Math.min(WRITE_TRY_MS, left));
+    const raw = looseJson(cfReply(r));
+    fixTeams(raw, list);
+    const out = tidyPackage(raw, ranking);
+    tried.push({ model, ms: Date.now() - t0, ok: Boolean(out), fin: r?.choices?.[0]?.finish_reason ?? null, neuronas: Math.round(r?.usage?.neurons ?? 0), ...(extra ? { reintento: true } : {}) });
+    return out;
+  };
   for (const model of CF_WRITERS) {
     const left = WRITE_BUDGET_MS - (Date.now() - started);
     if (left < 10000) break;
     const t0 = Date.now();
     try {
-      const r = await cfRun(cf, model, { messages, max_tokens: ranking ? 3500 : 2500, temperature: 0.4 }, Math.min(WRITE_TRY_MS, left));
-      const out = tidyPackage(looseJson(cfReply(r)), ranking);
-      tried.push({ model, ms: Date.now() - t0, ok: Boolean(out), fin: r?.choices?.[0]?.finish_reason ?? null, neuronas: Math.round(r?.usage?.neurons ?? 0) });
+      let out = await write(model, "", left);
       if (out) {
+        // ¿Añadió cifras o nombres que el administrador no dijo? Se le pide una vez que
+        // los quite; si siguen, se quitan las frases que los llevan.
+        let bad = inventos(out, texto, allow, ranking);
+        const left2 = WRITE_BUDGET_MS - (Date.now() - started);
+        if (bad.length && left2 > 15000) {
+          const again = await write(model, `Ojo: en un primer intento añadiste datos que el administrador no dijo (${bad.slice(0, 8).map((b) => `«${b}»`).join(", ")}). No los pongas: usa solo lo que él dijo.`, left2).catch(() => null);
+          if (again) { const bad2 = inventos(again, texto, allow, ranking); if (bad2.length <= bad.length) { out = again; bad = bad2; } }
+        }
+        if (bad.length) { quitarInventos(out, bad, texto); tried.push({ quitado: bad.slice(0, 12) }); }
+        if (ranking) {
+          const before = out.teams.length;
+          trimUnsaid(out, list, texto);
+          if (out.teams.length < before) tried.push({ puestos_sin_decir: before - out.teams.length });
+          fixTeamTexts(out, list, texto);
+        } else if (ctx.modo !== "literal") trimBody(out, texto);
         console.log("cam-redaccion escritura", JSON.stringify({ tried }));
         if (champions && ranking && !out.sport) out.sport = "champions";
         return { ok: true, modelo: model, paquete: out };

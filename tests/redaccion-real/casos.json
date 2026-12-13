@@ -1,0 +1,193 @@
+{
+ "casos": [
+  {
+   "id": "op_chiefs",
+   "tipo": "",
+   "modo": "nota",
+   "texto": "Quiero subir una opinión sobre los Chiefs. Creo que ya no son el equipo de antes, Mahomes está solo, la línea ofensiva no lo protege y Andy Reid no ha encontrado cómo arreglar el juego terrestre. Perdieron contra los Broncos el domingo y eso los complica para playoffs. Para mí el problema es la directiva, que no fichó receptores en la agencia libre. Si no cambian algo en el draft van a tardar en volver a pelear el Super Bowl. Eso sí, con Mahomes nunca hay que darlos por muertos.",
+   "espera": {
+    "kind": [
+     "opinion"
+    ],
+    "sport": "nfl"
+   }
+  },
+  {
+   "id": "noticia_america",
+   "tipo": "",
+   "modo": "nota",
+   "texto": "oye voy a subir una nota de lo que pasó con el América eh este, el América quedó eliminado de la liguilla contra Toluca en el Azteca, perdieron dos a uno en el partido de vuelta y tres a dos en el global. Este... para mí el problema fue el planteamiento de André Jardine, metió a cinco defensas cuando necesitaba ir al frente y tardó muchísimo en hacer cambios, el primer cambio fue al minuto setenta. Toluca jugó a lo que quería, Paulinho anotó los dos goles y la afición terminó pidiendo la salida del técnico. Creo que la directiva tiene que pensar seriamente si Jardine es el técnico para el próximo torneo, porque con esta plantilla no puedes quedarte en cuartos dos veces seguidas. Eso sí, hay que reconocerle que ganó tres títulos, pero el América vive de ganar y hoy el ciclo parece terminado.",
+   "espera": {
+    "kind": [
+     "opinion",
+     "noticia"
+    ],
+    "futbol": true
+   }
+  },
+  {
+   "id": "literal_chiefs",
+   "tipo": "opinion",
+   "modo": "literal",
+   "texto": "Los Chiefs ya no son el equipo de antes. Mahomes está solo y la línea ofensiva no lo protege.\n\nPara mí el problema es la directiva, que no fichó receptores en la agencia libre.\n\nCon Mahomes nunca hay que darlos por muertos.",
+   "espera": {
+    "kind": [
+     "opinion"
+    ],
+    "literal": true
+   }
+  },
+  {
+   "id": "pr_nfl_dictado",
+   "tipo": "",
+   "modo": "nota",
+   "texto": "voy a subir los power rankings de la NFL de la semana 15. En el uno siguen los Niners porque ganaron otra vez y la defensa está imparable. Segundo los Bears, Caleb Williams ya es un quarterback de verdad. Tercero Denver con la mejor defensa contra el pase. Cuarto Buffalo, Josh Allen hace lo que quiere. Quinto Detroit. Sexto los Eagles que vuelven al top diez. Séptimo Jacksonville. Octavo Kansas City, Mahomes está solo. Noveno los Bengals y décimo los Steelers que ganaron el clásico contra Baltimore.",
+   "espera": {
+    "kind": [
+     "power_rankings"
+    ],
+    "teams": [
+     "SF",
+     "CHI",
+     "DEN",
+     "BUF",
+     "DET",
+     "PHI",
+     "JAX",
+     "KC",
+     "CIN",
+     "PIT"
+    ],
+    "edition": "15"
+   }
+  },
+  {
+   "id": "pr_nfl_lista",
+   "tipo": "power_rankings_nfl",
+   "modo": "nota",
+   "texto": "Voy a subir los Power Rankings NFL semana 14\n1. 49ers: cuatro triunfos al hilo y una defensa que ahoga a cualquiera.\nLo hicieron sin Purdy, que es lo que más dice de este equipo.\n2. Bills: ganan sin brillar, controlan el reloj.\n3. Broncos: la defensa sostiene.\n4. Bears: Caleb ya juega como franquicia.\n5. Chiefs: Mahomes saca agua de las piedras.\n6. Lions: muy sólidos en casa.\n7. Jaguars: la sorpresa del año no afloja.\n8. Bengals: Burrow los mantiene vivos.\n9. Vikings: irregulares pero peligrosos.\n10. Rams: vuelven al Top 10.",
+   "espera": {
+    "kind": [
+     "power_rankings"
+    ],
+    "teams": [
+     "SF",
+     "BUF",
+     "DEN",
+     "CHI",
+     "KC",
+     "DET",
+     "JAX",
+     "CIN",
+     "MIN",
+     "LAR"
+    ],
+    "edition": "14"
+   }
+  },
+  {
+   "id": "pr_champions",
+   "tipo": "power_rankings_champions",
+   "modo": "nota",
+   "texto": "Power rankings de la Champions jornada 6: uno el PSG que no ha perdido, dos el Barça con Lamine imparable, tres el Real Madrid, cuatro el Arsenal, cinco el Inter, seis el Bayern, siete el Liverpool, ocho el Manchester City, nueve el Como que es la sorpresa y diez el Atlético de Madrid.",
+   "espera": {
+    "kind": [
+     "power_rankings"
+    ],
+    "teams": [
+     "52747",
+     "50080",
+     "50051",
+     "52280",
+     "50138",
+     "50037",
+     "7889",
+     "52919",
+     "79946",
+     "50124"
+    ],
+    "edition": "6"
+   }
+  },
+  {
+   "id": "pr_incompleto",
+   "tipo": "power_rankings_nfl",
+   "modo": "nota",
+   "texto": "power rankings semana 15: uno 49ers, dos Bears, tres Broncos, cuatro Bills, cinco Lions, seis Eagles. Los demás luego te los digo.",
+   "espera": {
+    "kind": [
+     "power_rankings"
+    ],
+    "incompleto": true
+   }
+  },
+  {
+   "id": "corto",
+   "tipo": "",
+   "modo": "nota",
+   "texto": "mahomes está solo, la línea es el problema",
+   "espera": {
+    "kind": [
+     "opinion",
+     "noticia"
+    ]
+   }
+  },
+  {
+   "id": "noticia_ligamx",
+   "tipo": "noticia",
+   "modo": "nota",
+   "texto": "Toluca le ganó 2-0 a Tigres en la ida de la final en el Nemesio Diez. Los goles fueron de Paulinho al minuto 23 y de Alexis Vega al 71. La vuelta se juega el domingo en el Volcán.",
+   "espera": {
+    "kind": [
+     "noticia"
+    ],
+    "futbol": true
+   }
+  },
+  {
+   "id": "largo",
+   "tipo": "",
+   "modo": "nota",
+   "texto": "Quiero subir una opinión larga sobre cómo llegan los equipos a diciembre en la NFL. Para mí los 49ers son el equipo más completo porque tienen una defensa que no deja respirar y un ataque que no depende de una sola jugada. Los Bears son la historia del año: Caleb Williams ya juega con calma, lee bien las coberturas y el equipo cree en él. Denver me parece el rival más incómodo para cualquiera en enero porque su defensa contra el pase es la mejor y te obliga a correr. Buffalo depende demasiado de Josh Allen; cuando él inventa, ganan, pero si lo encierran en la bolsa sufren mucho. Detroit sigue siendo sólido en casa, pero de visita le cuesta, y eso en playoffs se paga. Kansas City me preocupa: Mahomes está solo, la línea ofensiva no lo protege y no hay un receptor que gane uno contra uno. Creo que la directiva se equivocó al no fichar receptores en la agencia libre y ahora lo están pagando. Jacksonville es la sorpresa, juegan sin miedo y su entrenador sabe ajustar en el medio tiempo. Los Bengals están vivos por Burrow, pero la defensa no da para pensar en algo grande. Pittsburgh ganó el clásico contra Baltimore y con eso se metió en la pelea, aunque su ataque sigue siendo muy plano. Si tuviera que apostar hoy por un Super Bowl, diría 49ers contra Broncos, pero en enero todo cambia y un equipo caliente como los Bears puede romper cualquier pronóstico. Lo que sí tengo claro es que el equipo que proteja mejor a su quarterback en diciembre va a llegar más sano a playoffs, y ahí los Chiefs están en problemas. Me gustaría saber qué piensan ustedes, porque esta temporada ha sido de las más parejas que recuerdo.Quiero subir una opinión larga sobre cómo llegan los equipos a diciembre en la NFL. Para mí los 49ers son el equipo más completo porque tienen una defensa que no deja respirar y un ataque que no depende de una sola jugada. Los Bears son la historia del año: Caleb Williams ya juega con calma, lee bien las coberturas y el equipo cree en él. Denver me parece el rival más incómodo para cualquiera en enero porque su defensa contra el pase es la mejor y te obliga a correr. Buffalo depende demasiado de Josh Allen; cuando él inventa, ganan, pero si lo encierran en la bolsa sufren mucho. Detroit sigue siendo sólido en casa, pero de visita le cuesta, y eso en playoffs se paga. Kansas City me preocupa: Mahomes está solo, la línea ofensiva no lo protege y no hay un receptor que gane uno contra uno. Creo que la directiva se equivocó al no fichar receptores en la agencia libre y ahora lo están pagando. Jacksonville es la sorpresa, juegan sin miedo y su entrenador sabe ajustar en el medio tiempo. Los Bengals están vivos por Burrow, pero la defensa no da para pensar en algo grande. Pittsburgh ganó el clásico contra Baltimore y con eso se metió en la pelea, aunque su ataque sigue siendo muy plano. Si tuviera que apostar hoy por un Super Bowl, diría 49ers contra Broncos, pero en enero todo cambia y un equipo caliente como los Bears puede romper cualquier pronóstico. Lo que sí tengo claro es que el equipo que proteja mejor a su quarterback en diciembre va a llegar más sano a playoffs, y ahí los Chiefs están en problemas. Me gustaría saber qué piensan ustedes, porque esta temporada ha sido de las más parejas que recuerdo.",
+   "espera": {
+    "kind": [
+     "opinion"
+    ],
+    "sport": "nfl"
+   }
+  },
+  {
+   "id": "pr_igual",
+   "tipo": "power_rankings_nfl",
+   "modo": "nota",
+   "texto": "power rankings semana 13: igual que la semana pasada pero los Eagles entran en el diez y se va Pittsburgh.",
+   "espera": {
+    "kind": [
+     "power_rankings"
+    ],
+    "teams": [
+     "SF",
+     "CHI",
+     "DEN",
+     "BUF",
+     "DET",
+     "KC",
+     "JAX",
+     "CIN",
+     "MIN",
+     "PHI"
+    ],
+    "edition": "13",
+    "blando": true
+   }
+  }
+ ],
+ "repetir": [
+  "op_chiefs",
+  "noticia_america",
+  "pr_nfl_dictado",
+  "pr_nfl_lista",
+  "corto"
+ ]
+}
