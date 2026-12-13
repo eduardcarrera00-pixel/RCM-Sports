@@ -24,6 +24,9 @@ la función cam-redaccion se responde aquí. Cubre:
   · (12 dic) secciones: «Power Rankings» (los diez tocando, desde el ranking vigente) y
     «Quiniela NFL» (cada admin elige al tocar, por él o por otro admin; imagen 4:5 y
     9:16 con los récords; el total corregido se guarda; publicar en redes);
+  · (13 dic) estilo de escritura: el de CAM Sports (quién lo cambió) y el propio; se
+    guarda solo lo que cambió, vaciar lo quita, un error no cierra la ventana y, si no
+    se pudo leer, no deja escribir encima;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -656,6 +659,74 @@ def test_song_and_improve():
         assert p['aviso'] == ['instagram', 'tiktok'] and p['texts']['twitter'].startswith('MEJORADO twitter'), p['aviso']
         assert page.is_visible('text=Te llegará un aviso de Buffer')
         assert page.evaluate("localStorage.getItem('cam_redaccion_cancion')") == 'app'
+        assert not page.errors, page.errors
+
+
+STYLE_FAKE = """
+    F.estiloStore = {casa: {texto: 'Frases cortas. Tuteamos al lector.', por: 'Adrián', cuando: new Date(Date.now() - 2 * 3600e3).toISOString()}, mio: null};
+    F.estiloSaves = [];
+    F.rpc.cam_redaccion_estilo = async () => F.estiloFalla ? {data: null, error: {message: 'Failed to fetch'}} : {data: JSON.parse(JSON.stringify(F.estiloStore)), error: null};
+    F.rpc.cam_redaccion_estilo_guardar = async ({p_alcance, p_texto}) => {
+      F.estiloSaves.push({p_alcance, p_texto});
+      if (F.guardarFalla) return {data: null, error: {message: 'El estilo puede tener hasta 2.000 caracteres'}};
+      F.estiloStore[p_alcance] = p_texto ? (p_alcance === 'casa' ? {texto: p_texto, por: 'ti', cuando: new Date().toISOString()} : {texto: p_texto, cuando: new Date().toISOString()}) : null;
+      return {data: JSON.parse(JSON.stringify(F.estiloStore)), error: null};
+    };
+"""
+
+
+def test_writing_style():
+    """13 dic: «¿podemos darle un prompt para que siga cierto tipo de escritura?»."""
+    for dark in (True, False):
+        with page_for(setup(cloudflare=True) + STYLE_FAKE, dark=dark) as page:
+            page.wait_for_selector('#rdStyleRow')
+            row = page.inner_text('#rdStyleRow')
+            assert 'el de CAM Sports' in row and 'Cambiar' in row, row
+            page.click('#rdStyleRow >> text=Cambiar')
+            page.wait_for_selector('#rdStyleCasa')
+            assert page.input_value('#rdStyleCasa') == 'Frases cortas. Tuteamos al lector.'
+            assert page.input_value('#rdStyleMio') == ''
+            assert 'Lo cambió Adrián hace\u00a02\u00a0h.' in page.inner_text('.rd-dialog'), page.inner_text('.rd-dialog')
+            assert page.is_visible('text=nunca inventa datos')
+            no_overflow(page, 'estilo')
+            shot(page, 'redaccion-estilo-390-' + ('noche' if dark else 'dia'))
+            if not dark:
+                continue
+            # Solo se guarda lo que cambió.
+            page.fill('#rdStyleMio', 'Escribo directo, como hablo. Cierro con «A darle, CAM».')
+            assert page.inner_text('.rd-style-count >> nth=1').startswith('55 /'), page.inner_text('.rd-style-count >> nth=1')
+            page.click('.rd-style-actions >> text=Guardar')
+            page.wait_for_selector('text=Guardado ✓')
+            assert page.evaluate('window.__fake.estiloSaves') == [{'p_alcance': 'mio', 'p_texto': 'Escribo directo, como hablo. Cierro con «A darle, CAM».'}]
+            page.wait_for_function("!document.querySelector('#rdDialog').open")
+            assert 'el de CAM Sports y el tuyo' in page.inner_text('#rdStyleRow')
+            # Vaciar el de CAM Sports lo quita.
+            page.click('#rdStyleRow >> text=Cambiar')
+            page.fill('#rdStyleCasa', '')
+            page.click('.rd-style-actions >> text=Guardar')
+            page.wait_for_function("!document.querySelector('#rdDialog').open")
+            assert page.evaluate('window.__fake.estiloSaves[1]') == {'p_alcance': 'casa', 'p_texto': ''}
+            assert 'el tuyo' in page.inner_text('#rdStyleRow') and 'CAM Sports' not in page.inner_text('#rdStyleRow')
+            # Un error no cierra la ventana ni pierde lo escrito.
+            page.evaluate('window.__fake.guardarFalla = true')
+            page.click('#rdStyleRow >> text=Cambiar')
+            page.fill('#rdStyleCasa', 'Algo nuevo')
+            page.click('.rd-style-actions >> text=Guardar')
+            page.wait_for_selector('text=El estilo puede tener hasta 2.000 caracteres')
+            assert page.evaluate("document.querySelector('#rdDialog').open") and page.input_value('#rdStyleCasa') == 'Algo nuevo'
+            assert not page.errors, page.errors
+    # Si no se pudo leer el estilo guardado, no deja escribir encima.
+    with page_for(setup(cloudflare=True) + STYLE_FAKE + 'F.estiloFalla = true;') as page:
+        page.wait_for_selector('#rdStyleRow')
+        assert 'sin estilo guardado' in page.inner_text('#rdStyleRow')
+        page.click('#rdStyleRow >> text=Añadir')
+        page.wait_for_selector('text=No pude cargar el estilo guardado')
+        assert page.query_selector('#rdStyleCasa') is None
+        assert page.evaluate('window.__fake.estiloSaves') == []
+    # Sin quien escriba (modo guiado) no aparece.
+    with page_for(setup() + STYLE_FAKE) as page:
+        page.wait_for_selector('#rdText')
+        assert page.query_selector('#rdStyleRow') is None
         assert not page.errors, page.errors
 
 

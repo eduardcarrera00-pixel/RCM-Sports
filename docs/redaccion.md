@@ -102,6 +102,29 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
   escritos (sin la primera línea si es el título); en rankings, el texto de cada equipo del
   modo guiado si coincide el equipo.
 
+## Estilo de escritura (13 dic)
+Pedido de Eduard: «¿podemos darle un prompt o algo para que siga cierto tipo de escritura?».
+- En Notas, debajo de «El texto de la nota»: **Estilo de escritura: … · Cambiar** (solo si hay
+  quien escriba: Cloudflare o Claude). Abre una ventana con dos textos opcionales de hasta
+  2.000 caracteres:
+  - **Estilo de CAM Sports**: para los tres; cualquiera lo cambia y se ve quién y cuándo.
+  - **Tu estilo**: solo cuando prepara ese admin; si choca con el de CAM Sports, manda este.
+  - Instrucciones («frases cortas, tutea al lector») o una nota de ejemplo. Las frases cortas
+    entre comillas (hasta 80 caracteres) se pueden usar tal cual. Vacío y Guardar = quitarlo.
+- Base: `cam_redaccion.estilos` (alcance `casa` o el user_id), `cam_redaccion_estilo()` y
+  `cam_redaccion_estilo_guardar(alcance, texto)` para la página (solo `editors`),
+  `cam_redaccion_estilo_para(user)` solo para service_role (la función). Migración
+  `20261213141830_cam_redaccion_estilo.sql`.
+- Función (v9): `estiloDe(who.id)` → `styleBlock()` va después de las reglas y antes de la
+  forma del JSON, en `freePrompt`, en el prompt de Claude y en «Mejorar texto». Dice que el
+  estilo **no** permite inventar, alargar ni saltarse las reglas; en modo literal no toca la
+  nota. Las frases fijas entre comillas no cuentan como inventadas (`stylePhrases`); los
+  datos de una nota de ejemplo sí. Sin estilo guardado los prompts son idénticos a la v8.
+  El log `cam-redaccion escritura` dice `estilo: {casa, mio}`.
+- **Pruebas con Cloudflare real gastan del cupo diario de los admins** (10.000 neuronas, se
+  renueva a las 7 p. m. de Toronto): hacerlas pocas y de noche. El 13 dic las pruebas de la
+  mañana agotaron el cupo del día.
+
 ## Ilustración al óleo (12 dic)
 - Con Cloudflare conectado, al llegar a la vista previa se pinta sola la ilustración
   **tomando como base las pinturas de CAM Sports** (pedido de Eduard, 12 dic: «que las
@@ -182,7 +205,7 @@ Baskerville. Sin colores de equipos (regla del 3 dic).
 - `resultados.json`: las respuestas reales de la última vuelta. `pagina.py` las pasa por la
   página (teléfono, 32 equipos NFL y 36 clubes reales) hasta «Publicar»: 11/11 (10
   publicadas, el incompleto pregunta por los puestos 7–10).
-- `funcion.mjs`: 44 comprobaciones sin red de la función (lectura del JSON, cadena de
+- `funcion.mjs`: comprobaciones sin red de la función (61 con las del estilo) (lectura del JSON, cadena de
   modelos, cupo, token, red, inventos, equipos). `node --experimental-transform-types
   --no-warnings tests/redaccion-real/funcion.mjs`.
 - `ilustrar`: FLUX.2 [klein] 4B (multipart, con las bases de CAM Sports) y respaldo FLUX.1

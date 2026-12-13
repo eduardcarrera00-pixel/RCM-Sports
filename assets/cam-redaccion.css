@@ -222,3 +222,11 @@ input[type=datetime-local]{margin-top:8px}
 .rd-improve-title{margin:6px 0 4px;color:var(--gold);font-weight:700;font-size:.9rem}
 .rd-improve-text{white-space:pre-wrap;padding:12px 14px;border:1px solid var(--gold);border-radius:12px;background:color-mix(in srgb,var(--gold) 8%,var(--field));max-height:320px;overflow:auto;font-size:.95rem}
 .rd-improve-wait,.rd-improve-done{margin:6px 0;color:var(--muted);font-size:.9rem}
+/* Estilo de escritura (13 dic) */
+.rd-style-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--line2);border-radius:14px;font-size:.9rem}
+.rd-style-label{color:var(--muted)}
+.rd-style-label strong{color:var(--ink);font-weight:600}
+.rd-style .rd-connection label{font-weight:600;font-size:.95rem}
+.rd-style .rd-connection .rd-help{margin:0}
+.rd-style-count{justify-self:end;color:var(--muted);font-size:.78rem}
+.rd-style-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}

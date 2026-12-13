@@ -22,6 +22,9 @@
 //  · mejorar   → «Mejorar texto» (12 dic): pule un texto que escribió el admin (la
 //                nota o el texto de una red) sin cambiar lo que dice; devuelve el
 //                texto nuevo para que la página lo enseñe al lado del original.
+//  · Estilo (13 dic): el de CAM Sports (para todos) y el de cada admin, guardados en
+//                cam_redaccion.estilos desde la página; entran en lo que se pide a los
+//                modelos al preparar y al mejorar, sin poder saltarse «no inventes».
 //  · conectar  → comprueba y guarda en Vault la cuenta de Cloudflare (gratis), la
 //                clave de Buffer o la de Claude. Buffer: al guardarla se reactiva la cola.
 //
@@ -214,7 +217,43 @@ function systemPrompt(ctx: Json): string {
     "Clubes de la Champions 2026/27 (id = nombre):",
     String(ctx.champions_clubs),
     `Power Ranking Champions vigente (${ctx.champions_edition}): ${ctx.champions_ranking}`,
-  ].join("\n");
+    styleBlock(ctx),
+  ].join("\n").trimEnd();
+}
+
+// ── Estilo de escritura (13 dic) ─────────────────────────────────────────────
+// Lo escriben los admins en la página: instrucciones («frases cortas, tutea al lector»)
+// o una nota suya de ejemplo. Si falla la lectura, se escribe sin estilo.
+async function estiloDe(user: string): Promise<Json> {
+  try {
+    const r = await rest("rpc/cam_redaccion_estilo_para", { secret: true, body: { p_user: user } });
+    return { estilo_casa: cleanStyle(r?.casa), estilo_mio: cleanStyle(r?.mio), estilo_nombre: String(r?.nombre ?? "").slice(0, 40) };
+  } catch (e) {
+    console.error("cam-redaccion estilo", (e as Error)?.message ?? e);
+    return {};
+  }
+}
+function cleanStyle(v: unknown): string {
+  return String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\"{3,}/g, '"').trim().slice(0, 2000);
+}
+function styleBlock(ctx: Json): string {
+  const casa = cleanStyle(ctx.estilo_casa), mio = cleanStyle(ctx.estilo_mio);
+  if (!casa && !mio) return "";
+  return [
+    "",
+    "Estilo de escritura que pidieron los administradores. Síguelo en la forma: tono, largo de las frases, palabras que usan, cómo empieza y cómo cierra. Si trae una nota de ejemplo, imita cómo está escrita, pero no copies sus datos, nombres ni cifras. Las frases fijas que vengan entre comillas sí las puedes usar tal cual.",
+    "El estilo nunca te permite inventar datos, alargar la nota ni saltarte las reglas de arriba: si choca con ellas, mandan las reglas." +
+      (ctx.modo === "literal" ? " En modo literal, el texto de la nota no se toca: el estilo es para el título, la entradilla, las ideas y las redes." : ""),
+    casa ? `Estilo de CAM Sports:\n\"\"\"\n${casa}\n\"\"\"` : "",
+    mio ? `Estilo de ${ctx.estilo_nombre || "quien firma"}${casa ? " (si choca con el de CAM Sports, manda este)" : ""}:\n\"\"\"\n${mio}\n\"\"\"` : "",
+  ].filter((l, i) => i === 0 || l).join("\n");
+}
+// Frases cortas que el estilo pone entre comillas («Nos leemos en la próxima»): se pueden
+// usar tal cual, así que sus nombres y cifras no cuentan como inventados. Hasta 80
+// caracteres: una nota de ejemplo pegada entre comillas no abre la puerta a sus datos.
+function stylePhrases(ctx: Json): string[] {
+  const text = `${ctx.estilo_casa ?? ""}\n${ctx.estilo_mio ?? ""}`;
+  return [...text.matchAll(/«([^»\n]{2,80})»|“([^”\n]{2,80})”|"([^"\n]{2,80})"/g)].map((m) => (m[1] ?? m[2] ?? m[3]).trim()).filter(Boolean);
 }
 
 async function context(tipo: string, autor: string, modo: string): Promise<Json> {
@@ -236,15 +275,15 @@ async function context(tipo: string, autor: string, modo: string): Promise<Json>
   };
 }
 
-async function preparar(args: Json, who: { name: string }) {
+async function preparar(args: Json, who: { id: string; name: string }) {
   const texto = String(args.texto ?? "").trim();
   if (texto.length < 8) throw new Problem("Cuéntame un poco más de lo que quieres publicar.");
   if (texto.length > 12000) throw new Problem("El texto es demasiado largo (máximo 12.000 caracteres).");
   const tipo = ["power_rankings_nfl", "power_rankings_champions", "noticia", "opinion"].includes(String(args.tipo)) ? String(args.tipo) : "";
   const autor = String(args.autor ?? who.name).slice(0, 80);
   const modo = args.modo === "literal" ? "literal" : "nota";
-  const key = await secret("cam_anthropic_api_key");
-  const ctx = await context(tipo, autor, modo);
+  const [key, ctx, estilo] = await Promise.all([secret("cam_anthropic_api_key"), context(tipo, autor, modo), estiloDe(who.id)]);
+  Object.assign(ctx, estilo);
   if (!key) {
     const cf = await cloudflare();
     if (!cf) throw new Problem("Todavía no está conectada la escritura (Cloudflare o Claude).", 409);
@@ -603,7 +642,7 @@ const RELLENO = new Set(["lugar", "puesto", "numero", "top", "sigue", "siguen", 
 function teamKeys(team: { id: string; name: string }): string[] {
   return [...norm(team.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !GENERICAS.has(w)), norm(team.id), ...(APODOS[team.id] ?? [])];
 }
-function fixTeamTexts(o: any, list: { id: string; name: string }[], texto: string) {
+function fixTeamTexts(o: any, list: { id: string; name: string }[], texto: string, extra: string[] = []) {
   if (!Array.isArray(o?.teams) || !list.length) return;
   const byId = new Map(list.map((t) => [String(t.id), t]));
   const tokens = norm(texto).split(/[^a-z0-9]+/).filter(Boolean);
@@ -627,7 +666,7 @@ function fixTeamTexts(o: any, list: { id: string; name: string }[], texto: strin
     const meaningful = seg.filter((w) => !own.has(w) && !VACIAS.has(w) && !RELLENO.has(w) && !(w in NUMEROS) && !/^\d+$/.test(w));
     if (!meaningful.length) { t.frase = ""; t.texto = ""; return; }
     // Nombres de personas que no dijo de este equipo (otros equipos sí se pueden nombrar).
-    const allowed = new Set([...seg, ...anyTeam, ...SIEMPRE]);
+    const allowed = new Set([...seg, ...anyTeam, ...SIEMPRE, ...extra.flatMap((x) => norm(x).split(/[^a-z0-9]+/).filter(Boolean))]);
     const bad: string[] = [];
     for (const field of [t.frase, t.texto]) for (const name of namesIn(String(field ?? ""))) if (!name.some((w) => allowed.has(w))) bad.push(name.original);
     if (bad.length) {
@@ -654,6 +693,8 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
     "- Redes: Instagram y TikTok empiezan con un gancho y terminan con 3 a 5 hashtags (siempre #CAMSports), nunca más. Máximo 2 emojis. Nada de avisos sobre automatización ni de decir que lo escribió una IA.",
     `- Hoy es ${ctx.hoy} (hora de Toronto). Firma: ${ctx.autor || "el administrador"}.`,
   ];
+  const estilo = styleBlock(ctx);
+  if (estilo) lines.push(estilo);
   if (ranking) {
     lines.push(
       "- Es un Power Ranking: necesitas los 10 puestos en orden. En cada equipo pon el id y el nombre exactos de la lista. Si dice «igual que la semana pasada», usa el ranking vigente. Si falta un puesto o no reconoces un equipo, pon UNA pregunta en «falta» y devuelve lo que sí tengas. Si no dice la semana, deja «edition» vacío. En la frase y el texto de cada equipo usa solo lo que dijo el administrador de ese equipo (ordenado y bien escrito); si no dijo nada, una frase corta y neutra sobre su puesto, sin inventar datos.",
@@ -688,7 +729,8 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
   const started = Date.now();
   const tried: Json[] = [];
   const list = ranking ? teamList(champions ? ctx.champions_clubs : ctx.nfl_teams) : [];
-  const allow = [...teamList(ctx.nfl_teams), ...teamList(ctx.champions_clubs)].map((t) => t.name);
+  const phrases = stylePhrases(ctx);
+  const allow = [...teamList(ctx.nfl_teams), ...teamList(ctx.champions_clubs)].map((t) => t.name).concat(phrases);
   const write = async (model: string, extra: string, left: number) => {
     const t0 = Date.now();
     const msgs = extra ? [{ role: "system", content: messages[0].content + "\n\n" + extra }, messages[1]] : messages;
@@ -719,9 +761,9 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
           const before = out.teams.length;
           trimUnsaid(out, list, texto);
           if (out.teams.length < before) tried.push({ puestos_sin_decir: before - out.teams.length });
-          fixTeamTexts(out, list, texto);
+          fixTeamTexts(out, list, texto, phrases);
         } else if (ctx.modo !== "literal") trimBody(out, texto);
-        console.log("cam-redaccion escritura", JSON.stringify({ tried }));
+        console.log("cam-redaccion escritura", JSON.stringify({ tried, estilo: { casa: Boolean(ctx.estilo_casa), mio: Boolean(ctx.estilo_mio) } }));
         if (champions && ranking && !out.sport) out.sport = "champions";
         return { ok: true, modelo: model, paquete: out };
       }
@@ -811,7 +853,7 @@ const MEJORAR: Record<string, { max: number; rule: string }> = {
   twitter: { max: 400, rule: "Es un post de X. Directo, con gancho, máximo 220 caracteres sin contar «{enlace}». Si el texto trae «{enlace}», déjalo tal cual al final en su propia línea." },
   frase: { max: 300, rule: "Es una frase corta para una foto del carrusel. Máximo 110 caracteres." },
 };
-async function mejorar(args: Json) {
+async function mejorar(args: Json, estilo: Json = {}) {
   const para = MEJORAR[String(args.para)] ? String(args.para) : "nota";
   const spec = MEJORAR[para];
   const texto = String(args.texto ?? "").replace(/\r/g, "").trim();
@@ -821,8 +863,9 @@ async function mejorar(args: Json) {
     "Eres editor de CAM Sports, una web deportiva en español de México con tono sereno, cercano y con criterio.",
     "Mejoras textos que escribió (o dictó) un administrador. " + spec.rule,
     "Reglas: no cambies lo que piensa ni los datos; no inventes marcadores, estadísticas, nombres ni declaraciones; no añadas avisos ni digas que es IA.",
+    styleBlock({ ...estilo, modo: "nota" }).replace("alargar la nota", "alargar el texto").replace(/^\n/, ""),
     "Responde SOLO con el texto mejorado, sin comillas, sin títulos y sin explicaciones.",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   const user = `Texto:\n\n${texto}`;
   let out = "";
   const key = await secret("cam_anthropic_api_key");
@@ -891,7 +934,7 @@ Deno.serve(async (req) => {
     const who = await editor(req);
     if (args.accion === "preparar") return respond(await preparar(args, who));
     if (args.accion === "ilustrar") return respond(await ilustrar(args));
-    if (args.accion === "mejorar") return respond(await mejorar(args));
+    if (args.accion === "mejorar") return respond(await mejorar(args, await estiloDe(who.id)));
     if (args.accion === "conectar") return respond(await conectar(args));
     throw new Problem("Acción desconocida.");
   } catch (e) {

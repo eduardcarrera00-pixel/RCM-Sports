@@ -18,6 +18,9 @@
  * Icono (12 dic): con Cloudflare conectado (gratis), cada publicación lleva un
  * icono dorado sobre azul marino, como los del Instagram de CAM Sports, en la
  * portada y el cierre; la foto propia del administrador tiene prioridad.
+ * Estilo de escritura (13 dic): el de CAM Sports (para los tres) y el de cada admin
+ * se guardan aquí (cam_redaccion_estilo_guardar); la función lo sigue al preparar y
+ * al «Mejorar texto», sin inventar datos ni alargar.
  * Las fotos se dibujan aquí (cam-redaccion-slides.js) y se suben a la web.
  * Publicar, deshacer y el estado van por cam_redaccion_publicar/deshacer/estado,
  * que comprueban en la base que la cuenta es de administrador.
@@ -102,7 +105,9 @@ const state = {
   section: 'nota', rankSport: 'nfl', rankDraft: {}, quiniela: null,
   // Canción (12 dic): «no» = sale sola; «app» = Instagram y TikTok van como aviso de
   // Buffer y la canción se elige en la app.
-  cancion: 'no'
+  cancion: 'no',
+  // Estilo de escritura (13 dic): {casa, mio} desde cam_redaccion_estilo(); null si no cargó.
+  estilo: null
 };
 try { if (localStorage.getItem('cam_redaccion_cancion') === 'app') state.cancion = 'app'; } catch {}
 try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
@@ -136,7 +141,7 @@ async function boot() {
     if (permission.error) throw permission.error;
     if (!permission.data) return showDenied();
     if (!state.author) state.author = state.name;
-    await Promise.all([refreshEstado(), loadTeams()]);
+    await Promise.all([refreshEstado(), loadTeams(), loadEstilo()]);
     $('#rdConnectionsButton').hidden = false;
     showCompose();
     renderHistory();
@@ -246,6 +251,7 @@ function showCompose() {
       ? 'La Redacción escribe la nota, las fotos y los textos de cada red a partir de lo que digas. No inventa datos: solo ordena lo tuyo.'
       : 'Modo guiado: para un ranking, un equipo por línea («1. Chiefs: frase»); para una nota, el título en la primera línea. Conecta Cloudflare (gratis) para dictar libremente.'),
     modeChoice(claude),
+    claude ? styleRow() : null,
     photoRow, photoInput,
     h('div', {class: 'rd-field'}, h('label', {for: 'rdAuthor'}, 'Firma'), author),
     go, status,
@@ -319,6 +325,88 @@ function connectionsSummary() {
   return h('div', {class: 'rd-connections-summary'},
     items.map(([name, label, ok]) => h('span', {class: 'rd-pill ' + (ok ? 'rd-ok' : 'rd-off')}, name + ': ' + label)),
     h('button', {type: 'button', class: 'rd-link', onclick: openConnections}, 'Conexiones'));
+}
+
+/* ---------- Estilo de escritura (13 dic) ----------
+ * Pedido de Eduard: «¿podemos darle un prompt para que siga cierto tipo de escritura?».
+ * Dos textos opcionales: el de CAM Sports (cualquiera de los tres lo cambia; queda quién)
+ * y el de cada admin (solo cuando prepara él; si chocan, manda el suyo). Instrucciones o
+ * una nota de ejemplo; lo que va entre comillas se puede usar tal cual. */
+async function loadEstilo() {
+  try {
+    const {data, error} = await sb.rpc('cam_redaccion_estilo');
+    if (error) throw error;
+    state.estilo = data && typeof data === 'object' && !Array.isArray(data) ? data : {casa: null, mio: null};
+  } catch { state.estilo = null; }
+  return state.estilo;
+}
+function styleSummary() {
+  const e = state.estilo || {};
+  const casa = Boolean(e.casa?.texto), mio = Boolean(e.mio?.texto);
+  return casa && mio ? 'el de CAM Sports y el tuyo' : casa ? 'el de CAM Sports' : mio ? 'el tuyo' : 'sin estilo guardado';
+}
+function styleRow() {
+  const has = Boolean(state.estilo?.casa?.texto || state.estilo?.mio?.texto);
+  return h('div', {class: 'rd-style-row', id: 'rdStyleRow'},
+    h('span', {class: 'rd-style-label'}, 'Estilo de escritura: ', h('strong', null, styleSummary())),
+    h('button', {type: 'button', class: 'rd-link', onclick: openStyle}, has ? 'Cambiar' : 'Añadir'));
+}
+async function openStyle() {
+  if (!state.estilo && !(await loadEstilo())) {
+    openDialog('Estilo de escritura', h('div', null, notice('No pude cargar el estilo guardado. Revisa la conexión e inténtalo otra vez.', 'error')));
+    return;
+  }
+  const e = state.estilo;
+  const area = (id, value, placeholder) => {
+    const t = h('textarea', {id, rows: 6, maxlength: 2000, placeholder, spellcheck: true});
+    t.value = value || '';
+    return t;
+  };
+  const counter = t => {
+    const c = h('small', {class: 'rd-style-count', 'aria-live': 'polite'});
+    const paint = () => { c.textContent = t.value.length.toLocaleString('es-MX') + ' / 2.000'; };
+    t.addEventListener('input', paint); paint();
+    return c;
+  };
+  const casa = area('rdStyleCasa', e.casa?.texto,
+    'Ej.: Frases cortas y claras. Tuteamos al lector. Empezamos con lo más fuerte y cerramos con una pregunta. Nada de «sin duda» ni «cabe destacar». En redes terminamos con «Nos leemos en CAM Sports».');
+  const mio = area('rdStyleMio', e.mio?.texto,
+    'Ej.: Escribo como hablo, directo y con humor, sin palabras rebuscadas. O pega aquí una nota tuya para que imite cómo escribes.');
+  const who = e.casa ? (e.casa.por === 'ti' ? 'Lo cambiaste tú ' : 'Lo cambió ' + e.casa.por + ' ') + ago(e.casa.cuando).replace(/ /g, '\u00a0') + '.' : '';
+  const status = h('p', {class: 'rd-form-status', role: 'status'});
+  const save = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
+    save.disabled = true; status.textContent = 'Guardando…';
+    try {
+      let changed = false;
+      for (const [alcance, t, before] of [['casa', casa, e.casa?.texto], ['mio', mio, e.mio?.texto]]) {
+        const value = clean(t.value, 2000);
+        if (value === clean(before, 2000)) continue;
+        const {data, error} = await sb.rpc('cam_redaccion_estilo_guardar', {p_alcance: alcance, p_texto: value});
+        if (error) throw error;
+        state.estilo = data || state.estilo;
+        changed = true;
+      }
+      status.textContent = changed ? 'Guardado ✓ La próxima publicación ya lo sigue.' : 'No había cambios.';
+      $('#rdStyleRow')?.replaceWith(styleRow());
+      setTimeout(closeDialog, changed ? 1100 : 500);
+    } catch (err) {
+      status.textContent = friendly(err, 'No se pudo guardar el estilo. Inténtalo otra vez.');
+      $('#rdStyleRow')?.replaceWith(styleRow());
+    } finally { save.disabled = false; }
+  }}, 'Guardar');
+  openDialog('Estilo de escritura', h('div', {class: 'rd-style'},
+    h('p', {class: 'rd-help'}, 'La Redacción lo sigue al escribir la nota y los textos de redes, y en «Mejorar texto». Cambia cómo se escribe, no lo que se dice: nunca inventa datos ni alarga lo que dictas.'),
+    h('section', {class: 'rd-connection'},
+      h('label', {for: 'rdStyleCasa'}, 'Estilo de CAM Sports'),
+      h('p', {class: 'rd-help'}, 'Para los tres admins. ' + who),
+      casa, counter(casa)),
+    h('section', {class: 'rd-connection'},
+      h('label', {for: 'rdStyleMio'}, 'Tu estilo'),
+      h('p', {class: 'rd-help'}, 'Solo cuando preparas tú. Si choca con el de CAM Sports, manda el tuyo.'),
+      mio, counter(mio)),
+    h('p', {class: 'rd-help'}, 'Escribe cómo quieres que escriba («frases cortas», «tutea al lector», «termina con una pregunta») o pega una nota tuya como ejemplo. Lo que quieras tal cual, ponlo entre comillas. Para quitar un estilo, déjalo vacío y guarda.'),
+    h('div', {class: 'rd-style-actions'}, save, h('button', {type: 'button', class: 'rd-button rd-ghost', onclick: closeDialog}, 'Cancelar')),
+    status));
 }
 
 /* ---------- Canción (12 dic) ----------
