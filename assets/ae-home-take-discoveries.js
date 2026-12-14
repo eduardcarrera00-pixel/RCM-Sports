@@ -38,12 +38,20 @@
   }
   // La portada usa la misma anatomía de tarjeta en Recientes, Populares e Impopulares.
   // Conserva las votaciones, perfiles y respuestas sin una segunda fila de acciones.
+  const competitionNames = new Map([
+    ['nfl','NFL'],['premier','Premier'],['ligamx','Liga MX'],
+    ['champions','Champions'],['laliga','LaLiga'],['futbol','Fútbol']
+  ]);
+  function competitionName(t) {
+    const name=String(t.competition||'').trim();
+    return competitionNames.get(name.toLowerCase())||name||(t.sport==='nfl'?'NFL':t.sport?'Fútbol':'Deportes');
+  }
   function communityCard(t,kind,replyCounts,viewerId){
     const item=make(kind==='recent'?'article':'li',null,'ae-top-take ae-community-popular-take cam-hj-take cam-home-take-unified');
     item.dataset.kind=kind;
 
     const top=make('span',null,'cam-hj-kicker');
-    const league=String(t.competition||'').trim()||(t.sport==='nfl'?'NFL':'Fútbol');
+    const league=competitionName(t);
     top.append(make('span',league,'cam-hj-league'));
     const created=new Date(t.created_at);
     if(Number.isFinite(created.getTime())){
@@ -137,7 +145,7 @@
     medal.setAttribute('aria-hidden','true');
     medal.append(make('strong',points),make('small',points===1?'pt':'pts'));
     const body=make('span',null,'cam-take-record-body');
-    body.append(make('span',t.competition||(t.sport==='nfl'?'NFL':t.sport?'Fútbol':'Deportes'),'ae-discovery-sport cam-take-record-chip'));
+    body.append(make('span',competitionName(t),'ae-discovery-sport cam-take-record-chip'));
     body.append(make('strong',t.title||'Take de la comunidad','ae-discovery-title'));
     const excerpt=String(t.body||'').replace(/\r\n/g,'\n').replace(/^NFL(?: · [^\n]*)?\n\n/,'').trim();
     if(excerpt)body.append(make('span',excerpt.length>170?excerpt.slice(0,167).trimEnd()+'…':excerpt,'ae-discovery-excerpt'));

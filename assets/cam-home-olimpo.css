@@ -47,12 +47,12 @@
     background:linear-gradient(0deg,var(--ag-bg),transparent 46%),var(--ag-fade),var(--ag-stadium) 75% 52%/cover no-repeat!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-title {
-    margin:0!important;padding:14px 4px 23px!important;font:700 clamp(32px,9.15vw,40px)/1.12 "Playfair Display",Georgia,serif!important;
+    margin:0!important;padding:11px 4px 20px!important;font:700 clamp(32px,9.15vw,40px)/1.12 "Playfair Display",Georgia,serif!important;
     color:var(--ag-ink)!important;text-align:left!important;letter-spacing:-.9px!important;text-transform:none!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-em {display:block!important;font:inherit!important;font-style:italic!important;color:var(--ag-action)!important}
   html body.cam-agora #camHomeJornada .cam-ag-composer {
-    display:block!important;padding:12px 14px 13px!important;background:var(--ag-surface)!important;
+    display:block!important;padding:10px 14px 11px!important;background:var(--ag-surface)!important;
     border:1px solid var(--ag-line)!important;border-radius:17px!important;min-width:0!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-head {display:flex!important;justify-content:space-between!important;gap:6px!important;align-items:center!important}
@@ -202,6 +202,8 @@
     html body.cam-agora #camHomeJornada .cam-ag-intro::before {top:-5px!important}
 
     html body.cam-agora #camHomeJornada {margin-top:-8px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-intro {margin-bottom:-6px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-compete {padding-top:17px!important}
     html body.cam-agora #camHomeJornada .cam-hj-section[data-row="jornada"] {scroll-margin-top:90px!important}
     html body.cam-agora #camHomeJornada .cam-hj-section[data-row="jornada"] .cam-hj-row {padding-right:16px!important}
   }
