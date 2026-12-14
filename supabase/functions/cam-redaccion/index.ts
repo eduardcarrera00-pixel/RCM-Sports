@@ -14,6 +14,8 @@
 //                modo «nota» (por defecto): la redacta como nota periodística de CAM
 //                Sports; modo «literal»: respeta las palabras del administrador.
 //                Ideas del carrusel (14 dic): hasta 6, sacadas del texto (ideasFor).
+//                Sin límite de texto (14 dic): nada de lo que dice el admin se corta;
+//                más de MODEL_MAX caracteres lo prepara la página con su texto tal cual.
 //  · ilustrar  → dibuja el icono de la publicación con FLUX.2 [klein] 4B de
 //                Cloudflare Workers AI (gratis: 10.000 «neuronas» al día) con el
 //                estilo de los iconos del Instagram de CAM Sports (dorado plano sobre
@@ -51,6 +53,10 @@ const BASE_URLS = [
 const ICON_REFS = ["icono-podio.jpg", "icono-caida.jpg"];
 const ICON_NAVY = "#021B43", ICON_GOLD = "#FABC55";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Lo más largo que se manda a los modelos de una vez (≈25.000 palabras; todos leen más
+// de 100.000 tokens). Más largo, la página prepara con el texto del admin sin modelo.
+const MODEL_MAX = 150000;
+const LONG = 200000; // textos del modelo: sin tope práctico (14 dic, «que no haya límite»)
 const CATEGORIES = ["NFL", "Fútbol", "Fútbol Americano Colegial", "Básquetbol", "Tenis", "Ciclismo", "Picks"];
 
 type Json = Record<string, unknown>;
@@ -322,7 +328,7 @@ async function context(tipo: string, autor: string, modo: string): Promise<Json>
 async function preparar(args: Json, who: { id: string; name: string }) {
   const texto = String(args.texto ?? "").trim();
   if (texto.length < 8) throw new Problem("Cuéntame un poco más de lo que quieres publicar.");
-  if (texto.length > 12000) throw new Problem("El texto es demasiado largo (máximo 12.000 caracteres).");
+  if (texto.length > MODEL_MAX) throw new Problem("El texto es más largo de lo que la redacción automática lee de una vez: la página lo prepara con tus palabras tal cual.", 413);
   const tipo = ["power_rankings_nfl", "power_rankings_champions", "noticia", "opinion"].includes(String(args.tipo)) ? String(args.tipo) : "";
   const autor = String(args.autor ?? who.name).slice(0, 80);
   const modo = args.modo === "literal" ? "literal" : "nota";
@@ -334,7 +340,7 @@ async function preparar(args: Json, who: { id: string; name: string }) {
     return await prepararGratis(cf, ctx, texto);
   }
   const body = {
-    max_tokens: 6000,
+    max_tokens: Math.min(32000, 6000 + Math.round(maxWords(texto) * 2)),
     system: systemPrompt({ ...ctx, texto }),
     tools: [PACKAGE_TOOL],
     tool_choice: { type: "tool", name: "paquete" },
@@ -494,7 +500,7 @@ function tidyPackage(o: any, ranking: boolean): any {
   if (!o || typeof o !== "object" || Array.isArray(o)) return null;
   const out: Json = {};
   out.kind = ranking ? "power_rankings" : (o.kind === "noticia" || o.kind === "opinion" ? o.kind : "opinion");
-  for (const [k, max] of [["sport", 20], ["category", 40], ["edition", 40], ["kicker", 60], ["title", 140], ["summary", 300], ["pregunta", 120], ["escena", 400]] as const) {
+  for (const [k, max] of [["sport", 20], ["category", 40], ["edition", 40], ["kicker", 60], ["title", LONG], ["summary", LONG], ["pregunta", LONG], ["escena", 400]] as const) {
     const v = str(o[k], max).replace(/\n+/g, " ");
     if (v) out[k] = v;
   }
@@ -509,16 +515,16 @@ function tidyPackage(o: any, ranking: boolean): any {
   out.falta = falta.includes("?") ? falta : null;
   if (ranking) {
     const teams = (Array.isArray(o.teams) ? o.teams : []).slice(0, 10).map((t: any) => t && typeof t === "object"
-      ? { id: str(t.id, 20), frase: str(t.frase, 160).replace(/\n+/g, " "), texto: str(t.texto ?? t.frase, 4000) }
+      ? { id: str(t.id, 20), frase: str(t.frase, LONG).replace(/\n+/g, " "), texto: str(t.texto ?? t.frase, LONG) }
       : null).filter((t: any) => t && t.id);
     if (!teams.length) return null;
     out.teams = teams;
-    out.intro = str(o.intro, 3000);
+    out.intro = str(o.intro, LONG);
   } else {
     let body: any[] = Array.isArray(o.body) ? o.body : typeof o.body === "string" ? o.body.split(/\n\s*\n/) : [];
     body = body.map((b) => typeof b === "string"
-      ? { tipo: /^##\s+/.test(b.trim()) ? "subtitulo" : "parrafo", texto: str(b.replace(/^\s*##\s+/, ""), 6000) }
-      : { tipo: b?.tipo === "subtitulo" ? "subtitulo" : "parrafo", texto: str(b?.texto, 6000) })
+      ? { tipo: /^##\s+/.test(b.trim()) ? "subtitulo" : "parrafo", texto: str(b.replace(/^\s*##\s+/, ""), LONG) }
+      : { tipo: b?.tipo === "subtitulo" ? "subtitulo" : "parrafo", texto: str(b?.texto, LONG) })
       .flatMap((b) => b.tipo === "parrafo" ? b.texto.split(/\n+/).map((t: string) => ({ tipo: "parrafo", texto: t.trim() })) : [b])
       .filter((b) => b.texto);
     const seen = new Set<string>();
@@ -647,14 +653,14 @@ function ideasFor(texto: string): number {
 }
 function ideasRule(texto: string): string {
   const n = ideasFor(texto);
-  return `- Ideas del carrusel («puntos»): exactamente ${n}, una por foto, en el orden de la nota. Sácalas de lo que dijo el administrador: cada una dice algo concreto suyo (quién, qué pasó, un dato o su argumento) y se entiende sola, con el nombre del equipo o del jugador en vez de «él» o «ellos». Nada genérico como «es clave», «puede ser crucial» o «habrá que ver». Máximo 120 caracteres cada una, sin repetir ideas.`;
+  return `- Ideas del carrusel («puntos»): exactamente ${n}, una por foto, en el orden de la nota. Sácalas de lo que dijo el administrador: cada una dice algo concreto suyo (quién, qué pasó, un dato o su argumento) y se entiende sola, con el nombre del equipo o del jugador en vez de «él» o «ellos». Nada genérico como «es clave», «puede ser crucial» o «habrá que ver». Cortas y claras (una o dos frases), sin repetir ideas.`;
 }
 // Sin vacías, sin repetidas, en una línea y como mucho `max`.
 function tidyIdeas(list: unknown[], max: number): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const p of list) {
-    const t = str(typeof p === "string" ? p : (p as any)?.texto ?? (p as any)?.idea, 160).replace(/\s+/g, " ").replace(/^\s*(?:\d+[.)-]|[-•·])\s+/, "").trim();
+    const t = str(typeof p === "string" ? p : (p as any)?.texto ?? (p as any)?.idea, LONG).replace(/\s+/g, " ").replace(/^\s*(?:\d+[.)-]|[-•·])\s+/, "").trim();
     const k = norm(t).replace(/[^a-z0-9]+/g, " ").trim();
     if (!t || !k || seen.has(k)) continue;
     seen.add(k); out.push(t);
@@ -662,9 +668,10 @@ function tidyIdeas(list: unknown[], max: number): string[] {
   return out.slice(0, max);
 }
 // Cuántas palabras puede tener la nota: algo más que lo dicho, nunca un relleno largo.
+// Sin tope fijo (14 dic): un texto largo da una nota larga.
 function maxWords(texto: string): number {
   const n = texto.split(/\s+/).filter(Boolean).length;
-  return Math.max(60, Math.min(900, Math.round(n * 1.5) + 30));
+  return Math.max(60, Math.round(n * 1.5) + 30);
 }
 // Si aun así se alarga (13 dic: 8 palabras dictadas → 4 párrafos), se queda con los
 // primeros párrafos hasta el límite.
@@ -803,13 +810,19 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
   ];
   const started = Date.now();
   const tried: Json[] = [];
+  // Una nota larga tarda más en escribirse: un solo intento con casi todo el tiempo (la
+  // función tiene 150 s y la página espera 2 min). Si no llega, la página prepara con el
+  // texto del admin tal cual.
+  const long = !ranking && maxWords(texto) > 900;
+  const budget = long ? 110000 : WRITE_BUDGET_MS, tryMs = long ? 100000 : WRITE_TRY_MS;
+  const outTokens = ranking ? 3500 : Math.min(16000, 2500 + Math.round(maxWords(texto) * 2));
   const list = ranking ? teamList(champions ? ctx.champions_clubs : ctx.nfl_teams) : [];
   const phrases = stylePhrases(ctx);
   const allow = [...teamList(ctx.nfl_teams), ...teamList(ctx.champions_clubs)].map((t) => t.name).concat(phrases);
   const write = async (model: string, extra: string, left: number) => {
     const t0 = Date.now();
     const msgs = extra ? [{ role: "system", content: messages[0].content + "\n\n" + extra }, messages[1]] : messages;
-    const r = await cfRun(cf, model, { messages: msgs, max_tokens: ranking ? 3500 : 2500, temperature: 0.3 }, Math.min(WRITE_TRY_MS, left));
+    const r = await cfRun(cf, model, { messages: msgs, max_tokens: outTokens, temperature: 0.3 }, Math.min(tryMs, left));
     const raw = looseJson(cfReply(r));
     fixTeams(raw, list);
     const out = tidyPackage(raw, ranking);
@@ -817,7 +830,7 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
     return out;
   };
   for (const model of CF_WRITERS) {
-    const left = WRITE_BUDGET_MS - (Date.now() - started);
+    const left = budget - (Date.now() - started);
     if (left < 10000) break;
     const t0 = Date.now();
     try {
@@ -826,7 +839,7 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
         // ¿Añadió cifras o nombres que el administrador no dijo? Se le pide una vez que
         // los quite; si siguen, se quitan las frases que los llevan.
         let bad = inventos(out, texto, allow, ranking);
-        const left2 = WRITE_BUDGET_MS - (Date.now() - started);
+        const left2 = budget - (Date.now() - started);
         if (bad.length && left2 > 15000) {
           const again = await write(model, `Ojo: en un primer intento añadiste datos que el administrador no dijo (${bad.slice(0, 8).map((b) => `«${b}»`).join(", ")}). No los pongas: usa solo lo que él dijo.`, left2).catch(() => null);
           if (again) { const bad2 = inventos(again, texto, allow, ranking); if (bad2.length <= bad.length) { out = again; bad = bad2; } }
@@ -926,11 +939,11 @@ async function ilustrar(args: Json) {
 
 // ── Mejorar texto ─────────────────────────────────────────────────────────
 const MEJORAR: Record<string, { max: number; rule: string }> = {
-  nota: { max: 12000, rule: "Es el texto de una nota u opinión para la web. Corrige ortografía, acentos y puntuación, ordena las ideas y hazlo más claro y fluido, con párrafos cortos. Conserva los párrafos (separados por una línea en blanco) y los subtítulos que empiezan por «## »." },
+  nota: { max: MODEL_MAX, rule: "Es el texto de una nota u opinión para la web. Corrige ortografía, acentos y puntuación, ordena las ideas y hazlo más claro y fluido, con párrafos cortos. Conserva los párrafos (separados por una línea en blanco) y los subtítulos que empiezan por «## »." },
   instagram: { max: 1500, rule: "Es el pie de una publicación de Instagram. Empieza con un gancho, frases cortas, una llamada a entrar a CAM Sports y los hashtags al final (siempre #CAMSports). Máximo 1200 caracteres y 2 emojis." },
   tiktok: { max: 800, rule: "Es el texto de un TikTok: corto y directo, con gancho y 3–5 hashtags al final (siempre #CAMSports). Máximo 500 caracteres y 2 emojis." },
   twitter: { max: 400, rule: "Es un post de X. Directo, con gancho, máximo 220 caracteres sin contar «{enlace}». Si el texto trae «{enlace}», déjalo tal cual al final en su propia línea." },
-  frase: { max: 300, rule: "Es una frase corta para una foto del carrusel. Máximo 110 caracteres." },
+  frase: { max: 20000, rule: "Es una frase corta para una foto del carrusel. Máximo 110 caracteres." },
 };
 async function mejorar(args: Json, estilo: Json = {}) {
   const para = MEJORAR[String(args.para)] ? String(args.para) : "nota";
@@ -946,6 +959,11 @@ async function mejorar(args: Json, estilo: Json = {}) {
     "Responde SOLO con el texto mejorado, sin comillas, sin títulos y sin explicaciones.",
   ].filter(Boolean).join("\n");
   const user = `Texto:\n\n${texto}`;
+  // Un texto largo necesita más tokens y más tiempo (sin límite de texto, 14 dic).
+  const words = texto.split(/\s+/).filter(Boolean).length;
+  const long = words > 900;
+  const outTokens = para === "nota" ? Math.min(16000, 1200 + Math.round(words * 2.2)) : 1200;
+  const budget = long ? 110000 : WRITE_BUDGET_MS, tryMs = long ? 100000 : WRITE_TRY_MS;
   let out = "";
   const key = await secret("cam_anthropic_api_key");
   if (key) {
@@ -953,7 +971,7 @@ async function mejorar(args: Json, estilo: Json = {}) {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model, max_tokens: 3000, system, messages: [{ role: "user", content: user }] }),
+        body: JSON.stringify({ model, max_tokens: Math.max(3000, outTokens), system, messages: [{ role: "user", content: user }] }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) { out = (data?.content ?? []).filter((c: Json) => c.type === "text").map((c: Json) => c.text).join(""); break; }
@@ -967,14 +985,14 @@ async function mejorar(args: Json, estilo: Json = {}) {
     const started = Date.now();
     const tried: Json[] = [];
     for (const model of CF_WRITERS) {
-      const left = WRITE_BUDGET_MS - (Date.now() - started);
+      const left = budget - (Date.now() - started);
       if (left < 10000) break;
       const t0 = Date.now();
       try {
         const r = await cfRun(cf, model, {
           messages: [{ role: "system", content: system }, { role: "user", content: user }],
-          max_tokens: para === "nota" ? 3500 : 1200, temperature: 0.4,
-        }, Math.min(WRITE_TRY_MS, left));
+          max_tokens: outTokens, temperature: 0.4,
+        }, Math.min(tryMs, left));
         const v = cfReply(r);
         out = typeof v === "string" ? v.trim() : "";
         tried.push({ model, ms: Date.now() - t0, ok: out.length >= 3 });

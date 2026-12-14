@@ -757,7 +757,7 @@ def test_six_ideas():
         assert ideas[0].startswith('Chicago tiene marca de 11-3') and ideas[1].startswith('El domingo recibe a los 49ers'), ideas
         assert ideas[2].startswith('Caleb Williams') and ideas[3].startswith('La defensa') and ideas[4].startswith('El calendario'), ideas
         assert ideas[5].startswith('Para mí, este equipo'), ideas
-        assert all(0 < len(x) <= 120 for x in ideas), [len(x) for x in ideas]
+        assert all(len(x) > 0 for x in ideas), ideas
         assert page.inner_text('#rdSlideCount') == '8 fotos'
         # Cada cuadro enseña la idea entera (crece con el texto).
         page.wait_for_function("[...document.querySelectorAll('.rd-idea')].every(b => b.scrollHeight <= b.clientHeight + 2)")
@@ -838,6 +838,74 @@ def test_six_ideas():
         page.click('text=Preparar publicación')
         page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
         assert ideas_on_page(page)[3:] == ['', '', ''], ideas_on_page(page)
+
+
+
+def test_sin_limite():
+    """14 dic (Eduard: «que no haya límite de texto o caracteres»): nada de lo que escriben
+    los admins se corta. Solo quedan los límites de las redes, con su contador."""
+    largo = ' '.join(f'Los Bears ganaron el partido {i} con una defensa que no dejó respirar a nadie en el Soldier Field.' for i in range(260))
+    assert len(largo) > 24000
+    idea_larga = ('Caleb Williams lleva seis partidos seguidos sin entregar el balón, la defensa permitió solo 17 puntos por partido en diciembre '
+                  'y el calendario cierra con Lions y Packers en casa, así que el primer sembrado de la NFC está en sus manos por primera vez desde 2006.')
+    titulo_largo = 'Los Bears llegan a la recta final con todo en sus manos: primer sembrado, bye y un calendario que ayuda en el Soldier Field ante Lions y Packers'
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        assert page.get_attribute('#rdText', 'maxlength') is None
+        page.click('.rd-chip >> text=Noticia')
+        page.fill('#rdText', titulo_largo + '\n\n' + largo)
+        assert len(page.input_value('#rdText')) > 24000
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('#rdStrip img', timeout=20000)
+        for sel in ['.rd-field:has(label:text-is("Título")) input', '.rd-field:has(label:text-is("Entradilla")) textarea',
+                    '.rd-field:has(label:text-is("Pregunta del cierre")) input', '.rd-field:has(label:text-is("Idea 1")) textarea']:
+            assert page.get_attribute(sel, 'maxlength') is None, sel
+        # Título, idea y pregunta largos: se quedan enteros y la foto los dibuja.
+        page.fill('.rd-field:has(label:text-is("Título")) input', titulo_largo)
+        page.fill('.rd-field:has(label:text-is("Idea 1")) textarea', idea_larga)
+        pregunta = '¿Podrán los Bears sostener el ritmo ante San Francisco, Detroit y Green Bay hasta el final de la temporada regular?'
+        page.fill('.rd-field:has(label:text-is("Pregunta del cierre")) input', pregunta)
+        assert page.input_value('.rd-field:has(label:text-is("Idea 1")) textarea') == idea_larga
+        # La foto de la idea no corta: la letra baja hasta que cabe.
+        fit = page.evaluate("""() => { const c = document.createElement('canvas').getContext('2d');
+            const t = %s; return window.CamRedaccionSlides._fitWrap
+              ? window.CamRedaccionSlides._fitWrap(c, t, 900, s => s + 'px serif', 72, 42, 7).lines.join(' ') : null; }""" % json.dumps(idea_larga + ' ' + idea_larga))
+        assert fit is not None
+        if fit is not None:
+            assert '…' not in fit and fit.split() == (idea_larga + ' ' + idea_larga).split(), fit[-80:]
+        # Instagram: el único límite es el de la red, con contador.
+        page.fill('#rdTextIg', 'Los Bears. ' * 230)
+        assert page.inner_text('.rd-field:has(#rdTextIg) .rd-counter').endswith('/ 2,200') or page.inner_text('.rd-field:has(#rdTextIg) .rd-counter').endswith('/ 2200')
+        assert 'rd-over' in page.get_attribute('.rd-field:has(#rdTextIg) .rd-counter', 'class')
+        ig_on = page.evaluate("window.camRedaccion._state().networks.instagram")
+        if ig_on:
+            page.click('.rd-bar >> text=Publicar')
+            page.wait_for_selector('.rd-form-status .rd-notice', timeout=5000)
+            assert 'límite de Instagram' in page.inner_text('.rd-form-status'), page.inner_text('.rd-form-status')
+        page.fill('#rdTextIg', 'Los Bears llegan con todo. #CAMSports')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=30000)
+        p = page.evaluate('window.__fake.published')
+        assert p['title'] == titulo_largo and p['slides'][0] == idea_larga, (p['title'], p['slides'][:1])
+        assert len(p['prompt']) > 24000 and len(p['body']) > 24000
+        assert not page.errors, page.errors
+
+    # Más largo de lo que lee el modelo: no se le manda; sale con las palabras del admin.
+    enorme = 'Los Bears dominan la NFC con una defensa feroz y un ataque paciente. ' * 2300
+    assert len(enorme) > 150000
+    calls = []
+    def fn(body):
+        calls.append(body.get('accion'))
+        return art_function()(body)
+    with page_for(setup(cloudflare=True), function=fn) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-chip >> text=Opinión')
+        page.evaluate("t => { const a = document.querySelector('#rdText'); a.value = t; a.dispatchEvent(new Event('input', {bubbles: true})); }", 'Los Bears mandan\n\n' + enorme)
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('#rdStrip img', timeout=30000)
+        assert 'preparar' not in calls, calls
+        assert 'muy largo' in page.inner_text('body')
+        assert not page.errors, page.errors
 
 
 if __name__ == '__main__':

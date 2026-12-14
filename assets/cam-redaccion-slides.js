@@ -45,6 +45,7 @@ const FORMATS = {
 };
 
 /* ---------- utilidades ---------- */
+const LONG = 20000; // textos de los admins: sin tope práctico (14 dic)
 const clean = (v, max = 400) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 function rounded(c, x, y, w, h, r) {
   r = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -63,7 +64,7 @@ function drawSpaced(c, text, x, y, gap, align = 'center') {
   return w;
 }
 function wrap(c, text, width) {
-  const words = clean(text).split(' ').filter(Boolean), lines = [];
+  const words = clean(text, LONG).split(' ').filter(Boolean), lines = [];
   let line = '';
   for (const word of words) {
     const next = line ? line + ' ' + word : word;
@@ -73,12 +74,22 @@ function wrap(c, text, width) {
   return lines;
 }
 // El tamaño más grande (entre max y min) con el que el texto cabe en maxLines líneas.
+// Sin límite de texto (14 dic): si no cabe con la letra mínima, la letra sigue bajando
+// (hasta un 40 % de la mínima) con más líneas en el mismo alto, en vez de cortar con «…».
+// Solo un texto que ni así cabe se corta al final.
 function fitWrap(c, text, width, font, max, min, maxLines) {
   for (let s = max; s >= min; s -= 2) {
     c.font = font(s);
     const lines = wrap(c, text, width);
     if (lines.length <= maxLines && lines.every(l => c.measureText(l).width <= width)) return {size: s, lines};
   }
+  const floor = Math.max(10, min * .4);
+  for (let s = min - 1; s >= floor; s -= 1) {
+    c.font = font(s);
+    const lines = wrap(c, text, width);
+    if (lines.length <= Math.floor(maxLines * min / s) && lines.every(l => c.measureText(l).width <= width)) return {size: s, lines};
+  }
+  maxLines = Math.floor(maxLines * min / floor); min = floor;
   c.font = font(min);
   let lines = wrap(c, text, width);
   if (lines.length > maxLines) {
@@ -333,7 +344,7 @@ function prLeader(c, F, pkg, u) {
   const cx = (F.l + F.r) / 2, width = F.r - F.l, team = (pkg.teams || [])[0] || {};
   const top = header(c, F, 'Power Rankings · ' + sportLabel(pkg), u);
   c.font = FONT.italic(46 * u);
-  const fLines = fitWrap(c, clean(team.frase, 160), width - 40 * u, FONT.italic, 46 * u, 32 * u, 4);
+  const fLines = fitWrap(c, clean(team.frase, LONG), width - 40 * u, FONT.italic, 46 * u, 32 * u, 4);
   const blockH = 168 * u + 330 * u + 80 * u + 64 * u + fLines.lines.length * fLines.size * 1.3;
   let y = top + Math.max(20 * u, (F.b - 70 * u - top - blockH) / 2);
   c.font = FONT.italic(150 * u); c.fillStyle = goldFill(c, y + 130 * u, 150 * u); c.textAlign = 'center';
@@ -361,7 +372,7 @@ function prRows(c, F, pkg, u, from) {
     crest(c, team, F.l + 190 * u, mid, 118 * u);
     const tx = F.l + 280 * u, tw = F.r - tx;
     const n = fitLine(c, clean(team.name || team.id, 60), tw - 130 * u, FONT.name, 38 * u, 26 * u);
-    const f = fitWrap(c, clean(team.frase, 160), tw, FONT.serif, 27 * u, 21 * u, 3);
+    const f = fitWrap(c, clean(team.frase, LONG), tw, FONT.serif, 27 * u, 21 * u, 3);
     const block = n.size + 22 * u + f.lines.length * f.size * 1.42;
     let ty = mid - block / 2 + n.size * .85;
     c.font = FONT.name(n.size); c.fillStyle = K.ink; c.textAlign = 'left';
@@ -377,7 +388,7 @@ function closing(c, F, pkg, u, line2, art) {
   let y = F.t + 40 * u;
   if (isIcon(art)) { drawIcon(c, art, cx, y + 230 * u, 460 * u); y += 520 * u; }
   else y += drawLogo(c, cx, y, 300 * u) + 110 * u;
-  const q = fitWrap(c, clean(pkg.pregunta || '¿Tú qué opinas?', 120), width - 40 * u, FONT.title, 92 * u, 54 * u, 4);
+  const q = fitWrap(c, clean(pkg.pregunta || '¿Tú qué opinas?', LONG), width - 40 * u, FONT.title, 92 * u, 54 * u, 4);
   c.font = FONT.title(q.size); c.fillStyle = K.ink; c.textAlign = 'center';
   q.lines.forEach((l, i) => c.fillText(l, cx, y + q.size * (.85 + i * 1.18)));
   y += q.lines.length * q.size * 1.18 + 50 * u;
@@ -393,7 +404,7 @@ function iconCover(c, F, pkg, u, art) {
   const cx = (F.l + F.r) / 2, width = F.r - F.l;
   const label = clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
   const logoH = drawLogo(c, cx, F.t, 150 * u);
-  const t = fitWrap(c, clean(pkg.title, 160), width, FONT.title, 76 * u, 46 * u, 3);
+  const t = fitWrap(c, clean(pkg.title, LONG), width, FONT.title, 76 * u, 46 * u, 3);
   const by = pkg.kind === 'opinion' && pkg.author ? 'Por ' + clean(pkg.author, 60) : '';
   const blockH = 60 * u + t.lines.length * t.size * 1.14 + (by ? 60 * u : 0);
   let y = F.b - 20 * u - blockH;
@@ -419,7 +430,7 @@ function newsCover(c, F, pkg, u, photo) {
     top.addColorStop(0, 'rgba(9,27,44,.7)'); top.addColorStop(1, 'rgba(9,27,44,0)');
     c.fillStyle = top; c.fillRect(0, 0, F.w, F.t + 220 * u);
     drawLogo(c, cx, F.t, 170 * u);
-    const t = fitWrap(c, clean(pkg.title, 160), width, FONT.title, 84 * u, 50 * u, 4);
+    const t = fitWrap(c, clean(pkg.title, LONG), width, FONT.title, 84 * u, 50 * u, 4);
     const by = pkg.kind === 'opinion' && pkg.author ? 'Por ' + clean(pkg.author, 60) : '';
     const blockH = 60 * u + t.lines.length * t.size * 1.14 + (by ? 70 * u : 0);
     let y = F.b - 30 * u - blockH;
@@ -433,12 +444,12 @@ function newsCover(c, F, pkg, u, photo) {
   let y = F.t + 10 * u;
   y += drawLogo(c, cx, y, 230 * u) + 90 * u;
   y += pill(c, label.toUpperCase(), cx, y, u) + 70 * u;
-  const t = fitWrap(c, clean(pkg.title, 160), width, FONT.title, 96 * u, 56 * u, 5);
+  const t = fitWrap(c, clean(pkg.title, LONG), width, FONT.title, 96 * u, 56 * u, 5);
   c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
   t.lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (.85 + i * 1.14)));
   y += t.lines.length * t.size * 1.14 + 40 * u;
   if (pkg.summary) {
-    const s = fitWrap(c, clean(pkg.summary, 260), width - 60 * u, FONT.italic, 36 * u, 28 * u, 4);
+    const s = fitWrap(c, clean(pkg.summary, LONG), width - 60 * u, FONT.italic, 36 * u, 28 * u, 4);
     c.font = FONT.italic(s.size); c.fillStyle = K.soft;
     s.lines.forEach((l, i) => c.fillText(l, cx, y + s.size * (1 + i * 1.32)));
   }
@@ -451,7 +462,7 @@ function newsPoint(c, F, pkg, u, i, total) {
   const cx = (F.l + F.r) / 2, width = F.r - F.l;
   const label = clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
   const y0 = header(c, F, label, u);
-  const text = clean(ideas(pkg)[i], 220);
+  const text = clean(ideas(pkg)[i], LONG);
   const p = fitWrap(c, text, width - 50 * u, FONT.title, 72 * u, 42 * u, 7);
   const lineH = p.size * 1.22, blockH = 120 * u + p.lines.length * lineH;
   let y = y0 + Math.max(20 * u, (F.b - 60 * u - y0 - blockH) / 2);
@@ -522,7 +533,7 @@ function cover(pkg, photo = null) {
   y += drawLogo(c, cx, y - 40, 230) + 10;
   const label = pkg.kind === 'power_rankings' ? 'POWER RANKINGS · ' + sportLabel(pkg).toUpperCase() : clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40).toUpperCase();
   y += pill(c, label, cx, y + 10, 1, 22) + 60;
-  const text = pkg.kind === 'power_rankings' ? clean(pkg.edition || 'Esta semana', 60) : clean(pkg.title, 160);
+  const text = pkg.kind === 'power_rankings' ? clean(pkg.edition || 'Esta semana', 60) : clean(pkg.title, LONG);
   const t = fitWrap(c, text, colW, FONT.title, pkg.kind === 'power_rankings' ? 110 : 78, 48, pkg.kind === 'power_rankings' ? 2 : 3);
   c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
   t.lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (.85 + i * 1.14)));
@@ -544,5 +555,5 @@ function cover(pkg, photo = null) {
   return canvas;
 }
 
-window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, slide, FORMATS, _test: {loadCrest}});
+window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, slide, FORMATS, _fitWrap: fitWrap, _test: {loadCrest}});
 })();

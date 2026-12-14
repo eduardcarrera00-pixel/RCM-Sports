@@ -61,16 +61,23 @@ function h(tag, attrs, ...kids) {
   return n;
 }
 const clean = (v, max = 4000) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
-const oneLine = (v, max = 400) => clean(v, 5000).replace(/\s+/g, ' ').trim().slice(0, max);
+const oneLine = (v, max = 400) => clean(v, NO_MAX).replace(/\s+/g, ' ').trim().slice(0, max);
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/[^a-z0-9]+/g, ' ').trim();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[ch]);
-const sentences = text => oneLine(text, 20000).match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g)?.map(s => s.trim()).filter(Boolean) || [];
+const sentences = text => oneLine(text, NO_MAX).match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g)?.map(s => s.trim()).filter(Boolean) || [];
 function shorten(text, max) {
-  const t = oneLine(text, 5000);
+  const t = oneLine(text, NO_MAX);
   if (t.length <= max) return t;
   const cut = t.slice(0, max - 1);
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), max * .6)).replace(/[,;:\s]+$/, '') + '…';
 }
+/* Sin límite de texto (14 dic, Eduard: «que no haya límite de texto o caracteres»): lo
+ * que escriben los admins no se corta. Solo quedan los límites de las redes (X 280,
+ * Instagram y TikTok 2.200). Un texto enorme (más de lo que el modelo lee de una vez)
+ * se prepara con las palabras del admin tal cual, sin pasar por el modelo. */
+const NO_MAX = Infinity;
+const MODEL_MAX = 150000;
+const NET_MAX = {instagram: 2200, tiktok: 2200};
 /* Ideas del carrusel (14 dic): salen solas del texto, una por foto, hasta 6 (con un
  * texto corto, menos: no se rellenan con frases vacías). Las mismas cuentas que la
  * función (ideasFor en cam-redaccion). Los admins las pueden cambiar o vaciar. */
@@ -79,15 +86,11 @@ function ideasFor(text) {
   const n = String(text || '').split(/\s+/).filter(Boolean).length;
   return n < 20 ? 2 : n < 40 ? 3 : n < 70 ? 4 : n < 100 ? 5 : MAX_IDEAS;
 }
-// Una frase de la nota convertida en idea: sin «Y…»/«Pero…» de arranque y, si es larga,
-// cortada en una coma antes de los 120 caracteres.
-function ideaText(s, max = 120) {
-  let t = oneLine(s, 800).replace(/^(?:(?:y|pero|además|ademas|bueno|pues|entonces|o sea|eh|este),\s+|(?:y|pero)\s+)/i, '');
-  t = t.charAt(0).toUpperCase() + t.slice(1);
-  if (t.length <= max) return t;
-  const head = t.slice(0, max);
-  const cut = Math.max(head.lastIndexOf(', '), head.lastIndexOf('; '), head.lastIndexOf(': '), head.lastIndexOf(' — '), head.lastIndexOf(' – '));
-  return cut >= max * .45 ? head.slice(0, cut).replace(/[,;:\s—–]+$/, '') + '.' : shorten(t, max);
+// Una frase de la nota convertida en idea: sin «Y…»/«Pero…» de arranque. Entera, sin
+// cortar (14 dic): la foto achica la letra si hace falta.
+function ideaText(s) {
+  let t = oneLine(s, NO_MAX).replace(/^(?:(?:y|pero|además|ademas|bueno|pues|entonces|o sea|eh|este),\s+|(?:y|pero)\s+)/i, '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 const IDEA_SKIP = new Set('para pero como esta este estos estas esto todo todos toda todas desde hasta sobre entre cuando donde porque aunque tiene tienen tener solo muy mas menos tambien ahora otra otro otros otras algo nada hace hacer puede pueden sera seran fueron estan esos esas ellos ellas nuestro nuestra creo'.split(' '));
 const ideaWords = s => new Set(norm(s).split(' ').filter(w => w.length >= 4 && !IDEA_SKIP.has(w)).map(w => w.length > 5 ? w.replace(/(?:es|s)$/, '') : w));
@@ -287,7 +290,7 @@ function showCompose() {
   if (state.section === 'ranking') return showRankingSection();
   if (state.section === 'quiniela') return showQuinielaSection();
   const claude = writer();
-  const text = h('textarea', {id: 'rdText', rows: 9, maxlength: 12000, placeholder: PLACEHOLDER[state.tipo], 'aria-describedby': 'rdTextHelp',
+  const text = h('textarea', {id: 'rdText', rows: 9, placeholder: PLACEHOLDER[state.tipo], 'aria-describedby': 'rdTextHelp',
     oninput: () => { state.texto = text.value; }});
   text.value = state.texto;
   const chips = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': 'Tipo de publicación'},
@@ -501,8 +504,8 @@ function improveBox(get, set, para) {
     original = texto;
     box.replaceChildren(h('p', {class: 'rd-improve-wait'}, h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), ' Mejorando el texto…'));
     try {
-      const out = await callFunction({accion: 'mejorar', texto, para});
-      const better = clean(out.texto, 12000);
+      const out = await callFunction({accion: 'mejorar', texto, para}, 120000);
+      const better = clean(out.texto, NO_MAX);
       box.replaceChildren(
         h('p', {class: 'rd-improve-title'}, 'Así quedó:'),
         h('div', {class: 'rd-improve-text', tabindex: '0'}, better),
@@ -552,7 +555,7 @@ function showRankingSection() {
     oninput: () => { draft.edition = edition.value; }});
   const rows = draft.teams.map((t, i) => {
     const select = h('select', {'aria-label': 'Equipo del puesto ' + (i + 1), onchange: () => { draft.teams[i].id = select.value; }}, teamOptions(sport, t.id));
-    const frase = h('input', {value: t.frase, maxlength: 110, placeholder: 'Frase para la foto (opcional)', 'aria-label': 'Frase del puesto ' + (i + 1),
+    const frase = h('input', {value: t.frase, placeholder: 'Frase para la foto (opcional)', 'aria-label': 'Frase del puesto ' + (i + 1),
       oninput: () => { draft.teams[i].frase = frase.value; }});
     return h('li', {class: 'rd-rank-row'}, h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)), h('div', null, select, frase));
   });
@@ -565,7 +568,7 @@ function showRankingSection() {
     state.texto = '';
     const pkg = normalize({kind: 'power_rankings', sport, edition: draft.edition,
       title: 'Power Rankings ' + label + ' · ' + oneLine(draft.edition, 60),
-      teams: draft.teams.map(t => ({id: t.id, frase: oneLine(t.frase, 110), texto: oneLine(t.frase, 4000)}))});
+      teams: draft.teams.map(t => ({id: t.id, frase: oneLine(t.frase, NO_MAX), texto: oneLine(t.frase, NO_MAX)}))});
     if (pkg.missing.length) { status.replaceChildren(notice(pkg.missing.join(' '), 'error')); return; }
     state.pkg = pkg;
     await showPreview();
@@ -943,7 +946,7 @@ async function publishQuiniela(out, button) {
 
 /* ---------- 2. Preparar ---------- */
 async function prepare(status, button) {
-  const texto = clean(state.texto, 12000);
+  const texto = clean(state.texto, NO_MAX);
   if (texto.length < 8) { status.replaceChildren(notice('Escribe o dicta un poco más de lo que quieres publicar.', 'error')); $('#rdText').focus(); return; }
   button.disabled = true;
   status.replaceChildren(notice(writer() ? 'Escribiendo la nota, las fotos y los textos… (unos segundos)' : 'Preparando…'));
@@ -951,7 +954,9 @@ async function prepare(status, button) {
   const slow = writer() ? setTimeout(() => status.replaceChildren(notice('Sigue escribiendo… a veces tarda hasta un minuto. No cierres la página.')), 20000) : 0;
   try {
     let raw;
-    if (writer()) {
+    if (writer() && texto.length > MODEL_MAX) {
+      raw = {...guided(texto, state.tipo), respaldo: 'Tu texto es muy largo para que lo redacte el modelo de una vez, así que preparé la publicación con tus palabras tal cual. Revísala antes de publicar.'};
+    } else if (writer()) {
       try {
         raw = (await callFunction({accion: 'preparar', texto, tipo: state.tipo, autor: state.author, modo: state.modo}, 120000)).paquete;
         if (!raw || typeof raw !== 'object') throw Object.assign(Error('La Redacción no devolvió la publicación.'), {status: 502});
@@ -1010,7 +1015,7 @@ function askMissing(pkg, question, status, button, lead = '') {
     h('div', {class: 'rd-actions'},
       h('button', {type: 'button', class: 'rd-button rd-primary', onclick: () => {
         if (!answer.value.trim()) { answer.focus(); return; }
-        state.texto = clean(state.texto, 11000) + '\n\n' + answer.value.trim();
+        state.texto = clean(state.texto, NO_MAX) + '\n\n' + answer.value.trim();
         $('#rdText').value = state.texto;
         prepare(status, button);
       }}, 'Responder y seguir'),
@@ -1110,12 +1115,13 @@ function guided(text, tipo) {
       } else if (current) current.texto.push(line);
       else if (!/power ?rank/i.test(line)) intro.push(line);
     }
-    const teams = Array.from({length: 10}, (_, i) => slots[i] ? {id: slots[i].id, frase: shorten(slots[i].frase, 110), texto: slots[i].texto.join('\n\n'), raw: slots[i].raw} : null);
+    const teams = Array.from({length: 10}, (_, i) => slots[i] ? {id: slots[i].id, frase: oneLine(slots[i].frase, NO_MAX), texto: slots[i].texto.join('\n\n'), raw: slots[i].raw} : null);
     return {kind, sport, edition: edition(text), teams, intro: intro.join('\n\n'), guided: true};
   }
   const lines = text.split(/\n/).map(l => l.trim());
   let title = lines.find(Boolean) || '';
   let rest = lines.slice(lines.indexOf(title) + 1).join('\n').trim();
+  // Una primera línea larga no es un título: es el primer párrafo (no es un tope).
   if (!rest || title.length > 160) {
     const s = sentences(text);
     title = s[0] || title; rest = s.slice(1).join(' ') || text;
@@ -1128,7 +1134,7 @@ function guided(text, tipo) {
   // salen hasta 6 aunque el texto sea corto.
   let puntos = keyIdeas(paragraphs.filter(p => !/^##/.test(p)), MAX_IDEAS);
   if (puntos.length < 2) puntos = allSentences.slice(0, MAX_IDEAS).map(s => ideaText(s));
-  return {kind, sport: guessSport(text), title: shorten(title, 110), summary: shorten(allSentences[0] || '', 220), body, puntos, guided: true};
+  return {kind, sport: guessSport(text), title: oneLine(title, NO_MAX), summary: allSentences[0] || '', body, puntos, guided: true};
 }
 
 /* «Dejarla como la escribí»: el texto de la nota son las palabras del
@@ -1172,7 +1178,7 @@ function normalize(raw) {
       else if (!team) unknown.push((i + 1) + '.º («' + oneLine(t.raw || t.id, 40) + '»)');
       const prev = team ? previous.indexOf(String(team.id)) : -1;
       return {id: team?.id || '', name: team?.name || '', logo: team?.logo || '',
-        frase: shorten(t?.frase || '', 110), texto: clean(t?.texto || t?.frase || '', 4000),
+        frase: oneLine(t?.frase || '', NO_MAX), texto: clean(t?.texto || t?.frase || '', NO_MAX),
         move: !team ? 0 : !previous.length ? 0 : prev < 0 ? 'new' : prev - i};
     });
     const ids = pkg.teams.map(t => t.id).filter(Boolean);
@@ -1181,19 +1187,19 @@ function normalize(raw) {
     if (unknown.length) pkg.missing.push('No reconozco el equipo del ' + unknown.join(', ') + '. Escríbelo con su nombre o su ciudad.');
     pkg.edition = oneLine(raw.edition, 60) || edition(state.texto);
     const label = pkg.sport === 'champions' ? 'Champions' : 'NFL';
-    pkg.title = oneLine(raw.title, 110) && !raw.guided ? oneLine(raw.title, 110) : 'Power Rankings ' + label + (pkg.edition ? ' · ' + pkg.edition : '');
+    pkg.title = oneLine(raw.title, NO_MAX) && !raw.guided ? oneLine(raw.title, NO_MAX) : 'Power Rankings ' + label + (pkg.edition ? ' · ' + pkg.edition : '');
     pkg.kicker = oneLine(raw.kicker, 40) || 'Power Rankings ' + label;
-    pkg.intro = clean(raw.intro, 3000);
+    pkg.intro = clean(raw.intro, NO_MAX);
     const top3 = pkg.teams.slice(0, 3).map(t => t.name).filter(Boolean);
-    pkg.summary = oneLine(raw.summary, 220) || (top3.length === 3 ? `${top3[0]} manda; ${top3[1]} y ${top3[2]} completan el podio.` : 'Los diez mejores de la semana, según CAM Sports.');
-    pkg.pregunta = oneLine(raw.pregunta, 80) || '¿Quién falta en tu Top 10?';
+    pkg.summary = oneLine(raw.summary, NO_MAX) || (top3.length === 3 ? `${top3[0]} manda; ${top3[1]} y ${top3[2]} completan el podio.` : 'Los diez mejores de la semana, según CAM Sports.');
+    pkg.pregunta = oneLine(raw.pregunta, NO_MAX) || '¿Quién falta en tu Top 10?';
     pkg.category = pkg.sport === 'champions' ? 'Fútbol' : 'NFL';
   } else {
-    pkg.title = oneLine(raw.title, 110);
+    pkg.title = oneLine(raw.title, NO_MAX);
     if (pkg.title.length < 5) pkg.missing.push('Falta el título.');
     pkg.kicker = oneLine(raw.kicker, 40) || (kind === 'opinion' ? 'Opinión' : (raw.category || (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL')));
-    pkg.summary = oneLine(raw.summary, 220);
-    pkg.body = (Array.isArray(raw.body) ? raw.body : []).map(b => ({tipo: b.tipo === 'subtitulo' ? 'subtitulo' : 'parrafo', texto: clean(b.texto, 6000)})).filter(b => b.texto);
+    pkg.summary = oneLine(raw.summary, NO_MAX);
+    pkg.body = (Array.isArray(raw.body) ? raw.body : []).map(b => ({tipo: b.tipo === 'subtitulo' ? 'subtitulo' : 'parrafo', texto: clean(b.texto, NO_MAX)})).filter(b => b.texto);
     if (!pkg.body.length) pkg.missing.push('Falta el texto de la nota.');
     const ideas = [];
     for (const p of Array.isArray(raw.puntos) ? raw.puntos : []) {
@@ -1203,10 +1209,10 @@ function normalize(raw) {
     // Si el modelo se quedó corto (o quitó alguna por inventada), se completan con
     // frases de la nota hasta las que pide el largo del texto.
     pkg.puntos = withKeyIdeas(ideas.length >= 2 ? ideas : [], pkg.body, ideasFor(state.texto));
-    pkg.pregunta = oneLine(raw.pregunta, 80) || (kind === 'opinion' ? '¿Estás de acuerdo?' : '¿Tú qué opinas?');
+    pkg.pregunta = oneLine(raw.pregunta, NO_MAX) || (kind === 'opinion' ? '¿Estás de acuerdo?' : '¿Tú qué opinas?');
     if (kind === 'opinion') pkg.sport = OPINION_SPORTS.some(([v]) => v === raw.sport) ? raw.sport : guessSport(state.texto);
     else pkg.category = CATEGORIES.includes(raw.category) ? raw.category : (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL');
-    if (!pkg.summary) pkg.summary = shorten(sentences(pkg.body.find(b => b.tipo === 'parrafo')?.texto || '')[0] || '', 220);
+    if (!pkg.summary) pkg.summary = sentences(pkg.body.find(b => b.tipo === 'parrafo')?.texto || '')[0] || '';
   }
   pkg.escena = oneLine(raw.escena, 400);
   pkg.texts = socialTexts(pkg, raw);
@@ -1232,7 +1238,7 @@ function socialTexts(pkg, raw) {
     ? pkg.title + '\n\n' + podium + '\n\n' + pkg.pregunta + ' Deja tu Take en CAM Sports.'
     : pkg.title + '\n\n' + pkg.summary + '\n\n' + pkg.pregunta);
   const tt = raw?.tiktok || (pkg.kind === 'power_rankings' ? pkg.title + ' 🔥 ' + pkg.pregunta : pkg.title + ' — ' + pkg.pregunta);
-  return {twitter: clean(x, 230) + '\n\n{enlace}', instagram: withSite(ig, 1700), tiktok: withSite(tt, 900)};
+  return {twitter: clean(x, 230) + '\n\n{enlace}', instagram: withSite(ig, 2000), tiktok: withSite(tt, 2000)};
 }
 
 /* ---------- 3. Vista previa ---------- */
@@ -1278,7 +1284,7 @@ function rankingEditor(pkg) {
       Object.assign(pkg.teams[i], {id: team?.id || '', name: team?.name || '', logo: team?.logo || ''});
       recomputeMoves(pkg); scheduleRender();
     }}, teamOptions(pkg.sport, t.id));
-    const frase = bind(h('input', {value: t.frase, maxlength: 110, 'aria-label': 'Frase del carrusel, puesto ' + (i + 1)}), v => { pkg.teams[i].frase = v; });
+    const frase = bind(h('input', {value: t.frase, 'aria-label': 'Frase del carrusel, puesto ' + (i + 1)}), v => { pkg.teams[i].frase = v; });
     const texto = bind(h('textarea', {rows: 4, 'aria-label': 'Texto de la nota, puesto ' + (i + 1)}), v => { pkg.teams[i].texto = v; }, false);
     texto.value = t.texto;
     return h('li', {class: 'rd-rank-row'},
@@ -1300,7 +1306,7 @@ function fitIdea(box) {
 }
 window.addEventListener('resize', () => document.querySelectorAll('.rd-idea').forEach(fitIdea), {passive: true});
 function ideaBox(pkg, i) {
-  const box = bind(h('textarea', {rows: 1, maxlength: 160, class: 'rd-idea', placeholder: i >= 2 ? 'Opcional' : ''}),
+  const box = bind(h('textarea', {rows: 1, class: 'rd-idea', placeholder: i >= 2 ? 'Opcional' : ''}),
     v => { pkg.puntos[i] = v.replace(/\s*\n+\s*/g, ' '); pkg.puntos = Array.from(pkg.puntos, x => x || ''); fitIdea(box); });
   box.value = pkg.puntos[i] || '';
   box.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); });
@@ -1323,9 +1329,9 @@ async function showPreview() {
     h('h2', null, 'La nota en la web'),
     h('img', {id: 'rdCoverImg', class: 'rd-cover', alt: 'Portada de la nota', src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}),
     h('div', {id: 'rdArtBar', class: 'rd-art-bar', role: 'status'}),
-    field('Título', bind(h('input', {value: pkg.title, maxlength: 160}), v => { pkg.title = v; })),
+    field('Título', bind(h('input', {value: pkg.title}), v => { pkg.title = v; })),
     pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; }), 'Así sale en la portada del carrusel y en el ranking de la web.') : null,
-    field('Entradilla', bind(h('textarea', {rows: 2, maxlength: 300}), v => { pkg.summary = v; }), null),
+    field('Entradilla', bind(h('textarea', {rows: 2}), v => { pkg.summary = v; }), null),
     pkg.kind === 'noticia' ? field('Sección', h('select', {onchange: ev => { pkg.category = ev.target.value; }}, CATEGORIES.map(c => h('option', {value: c, selected: c === pkg.category}, c)))) : null,
     pkg.kind === 'opinion' ? field('Deporte', h('select', {onchange: ev => { pkg.sport = ev.target.value; }}, OPINION_SPORTS.map(([v, l]) => h('option', {value: v, selected: v === pkg.sport}, l)))) : null,
     pkg.kind === 'power_rankings'
@@ -1345,7 +1351,7 @@ async function showPreview() {
     : h('section', {class: 'rd-card'}, h('h2', null, 'Ideas del carrusel'),
         h('p', {class: 'rd-help'}, 'Salen solas de tu texto: una por foto, de 2 a 6. Cámbialas si quieres; la que dejes vacía no sale.'),
         ...Array.from({length: MAX_IDEAS}, (_, i) => field('Idea ' + (i + 1), ideaBox(pkg, i))));
-  const question = field('Pregunta del cierre', bind(h('input', {value: pkg.pregunta, maxlength: 80}), v => { pkg.pregunta = v; }));
+  const question = field('Pregunta del cierre', bind(h('input', {value: pkg.pregunta}), v => { pkg.pregunta = v; }));
   content.append(question);
 
   const tabs = h('div', {class: 'rd-tabs', role: 'tablist'},
@@ -1361,15 +1367,22 @@ async function showPreview() {
   const xArea = h('textarea', {rows: 4});
   const updateX = () => { const n = xCount(xArea.value); xCounter.textContent = n + ' / 280'; xCounter.classList.toggle('rd-over', n > 280); };
   xArea.value = pkg.texts.twitter; xArea.addEventListener('input', () => { pkg.texts.twitter = xArea.value; updateX(); }); updateX();
-  const igArea = h('textarea', {rows: 7}); igArea.value = pkg.texts.instagram; igArea.addEventListener('input', () => { pkg.texts.instagram = igArea.value; });
-  const ttArea = h('textarea', {rows: 5}); ttArea.value = pkg.texts.tiktok; ttArea.addEventListener('input', () => { pkg.texts.tiktok = ttArea.value; });
+  // Instagram y TikTok: contador con el límite de cada red (como el de X).
+  const netArea = (net, rows) => {
+    const area = h('textarea', {rows}), counter = h('span', {class: 'rd-counter'});
+    const update = () => { const n = area.value.length; counter.textContent = n.toLocaleString('es-MX') + ' / ' + NET_MAX[net].toLocaleString('es-MX'); counter.classList.toggle('rd-over', n > NET_MAX[net]); };
+    area.value = pkg.texts[net]; area.addEventListener('input', () => { pkg.texts[net] = area.value; update(); }); update();
+    return {area, counter, update};
+  };
+  const ig = netArea('instagram', 7), tt = netArea('tiktok', 5);
+  const igArea = ig.area, ttArea = tt.area;
   const better = (area, net, after) => writer() ? improveBox(() => area.value, v => { area.value = v; pkg.texts[net] = v; if (after) after(); }, net) : null;
   const texts = h('section', {class: 'rd-card'},
     h('h2', null, 'Textos para cada red'),
     h('div', {class: 'rd-field'}, h('div', {class: 'rd-row-between'}, h('label', {for: 'rdTextX'}, 'X'), xCounter), Object.assign(xArea, {id: 'rdTextX'}),
       h('p', {class: 'rd-help'}, '«{enlace}» se cambia solo por el enlace de la nota.'), better(xArea, 'twitter', updateX)),
-    field('Instagram', Object.assign(igArea, {id: 'rdTextIg'})), better(igArea, 'instagram'),
-    field('TikTok', Object.assign(ttArea, {id: 'rdTextTt'})), better(ttArea, 'tiktok'));
+    h('div', {class: 'rd-field'}, h('div', {class: 'rd-row-between'}, h('label', {for: 'rdTextIg'}, 'Instagram'), ig.counter), Object.assign(igArea, {id: 'rdTextIg'})), better(igArea, 'instagram', ig.update),
+    h('div', {class: 'rd-field'}, h('div', {class: 'rd-row-between'}, h('label', {for: 'rdTextTt'}, 'TikTok'), tt.counter), Object.assign(ttArea, {id: 'rdTextTt'})), better(ttArea, 'tiktok', tt.update));
 
   const nets = h('div', {class: 'rd-nets'}, NETWORKS.map(([key, label, detail]) => {
     const available = socialOn && connected.has(key);
@@ -1469,7 +1482,7 @@ function openViewer(index) {
 
 /* ---------- 4. Publicar ---------- */
 function articleHtml(pkg) {
-  const paras = text => clean(text, 8000).split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean).map(p => '<p>' + esc(p) + '</p>').join('');
+  const paras = text => clean(text, NO_MAX).split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean).map(p => '<p>' + esc(p) + '</p>').join('');
   if (pkg.kind === 'power_rankings') {
     return (pkg.intro ? paras(pkg.intro) : '') + pkg.teams.map((t, i) =>
       '<h3 data-cam-rank-team="' + esc(t.id) + '" data-cam-rank="' + (i + 1) + '">' + (i + 1) + '. ' + esc(t.name) + '</h3>' + paras(t.texto || t.frase)).join('');
@@ -1496,10 +1509,12 @@ function validate(pkg) {
   } else {
     if (!pkg.body.length) return 'Falta el texto de la nota.';
     if (pkg.puntos.filter(p => oneLine(p)).length < 2) return 'El carrusel necesita al menos dos ideas.';
-    if (pkg.kind === 'opinion' && opinionText(pkg).length > 8000) return 'Una opinión puede tener hasta 8.000 caracteres.';
   }
   if (!oneLine(pkg.author || state.author)) return 'Falta la firma.';
-  if (state.networks.twitter && xCount(pkg.texts.twitter) > 280) return 'El texto de X pasa de 280 caracteres.';
+  if (state.networks.twitter && xCount(pkg.texts.twitter) > 280) return 'El texto de X pasa de 280 caracteres (es el límite de X).';
+  for (const [net, label] of [['instagram', 'Instagram'], ['tiktok', 'TikTok']]) {
+    if (state.networks[net] && (pkg.texts[net] || '').length > NET_MAX[net]) return 'El texto de ' + label + ' pasa de ' + NET_MAX[net].toLocaleString('es-MX') + ' caracteres (es el límite de ' + label + ').';
+  }
   if (state.when === 'later') {
     const t = new Date(state.at);
     if (!state.at || isNaN(t) || t < Date.now() + 3 * 60000) return 'Elige una hora para las redes (al menos dentro de 3 minutos).';
@@ -1509,7 +1524,7 @@ function validate(pkg) {
 async function publish(status, button) {
   if (state.busy) return;
   const pkg = state.pkg;
-  pkg.puntos = (pkg.puntos || []).map(p => oneLine(p, 160)).filter(Boolean);
+  pkg.puntos = (pkg.puntos || []).map(p => oneLine(p, NO_MAX)).filter(Boolean);
   pkg.author = oneLine(state.author || pkg.author, 80);
   const problem = validate(pkg);
   if (problem) { status.replaceChildren(notice(problem, 'error')); return; }
@@ -1537,10 +1552,10 @@ async function publish(status, button) {
     if (networks.includes('tiktok')) images.tiktok = pick('tt-');
     step('Publicando…');
     const payload = {
-      kind: pkg.kind, title: oneLine(pkg.title, 160), summary: oneLine(pkg.summary, 300),
+      kind: pkg.kind, title: oneLine(pkg.title, NO_MAX), summary: oneLine(pkg.summary, NO_MAX),
       body: pkg.kind === 'opinion' ? opinionText(pkg) : articleHtml(pkg),
       author: pkg.author, cover_url: urls['web.jpg'], sport: pkg.sport, category: pkg.category,
-      image_focus_x: 50, image_focus_y: 40, prompt: clean(state.texto, 12000),
+      image_focus_x: 50, image_focus_y: 40, prompt: clean(state.texto, NO_MAX),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase})) : pkg.puntos,
       networks, images, aviso: avisoFor(networks),

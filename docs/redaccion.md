@@ -156,6 +156,17 @@ Plantillas fijas: azul noche con montañas, crema y dorado, Playfair Display y L
 Baskerville. Sin colores de equipos (regla del 3 dic).
 - Power Rankings (6): portada con podio · n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
 - Noticia / Opinión (4–8): portada (con la foto, si hay) · una idea por foto · cierre.
+- **Sin límite de texto (14 dic)**: Eduard: «que no haya límite de texto o caracteres».
+  Nada de lo que escriben o dictan los admins se corta: cuadro principal, título,
+  entradilla, nota, ideas, pregunta y frases del ranking (sin `maxlength` ni recortes;
+  `NO_MAX` en la página, `LONG` en la función). Las fotos achican la letra hasta un 40 %
+  de la mínima con más líneas (`fitWrap`) antes de cortar. Solo quedan los mínimos
+  (título 5, nota 20) y los límites de las redes, con contador: X 280, Instagram y
+  TikTok 2.200. Más de `MODEL_MAX` (150.000 caracteres) no se manda al modelo: se
+  prepara con el texto del admin tal cual. Notas largas: más tokens y hasta 100 s para
+  un intento. Base: migración `cam_redaccion_sin_limites` (publicar, ae_publish_opinion,
+  ae_update_opinion y las tablas sin topes; el editor de opiniones de la web tampoco).
+  Prueba: `test_sin_limite`.
 - **Ideas del carrusel (14 dic)**: salen solas del texto, hasta 6, en el orden de la nota.
   Cuántas pide la función según el largo de lo dicho (`ideasFor`: <20 palabras 2, <40 3,
   <70 4, <100 5, si no 6) para no rellenar con frases vacías; si el modelo se queda corto
