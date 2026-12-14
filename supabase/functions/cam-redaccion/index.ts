@@ -13,6 +13,7 @@
 //                la publicación con el texto del administrador (modo guiado).
 //                modo «nota» (por defecto): la redacta como nota periodística de CAM
 //                Sports; modo «literal»: respeta las palabras del administrador.
+//                Ideas del carrusel (14 dic): hasta 6, sacadas del texto (ideasFor).
 //  · ilustrar  → dibuja el icono de la publicación con FLUX.2 [klein] 4B de
 //                Cloudflare Workers AI (gratis: 10.000 «neuronas» al día) con el
 //                estilo de los iconos del Instagram de CAM Sports (dorado plano sobre
@@ -179,7 +180,7 @@ const PACKAGE_TOOL = {
           required: ["tipo", "texto"],
         },
       },
-      puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: 3–4 ideas clave para el carrusel, máx. 120 caracteres cada una." },
+      puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: las ideas clave del texto del administrador para el carrusel, una por foto, en el orden de la nota (cuántas: lo dicen las reglas; nunca más de 6). Máx. 120 caracteres cada una." },
       pregunta: { type: "string", description: "Pregunta de cierre para la última foto, máx. 80 caracteres." },
       escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a fallen crown beside a cracked column and a downward zigzag arrow», «a whistle and a referee card»). Sin personas reconocibles, nombres, logos ni texto." },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
@@ -204,6 +205,7 @@ function systemPrompt(ctx: Json): string {
     ctx.modo === "literal"
       ? "- MODO LITERAL: el administrador quiere su texto tal cual. En «body» (y en «texto» de cada equipo) copia sus palabras exactas, en su orden; solo puedes separar párrafos, quitar muletillas evidentes del dictado («eh», «este…») y poner la puntuación que falte. No resumas ni reescribas. El título, la entradilla, las frases del carrusel y los textos de redes sí los escribes tú."
       : "- MODO NOTA: redacta una nota periodística con el estilo de CAM Sports: un primer párrafo que enganche y diga lo esencial, párrafos cortos y claros, subtítulos solo si ayudan, y un cierre con criterio. Conserva la opinión, el tono y todos los datos del administrador; mejora la forma, no el fondo.",
+    ideasRule(String(ctx.texto ?? "")),
     "- Textos de redes: X directo (sin enlace, se añade solo); Instagram y TikTok con un gancho al inicio y hashtags al final (siempre #CAMSports). Sin emojis en exceso (máx. 2).",
     "- Nada de avisos sobre automatización ni de mencionar que lo escribió una IA.",
     "",
@@ -333,7 +335,7 @@ async function preparar(args: Json, who: { id: string; name: string }) {
   }
   const body = {
     max_tokens: 6000,
-    system: systemPrompt(ctx),
+    system: systemPrompt({ ...ctx, texto }),
     tools: [PACKAGE_TOOL],
     tool_choice: { type: "tool", name: "paquete" },
     messages: [{ role: "user", content: `Esto es lo que quiero publicar:\n\n${texto}` }],
@@ -349,6 +351,7 @@ async function preparar(args: Json, who: { id: string; name: string }) {
     if (res.ok) {
       const use = (data?.content ?? []).find((c: Json) => c.type === "tool_use" && c.name === "paquete");
       if (!use?.input) throw new Problem("Claude no devolvió la publicación. Inténtalo otra vez.", 502);
+      if (Array.isArray(use.input.puntos)) use.input.puntos = tidyIdeas(use.input.puntos, ideasFor(texto));
       applyClosings(use.input, closingsOf(ctx), modo === "literal");
       return { ok: true, modelo: model, paquete: use.input };
     }
@@ -522,7 +525,7 @@ function tidyPackage(o: any, ranking: boolean): any {
     body = body.filter((b) => { const k = norm(b.texto); if (seen.has(k)) return false; seen.add(k); return true; });
     if (!body.length) return null;
     out.body = body;
-    out.puntos = (Array.isArray(o.puntos) ? o.puntos : []).map((p: unknown) => str(p, 160).replace(/\n+/g, " ")).filter(Boolean).slice(0, 4);
+    out.puntos = tidyIdeas(Array.isArray(o.puntos) ? o.puntos : [], MAX_IDEAS);
   }
   return out;
 }
@@ -632,6 +635,31 @@ function quitarInventos(o: any, bad: string[], texto: string) {
   if (Array.isArray(o.puntos)) o.puntos = o.puntos.map(clean).filter(Boolean);
   if (Array.isArray(o.teams)) for (const t of o.teams) { t.frase = clean(t.frase) || ""; t.texto = clean(t.texto) || t.frase; }
   for (const k of ["x", "instagram", "tiktok"]) if (o[k] === "") delete o[k];
+}
+// Ideas del carrusel (14 dic): Eduard, con captura de Adrián: «que lea el texto y que ya
+// ponga las 6 ideas clave para que no lo tengamos que hacer manualmente». Seis con un
+// texto normal; con uno corto, menos (con 8 palabras el modelo rellenaba ideas vacías).
+// La página completa hasta ese número con frases de la nota si el modelo se queda corto.
+const MAX_IDEAS = 6;
+function ideasFor(texto: string): number {
+  const n = String(texto ?? "").split(/\s+/).filter(Boolean).length;
+  return n < 20 ? 2 : n < 40 ? 3 : n < 70 ? 4 : n < 100 ? 5 : MAX_IDEAS;
+}
+function ideasRule(texto: string): string {
+  const n = ideasFor(texto);
+  return `- Ideas del carrusel («puntos»): exactamente ${n}, una por foto, en el orden de la nota. Sácalas de lo que dijo el administrador: cada una dice algo concreto suyo (quién, qué pasó, un dato o su argumento) y se entiende sola, con el nombre del equipo o del jugador en vez de «él» o «ellos». Nada genérico como «es clave», «puede ser crucial» o «habrá que ver». Máximo 120 caracteres cada una, sin repetir ideas.`;
+}
+// Sin vacías, sin repetidas, en una línea y como mucho `max`.
+function tidyIdeas(list: unknown[], max: number): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of list) {
+    const t = str(typeof p === "string" ? p : (p as any)?.texto ?? (p as any)?.idea, 160).replace(/\s+/g, " ").replace(/^\s*(?:\d+[.)-]|[-•·])\s+/, "").trim();
+    const k = norm(t).replace(/[^a-z0-9]+/g, " ").trim();
+    if (!t || !k || seen.has(k)) continue;
+    seen.add(k); out.push(t);
+  }
+  return out.slice(0, max);
 }
 // Cuántas palabras puede tener la nota: algo más que lo dicho, nunca un relleno largo.
 function maxWords(texto: string): number {
@@ -753,9 +781,10 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
     lines.push(
       "- Si habla en primera persona y argumenta, es «opinion»; si informa de algo, es «noticia».",
       ctx.tipo === "noticia" || ctx.tipo === "opinion" ? `- El administrador eligió el tipo: ${ctx.tipo}.` : null,
+      ideasRule(String(ctx.texto ?? "")),
       "",
       "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
-      `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":["3 o 4 ideas clave, máximo 120 caracteres cada una"],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: a flat symbolic icon made of simple objects, no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+      `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":[${Array.from({ length: ideasFor(String(ctx.texto ?? "")) }, (_, i) => `"idea ${i + 1}"`).join(",")}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: a flat symbolic icon made of simple objects, no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
     );
   }
   lines.push("«falta» va vacío salvo que falte algo imprescindible. Dentro de los textos escribe los saltos de línea como \\n.");
@@ -808,7 +837,10 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
           trimUnsaid(out, list, texto);
           if (out.teams.length < before) tried.push({ puestos_sin_decir: before - out.teams.length });
           fixTeamTexts(out, list, texto, phrases);
-        } else if (ctx.modo !== "literal") trimBody(out, texto);
+        } else {
+          if (ctx.modo !== "literal") trimBody(out, texto);
+          out.puntos = tidyIdeas(out.puntos ?? [], ideasFor(texto));
+        }
         applyClosings(out, closingsOf(ctx), ctx.modo === "literal");
         console.log("cam-redaccion escritura", JSON.stringify({ tried, estilo: { casa: Boolean(ctx.estilo_casa), mio: Boolean(ctx.estilo_mio) } }));
         if (champions && ranking && !out.sport) out.sport = "champions";

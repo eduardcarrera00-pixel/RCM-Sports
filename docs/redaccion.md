@@ -155,7 +155,14 @@ Pedido de Eduard: «¿podemos darle un prompt o algo para que siga cierto tipo d
 Plantillas fijas: azul noche con montañas, crema y dorado, Playfair Display y Libre
 Baskerville. Sin colores de equipos (regla del 3 dic).
 - Power Rankings (6): portada con podio · n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
-- Noticia / Opinión (4–6): portada (con la foto, si hay) · una idea por foto · cierre.
+- Noticia / Opinión (4–8): portada (con la foto, si hay) · una idea por foto · cierre.
+- **Ideas del carrusel (14 dic)**: salen solas del texto, hasta 6, en el orden de la nota.
+  Cuántas pide la función según el largo de lo dicho (`ideasFor`: <20 palabras 2, <40 3,
+  <70 4, <100 5, si no 6) para no rellenar con frases vacías; si el modelo se queda corto
+  (o se le quitó una por inventada), la página completa con las frases de la nota que más
+  dicen (nombres, cifras) sin repetir (`withKeyIdeas`). Sin modelo (modo guiado), son
+  frases del propio admin, hasta 6. En la vista previa, 6 cuadros que crecen con el texto:
+  se pueden cambiar o vaciar (la vacía no sale). Prueba: `test_six_ideas`.
 - Portada 16:9 (1600×900) para la nota y para X. Con foto propia, la foto limpia.
 - Escudos de ESPN/UEFA solo si llegan con permiso CORS; si no, la abreviatura.
 

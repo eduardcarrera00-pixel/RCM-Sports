@@ -71,7 +71,71 @@ function shorten(text, max) {
   const cut = t.slice(0, max - 1);
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), max * .6)).replace(/[,;:\s]+$/, '') + '…';
 }
-const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+/* Ideas del carrusel (14 dic): salen solas del texto, una por foto, hasta 6 (con un
+ * texto corto, menos: no se rellenan con frases vacías). Las mismas cuentas que la
+ * función (ideasFor en cam-redaccion). Los admins las pueden cambiar o vaciar. */
+const MAX_IDEAS = 6;
+function ideasFor(text) {
+  const n = String(text || '').split(/\s+/).filter(Boolean).length;
+  return n < 20 ? 2 : n < 40 ? 3 : n < 70 ? 4 : n < 100 ? 5 : MAX_IDEAS;
+}
+// Una frase de la nota convertida en idea: sin «Y…»/«Pero…» de arranque y, si es larga,
+// cortada en una coma antes de los 120 caracteres.
+function ideaText(s, max = 120) {
+  let t = oneLine(s, 800).replace(/^(?:(?:y|pero|además|ademas|bueno|pues|entonces|o sea|eh|este),\s+|(?:y|pero)\s+)/i, '');
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  if (t.length <= max) return t;
+  const head = t.slice(0, max);
+  const cut = Math.max(head.lastIndexOf(', '), head.lastIndexOf('; '), head.lastIndexOf(': '), head.lastIndexOf(' — '), head.lastIndexOf(' – '));
+  return cut >= max * .45 ? head.slice(0, cut).replace(/[,;:\s—–]+$/, '') + '.' : shorten(t, max);
+}
+const IDEA_SKIP = new Set('para pero como esta este estos estas esto todo todos toda todas desde hasta sobre entre cuando donde porque aunque tiene tienen tener solo muy mas menos tambien ahora otra otro otros otras algo nada hace hacer puede pueden sera seran fueron estan esos esas ellos ellas nuestro nuestra creo'.split(' '));
+const ideaWords = s => new Set(norm(s).split(' ').filter(w => w.length >= 4 && !IDEA_SKIP.has(w)).map(w => w.length > 5 ? w.replace(/(?:es|s)$/, '') : w));
+function sameIdea(a, b) {
+  const A = ideaWords(a), B = ideaWords(b);
+  if (!A.size || !B.size) return norm(a) === norm(b);
+  let both = 0; A.forEach(w => { if (B.has(w)) both++; });
+  return both >= Math.min(2, A.size, B.size) && both / Math.min(A.size, B.size) >= .5;
+}
+// Las frases que más dicen de unos párrafos (nombres, cifras, primera de cada párrafo),
+// en el orden del texto, sin repetir las que ya están en `have`.
+function keyIdeas(paragraphs, max, have = []) {
+  const pool = [];
+  paragraphs.forEach(p => sentences(p).forEach((s, k) => {
+    const words = s.split(/\s+/).length;
+    if (words < 4) return;
+    let score = (k === 0 ? 1 : 0) + (words >= 7 && words <= 28 ? 1 : 0) - (/\?\s*$/.test(s) ? 1 : 0);
+    if (/\d/.test(s)) score += 2;
+    if (/\s[A-ZÁÉÍÓÚÑ][\p{L}'’-]{2,}/u.test(s)) score += 2;
+    pool.push({s, at: pool.length, score});
+  }));
+  const picked = [];
+  for (const c of [...pool].sort((a, b) => b.score - a.score || a.at - b.at)) {
+    if (picked.length >= max) break;
+    const text = ideaText(c.s);
+    if ([...have, ...picked.map(p => p.text)].some(x => sameIdea(x, text))) continue;
+    picked.push({...c, text});
+  }
+  return picked.sort((a, b) => a.at - b.at).map(p => p.text);
+}
+// Ideas del modelo + las que falten hasta `want`, sacadas de la nota; todas en el orden
+// de la nota (en la prueba real del 14 dic Mistral puso la 3.ª frase primero). Una idea
+// que no se encuentra en la nota se queda detrás de la que tenía delante.
+function withKeyIdeas(ideas, body, want) {
+  const paragraphs = body.filter(b => b.tipo === 'parrafo').map(b => b.texto);
+  const all = paragraphs.flatMap(p => sentences(p));
+  const at = idea => all.findIndex(s => sameIdea(s, idea));
+  const extra = ideas.length < want ? keyIdeas(paragraphs, want - ideas.length, ideas) : [];
+  let last = -1;
+  const out = [...ideas, ...extra].map((t, i) => {
+    const a = at(t);
+    const pos = a >= 0 ? a : i < ideas.length ? last : all.length;
+    if (i < ideas.length) last = pos;
+    return {t, pos, i};
+  });
+  return out.sort((a, b) => a.pos - b.pos || a.i - b.i).map(x => x.t).slice(0, MAX_IDEAS);
+}
+const uuid = () => (crypto.randomUUID ?crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
 const TZ = 'America/Toronto';
 const timeLabel = d => new Intl.DateTimeFormat('es-MX', {timeZone: TZ, hour: 'numeric', minute: '2-digit'}).format(new Date(d));
 const dayLabel = d => new Intl.DateTimeFormat('es-MX', {timeZone: TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}).format(new Date(d));
@@ -1060,8 +1124,10 @@ function guided(text, tipo) {
   const paragraphs = rest.split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean);
   const body = paragraphs.map(p => /^##\s+/.test(p) ? {tipo: 'subtitulo', texto: p.replace(/^##\s+/, '')} : {tipo: 'parrafo', texto: p});
   const allSentences = paragraphs.filter(p => !/^##/.test(p)).flatMap(sentences);
-  const firstOfEach = paragraphs.filter(p => !/^##/.test(p)).map(p => sentences(p)[0]).filter(Boolean);
-  const puntos = (firstOfEach.length >= 3 ? firstOfEach : allSentences).slice(0, 4).map(s => shorten(s, 120));
+  // Sin modelo, las ideas son frases del propio admin: no hay nada inventado, así que
+  // salen hasta 6 aunque el texto sea corto.
+  let puntos = keyIdeas(paragraphs.filter(p => !/^##/.test(p)), MAX_IDEAS);
+  if (puntos.length < 2) puntos = allSentences.slice(0, MAX_IDEAS).map(s => ideaText(s));
   return {kind, sport: guessSport(text), title: shorten(title, 110), summary: shorten(allSentences[0] || '', 220), body, puntos, guided: true};
 }
 
@@ -1129,8 +1195,14 @@ function normalize(raw) {
     pkg.summary = oneLine(raw.summary, 220);
     pkg.body = (Array.isArray(raw.body) ? raw.body : []).map(b => ({tipo: b.tipo === 'subtitulo' ? 'subtitulo' : 'parrafo', texto: clean(b.texto, 6000)})).filter(b => b.texto);
     if (!pkg.body.length) pkg.missing.push('Falta el texto de la nota.');
-    pkg.puntos = (Array.isArray(raw.puntos) ? raw.puntos : []).map(p => shorten(p, 120)).filter(Boolean).slice(0, 4);
-    if (pkg.puntos.length < 2) pkg.puntos = pkg.body.filter(b => b.tipo === 'parrafo').flatMap(b => sentences(b.texto)).slice(0, 3).map(s => shorten(s, 120));
+    const ideas = [];
+    for (const p of Array.isArray(raw.puntos) ? raw.puntos : []) {
+      const t = ideaText(typeof p === 'string' ? p : p?.texto);
+      if (t && !ideas.some(x => norm(x) === norm(t))) ideas.push(t);
+    }
+    // Si el modelo se quedó corto (o quitó alguna por inventada), se completan con
+    // frases de la nota hasta las que pide el largo del texto.
+    pkg.puntos = withKeyIdeas(ideas.length >= 2 ? ideas : [], pkg.body, ideasFor(state.texto));
     pkg.pregunta = oneLine(raw.pregunta, 80) || (kind === 'opinion' ? '¿Estás de acuerdo?' : '¿Tú qué opinas?');
     if (kind === 'opinion') pkg.sport = OPINION_SPORTS.some(([v]) => v === raw.sport) ? raw.sport : guessSport(state.texto);
     else pkg.category = CATEGORIES.includes(raw.category) ? raw.category : (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL');
@@ -1220,6 +1292,21 @@ function recomputeMoves(pkg) {
   const previous = (current?.team_ids || []).map(String);
   pkg.teams.forEach((t, i) => { const prev = previous.indexOf(String(t.id)); t.move = !t.id || !previous.length ? 0 : prev < 0 ? 'new' : prev - i; });
 }
+// Cada idea en un cuadro que crece con el texto (en el teléfono se lee entera); una
+// idea es una sola frase, así que Intro no salta de línea.
+function fitIdea(box) {
+  if (!box.isConnected || !box.offsetParent) return; // oculto: se ajusta al escribir
+  box.style.height = 'auto'; box.style.height = (box.scrollHeight + 2) + 'px';
+}
+window.addEventListener('resize', () => document.querySelectorAll('.rd-idea').forEach(fitIdea), {passive: true});
+function ideaBox(pkg, i) {
+  const box = bind(h('textarea', {rows: 1, maxlength: 160, class: 'rd-idea', placeholder: i >= 2 ? 'Opcional' : ''}),
+    v => { pkg.puntos[i] = v.replace(/\s*\n+\s*/g, ' '); pkg.puntos = Array.from(pkg.puntos, x => x || ''); fitIdea(box); });
+  box.value = pkg.puntos[i] || '';
+  box.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); });
+  requestAnimationFrame(() => fitIdea(box));
+  return box;
+}
 function bodyText(pkg) { return pkg.body.map(b => b.tipo === 'subtitulo' ? '## ' + b.texto : b.texto).join('\n\n'); }
 function parseBodyText(text) {
   return text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => /^##\s+/.test(p) ? {tipo: 'subtitulo', texto: p.replace(/^##\s+/, '')} : {tipo: 'parrafo', texto: p});
@@ -1256,8 +1343,8 @@ async function showPreview() {
         h('p', {class: 'rd-help'}, 'La frase sale en el carrusel; el texto, en la nota. Las flechas se calculan con el ranking vigente.'),
         rankingEditor(pkg))
     : h('section', {class: 'rd-card'}, h('h2', null, 'Ideas del carrusel'),
-        h('p', {class: 'rd-help'}, 'Una idea por foto (de 2 a 4).'),
-        ...[0, 1, 2, 3].map(i => field('Idea ' + (i + 1), bind(h('input', {value: pkg.puntos[i] || '', maxlength: 160}), v => { pkg.puntos[i] = v; pkg.puntos = pkg.puntos.map(x => x || ''); }))));
+        h('p', {class: 'rd-help'}, 'Salen solas de tu texto: una por foto, de 2 a 6. Cámbialas si quieres; la que dejes vacía no sale.'),
+        ...Array.from({length: MAX_IDEAS}, (_, i) => field('Idea ' + (i + 1), ideaBox(pkg, i))));
   const question = field('Pregunta del cierre', bind(h('input', {value: pkg.pregunta, maxlength: 80}), v => { pkg.pregunta = v; }));
   content.append(question);
 

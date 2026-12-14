@@ -730,6 +730,116 @@ def test_writing_style():
         assert not page.errors, page.errors
 
 
+BEARS = ('Los Bears llegan a la recta final con todo en sus manos\n\n'
+         'Chicago tiene marca de 11-3 y depende de sí mismo para ser el primer sembrado de la NFC por primera vez desde 2006. '
+         'El domingo recibe a los 49ers en el Soldier Field, un partido que puede decidir la siembra.\n\n'
+         'Caleb Williams ha dado estabilidad en la posición de quarterback: lleva seis partidos seguidos sin entregar el balón. '
+         'La defensa también respondió y permitió solo 17 puntos por partido en diciembre.\n\n'
+         'El calendario ayuda, porque después vienen Lions y Packers en casa. Si ganan dos de tres, el bye de la primera ronda es suyo.\n\n'
+         'Para mí, este equipo ya no es una sorpresa: es candidato al Super Bowl. ¿Podrán los Bears sostener el ritmo ante San Francisco?')
+
+
+def ideas_on_page(page):
+    return [page.input_value(f'.rd-field:has(label:text-is("Idea {i}")) textarea') for i in range(1, 7)]
+
+
+def test_six_ideas():
+    """14 dic (Eduard, con captura de Adrián): las ideas del carrusel salen solas del
+    texto, hasta 6, en el orden de la nota, y se pueden cambiar o vaciar."""
+    # Sin modelo (guiado): 6 frases del admin, las que más dicen, en su orden.
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-chip >> text=Noticia')
+        page.fill('#rdText', BEARS)
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 8")
+        ideas = ideas_on_page(page)
+        assert ideas[0].startswith('Chicago tiene marca de 11-3') and ideas[1].startswith('El domingo recibe a los 49ers'), ideas
+        assert ideas[2].startswith('Caleb Williams') and ideas[3].startswith('La defensa') and ideas[4].startswith('El calendario'), ideas
+        assert ideas[5].startswith('Para mí, este equipo'), ideas
+        assert all(0 < len(x) <= 120 for x in ideas), [len(x) for x in ideas]
+        assert page.inner_text('#rdSlideCount') == '8 fotos'
+        # Cada cuadro enseña la idea entera (crece con el texto).
+        page.wait_for_function("[...document.querySelectorAll('.rd-idea')].every(b => b.scrollHeight <= b.clientHeight + 2)")
+        no_overflow(page, 'seis ideas 390')
+        shot(page, 'redaccion-seis-ideas-390')
+        # Vaciar la 2.ª y cambiar la 3.ª: salen 5 ideas (7 fotos) y lo cambiado.
+        page.fill('.rd-field:has(label:text-is("Idea 2")) textarea', '')
+        page.fill('.rd-field:has(label:text-is("Idea 3")) textarea', 'Caleb Williams no entrega el balón desde hace seis partidos.')
+        page.press('.rd-field:has(label:text-is("Idea 3")) textarea', 'Enter')
+        assert '\n' not in page.input_value('.rd-field:has(label:text-is("Idea 3")) textarea')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 7")
+        assert page.evaluate("window.CamRedaccionSlides.plan(window.camRedaccion._state().pkg).length") == 7
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert len(p['slides']) == 5 and p['slides'][1] == 'Caleb Williams no entrega el balón desde hace seis partidos.', p['slides']
+        assert len(p['images']['instagram']) == 7 and len(p['images']['tiktok']) == 7 and len(p['images']['twitter']) == 1
+        assert not page.errors, page.errors
+
+    # Con modelo: si devuelve 3, se completan con la nota hasta 6 sin repetir ni
+    # cambiar el orden de las suyas.
+    def fn(body):
+        if body.get('accion') == 'preparar':
+            paras = BEARS.split('\n\n')[1:]
+            return 200, {'ok': True, 'modelo': '@cf/mistralai/mistral-small-3.1-24b-instruct', 'paquete': {
+                'kind': 'opinion', 'falta': None, 'sport': 'nfl', 'title': 'Los Bears llegan con todo en sus manos', 'kicker': 'Opinión NFL',
+                'summary': 'Chicago depende de sí mismo para ser el primer sembrado.',
+                'body': [{'tipo': 'parrafo', 'texto': t} for t in paras],
+                'puntos': ['Chicago puede ser el primer sembrado de la NFC por primera vez desde 2006.',
+                           'Caleb Williams lleva seis partidos seguidos sin entregar el balón.',
+                           'Para Eduard, los Bears ya son candidatos al Super Bowl.'],
+                'pregunta': '¿Podrán los Bears sostener el ritmo?', 'x': 'Los Bears llegan con todo en sus manos.',
+                'instagram': 'Los Bears llegan con todo.\n\n#CAMSports #NFL', 'tiktok': 'Los Bears llegan con todo #CAMSports'}}
+        return art_function()(body)
+    with page_for(setup(cloudflare=True), function=fn) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', BEARS)
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 8")
+        ideas = ideas_on_page(page)
+        assert ideas[0].startswith('Chicago puede ser') and ideas[1].startswith('El domingo recibe a los 49ers'), ideas
+        assert ideas[2].startswith('Caleb Williams lleva seis') and ideas[3].startswith('La defensa') and ideas[4].startswith('El calendario'), ideas
+        assert ideas[5] == 'Para Eduard, los Bears ya son candidatos al Super Bowl.', ideas
+        assert not page.errors, page.errors
+
+    # Respuesta real de Mistral (14 dic) con este texto: 6 ideas, pero la 3.ª frase de la
+    # nota primero. Salen en el orden de la nota.
+    real_body = ['Los Chicago Bears llegan a la recta final de la temporada con una marca de 11-3 y dependen de sí mismos para ser el primer sembrado de la NFC por primera vez desde 2006. El domingo recibirán a los 49ers en el Soldier Field, un partido que podría definir la siembra de la NFC.',
+                 'Caleb Williams ha sido clave en la estabilidad de la posición de quarterback. Lleva seis partidos seguidos sin entregar el balón, lo que ha permitido a la defensa responder de manera efectiva. En diciembre, la defensa de los Bears ha permitido solo 17 puntos por partido.',
+                 'El calendario también juega a favor de Chicago. Después del partido contra los 49ers, los Bears enfrentarán a los Lions y a los Packers en casa. Si logran ganar dos de los tres partidos restantes, el bye de la primera ronda será suyo.',
+                 'Este equipo ya no es una sorpresa: es candidato al Super Bowl. La pregunta es si podrán sostener el ritmo ante San Francisco y mantenerse como líderes de la NFC.']
+    real_ideas = ['Caleb Williams lleva seis partidos sin entregar balón.',
+                  'Los Bears tienen marca de 11-3 y dependen de sí mismos para ser el primer sembrado de la NFC.',
+                  'La defensa de Chicago permitió solo 17 puntos por partido en diciembre.',
+                  'Los Bears enfrentan a los 49ers en el Soldier Field.',
+                  'El calendario favorece a Chicago: Lions y Packers en casa.',
+                  'Los Bears son candidatos al Super Bowl.']
+    def real(body):
+        if body.get('accion') == 'preparar':
+            return 200, {'ok': True, 'modelo': '@cf/mistralai/mistral-small-3.1-24b-instruct', 'paquete': {
+                'kind': 'opinion', 'sport': 'nfl', 'title': 'Chicago, líder de la NFC', 'summary': 'Los Bears tienen todo en sus manos.',
+                'body': [{'tipo': 'parrafo', 'texto': t} for t in real_body], 'puntos': real_ideas,
+                'pregunta': '¿Podrán los Bears sostener el ritmo ante San Francisco?'}}
+        return art_function()(body)
+    with page_for(setup(cloudflare=True), function=real) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', BEARS)
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 8")
+        got = ideas_on_page(page)
+        assert got == [real_ideas[i] for i in (1, 3, 0, 2, 4, 5)], got
+        assert not page.errors, page.errors
+
+    # Texto corto: no se rellena (con 8 palabras, las 3 del modelo y nada más).
+    with page_for(setup(claude=True), function=claude_function) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', 'mahomes está solo, la línea es el problema')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert ideas_on_page(page)[3:] == ['', '', ''], ideas_on_page(page)
+
+
 if __name__ == '__main__':
     for name, fn in list(globals().items()):
         if name.startswith('test_'):

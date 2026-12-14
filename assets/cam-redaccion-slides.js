@@ -10,7 +10,7 @@
  *  · Portada 16:9 (1600×900) para la nota de la web y para X.
  *
  * Power Rankings (6): portada con el podio · el n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
- * Noticia / Opinión (5–6): portada · una idea clave por foto · cierre.
+ * Noticia / Opinión (4–8): portada · una idea clave por foto (de 2 a 6) · cierre.
  * Fondo de la portada y del cierre (12 dic): la foto del administrador o la
  * ilustración al óleo de la Redacción ({wide: 16:9, tall: 9:16}), con un velo
  * azul noche para que el texto se lea; el resto, el paisaje de siempre.
@@ -451,7 +451,7 @@ function newsPoint(c, F, pkg, u, i, total) {
   const cx = (F.l + F.r) / 2, width = F.r - F.l;
   const label = clean(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
   const y0 = header(c, F, label, u);
-  const text = clean(pkg.puntos[i], 220);
+  const text = clean(ideas(pkg)[i], 220);
   const p = fitWrap(c, text, width - 50 * u, FONT.title, 72 * u, 42 * u, 7);
   const lineH = p.size * 1.22, blockH = 120 * u + p.lines.length * lineH;
   let y = y0 + Math.max(20 * u, (F.b - 60 * u - y0 - blockH) / 2);
@@ -465,10 +465,12 @@ function newsPoint(c, F, pkg, u, i, total) {
 }
 
 /* ---------- composición ---------- */
+// Las ideas que salen en fotos: sin las vacías (un admin puede vaciar la 2.ª y dejar
+// la 3.ª) y hasta 6; con portada y cierre, 8 fotos (Instagram y TikTok aceptan 10).
+const ideas = pkg => (pkg.puntos || []).filter(p => clean(p)).slice(0, 6);
 function plan(pkg) {
   if (pkg.kind === 'power_rankings') return ['cover', 'leader', 'rows:2', 'rows:5', 'rows:8', 'closing'];
-  const points = (pkg.puntos || []).filter(p => clean(p)).slice(0, 4);
-  return ['cover', ...points.map((_, i) => 'point:' + i), 'closing'];
+  return ['cover', ...ideas(pkg).map((_, i) => 'point:' + i), 'closing'];
 }
 function canvasFor(F) {
   const canvas = document.createElement('canvas');

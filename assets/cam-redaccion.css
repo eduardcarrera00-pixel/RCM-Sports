@@ -54,6 +54,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rd-input{position:relative}
 textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]),select{width:100%;background:var(--field);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;min-height:46px;line-height:1.45}
 textarea{resize:vertical;display:block}
+.rd-idea{resize:none;min-height:0}
 #rdText{min-height:210px;font-size:1.05rem;padding-bottom:64px}
 input[type=datetime-local]{margin-top:8px}
 .rd-mic{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--gold);background:var(--bg);color:var(--gold);border-radius:999px;padding:10px 16px;cursor:pointer;font-weight:600;min-height:44px}
