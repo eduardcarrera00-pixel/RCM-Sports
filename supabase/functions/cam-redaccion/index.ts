@@ -255,6 +255,48 @@ function stylePhrases(ctx: Json): string[] {
   const text = `${ctx.estilo_casa ?? ""}\n${ctx.estilo_mio ?? ""}`;
   return [...text.matchAll(/«([^»\n]{2,80})»|“([^”\n]{2,80})”|"([^"\n]{2,80})"/g)].map((m) => (m[1] ?? m[2] ?? m[3]).trim()).filter(Boolean);
 }
+// Cierres fijos del estilo («En Instagram y TikTok cerramos con «…»»). En la prueba real
+// del 13 dic Mistral los ponía unas veces sí y otras no (Instagram sí, TikTok no): si
+// faltan, se añaden. Dónde: las redes o la nota que nombre esa frase del estilo; si no
+// nombra ninguna, Instagram y TikTok. Si el estilo propio tiene cierre para una red,
+// manda sobre el de CAM Sports.
+const CIERRE_EN: Record<string, RegExp> = {
+  instagram: /instagram|\big\b/, tiktok: /tik ?tok/, x: /\bx\b|twitter|tuit/, nota: /\bnotas?\b|\bweb\b|articulo/,
+};
+function closingsOf(ctx: Json): { frase: string; donde: string[] }[] {
+  const out: { frase: string; donde: string[] }[] = [];
+  const taken = new Set<string>();
+  for (const raw of [ctx.estilo_mio, ctx.estilo_casa]) {
+    const mine: string[] = [];
+    for (const sentence of cleanStyle(raw).split(/(?<=[.!?…])\s+|\n+/)) {
+      if (!/cierr|cerr|termin|acab|despid|desped|firm/.test(norm(sentence))) continue;
+      const m = sentence.match(/«([^»\n]{2,80})»|“([^”\n]{2,80})”|"([^"\n]{2,80})"/);
+      if (!m) continue;
+      const rest = norm(sentence.replace(m[0], " "));
+      let donde = Object.keys(CIERRE_EN).filter((k) => CIERRE_EN[k].test(rest));
+      if (!donde.length) donde = ["instagram", "tiktok"];
+      donde = donde.filter((d) => !taken.has(d));
+      if (donde.length) { out.push({ frase: (m[1] ?? m[2] ?? m[3]).trim(), donde }); mine.push(...donde); }
+    }
+    mine.forEach((d) => taken.add(d));
+  }
+  return out;
+}
+// Pone la frase antes de los hashtags del final (o antes de «{enlace}»), si no está ya.
+function withClosing(text: string, frase: string): string {
+  if (!frase || norm(text).includes(norm(frase))) return text;
+  const tail = text.match(/(\s*\n\s*\{enlace\}\s*|\s*\n(?:\s*#[\p{L}\p{N}_]+)+\s*)$/u);
+  const head = (tail ? text.slice(0, tail.index) : text).replace(/\s+$/, "");
+  return `${head}\n${frase}${tail ? tail[0] : ""}`.trim();
+}
+function applyClosings(o: any, closings: { frase: string; donde: string[] }[], literal: boolean) {
+  if (!o || typeof o !== "object") return;
+  for (const { frase, donde } of closings) {
+    for (const k of ["instagram", "tiktok"]) if (donde.includes(k) && typeof o[k] === "string" && o[k]) o[k] = withClosing(o[k], frase);
+    if (donde.includes("x") && typeof o.x === "string" && o.x && !norm(o.x).includes(norm(frase)) && o.x.length + frase.length < 230) o.x = `${o.x.trim()} ${frase}`;
+    if (donde.includes("nota") && !literal && Array.isArray(o.body) && o.body.length && !o.body.some((b: any) => norm(b?.texto).includes(norm(frase)))) o.body.push({ tipo: "parrafo", texto: frase });
+  }
+}
 
 async function context(tipo: string, autor: string, modo: string): Promise<Json> {
   const [teams, nfl, clubs, champ] = await Promise.all([
@@ -307,6 +349,7 @@ async function preparar(args: Json, who: { id: string; name: string }) {
     if (res.ok) {
       const use = (data?.content ?? []).find((c: Json) => c.type === "tool_use" && c.name === "paquete");
       if (!use?.input) throw new Problem("Claude no devolvió la publicación. Inténtalo otra vez.", 502);
+      applyClosings(use.input, closingsOf(ctx), modo === "literal");
       return { ok: true, modelo: model, paquete: use.input };
     }
     lastError = String(data?.error?.message ?? res.status);
@@ -716,6 +759,9 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
     );
   }
   lines.push("«falta» va vacío salvo que falte algo imprescindible. Dentro de los textos escribe los saltos de línea como \\n.");
+  // 13 dic, prueba real: con el estilo arriba, Mistral lo seguía en la nota y a medias en
+  // las redes (el cierre fijo salía en Instagram y no en TikTok). Al final pesa más.
+  if (estilo) lines.push(`Antes de responder, repasa el estilo de escritura de arriba y aplícalo en todos los textos: ${literal ? "título, entradilla, ideas, x, instagram y tiktok (la nota va con las palabras del administrador)" : "título, entradilla, nota, ideas, x, instagram y tiktok"}. Si pide un cierre o una frase fija para una red, ponla en esa red.`);
   return lines.filter((l) => l !== null).join("\n");
 }
 async function prepararGratis(cf: { account: string; token: string }, ctx: Json, texto: string) {
@@ -763,6 +809,7 @@ async function prepararGratis(cf: { account: string; token: string }, ctx: Json,
           if (out.teams.length < before) tried.push({ puestos_sin_decir: before - out.teams.length });
           fixTeamTexts(out, list, texto, phrases);
         } else if (ctx.modo !== "literal") trimBody(out, texto);
+        applyClosings(out, closingsOf(ctx), ctx.modo === "literal");
         console.log("cam-redaccion escritura", JSON.stringify({ tried, estilo: { casa: Boolean(ctx.estilo_casa), mio: Boolean(ctx.estilo_mio) } }));
         if (champions && ranking && !out.sport) out.sport = "champions";
         return { ok: true, modelo: model, paquete: out };
@@ -912,6 +959,8 @@ async function mejorar(args: Json, estilo: Json = {}) {
     .replace(/^["«“]([\s\S]*)["»”]$/, "$1").trim();
   if (out.length < 3) throw new Problem("No salió el texto mejorado. Inténtalo otra vez.", 502);
   if (para === "twitter" && texto.includes("{enlace}") && !out.includes("{enlace}")) out = out.replace(/\s*$/, "") + "\n\n{enlace}";
+  const red = para === "twitter" ? "x" : para;
+  for (const c of closingsOf(estilo)) if (c.donde.includes(red)) out = withClosing(out, c.frase);
   return { ok: true, para, texto: out.slice(0, spec.max) };
 }
 

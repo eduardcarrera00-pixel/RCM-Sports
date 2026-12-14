@@ -115,12 +115,23 @@ Pedido de Eduard: «¿podemos darle un prompt o algo para que siga cierto tipo d
   `cam_redaccion_estilo_guardar(alcance, texto)` para la página (solo `editors`),
   `cam_redaccion_estilo_para(user)` solo para service_role (la función). Migración
   `20261213141830_cam_redaccion_estilo.sql`.
-- Función (v9): `estiloDe(who.id)` → `styleBlock()` va después de las reglas y antes de la
+- Función (v9, v10): `estiloDe(who.id)` → `styleBlock()` va después de las reglas y antes de la
   forma del JSON, en `freePrompt`, en el prompt de Claude y en «Mejorar texto». Dice que el
   estilo **no** permite inventar, alargar ni saltarse las reglas; en modo literal no toca la
   nota. Las frases fijas entre comillas no cuentan como inventadas (`stylePhrases`); los
   datos de una nota de ejemplo sí. Sin estilo guardado los prompts son idénticos a la v8.
   El log `cam-redaccion escritura` dice `estilo: {casa, mio}`.
+- **Cierres fijos (v10)**: una frase del estilo que diga cerrar/terminar/despedirse/firmar
+  con algo entre comillas (`closingsOf`) se añade si el modelo no la puso: antes de los
+  hashtags en Instagram/TikTok, al final en X, último párrafo en la nota (no en literal).
+  Dónde: las redes o la nota que nombre esa frase; si no nombra ninguna, Instagram y TikTok.
+  Si el estilo propio tiene cierre para una red, manda sobre el de CAM Sports. También en
+  «Mejorar texto» de esa red. Al final del prompt gratis se recuerda aplicar el estilo.
+- **Prueba real (13 dic, 7:17 p. m. Toronto, ≈725 neuronas)**, `tests/redaccion-real/resultados-estilo.json`:
+  10/10 con Mistral (2–20 s). Se nota el estilo: pregunta al inicio en 4 de 6, «la neta», sin
+  emojis ni frases prohibidas; el tuteo casi no. Cierre fijo: Instagram 4/8, TikTok 0/8 →
+  por eso la v10 lo añade. Una nota de ejemplo con LeBron/Lakers/112-108 no filtró nada. En
+  literal el modelo tocó la nota, pero la página pone siempre las palabras del admin.
 - **Pruebas con Cloudflare real gastan del cupo diario de los admins** (10.000 neuronas, se
   renueva a las 7 p. m. de Toronto): hacerlas pocas y de noche. El 13 dic las pruebas de la
   mañana agotaron el cupo del día.

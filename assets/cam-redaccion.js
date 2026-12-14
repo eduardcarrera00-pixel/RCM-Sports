@@ -404,7 +404,7 @@ async function openStyle() {
       h('label', {for: 'rdStyleMio'}, 'Tu estilo'),
       h('p', {class: 'rd-help'}, 'Solo cuando preparas tú. Si choca con el de CAM Sports, manda el tuyo.'),
       mio, counter(mio)),
-    h('p', {class: 'rd-help'}, 'Escribe cómo quieres que escriba («frases cortas», «tutea al lector», «termina con una pregunta») o pega una nota tuya como ejemplo. Lo que quieras tal cual, ponlo entre comillas. Para quitar un estilo, déjalo vacío y guarda.'),
+    h('p', {class: 'rd-help'}, 'Escribe cómo quieres que escriba («frases cortas», «tutea al lector», «termina con una pregunta») o pega una nota tuya como ejemplo. Si pides cerrar con una frase entre comillas, sale siempre (en Instagram y TikTok si no dices dónde). Para quitar un estilo, déjalo vacío y guarda.'),
     h('div', {class: 'rd-style-actions'}, save, h('button', {type: 'button', class: 'rd-button rd-ghost', onclick: closeDialog}, 'Cancelar')),
     status));
 }

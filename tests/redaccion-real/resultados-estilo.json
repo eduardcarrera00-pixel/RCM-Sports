@@ -1,0 +1,107 @@
+{
+ "fecha": "2026-12-14T00:17Z (13 dic, 7:17 p. m. Toronto)",
+ "funcion": "cam-redaccion v9 + corredor temporal (cam-redaccion-prueba v6/v7, retirada: 410)",
+ "estilos": {
+  "casa": "Frases cortas y directas. Tuteamos al lector. El primer párrafo empieza con una pregunta. Nada de «sin duda» ni «cabe destacar». En Instagram y TikTok cerramos siempre con «Nos leemos en CAM Sports, Raza Dorada».",
+  "mio": "Escribo como hablo: con humor y sin palabras rebuscadas. Uso «la neta» de vez en cuando. Nunca uso emojis.",
+  "ejemplo": "Así escribo yo (ejemplo): Los Lakers ganaron 112-108 con 34 puntos de LeBron James. Partidazo. La neta, así se juega en marzo. Y ojo con Austin Reaves, que ya no es sorpresa."
+ },
+ "neuronas_total_aprox": 725,
+ "ronda1": [
+  {
+   "id": "op_sin_estilo",
+   "ms": 9929,
+   "empieza_pregunta": false,
+   "cierre_ig": false,
+   "cierre_tt": false,
+   "la_neta": false,
+   "titulo": "¿Qué le pasa a Kansas City?",
+   "p1": "Los Chiefs no son el mismo equipo que dominó la NFL en años recientes. Patrick Mahomes está solo en el campo, la línea ofensiva no lo protege y Andy Reid no ha encontrado la fórmula para reactivar el juego terrestre. La derrota ante los Broncos el domingo complica sus aspiraciones en los playoffs."
+  },
+  {
+   "id": "op_casa_mio",
+   "ms": 10056,
+   "empieza_pregunta": true,
+   "cierre_ig": true,
+   "cierre_tt": false,
+   "la_neta": true,
+   "emojis": 0,
+   "prohibidas": 0,
+   "p1": "¿Qué le está pasando a los Kansas City Chiefs? El equipo que alguna vez dominó la NFL ahora parece perdido. Patrick Mahomes está solo en el campo, la línea ofensiva no lo protege y el juego terrestre es un desastre. La derrota contra los Broncos el domingo lo complica todo para los playoffs.",
+   "ultimo": "La neta, con Mahomes nunca hay que darlos por muertos. Pero si no hacen ajustes, la temporada podría ser más complicada de lo que esperaban.",
+   "tiktok": "¿Qué le está pasando a los Chiefs? Mahomes está solo y la línea ofensiva no lo protege.\n\n#Chiefs #NFL #KansasCity #CAMSports"
+  },
+  {
+   "id": "noticia_ejemplo",
+   "ms": 20140,
+   "fuga_ejemplo": [],
+   "palabras_nota": 140,
+   "nota": "sin LeBron, Lakers, Reaves, 112, 108, 34 ni marzo; el reintento por datos no dichos se usó una vez"
+  },
+  {
+   "id": "corto_casa",
+   "ms": 16038,
+   "empieza_pregunta": true,
+   "palabras_nota": 48,
+   "cierre_ig": false,
+   "cierre_tt": false,
+   "p1": "¿Por qué Pat Mahomes no está brillando como antes? La respuesta está en la línea ofensiva de los Kansas City Chiefs."
+  },
+  {
+   "id": "pr_casa",
+   "ms": 15277,
+   "equipos": [
+    "SF",
+    "CHI",
+    "DEN",
+    "BUF",
+    "DET",
+    "PHI",
+    "JAX",
+    "KC",
+    "CIN",
+    "PIT"
+   ],
+   "titulo": "¿Quiénes son los mejores de la NFL en la Semana 15?",
+   "cierre_ig": false,
+   "cierre_tt": false
+  },
+  {
+   "id": "literal_casa",
+   "ms": 7531,
+   "cierre_ig": true,
+   "nota": "el modelo metió «¿Qué le pasa a los Chiefs? La neta,» en la nota; la página pone siempre las palabras del admin en modo literal (keepWords), así que no llega a publicarse"
+  },
+  {
+   "id": "mejorar_ig",
+   "ms": 2297,
+   "texto": "¿Cómo le haces, Kansas City? Mahomes está solo y la línea no lo protege. La directiva no fichó receptores. La neta, los Chiefs ya no son los de antes. Entrá a CAM Sports para más. Nos leemos en CAM Sports, Raza Dorada. #NFL #Chiefs #CAMSports"
+  }
+ ],
+ "ronda2_con_recordatorio": [
+  {
+   "id": "op_casa_mio",
+   "ms": 8770,
+   "empieza_pregunta": false,
+   "cierre_ig": false,
+   "cierre_tt": false,
+   "la_neta": true
+  },
+  {
+   "id": "corto_casa",
+   "ms": 9396,
+   "empieza_pregunta": true,
+   "cierre_ig": false,
+   "cierre_tt": false,
+   "palabras_nota": 51
+  },
+  {
+   "id": "pr_casa",
+   "ms": 12354,
+   "equipos": 10,
+   "cierre_ig": true,
+   "cierre_tt": false
+  }
+ ],
+ "conclusion": "El tono y las palabras pedidas se notan casi siempre (pregunta al inicio en 4 de 6, «la neta», sin emojis, sin «sin duda»); el tuteo casi no. Los cierres fijos salían a medias (Instagram 4/8, TikTok 0/8): desde la v10 el servidor los añade si faltan. Ningún dato del ejemplo se filtró. 16 de 16 bien con Mistral, 2,3–20 s."
+}
