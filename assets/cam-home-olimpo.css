@@ -22,7 +22,6 @@
   html body.cam-agora #camHomeJornada > .cam-ag-intro {order:-3!important}
   html body.cam-agora #camHomeJornada > .cam-hj-section[data-row="takes"] {order:-2!important}
   html body.cam-agora #camHomeJornada > .cam-ag-compete {order:-1!important}
-  html body.cam-agora #camHomeJornada > .cam-hj-section[data-row="jornada"] {order:1!important}
   html body.cam-agora #camHomeJornada > #camHomePicks {order:2!important}
   html body.cam-agora #camHomeJornada > #aeHomeTakeHistoric {order:3!important}
   html body.cam-agora #camHomeJornada > #aeHomeTopTakes {order:4!important}
@@ -204,8 +203,6 @@
     html body.cam-agora #camHomeJornada {margin-top:-8px!important}
     html body.cam-agora #camHomeJornada .cam-ag-intro {margin-bottom:-6px!important}
     html body.cam-agora #camHomeJornada .cam-ag-compete {padding-top:17px!important}
-    html body.cam-agora #camHomeJornada .cam-hj-section[data-row="jornada"] {scroll-margin-top:90px!important}
-    html body.cam-agora #camHomeJornada .cam-hj-section[data-row="jornada"] .cam-hj-row {padding-right:16px!important}
   }
   @media(max-width:350px){
     html body.cam-agora #camHomeJornada .cam-home-take-rank .cam-ag-metal {font-size:10.7px!important;left:36px!important}

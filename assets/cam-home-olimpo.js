@@ -5,8 +5,7 @@
   const root = $('camHomeJornada');
   if (!root || root.querySelector('.cam-ag-intro')) return;
   const takes = root.querySelector('[data-row="takes"]');
-  const games = root.querySelector('[data-row="jornada"]');
-  if (!takes || !games) return;
+  if (!takes) return;
 
   function node(tag, cls, text) {
     const el = document.createElement(tag);
@@ -70,10 +69,8 @@
     node('p', 'note', 'Aparece junto a tu nombre en cada take.'));
   const actions = node('div', 'actions');
   const play = button('play', 'Jugar quiniela', () => {
-    if (!games.hidden) {
-      games.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-      games.querySelector('.cam-hj-more')?.focus({preventScroll:true});
-    } else window.camGoQuiniela?.(games.dataset.nextSport || 'nfl');
+    if (window.camHomeJornada?.playQuiniela) window.camHomeJornada.playQuiniela();
+    else window.camGoQuiniela?.('nfl');
   }, 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7l5 3.6-2 5.4H9l-2-5.4L12 7Zm0 0V2M7 10.6l-4-1.2M17 10.6l4-1.2M9 16l-2.5 4.2M15 16l2.5 4.2');
   actions.append(play, button('pick', 'Subir un pick', () => {
     if (window.aeOpenPickComposer) window.aeOpenPickComposer();
@@ -81,7 +78,7 @@
   }, 'M20 10a9 9 0 1 1-6-6M16 12a5 5 0 1 1-5-5m0 6L21 3m-5 5V4l3-3v4h4l-3 3Z'));
   compete.append(copy, actions);
   // Orden real de lectura y de teclado, sin copias del carrusel ni de los partidos.
-  root.append(intro, takes, compete, games, root.querySelector('[data-row="news"]'));
+  root.append(intro, takes, compete, root.querySelector('[data-row="news"]'));
   root.setAttribute('aria-labelledby', title.id);
 
   // El mismo récord y la misma tabla de Inicio. Sus controles mantienen los filtros y la sesión.
