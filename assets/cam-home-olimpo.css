@@ -1,0 +1,168 @@
+/* CAM SPORTS · Inicio «Camino al Olimpo» en el teléfono (14 dic 2026).
+   Lo monta assets/cam-home-olimpo.js con body.cam-olimpo (Inicio + ≤ 760 px).
+   Mismo patrón que cam-home-jornada.css: capa cam-banners con !important y
+   selectores con body.cam-olimpo para ganar a las reglas de la portada.
+   Orden: fecha y titular → Α Tu Take → Β Compite (Quinielas) → Γ Sube al Olimpo
+   → meandro → El Ágora (Takes de la comunidad) → Picks → noticias. */
+@layer cam-banners {
+  html body #camHomeJornada {
+    --ol-page:#faf6ef; --ol-ink:#13324d; --ol-muted:#5e5446;
+    --ol-gold:#7a5526; --ol-bronze:#b0803f; --ol-rail:176,128,63;
+    --ol-card:#f2e5ce; --ol-card-line:rgba(176,128,63,.42); --ol-dash:rgba(122,85,38,.45); --ol-example:#5e5446;
+    --ol-mic:#245a82; --ol-mic-bg:rgba(36,90,130,.10); --ol-mic-line:rgba(36,90,130,.55);
+    --ol-ladder:#fffdf9; --ol-ladder-line:rgba(133,91,67,.22); --ol-stone:rgba(19,50,77,.07); --ol-edge:rgba(19,50,77,.22);
+    --ol-first-bg:#13324d; --ol-first-ink:#f2d29a;
+    --ol-meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13H18M14 13V1H4V9H10V5H7' fill='none' stroke='%23B0803F' stroke-width='1.3'/%3E%3C/svg%3E");
+  }
+  html.dark body #camHomeJornada {
+    --ol-page:#0e1f2c; --ol-ink:#f3ebdd; --ol-muted:#c2cdd4;
+    --ol-gold:#e8bf79; --ol-bronze:#c9aa6b; --ol-rail:201,170,107;
+    --ol-card:linear-gradient(150deg,#264b74 0%,#18395e 55%,#122f4e 100%); --ol-card-line:rgba(232,191,121,.45); --ol-dash:rgba(217,173,132,.6); --ol-example:#d8c9b2;
+    --ol-mic:#a5d1ed; --ol-mic-bg:rgba(140,194,228,.16); --ol-mic-line:rgba(165,209,237,.8);
+    --ol-ladder:#102b3e; --ol-ladder-line:rgba(217,173,132,.22); --ol-stone:rgba(243,235,221,.07); --ol-edge:rgba(243,235,221,.22);
+    --ol-first-bg:#e8bf79; --ol-first-ink:#0b2233;
+    --ol-meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13H18M14 13V1H4V9H10V5H7' fill='none' stroke='%23A88A4D' stroke-width='1.3'/%3E%3C/svg%3E");
+  }
+
+  /* Fuera del teléfono (o fuera de Inicio) las piezas nuevas no existen a la vista. */
+  html body:not(.cam-olimpo) #camHomeJornada :is(.cam-ol-hero, .cam-ol-take, .cam-ol-rank, .cam-ol-meander, .cam-ol-compete, .cam-ol-agora) { display:none!important; }
+
+  /* ---------- orden ---------- */
+  html body.cam-olimpo #camHomeJornada > .cam-ol-hero { order:-3!important; }
+  html body.cam-olimpo #camHomeJornada > .cam-ol-take { order:-2!important; }
+  html body.cam-olimpo #camHomeJornada > .cam-ol-rank { order:1!important; }
+  html body.cam-olimpo #camHomeJornada > .cam-ol-meander { order:2!important; }
+
+  /* ---------- fecha y titular ---------- */
+  html body.cam-olimpo #camHomeJornada .cam-ol-hero {
+    display:flex!important; flex-direction:column!important; align-items:center!important; gap:9px!important;
+    margin:6px 0 -2px!important; padding:0 8px!important; text-align:center!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-date {
+    margin:0!important; color:var(--ol-bronze)!important;
+    font:700 12px/1.3 Cinzel,Georgia,serif!important; letter-spacing:.2em!important; text-transform:uppercase!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-title {
+    margin:0!important; color:var(--ol-ink)!important;
+    font:600 29px/1.15 "Playfair Display",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-title em { font-style:italic!important; color:var(--ol-gold)!important; }
+  /* La base escalonada del logo: dos filetes, el de abajo más ancho. */
+  html body.cam-olimpo #camHomeJornada .cam-ol-base {
+    display:block!important; width:132px!important; height:7px!important;
+    background:linear-gradient(var(--ol-bronze),var(--ol-bronze)) center top/86% 2px no-repeat,
+               linear-gradient(var(--ol-bronze),var(--ol-bronze)) center bottom/100% 2px no-repeat!important;
+  }
+
+  /* ---------- el camino: columna acanalada y medallas Α Β Γ ---------- */
+  html body.cam-olimpo #camHomeJornada .cam-ol-step { position:relative!important; padding:0 0 0 46px!important; }
+  html body.cam-olimpo #camHomeJornada > .cam-hj-section.cam-ol-quinielas { position:relative!important; display:block!important; padding:0 0 0 46px!important; }
+  html body.cam-olimpo #camHomeJornada :is(.cam-ol-step, .cam-ol-quinielas)::before {
+    content:""!important; position:absolute!important; left:10px!important; width:14px!important; top:0!important; bottom:-24px!important;
+    background:linear-gradient(90deg,rgba(var(--ol-rail),.5) 0 1px,transparent 1px 6.5px,rgba(var(--ol-rail),.85) 6.5px 7.5px,transparent 7.5px 13px,rgba(var(--ol-rail),.5) 13px 14px)!important;
+    pointer-events:none!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-take::before { top:17px!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rank::before { bottom:auto!important; height:17px!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-label {
+    display:flex!important; align-items:center!important; gap:12px!important;
+    margin:0 0 10px -46px!important; min-height:34px!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-medal {
+    position:relative!important; z-index:1!important; flex:0 0 34px!important;
+    display:inline-flex!important; align-items:center!important; justify-content:center!important;
+    width:34px!important; height:34px!important; border-radius:50%!important;
+    border:1.5px solid var(--ol-gold)!important; background:var(--ol-page)!important; color:var(--ol-gold)!important;
+    font:700 16px/1 Cinzel,Georgia,serif!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-medal.is-first { background:var(--ol-first-bg)!important; color:var(--ol-first-ink)!important; border-color:var(--ol-first-bg)!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-medal.is-last { border-color:var(--ol-bronze)!important; color:var(--ol-bronze)!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-label-text {
+    color:var(--ol-gold)!important; font:700 13px/1.2 Cinzel,Georgia,serif!important; letter-spacing:.16em!important; text-transform:uppercase!important;
+  }
+
+  /* ---------- Α · Tu Take ---------- */
+  html body.cam-olimpo #camHomeJornada .cam-ol-take-card {
+    display:flex!important; flex-direction:column!important; gap:14px!important;
+    padding:20px 18px!important; border-radius:22px!important;
+    border:1px solid var(--ol-card-line)!important; background:var(--ol-card)!important; box-shadow:var(--hj-shadow)!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-take-title {
+    margin:0!important; color:var(--ol-ink)!important;
+    font:600 25px/1.15 "Playfair Display",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-take-row { display:flex!important; align-items:center!important; gap:10px!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-take-example {
+    flex:1 1 auto!important; min-width:0!important; min-height:60px!important; margin:0!important; padding:10px 14px!important;
+    border:1.5px dashed var(--ol-dash)!important; border-radius:16px!important; background:transparent!important; box-shadow:none!important;
+    color:var(--ol-example)!important; text-align:left!important; text-transform:none!important; letter-spacing:0!important;
+    font:italic 600 15.5px/1.35 "Playfair Display",Georgia,serif!important; cursor:pointer!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-mic {
+    flex:0 0 58px!important; display:inline-flex!important; align-items:center!important; justify-content:center!important;
+    width:58px!important; height:58px!important; margin:0!important; padding:0!important; border-radius:50%!important;
+    border:1.5px solid var(--ol-mic-line)!important; background:var(--ol-mic-bg)!important; color:var(--ol-mic)!important;
+    box-shadow:none!important; cursor:pointer!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-mic svg { display:block!important; width:25px!important; height:25px!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-mic:active,
+  html body.cam-olimpo #camHomeJornada .cam-ol-take-example:active { transform:scale(.97)!important; }
+
+  /* ---------- Β · Compite: la sección «Quinielas» dentro del camino ---------- */
+  html body.cam-olimpo #camHomeJornada .cam-ol-quinielas .cam-hj-row {
+    margin:0 -16px 0 0!important; padding:2px 16px 12px 0!important; scroll-padding-inline:0 16px!important;
+  }
+
+  /* ---------- Γ · Sube al Olimpo ---------- */
+  html body.cam-olimpo #camHomeJornada .cam-ol-ladder {
+    display:flex!important; flex-direction:column!important; gap:10px!important; width:100%!important;
+    margin:0!important; padding:16px 14px 14px!important; border-radius:22px!important;
+    border:1px solid var(--ol-ladder-line)!important; background:var(--ol-ladder)!important; box-shadow:var(--hj-shadow)!important;
+    color:var(--ol-ink)!important; text-align:left!important; text-transform:none!important; letter-spacing:0!important; cursor:pointer!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rungs { display:flex!important; align-items:flex-end!important; justify-content:space-between!important; gap:4px!important; height:86px!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung { flex:1 1 0!important; min-width:0!important; display:flex!important; flex-direction:column!important; align-items:center!important; gap:4px!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung .cam-rank-emblem { display:block!important; width:22px!important; height:26px!important; opacity:.42!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung .cam-rank-emblem svg { display:block!important; width:100%!important; height:100%!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung.is-done .cam-rank-emblem { opacity:.8!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung.is-top .cam-rank-emblem { opacity:.85!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung.is-mine .cam-rank-emblem { opacity:1!important; width:28px!important; height:33px!important; filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-stone {
+    display:block!important; width:100%!important; height:calc(6px + var(--step,0) * 8px)!important;
+    background:var(--ol-stone)!important; border-top:1.5px solid var(--ol-edge)!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung.is-mine .cam-ol-stone { background:rgba(var(--ol-rail),.28)!important; border-top-color:var(--ol-gold)!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-rung.is-top .cam-ol-stone { border-top-color:var(--ol-bronze)!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-ends {
+    display:flex!important; justify-content:space-between!important; gap:8px!important;
+    font:700 10.5px/1.3 Cinzel,Georgia,serif!important; letter-spacing:.08em!important; text-transform:uppercase!important; color:var(--ol-muted)!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-mine { color:var(--ol-gold)!important; }
+  html body.cam-olimpo #camHomeJornada .cam-ol-note { color:var(--ol-muted)!important; font:500 13px/1.4 Inter,system-ui,sans-serif!important; }
+
+  /* ---------- meandro y El Ágora ---------- */
+  html body.cam-olimpo #camHomeJornada .cam-ol-meander {
+    display:block!important; height:14px!important; margin:8px -16px 0!important; opacity:.75!important;
+    background:var(--ol-meander) left center/18px 14px repeat-x!important;
+  }
+  html body.cam-olimpo #camHomeJornada .cam-ol-agora {
+    margin:0 0 4px!important; padding:0 2px!important; color:var(--ol-bronze)!important;
+    font:700 12px/1.3 Cinzel,Georgia,serif!important; letter-spacing:.22em!important; text-transform:uppercase!important;
+  }
+
+  @media (max-width:359px) {
+    html body.cam-olimpo #camHomeJornada .cam-ol-title { font-size:25px!important; }
+    html body.cam-olimpo #camHomeJornada .cam-ol-take-title { font-size:22px!important; }
+    html body.cam-olimpo #camHomeJornada .cam-ol-take-example { font-size:14px!important; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html body.cam-olimpo #camHomeJornada :is(.cam-ol-mic, .cam-ol-take-example):active { transform:none!important; }
+  }
+}
+
+/* «Tu Take» ya abre el camino: en el Ágora sobran la tarjeta-invitación y su enlace.
+   En la capa cam-display-clarity (la primera que declara index.html), donde
+   cam-home-takes-unified.css da tamaño a esas dos piezas. */
+@layer cam-display-clarity {
+  html body.cam-olimpo #camHomeJornada .cam-hj-section[data-row="takes"] .cam-hj-item:is(.is-take-intro, .is-sep) { display:none!important; }
+}

@@ -1,0 +1,38 @@
+/* CAM SPORTS · Dictar un Take (14 dic 2026): el botón «Dicta tu Take» del
+   formulario de Takes (assets/cam-take-dictado.js). Azul suave, el color de los
+   Takes en Inicio; noche por defecto, como el formulario, y su versión de día.
+   En la capa cam-banners para ganar a la esquina global de cam-rounded-editorial. */
+@layer cam-banners {
+  html body #freeTakesForm .cam-dictado {
+    grid-column:1 / -1!important; display:flex!important; flex-direction:column!important; align-items:stretch!important; gap:7px!important;
+    margin:0 0 4px!important; padding:0!important;
+  }
+  html body #freeTakesForm .cam-dictado-btn {
+    display:flex!important; align-items:center!important; justify-content:center!important; gap:12px!important;
+    width:100%!important; min-height:56px!important; margin:0!important; padding:6px 18px 6px 8px!important;
+    border:1.5px solid rgba(165,209,237,.75)!important; border-radius:999px!important;
+    background:rgba(140,194,228,.14)!important; box-shadow:none!important;
+    color:#a5d1ed!important; font:700 16px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important;
+    cursor:pointer!important; -webkit-tap-highlight-color:transparent!important;
+  }
+  html body #freeTakesForm .cam-dictado-icon {
+    display:inline-flex!important; align-items:center!important; justify-content:center!important; flex:0 0 42px!important;
+    width:42px!important; height:42px!important; border-radius:50%!important;
+    background:#a5d1ed!important; color:#0b2636!important;
+  }
+  html body #freeTakesForm .cam-dictado-icon svg { display:block!important; width:21px!important; height:21px!important; }
+  html body #freeTakesForm .cam-dictado-btn.is-listening { border-color:#f0a08c!important; background:rgba(232,124,100,.16)!important; color:#f6b8a8!important; }
+  html body #freeTakesForm .cam-dictado-btn.is-listening .cam-dictado-icon { background:#f0a08c!important; animation:camDictadoPulse 1.3s ease-in-out infinite!important; }
+  html body #freeTakesForm .cam-dictado-hint { margin:0!important; padding:0 6px!important; color:#bfc9cb!important; font:500 13px/1.4 Inter,system-ui,sans-serif!important; text-align:center!important; }
+
+  html:not(.dark) body #freeTakesForm .cam-dictado-btn { border-color:rgba(36,90,130,.5)!important; background:rgba(36,90,130,.08)!important; color:#1f4f74!important; }
+  html:not(.dark) body #freeTakesForm .cam-dictado-icon { background:#245a82!important; color:#fff9ef!important; }
+  html:not(.dark) body #freeTakesForm .cam-dictado-btn.is-listening { border-color:#b5523f!important; background:rgba(181,82,63,.10)!important; color:#923f33!important; }
+  html:not(.dark) body #freeTakesForm .cam-dictado-btn.is-listening .cam-dictado-icon { background:#b5523f!important; color:#fff9ef!important; }
+  html:not(.dark) body #freeTakesForm .cam-dictado-hint { color:#66727a!important; }
+
+  @keyframes camDictadoPulse { 0%,100% { box-shadow:0 0 0 0 rgba(232,124,100,.45); } 50% { box-shadow:0 0 0 8px rgba(232,124,100,0); } }
+  @media (prefers-reduced-motion:reduce) {
+    html body #freeTakesForm .cam-dictado-btn.is-listening .cam-dictado-icon { animation:none!important; }
+  }
+}

@@ -118,7 +118,9 @@
         "assets/cam-interface-unificada.css",
         "assets/cam-picks-desplegables.css",
         "assets/cam-perfil-rangos.css",
-        "assets/cam-escudo-foto.css"
+        "assets/cam-escudo-foto.css",
+        "assets/cam-home-olimpo.css",
+        "assets/cam-take-dictado.css"
       ]
     }
   ]
