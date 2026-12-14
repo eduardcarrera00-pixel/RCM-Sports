@@ -11,6 +11,22 @@
   };
   let period='all',loading=false,pending=false,sequence=0,lastLoad=0;
 
+  // El historial de una firma es global. Cambiar la tabla a «Mensual» no altera el historial.
+  const lifetime = new Map();
+  function showRecord(node, id) {
+    const row = lifetime.get(id);
+    const total = Number(row?.total_resolved);
+    const correct = Number(row?.correct_takes);
+    const hasScore = total > 0 && Number.isInteger(correct) && correct >= 0 && correct <= total;
+    const place = Number(row?.current_position);
+    node.replaceChildren();
+    if (hasScore || place > 0) {
+      node.append(el('strong', hasScore ? correct + ' de ' + total : '#' + place),
+        el('span', hasScore ? 'takes acertados' : 'en takes'));
+    } else node.textContent = 'Ver historial';
+  }
+  window.camHomeTakeRecord = showRecord;
+
   function empty(list,text){
     if(!list)return;
     const row=el('tr');
@@ -102,6 +118,13 @@
     const byUser=new Map((Array.isArray(movements)?movements:[]).map(m=>[m.user_id,m]));
     const best=$('aeTopTakesPositive'),worst=$('aeTopTakesNegative');
     const rows=Array.isArray(data)?data:[];
+    if (period === 'all') {
+      // La tabla muestra los extremos. La posición histórica también llega para el resto.
+      lifetime.clear();
+      for (const [id, entry] of byUser) lifetime.set(id, entry);
+      for (const row of rows) lifetime.set(row.user_id, row);
+      for (const node of document.querySelectorAll('.cam-ag-record')) showRecord(node, node.dataset.author);
+    }
     // An empty all-time result means there is no ranking to feature yet.
     // Keep a selected monthly empty state visible so its period switch remains usable.
     const panel=$('aeHomeTopTakes');

@@ -69,20 +69,32 @@
     author.setAttribute('aria-label','Ver perfil de '+(t.author||'la comunidad'));
     author.addEventListener('click',()=>{if(t.author_id)window.openAePublicProfile?.(t.author_id);});
     const rank=make('span',null,'cam-home-take-rank');
+    rank.dataset.showCompetition='true';
     rank.dataset.rankFace=String(t.author_id||'');
     window.CamLeagues?.avatar?.(rank,t.author_id);
     const name=make('span',author.textContent,'cam-home-take-name');
     author.replaceChildren(rank,name);
-    footer.append(author);
+    item.append(author);
+    if(t.author_id){
+      const history=make('button',null,'cam-ag-record');
+      history.type='button';
+      history.dataset.author=String(t.author_id);
+      history.addEventListener('click',()=>window.openAePublicProfile?.(t.author_id,true,'takes'));
+      window.camHomeTakeRecord?.(history,history.dataset.author);
+      item.append(history);
+    }
 
     const stats=make('span',null,'cam-hj-votes cam-home-take-stats');
     const own=Boolean(viewerId&&t.author_id&&String(viewerId)===String(t.author_id));
-    for(const [direction,label,key,css] of [
-      [1,'▲','upvotes','is-up'],
-      [-1,'▼','downvotes','is-down']
+    for(const [direction,key,css] of [
+      [1,'upvotes','is-up'],
+      [-1,'downvotes','is-down']
     ]){
       const value=count(t,key);
-      const button=make('button',label+' '+value,css+' cam-home-take-vote');
+      const button=make('button',null,css+' cam-home-take-vote');
+      const icon=make('i',null,'fa-regular fa-thumbs-'+(direction===1?'up':'down'));
+      icon.setAttribute('aria-hidden','true');
+      button.append(icon,document.createTextNode(String(value)));
       button.type='button';
       button.disabled=own;
       button.setAttribute('aria-label',(direction===1?'Apoyar':'Cuestionar')+' este Take. Votos actuales: '+value+(own?'. No puedes votar tu propio Take.':''));

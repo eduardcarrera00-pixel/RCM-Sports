@@ -563,6 +563,13 @@ function paintAvatar(node,lv,named=false){
   node.dataset.rank=known?KEYS[level(lv)]:(lv==='none'?'none':'pending');
   const kids=[pic];
   if(named)kids.push(el('span',known?LEVELS[level(lv)]:'\u00a0','cam-rank-avatar-name'));
+  if(node.dataset.showCompetition==='true'){
+    const data=identityCache.get(node.dataset.rankFace);
+    const best=topRank((data?.ranks||[]).map(r=>({competition:r.competition,rank:r.rank_level??r.rank})));
+    const label=COMPETITIONS[best?.competition];
+    const caption=known?[LEVELS[level(lv)],label].filter(Boolean).join(' · '):'';
+    kids.push(el('span',caption,'cam-ag-metal'));
+  }
   node.replaceChildren(...kids);
   if(known)node.title='Rango '+LEVELS[level(lv)];else node.removeAttribute('title');
   return node;

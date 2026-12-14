@@ -1,200 +1,132 @@
-/* CAM SPORTS · Inicio «Camino al Olimpo» en el teléfono (14 dic 2026).
-   Pedido de Eduard: el centro de la página son los Takes y después se compite.
-   Diseño F del lienzo «Inicio con el Take al centro»: la fecha en números
-   romanos, «Eso que solo tú ves venir.» y un camino con una columna acanalada
-   y tres pasos Α · Β · Γ:
-     Α Tu Take  → tarjeta propia: «¿Qué va a pasar?», el ejemplo (abre el
-                  formulario) y el micrófono (dicta con cam-take-dictado.js);
-     Β Compite  → la sección «Quinielas» de siempre (cam-home-jornada.js);
-     Γ Sube al Olimpo → los siete escudos de rango sobre escalones (los dibuja
-                  CamLeagues.emblem); el rango propio sale de la cabecera.
-   Después, una franja de meandro y «El Ágora» (los Takes de la comunidad).
-   No pide nada nuevo a la base de datos ni mueve las secciones existentes:
-   añade piezas dentro de #camHomeJornada y el orden lo pone cam-home-olimpo.css.
-   Solo en el teléfono (≤ 760 px) y con Inicio activo; en escritorio no cambia. */
+/* CAM SPORTS · El Ágora. Inicio comparte los botones y los datos del resto del sitio. */
 (() => {
   'use strict';
+  const $ = id => document.getElementById(id);
+  const root = $('camHomeJornada');
+  if (!root || root.querySelector('.cam-ag-intro')) return;
+  const takes = root.querySelector('[data-row="takes"]');
+  const games = root.querySelector('[data-row="jornada"]');
+  if (!takes || !games) return;
 
-  const phone = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
-  const LEVELS = ['Cobre', 'Bronce', 'Plata', 'Oro', 'Platino', 'Diamante', 'Leyenda CAM'];
-  const KEYS = ['cobre', 'bronce', 'plata', 'oro', 'platino', 'diamante', 'leyenda'];
-  const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
-
-  function el(tag, text, className, attrs) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = text;
-    if (className) node.className = className;
-    if (attrs) for (const [k, v] of Object.entries(attrs)) if (v != null) node.setAttribute(k, v);
-    return node;
+  function node(tag, cls, text) {
+    const el = document.createElement(tag);
+    el.className = 'cam-ag-' + cls;
+    if (text) el.textContent = text;
+    return el;
   }
-  function roman(n) {
-    let x = Math.max(1, Math.min(3999, Math.floor(Number(n) || 1))), out = '';
-    for (const [v, s] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) {
-      while (x >= v) { out += s; x -= v; }
+  function button(cls, text, fn, path) {
+    const b = node('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    if (path) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const icon = document.createElementNS(svg.namespaceURI, 'path');
+      icon.setAttribute('d', path);
+      svg.append(icon);
+      b.prepend(svg);
     }
-    return out;
+    return b;
   }
-  function medal(letter, kind) {
-    return el('span', letter, 'cam-ol-medal' + (kind ? ' is-' + kind : ''), { 'aria-hidden': 'true' });
-  }
-  function stepLabel(letter, text, kind, id) {
-    const row = el('div', null, 'cam-ol-label');
-    row.append(medal(letter, kind), el('span', text, 'cam-ol-label-text', id ? { id } : null));
-    return row;
-  }
+  const openTake = () => window.aeOpenTakeComposer?.();
+  const intro = node('section', 'intro');
+  const title = node('h2', 'title', 'Dilo antes');
+  title.append(node('em', 'em', 'de que pase.'));
+  title.id = 'camAgoraTitle';
+  intro.setAttribute('aria-labelledby', title.id);
+  const card = node('div', 'composer');
+  const head = node('div', 'head');
+  const crest = node('span', 'crest');
+  const signature = button('identity', '', () => {
+    if (typeof currentUser !== 'undefined' && currentUser) window.openAeProfile?.('rangos');
+    else window.openUserAuthModal?.();
+  });
+  const user = node('strong', 'user');
+  const rank = node('span', 'rank');
+  signature.append(crest, user, rank);
+  const hint = node('p', 'hint', 'Tu mejor rango en quinielas o picks aparece en cada take. El historial solo cuenta los takes evaluados. Los votos muestran el apoyo de la comunidad.');
+  hint.id = 'camAgoraInfo';
+  hint.hidden = true;
+  const info = button('info', '', () => {
+    hint.hidden = !hint.hidden;
+    info.setAttribute('aria-expanded', String(!hint.hidden));
+  }, 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 11v5m0-9v.5');
+  info.setAttribute('aria-label', 'Cómo se gana el rango y cómo cuentan los aciertos');
+  info.setAttribute('aria-controls', hint.id);
+  info.setAttribute('aria-expanded', 'false');
+  head.append(signature, info);
+  const prompt = button('question', '¿Qué crees que va a pasar?', openTake);
+  const publish = button('publish', 'Publicar mi take', openTake,
+    'M4 16 17 3a2.5 2.5 0 0 1 3.5 0l.5.5a2.5 2.5 0 0 1 0 3.5L8 20l-5 1 1-5ZM15 5l4 4m-8 12h10');
+  for (const b of [prompt, publish]) b.setAttribute('aria-haspopup', 'dialog');
+  card.append(head, hint, prompt, publish);
+  intro.append(title, card);
+  const compete = node('section', 'compete');
+  const copy = node('div', 'copy');
+  const badge = node('span', 'badge');
+  if (window.CamLeagues) badge.append(window.CamLeagues.emblem(4));
+  copy.append(badge, node('h3', 'lead', 'Tu rango se gana compitiendo'),
+    node('p', 'note', 'Aparece junto a tu nombre en cada take.'));
+  const actions = node('div', 'actions');
+  const play = button('play', 'Jugar quiniela', () => {
+    if (!games.hidden) {
+      games.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      games.querySelector('.cam-hj-more')?.focus({preventScroll:true});
+    } else window.camGoQuiniela?.(games.dataset.nextSport || 'nfl');
+  }, 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7l5 3.6-2 5.4H9l-2-5.4L12 7Zm0 0V2M7 10.6l-4-1.2M17 10.6l4-1.2M9 16l-2.5 4.2M15 16l2.5 4.2');
+  actions.append(play, button('pick', 'Subir un pick', () => {
+    if (window.aeOpenPickComposer) window.aeOpenPickComposer();
+    else window.filterByCategory?.('Picks');
+  }, 'M20 10a9 9 0 1 1-6-6M16 12a5 5 0 1 1-5-5m0 6L21 3m-5 5V4l3-3v4h4l-3 3Z'));
+  compete.append(copy, actions);
+  // Orden real de lectura y de teclado, sin copias del carrusel ni de los partidos.
+  root.append(intro, takes, compete, games, root.querySelector('[data-row="news"]'));
+  root.setAttribute('aria-labelledby', title.id);
 
-  /* ---------- acciones ---------- */
-  function openComposer() {
-    if (typeof window.aeOpenTakeComposer === 'function') window.aeOpenTakeComposer();
+  // El mismo récord y la misma tabla de Inicio. Sus controles mantienen los filtros y la sesión.
+  const record = $('aeHomeTakeHistoric');
+  const table = $('aeHomeTopTakes');
+  if (record) root.append(record);
+  if (table) {
+    const label = node('h3', 'ranking-title', 'Clasificación de takes');
+    table.prepend(label);
+    root.append(table);
   }
-  // El reconocimiento de voz tiene que arrancar dentro del mismo toque (Safari lo exige):
-  // primero se empieza a escuchar y después se abre el formulario, que recibe el texto.
-  function dictate() {
-    try { window.camTakeDictation?.start?.(); } catch {}
-    openComposer();
+  const header = $('camHeaderRank');
+  function identity() {
+    const account = typeof currentUser !== 'undefined' && currentUser;
+    const signed = Boolean(account?.id);
+    const username = String(account?.username || '').trim().replace(/^@+/, '');
+    const known = signed && header && !header.hidden && header.dataset.rank;
+    const key = known || (signed ? 'pending' : 'cobre');
+    const levels = window.CamLeagues?.levels || [];
+    const index = levels.findIndex(n => n.toLowerCase().split(' ')[0] === key);
+    const name = signed ? (username ? '@' + username : 'Mi perfil') : 'Tu primer take';
+    const text = known ? (header.title || '').replace(/^Rango /,'') : signed ? 'Ver mi rango' : 'Empiezas en Cobre';
+    if (user.textContent !== name) user.textContent = name;
+    if (rank.textContent !== text) rank.textContent = text;
+    if (crest.dataset.rank !== key) {
+      crest.dataset.rank = key;
+      signature.dataset.rank = key;
+      const shield = window.CamLeagues?.emblem(Math.max(0, index));
+      if (shield && key === 'pending') shield.dataset.rank = 'pending';
+      crest.replaceChildren(...(shield ? [shield] : []));
+    }
   }
-  function openRanks() {
-    if (typeof window.openAeProfile === 'function') window.openAeProfile('rangos');
-  }
-
-  /* ---------- piezas ---------- */
-  let built = null;
-  function build() {
-    if (built) return built;
-    const hero = el('header', null, 'cam-ol-hero');
-    const date = el('p', '', 'cam-ol-date');
-    const title = el('h2', null, 'cam-ol-title');
-    title.append(document.createTextNode('Eso que solo tú '), el('em', 'ves venir.'));
-    hero.append(date, title, el('span', null, 'cam-ol-base', { 'aria-hidden': 'true' }));
-
-    // Α · Tu Take
-    const take = el('section', null, 'cam-ol-step cam-ol-take', { 'aria-labelledby': 'camOlTakeLabel' });
-    const card = el('div', null, 'cam-ol-take-card');
-    const question = el('h3', '¿Qué va a pasar?', 'cam-ol-take-title');
-    const line = el('div', null, 'cam-ol-take-row');
-    const example = el('button', 'Ej.: Gilberto Mora será Balón de Oro en 2030', 'cam-ol-take-example', {
-      type: 'button', 'aria-label': 'Escribir mi Take. Ejemplo: Gilberto Mora será Balón de Oro en 2030'
-    });
-    example.addEventListener('click', openComposer);
-    const mic = el('button', null, 'cam-ol-mic', { type: 'button', 'aria-label': 'Dictar mi Take' });
-    mic.innerHTML = MIC;
-    mic.addEventListener('click', dictate);
-    line.append(example, mic);
-    card.append(question, line);
-    take.append(stepLabel('Α', 'Tu Take', 'first', 'camOlTakeLabel'), card);
-
-    // Β · Compite (la etiqueta va dentro de la sección «Quinielas»)
-    const compete = stepLabel('Β', 'Compite');
-    compete.classList.add('cam-ol-compete');
-
-    // Γ · Sube al Olimpo
-    const rank = el('section', null, 'cam-ol-step cam-ol-rank', { 'aria-labelledby': 'camOlRankLabel' });
-    const ladder = el('button', null, 'cam-ol-ladder', { type: 'button' });
-    const steps = el('span', null, 'cam-ol-rungs', { 'aria-hidden': 'true' });
-    const rungs = LEVELS.map((name, i) => {
-      const rung = el('span', null, 'cam-ol-rung');
-      rung.dataset.rank = KEYS[i];
-      const emblem = window.CamLeagues?.emblem ? window.CamLeagues.emblem(i) : el('span', null, 'cam-ol-shield');
-      rung.append(emblem, el('span', null, 'cam-ol-stone'));
-      rung.style.setProperty('--step', String(i));
-      steps.append(rung);
-      return rung;
-    });
-    const ends = el('span', null, 'cam-ol-ends');
-    const mine = el('span', '', 'cam-ol-mine');
-    ends.append(mine, el('span', 'Leyenda CAM', 'cam-ol-top'));
-    const note = el('span', 'Cada mes sube el 20 % mejor.', 'cam-ol-note');
-    ladder.append(steps, ends, note);
-    ladder.addEventListener('click', openRanks);
-    rank.append(stepLabel('Γ', 'Sube al Olimpo', 'last', 'camOlRankLabel'), ladder);
-
-    // Franja de meandro y antetítulo del Ágora
-    const meander = el('div', null, 'cam-ol-meander', { 'aria-hidden': 'true' });
-    const agora = el('p', 'El Ágora', 'cam-ol-agora');
-
-    built = { hero, date, take, compete, rank, ladder, rungs, mine, meander, agora };
-    return built;
-  }
-
-  function paintDate(parts) {
-    const d = new Date();
-    const day = d.toLocaleDateString('es', { weekday: 'long' });
-    const month = d.toLocaleDateString('es', { month: 'long' });
-    parts.date.textContent = day + ' ' + roman(d.getDate()) + ' · ' + month;
-    parts.date.setAttribute('aria-label', d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }));
-  }
-
-  // El rango propio sale del escudo de la cabecera (cam-leagues.js); sin sesión, Cobre.
-  function currentLevel() {
-    const b = document.getElementById('camHeaderRank');
-    const key = b && !b.hidden ? b.dataset.rank : '';
-    const n = KEYS.indexOf(key);
-    return n >= 0 ? n : -1;
-  }
-  function paintRank(parts) {
-    const n = currentLevel();
-    const at = n >= 0 ? n : 0;
-    parts.rungs.forEach((rung, i) => {
-      rung.classList.toggle('is-mine', i === at);
-      rung.classList.toggle('is-done', i < at);
-      rung.classList.toggle('is-top', i === LEVELS.length - 1);
-    });
-    parts.mine.textContent = n >= 0 ? LEVELS[n] + ' · Tú' : 'Empiezas en Cobre';
-    parts.ladder.setAttribute('aria-label', (n >= 0 ? 'Tu rango: ' + LEVELS[n] : 'Todos empiezan en Cobre')
-      + '. Siete rangos, de Cobre a Leyenda CAM. Ver los rangos');
-  }
-
-  /* ---------- montar y desmontar ---------- */
-  const host = () => document.getElementById('camHomeJornada');
-  const active = () => !!phone && phone.matches && document.body.classList.contains('cam-home-jornada');
-  let on = false;
-
-  function mount(root) {
-    const parts = build();
-    if (parts.hero.parentNode !== root) root.prepend(parts.hero);
-    if (parts.take.parentNode !== root) parts.hero.after(parts.take);
-    const quinielas = root.querySelector('.cam-hj-section[data-row="jornada"]');
-    if (quinielas) {
-      quinielas.classList.add('cam-ol-step', 'cam-ol-quinielas');
-      if (parts.compete.parentNode !== quinielas) quinielas.prepend(parts.compete);
-      if (parts.rank.parentNode !== root) quinielas.after(parts.rank);
-    } else if (parts.rank.parentNode !== root) parts.take.after(parts.rank);
-    const takes = root.querySelector('.cam-hj-section[data-row="takes"]');
-    if (takes) {
-      if (parts.meander.parentNode !== root) takes.before(parts.meander);
-      if (parts.agora.parentNode !== takes) takes.prepend(parts.agora);
-    } else if (parts.meander.parentNode !== root) root.append(parts.meander);
-    paintDate(parts);
-    paintRank(parts);
-  }
-  function unmount(root) {
-    root?.querySelector('.cam-hj-section[data-row="jornada"]')?.classList.remove('cam-ol-step', 'cam-ol-quinielas');
-  }
+  const active = () => document.body.classList.contains('cam-home-jornada');
   function sync() {
-    const root = host();
-    const next = !!root && active();
-    if (next) mount(root);
-    if (next === on) return;
-    on = next;
-    document.body.classList.toggle('cam-olimpo', on);
-    if (!on) unmount(root);
+    document.body.classList.toggle('cam-agora', active());
+    if (active()) identity();
   }
-
-  // Inicio aparece y desaparece cambiando clases del <body> (cam-home-jornada.js).
-  new MutationObserver(() => queueMicrotask(sync)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  if (phone?.addEventListener) phone.addEventListener('change', sync);
-  else phone?.addListener?.(sync);
-  // El rango de la cabecera llega cuando termina cam_league_profile.
-  const watchRank = () => {
-    const b = document.getElementById('camHeaderRank');
-    if (!b) return;
-    new MutationObserver(() => { if (built) paintRank(built); })
-      .observe(b, { attributes: true, attributeFilter: ['data-rank', 'hidden'] });
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { watchRank(); sync(); }, { once: true });
-  else { watchRank(); }
+  const observer = new MutationObserver(sync);
+  observer.observe(document.body, {attributes:true, attributeFilter:['class']});
+  if (header) observer.observe(header, {attributes:true, attributeFilter:['data-rank','hidden','title']});
+  const caption = $('aeMyTakesButton')?.querySelector('.ae-auth-caption');
+  if (caption) observer.observe(caption, {childList:true, subtree:true, characterData:true});
+  window.addEventListener('cam:admin-state-change', sync);
+  document.addEventListener('cam:username-changed', sync);
   window.addEventListener('pageshow', sync);
   sync();
-
-  window.camHomeOlimpo = Object.freeze({ sync, active: () => on });
+  window.camHomeOlimpo = Object.freeze({sync, active});
 })();
