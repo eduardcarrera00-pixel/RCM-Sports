@@ -11,7 +11,7 @@
 
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>';
-  const IDLE = 'Dicta tu Take';
+  let idle = 'Dicta tu Take';
   const LISTENING = 'Te escucho… toca para terminar';
 
   let rec = null, base = null, heard = '', ui = null;
@@ -50,7 +50,7 @@
     if (!ui) return;
     ui.button.setAttribute('aria-pressed', String(listening));
     ui.button.classList.toggle('is-listening', listening);
-    ui.label.textContent = listening ? LISTENING : IDLE;
+    ui.label.textContent = listening ? LISTENING : idle;
     if (message != null) ui.hint.textContent = message;
   }
 
@@ -65,7 +65,7 @@
       if (title && !tidy(title.value)) setValue(title, titleFrom(heard));
     }
     rec = null; base = null;
-    paint(false, heard ? 'Listo. Revisa el título y elige la competición antes de publicar.' : 'No te escuché. Vuelve a tocar el micrófono y habla cerca del teléfono.');
+    paint(false, heard ? 'Listo. Revisa el título, elige el deporte y publícalo (o toca «Mejorar»).' : 'No te escuché. Vuelve a tocar el micrófono y habla cerca del teléfono.');
     heard = '';
   }
 
@@ -109,10 +109,14 @@
     try { rec?.stop(); } catch { finish(); }
   }
 
-  // Botón dentro del formulario «Publicar mi Take», encima de las opciones.
+  // Botón dentro del formulario «Publicar mi Take». Desde el 14 dic (formulario
+  // nuevo, cam-take-composer.js) va en la barra de herramientas del cuadro «Tu Take»
+  // («Dictar» · «Mejorar») y el aviso, debajo del cuadro. Sin esa barra, encima de todo.
   function mount() {
     const f = form();
     if (!f || f.querySelector('.cam-dictado')) return;
+    const tools = f.querySelector('.cam-tc-tools');
+    if (tools) idle = 'Dictar';
     const box = document.createElement('div');
     box.className = 'cam-dictado';
     const button = document.createElement('button');
@@ -124,16 +128,22 @@
     icon.innerHTML = MIC;
     const label = document.createElement('span');
     label.className = 'cam-dictado-label';
-    label.textContent = IDLE;
+    label.textContent = idle;
     button.append(icon, label);
     const hint = document.createElement('p');
-    hint.className = 'cam-dictado-hint';
+    hint.className = tools ? 'cam-dictado-hint cam-tc-hint' : 'cam-dictado-hint';
     hint.setAttribute('role', 'status');
     hint.setAttribute('aria-live', 'polite');
     hint.textContent = SR ? 'Habla y lo escribimos por ti. No se guarda el audio.' : 'Para dictar, usa el micrófono del teclado del teléfono.';
     button.addEventListener('click', () => { if (rec) stop(); else start(); });
-    box.append(button, hint);
-    f.prepend(box);
+    if (tools) {
+      box.append(button);
+      tools.prepend(box);
+      (f.querySelector('.cam-tc-box') || tools).after(hint);
+    } else {
+      box.append(button, hint);
+      f.prepend(box);
+    }
     ui = { button, label, hint };
     if (rec) paint(true);
     // Al cerrar el formulario se deja de escuchar.

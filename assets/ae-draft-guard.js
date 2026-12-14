@@ -192,7 +192,8 @@
     const discard=document.createElement('button');discard.type='button';discard.className='ae-draft-discard';
     discard.dataset.aeDraftDiscard='';discard.hidden=true;discard.textContent='Descartar borrador';
     toolbar.append(message,discard);
-    if(kind==='take')form.insertBefore(toolbar,$('aeTakeComposerStatus'));
+    // 14 dic 2026: el estado y «Publicar» van juntos en .cam-tc-send (abajo, siempre a la vista).
+    if(kind==='take')(form.querySelector('.cam-tc-send')||$('aeTakeComposerStatus')).before(toolbar);
     else if(form.querySelector('.cp-capture'))form.querySelector('.cp-compose-footer').before(toolbar);
     else form.prepend(toolbar);
     form.addEventListener('input',()=>schedule(kind));

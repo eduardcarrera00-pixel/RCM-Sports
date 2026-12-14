@@ -25,7 +25,7 @@ for(const group of groups){
     assert(!links.includes(source),source+' must not also load separately');
   }
 }
-assert.equal(allSources.size,82,'Original pack sources plus monthly leagues, desktop sections, display clarity, Picks moderno, unified CAM UI, expandable Picks, header rank, sport conversations, the profile Rangos tab and the rank shield as profile picture; editorial sources must not load in later packs, the phone home «Camino al Olimpo» and Take dictation');
+assert.equal(allSources.size,83,'Original pack sources plus monthly leagues, desktop sections, display clarity, Picks moderno, unified CAM UI, expandable Picks, header rank, sport conversations, the profile Rangos tab and the rank shield as profile picture; editorial sources must not load in later packs, the phone home «Camino al Olimpo», Take dictation and the simpler Take composer');
 assert(editorialSources.every(source=>!links.includes(source)), 'Editorial sources cannot also load separately');
 const redundancies=editorialSources.filter(source=>allSources.has(source));
 assert.deepEqual(redundancies,[],'Do not ship duplicate CSS files inside both the editorial bundle and later CSS packs');

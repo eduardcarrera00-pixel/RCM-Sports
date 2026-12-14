@@ -395,18 +395,26 @@
    e.preventDefault();if(busy)return;
    const form=e.currentTarget,send=form.querySelector('button[type="submit"]');
    try{
+     // 14 dic 2026: Fútbol, NFL u «Otros» (sport general/colegial con el deporte como
+     // competición). La liga es opcional en Fútbol y NFL: vacía, el servidor pone «Fútbol»/«NFL».
+     // Se revisa antes de pedir la cuenta, para no pedirla con el formulario a medias.
+     const problem=window.camTakeComposer?.check?.();
+     if(problem)throw Error(problem);
      if(!await requireLogin(true))return;
      const selected=form.elements.sport.value;
      const competition=form.elements.competition.value.trim();
      const title=form.elements.title.value.trim();
      const body=form.elements.body.value.trim();
-     if(!['football','nfl'].includes(selected))throw Error('Elige Fútbol o NFL.');
-     if(competition.length<2||competition.length>80)throw Error('Escribe el deporte o competición.');
+     if(!['football','nfl','general','colegial'].includes(selected))throw Error('Elige el deporte: Fútbol, NFL u Otros.');
+     if((selected==='general'||selected==='colegial')&&competition.length<2)throw Error('En «Otros», elige de qué deporte es tu Take.');
+     if(competition.length===1||competition.length>80)throw Error('La liga o competición necesita de 2 a 80 caracteres.');
+     if(title.length<5)throw Error('Ponle un título de al menos 5 letras.');
+     if(body.length<15)throw Error('Escribe tu Take (al menos una frase).');
      if(body.length>1800)throw Error('El Take debe tener menos de 1800 caracteres.');
      busy=true;send.disabled=true;status('');
      const r=await db.rpc('ae_post_free_take',{
        p_sport:selected,
-       p_competition:competition,
+       p_competition:competition||null,
        p_title:title,
        p_body:body
      });
@@ -458,7 +466,7 @@
    if(dialog.open)return;
    let signed=true;
    try{const r=await db?.auth?.getSession?.();signed=Boolean(r?.data?.session?.user);}catch{}
-   status(signed?'':'Escríbelo con calma: al publicarlo te pediremos iniciar sesión o crear tu cuenta.');
+   status(signed?'':'Al publicarlo te pediremos iniciar sesión.');
    form.querySelector('button[type="submit"]').textContent='Publicar mi Take';
    const hasDraft=Boolean(form.elements.competition.value||form.elements.title.value||form.elements.body.value);
    const section=requestedSport==='NFL'||requestedSport==='Fútbol'
@@ -475,9 +483,10 @@
    }
    if(!dialog.open)dialog.showModal();
    window.setTimeout(()=>{
+     // La liga ya no se pide (opcional y plegada): con deporte elegido, al título.
      const focusTarget=filled&&form.elements.title.value?form.elements.body
        :filled&&form.elements.competition.value?form.elements.title
-       :value?form.elements.competition:form.querySelector('input[name="sport"]');
+       :value||form.querySelector('input[name="sport"]:checked')?form.elements.title:null;
      focusTarget?.focus();
    },40);
   })();

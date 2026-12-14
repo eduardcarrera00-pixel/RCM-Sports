@@ -3426,34 +3426,46 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 </dialog>
 
 
-<dialog id="aeTakeComposerDialog" class="ae-take-composer-dialog" aria-labelledby="aeTakeComposerTitle" aria-describedby="aeTakeComposerIntro">
+<dialog id="aeTakeComposerDialog" class="ae-take-composer-dialog cam-tc" aria-labelledby="aeTakeComposerTitle" aria-describedby="aeTakeComposerIntro">
   <div class="ae-take-composer-shell">
+    <span class="cam-tc-grip" aria-hidden="true"></span>
     <header class="ae-take-composer-head">
-      <div><span>LA COMUNIDAD OPINA</span><h2 id="aeTakeComposerTitle">Publicar mi Take</h2></div>
+      <div><span>LA COMUNIDAD OPINA</span><h2 id="aeTakeComposerTitle" tabindex="-1" autofocus>Publicar mi Take</h2></div>
       <button id="aeTakeComposerClose" type="button" aria-label="Cerrar formulario">×</button>
     </header>
     <div id="aeTakeComposerIntro" class="cam-take-disclaimer" role="note">
-      <strong class="cam-take-disclaimer__title">¡Que tu Take haga historia!</strong>
-      <p>La comunidad vota y responde. Los aciertos evaluados pueden sumar puntos según su dificultad.</p>
-      <p class="cam-take-disclaimer__details">Sigue tus Takes en <strong>Mi perfil</strong>. <strong>Lo publicado no se edita ni se borra.</strong></p>
+      <p>La comunidad vota y responde. <strong>Lo publicado no se edita ni se borra.</strong></p>
     </div>
-    <form id="freeTakesForm" class="ae-free-compose ae-take-composer-form">
-      <fieldset class="ae-take-kind">
-        <legend>¿Sobre qué quieres hablar?</legend>
+    <form id="freeTakesForm" class="ae-free-compose ae-take-composer-form" novalidate>
+      <fieldset class="ae-take-kind cam-tc-sports">
+        <legend>Deporte</legend>
         <label><input type="radio" name="sport" value="football" required><span>Fútbol</span></label>
         <label><input type="radio" name="sport" value="nfl" required><span>NFL</span></label>
+        <label class="cam-tc-more"><input type="radio" name="sport" value="general" required data-cam-otros><span>Otros</span></label>
       </fieldset>
-      <label class="ae-take-field">Deporte o competición
-        <input name="competition" type="text" required minlength="2" maxlength="80" autocomplete="off" placeholder="Ej: Champions League, LaLiga, AFC East, Super Bowl…">
+      <div id="camTcOthers" class="cam-tc-others" hidden></div>
+      <div class="cam-tc-league" hidden>
+        <button type="button" class="cam-tc-league-toggle" aria-expanded="false" aria-controls="camTcLeague">Añadir liga o competición <span>(opcional)</span></button>
+        <label id="camTcLeague" class="ae-take-field cam-tc-league-field" hidden>Liga o competición
+          <input name="competition" type="text" minlength="2" maxlength="80" autocomplete="off" placeholder="Ej.: LaLiga, Champions, Liga MX…">
+        </label>
+      </div>
+      <label class="ae-take-field cam-tc-title">Título
+        <input name="title" required minlength="5" maxlength="160" autocomplete="off" placeholder="Tu Take en una frase">
       </label>
-      <label class="ae-take-field">Título de tu Take
-        <input name="title" required minlength="5" maxlength="160" placeholder="Resume tu opinión en una frase">
-      </label>
-      <label class="ae-take-field ae-wide">Tu Take
-        <textarea name="body" required minlength="15" maxlength="1800" rows="5" placeholder="Explica tu opinión, predicción o argumento…"></textarea>
-      </label>
-      <p id="aeTakeComposerStatus" class="ae-take-composer-status" role="status" aria-live="polite"></p>
-      <button type="submit" class="ae-take-composer-submit">Publicar mi Take</button>
+      <div class="ae-take-field ae-wide cam-tc-body">
+        <label for="aeTakeBody">Tu Take</label>
+        <div class="cam-tc-box">
+          <textarea id="aeTakeBody" name="body" required minlength="15" maxlength="1800" rows="5" placeholder="Ej.: El Barça gana la Champions 2026-27 porque Lamine ya es el mejor del mundo."></textarea>
+          <div class="cam-tc-tools"><span class="cam-tc-count" aria-hidden="true">0 / 1800</span></div>
+        </div>
+      </div>
+      <div class="cam-tc-guide" aria-label="Guía rápida para un buen Take"></div>
+      <section class="cam-tc-better" aria-live="polite" hidden></section>
+      <div class="cam-tc-send">
+        <p id="aeTakeComposerStatus" class="ae-take-composer-status" role="status" aria-live="polite"></p>
+        <button type="submit" class="ae-take-composer-submit">Publicar mi Take</button>
+      </div>
     </form>
   </div>
 </dialog>
@@ -5730,9 +5742,10 @@ updateThemeButton();
 <script src="assets/username-auth.js?v=20261112-auth-greek-simple-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
-<script src="assets/free-takes.js?v=20261124-live-1"></script>
+<script src="assets/free-takes.js?v=20261214-otros-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
-<script src="assets/cam-take-dictado.js?v=20261214-dictado-1"></script>
+<script src="assets/cam-take-dictado.js?v=20261214-barra-1"></script>
+<script src="assets/cam-take-composer.js?v=20261214-composer-1"></script>
 <script src="assets/ae-take-rankings.js?v=20261110-branded-loading-1"></script>
 <script src="assets/cam-image-compress.js?v=20261021-1"></script>
 <script src="assets/ae-editorial-weekly.js?v=20261112-pick-studio-1"></script>
@@ -6658,13 +6671,13 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261214-agora-3">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261214-composer-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261203-compartir-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261204-liguilla-texto-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261021-champion-guide-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
-<script src="assets/cam-lazy-editorial-loader.js?v=20261113-actualidad-ajustes-1"></script>
+<script src="assets/cam-lazy-editorial-loader.js?v=20261214-otros-deportes-1"></script>
 <script src="assets/cam-opinions-section-banners.js?v=20261104-actualidad-1"></script>
 <script src="assets/cam-community-proof.js?v=20261202-public-text-1"></script>
 <script src="assets/ae-home-takes.js?v=20261214-agora-1"></script>
@@ -6672,7 +6685,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 
 <script src="assets/ae-sport-top-takes.js?v=20261112-take-arriba-1"></script>
 <script src="assets/ae-take-replies.js?v=20261111-escudo-rango-1"></script>
-<script src="assets/ae-draft-guard.js?v=20261118-take-sin-cuenta-1"></script>
+<script src="assets/ae-draft-guard.js?v=20261214-composer-1"></script>
 <script src="assets/ae-take-category-edit.js?v=20261016-1"></script>
 <script src="assets/ae-picks-premium.js?v=20261109-eres-chef-arriba-1"></script>
 <script src="assets/ae-image-framing.js?v=20261020-photo-edit-1"></script>

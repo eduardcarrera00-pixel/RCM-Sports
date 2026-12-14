@@ -294,8 +294,11 @@
   };
   const sportLabel=s=>SPORT_NAME[s]||({football:'Fútbol',laliga:'LaLiga',premier:'Premier League',
     ligamx:'Liga MX',champions:'Champions League',general:'General'})[s]||s||'Deporte';
+  // 14 dic 2026: los Takes de «Otros» (sport general) de Ciclismo o Tenis van a su pestaña.
   const takeSport=t=>['football','laliga','premier','ligamx','champions'].includes(t.sport)?'futbol':
-    t.sport==='nfl'?'nfl':t.sport==='colegial'?'colegial':'general';
+    t.sport==='nfl'?'nfl':t.sport==='colegial'?'colegial':
+    t.sport==='general'&&/^ciclismo$/i.test(String(t.competition||'').trim())?'ciclismo':
+    t.sport==='general'&&/^tenis$/i.test(String(t.competition||'').trim())?'tenis':'general';
   const takeVotes=t=>[Math.max(0,Number(t.upvotes)||0),Math.max(0,Number(t.downvotes)||0)];
   // Barra fina «a favor / en contra»; los números siguen en los botones de voto.
   function voteMeter(up,down){
