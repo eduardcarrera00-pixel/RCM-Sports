@@ -11,13 +11,19 @@
      versión más clara del título y del Take; se enseña antes de usarla («Usar esta
      versión», «Otra versión», «Dejar el mío») y se puede deshacer. Pide cuenta.
    · Guía rápida: «Qué pasará · Cuándo · Por qué» se marcan solas mientras escribes.
-   El dictado (cam-take-dictado.js) se coloca en la barra de herramientas del Take. */
+   El dictado (cam-take-dictado.js) se coloca en la barra de herramientas del Take.
+   · Sin máximo de caracteres (14 dic, Eduard: «Quita el máximo de caracteres en el
+     take»): ya no hay contador ni tope de 1800. Solo queda un tope de seguridad muy alto
+     (SAFETY, el mismo que pone la base de datos) para que nadie llene la web pegando
+     textos enormes. «Mejorar» con IA trabaja hasta MODEL_MAX caracteres; un Take más
+     largo se ordena aquí mismo, sin gastar mejoras. */
 (() => {
   'use strict';
 
   const FUNCTION_URL = 'https://zahuhmvmqvxaunqebqaa.supabase.co/functions/v1/cam-take-mejorar';
   const PUBLIC_KEY = 'sb_publishable_QK4qV6totowE4KjolNANrQ_O46olHYg';
-  const MAX = 1800;
+  const SAFETY = 50000;    // tope de seguridad (igual que ae_post_free_take)
+  const MODEL_MAX = 6000;  // lo más largo que se manda a «Mejorar» con IA
   // [lo que dice el botón, sport que se guarda, competición que se guarda]
   const OTHERS = [
     ['Fórmula 1', 'general', 'Fórmula 1'], ['Básquetbol', 'general', 'Básquetbol'], ['Béisbol', 'general', 'Béisbol'],
@@ -230,11 +236,6 @@
       step.classList.toggle('is-done', done);
       step.setAttribute('aria-label', label + (done ? ': listo' : ': falta'));
     }
-    const n = (field('body')?.value || '').length;
-    if (ui?.count) {
-      ui.count.textContent = n + ' / ' + MAX;
-      ui.count.classList.toggle('is-near', n > MAX - 200);
-    }
   }
 
   /* ---------- Ordenar en el navegador (sin cuenta o si la mejora no responde) ---------- */
@@ -283,7 +284,7 @@
   }
   function localVersion() {
     const body = tidyText(field('body')?.value || '');
-    return { titulo: tidyTitle(field('title')?.value || '', body), texto: body.slice(0, MAX), local: true };
+    return { titulo: tidyTitle(field('title')?.value || '', body), texto: body, local: true };
   }
 
   /* ---------- Mejorar ---------- */
@@ -351,6 +352,7 @@
     // Sin cuenta no se pide entrar a mitad del Take: se ordena aquí mismo.
     const key = await token();
     if (!key) { showVersion(localVersion()); return; }
+    if (body.length > MODEL_MAX) { showVersion(localVersion(), 'Tu Take es muy largo para la mejora completa; esta es una versión ordenada.'); return; }
     busy = true;
     ui.improve.disabled = true;
     ui.improve.setAttribute('aria-busy', 'true');
@@ -360,7 +362,7 @@
     const sportName = !sport ? '' : sport.value === 'nfl' ? 'NFL' : sport.value === 'football' ? 'Fútbol' : (field('competition')?.value || 'Deportes');
     const league = sport && !OTHER_SPORTS.has(sport.value) ? (field('competition')?.value || '') : '';
     const stop = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = stop ? window.setTimeout(() => stop.abort(), 70000) : 0;
+    const timer = stop ? window.setTimeout(() => stop.abort(), 90000) : 0;
     try {
       const res = await fetch(FUNCTION_URL, {
         method: 'POST',
@@ -407,12 +409,12 @@
     const improveLabel = el('span', null, 'Mejorar');
     improveBtn.append(spark, improveLabel);
     improveBtn.addEventListener('click', () => improve(false));
-    tools?.insertBefore(improveBtn, tools.querySelector('.cam-tc-count'));
+    tools?.append(improveBtn);
     ui = {
       others: $('camTcOthers'), otherName: otros()?.nextElementSibling?.querySelector('.cam-tc-name'),
       league: form.querySelector('.cam-tc-league'), leagueToggle: form.querySelector('.cam-tc-league-toggle'),
       leagueField: $('camTcLeague'), leagueOpen: false, better: form.querySelector('.cam-tc-better'),
-      improve: improveBtn, improveLabel, count: form.querySelector('.cam-tc-count')
+      improve: improveBtn, improveLabel
     };
     ui.leagueToggle?.addEventListener('click', () => openLeague(true));
     // Tocar «Otros» (aunque ya esté elegido) abre o cierra la lista.
@@ -457,7 +459,7 @@
     if (title.length < 5) { focus(field('title')); return 'Ponle un título de al menos 5 letras.'; }
     const body = (field('body')?.value || '').trim();
     if (body.length < 15) { focus(field('body')); return 'Escribe tu Take (al menos una frase).'; }
-    if (body.length > MAX) { focus(field('body')); return 'Tu Take puede tener hasta 1800 caracteres.'; }
+    if (body.length > SAFETY) { focus(field('body')); return 'Tu Take es demasiado largo para publicarlo de una vez.'; }
     return '';
   }
 

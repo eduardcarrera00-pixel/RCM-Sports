@@ -212,6 +212,48 @@ with fp.full_page(PRE, dark=True, width=390, height=844) as page:
     assert not page.errors, page.errors
     print('ok guía rápida y Mejorar')
 
+# Sin máximo de caracteres (14 dic): ni maxlength ni contador; un Take largo se publica entero.
+# «Mejorar» con IA llega hasta 6.000 caracteres; más largo, se ordena aquí sin llamar a la función.
+# Solo queda el tope de seguridad de 50.000 (el mismo de la base de datos).
+with fp.full_page(PRE, dark=True, width=390, height=844) as page:
+    page.evaluate("window.aeOpenTakeComposer('NFL')")
+    page.wait_for_timeout(500)
+    attrs = page.evaluate("() => ({max: document.getElementById('aeTakeBody').getAttribute('maxlength'), count: !!document.querySelector('.cam-tc-count'), tools: [...document.querySelectorAll('.cam-tc-tools button')].map(b => b.className)})")
+    assert attrs['max'] is None and not attrs['count'] and any('cam-tc-improve' in c for c in attrs['tools']), f'sin tope ni contador {attrs}'
+    sent = []
+    def fn2(route):
+        sent.append(json.loads(route.request.post_data or '{}'))
+        route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'titulo': 'Los Lions al Super Bowl', 'texto': 'Los Lions llegan al Super Bowl. ' * 90, 'quedan': 4}))
+    page.route('**/functions/v1/cam-take-mejorar', fn2)
+    page.evaluate("""() => { window.__fake.user = {id: '11111111-1111-4111-8111-111111111111', user_metadata: {username: 'probador'}};
+      db.auth.getSession = async () => ({data: {session: {user: window.__fake.user, access_token: 'token-de-prueba'}}, error: null}); }""")
+    mid = ('Los Lions llegan al Super Bowl porque su defensa por fin aguanta en enero. ' * 40).strip()  # ≈3.000
+    page.fill('#freeTakesForm input[name=title]', 'Los Lions llegan al Super Bowl')
+    page.fill('#aeTakeBody', mid)
+    assert len(page.evaluate("document.getElementById('aeTakeBody').value")) == len(mid) > 1800, 'texto de 3.000 entero'
+    page.click('.cam-tc-improve'); page.wait_for_timeout(500)
+    assert len(sent) == 1 and sent[0]['texto'] == mid, f'mejora de 3.000 {len(sent)}'
+    page.click('.cam-tc-better .is-quiet'); page.wait_for_timeout(150)
+    long_text = '\n\n'.join(['Los Lions llegan al Super Bowl porque Goff juega el mejor año de su carrera y la defensa aguanta. ' * 15] * 7).strip()  # ≈10.000
+    page.fill('#aeTakeBody', long_text)
+    page.click('.cam-tc-improve'); page.wait_for_timeout(400)
+    box = page.evaluate("() => ({text: document.querySelector('.cam-tc-better').innerText, buttons: [...document.querySelectorAll('.cam-tc-better button')].map(b => b.textContent)})")
+    assert len(sent) == 1 and 'muy largo' in box['text'] and box['buttons'] == ['Usar esta versión', 'Dejar el mío'], f'largo sin IA {box["buttons"]} {len(sent)}'
+    page.click('.cam-tc-better .is-quiet'); page.wait_for_timeout(150)
+    page.click('.ae-take-composer-submit'); page.wait_for_timeout(500)
+    posted = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_free_take').map(c => c.args.p_body)")
+    assert posted == [long_text] and len(long_text) > 9000, f'publicado entero {[len(p) for p in posted]}'
+    # Más de 50.000: aviso claro y no se manda.
+    page.evaluate("window.aeOpenTakeComposer('NFL')"); page.wait_for_timeout(400)
+    page.click('#freeTakesForm input[name=sport][value=nfl] + span')
+    page.fill('#freeTakesForm input[name=title]', 'Un Take enorme')
+    page.evaluate("document.getElementById('aeTakeBody').value = 'x '.repeat(26000); document.getElementById('aeTakeBody').dispatchEvent(new Event('input', {bubbles: true}))")
+    page.click('.ae-take-composer-submit'); page.wait_for_timeout(300)
+    calls = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_free_take').length")
+    assert calls == 1 and 'demasiado largo' in page.evaluate(STATE)['status'], f'tope de seguridad {calls} {page.evaluate(STATE)}'
+    assert not page.errors, page.errors
+    print('ok sin máximo de caracteres')
+
 with fp.full_page(PRE, dark=False, width=1366, height=900) as page:
     page.evaluate("window.aeOpenTakeComposer('NFL')")
     page.wait_for_timeout(600)

@@ -410,7 +410,8 @@
      if(competition.length===1||competition.length>80)throw Error('La liga o competición necesita de 2 a 80 caracteres.');
      if(title.length<5)throw Error('Ponle un título de al menos 5 letras.');
      if(body.length<15)throw Error('Escribe tu Take (al menos una frase).');
-     if(body.length>1800)throw Error('El Take debe tener menos de 1800 caracteres.');
+     // Sin máximo de caracteres (14 dic); solo el tope de seguridad de la base (50.000).
+     if(body.length>50000)throw Error('Tu Take es demasiado largo para publicarlo de una vez.');
      busy=true;send.disabled=true;status('');
      const r=await db.rpc('ae_post_free_take',{
        p_sport:selected,

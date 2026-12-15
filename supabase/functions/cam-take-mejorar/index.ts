@@ -13,6 +13,10 @@
 //  · Fiel a lo que dijo la persona: si la versión trae cifras que no estaban (un
 //    marcador, un año), se descarta y se prueba con el otro modelo.
 //  · Acceso: una cuenta de CAM Sports (no anónima), con su token de Supabase.
+//  · Sin máximo de 1800 (14 dic, «Quita el máximo de caracteres en el take»): los
+//    Takes ya no tienen tope; aquí se mejoran hasta MODEL_MAX caracteres (los más
+//    largos los ordena la página sin llamar a esta función). Un Take largo tiene más
+//    tiempo y más tokens.
 // Sin dependencias externas.
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
@@ -24,8 +28,9 @@ const ORIGINS = new Set([
 ]);
 const MODELS = ["@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/openai/gpt-oss-120b"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BODY_MAX = 1800, TITLE_MAX = 110;
-const BUDGET_MS = 50000, TRY_MS = 30000;
+const MODEL_MAX = 6000, TITLE_MAX = 110, LONG = 1800;
+// Un Take largo (más de LONG) tiene más tiempo; la página espera hasta 90 s.
+const BUDGET_MS = 50000, TRY_MS = 30000, LONG_BUDGET_MS = 80000, LONG_TRY_MS = 60000;
 
 type Json = Record<string, unknown>;
 class Problem extends Error { constructor(msg: string, public status = 400) { super(msg); } }
@@ -152,7 +157,7 @@ const SYSTEM = [
   "- Conserva exactamente la predicción y la opinión: quién, qué pasará, cuándo y por qué. No cambies ningún número ni nombre, y no añadas datos, cifras, estadísticas, fechas ni razones que no estén.",
   "- Escribe los nombres de equipos, jugadores y competiciones como se escriben de verdad (Barça, Champions, Lamine Yamal), sin cambiar a quién se refiere.",
   "- Mantén su voz y su tono (primera persona si la usa). No lo hagas formal ni de noticia. Sin emojis ni hashtags.",
-  "- El texto: igual de largo o un poco más corto, en uno o dos párrafos. Si ya está bien, cambia solo lo necesario.",
+  "- El texto: igual de largo o un poco más corto, con sus mismos párrafos (si es corto, uno o dos). Si ya está bien, cambia solo lo necesario.",
   "- El título: una frase corta (máximo 90 caracteres) con la predicción principal, sin punto final. Si viene vacío, sácalo del texto.",
   'Responde SOLO con JSON, sin nada más: {"titulo": "…", "texto": "…"}',
 ].join("\n");
@@ -162,9 +167,12 @@ async function mejorar(args: Json) {
   const texto = String(args.texto ?? "").replace(/\r/g, "").trim();
   const deporte = String(args.deporte ?? "").replace(/\s+/g, " ").trim().slice(0, 100);
   const otra = args.otra === true;
-  const anterior = String(args.anterior ?? "").trim().slice(0, BODY_MAX);
+  const anterior = String(args.anterior ?? "").trim().slice(0, MODEL_MAX);
   if (texto.length < 15) throw new Problem("Escribe un poco más (al menos una frase) y lo mejoramos.");
-  if (texto.length > BODY_MAX) throw new Problem("Tu Take puede tener hasta 1800 caracteres.");
+  if (texto.length > MODEL_MAX) throw new Problem("Tu Take es muy largo para la mejora completa. Puedes publicarlo tal cual.", 413);
+  const long = texto.length > LONG;
+  const budget = long ? LONG_BUDGET_MS : BUDGET_MS, tryMs = long ? LONG_TRY_MS : TRY_MS;
+  const outMax = Math.max(LONG, Math.round(texto.length * 1.3));
   const cf = await cloudflare();
   if (!cf) throw new Problem("Ahora no se puede mejorar el texto. Puedes publicarlo tal cual.", 503);
   const user = [
@@ -177,17 +185,17 @@ async function mejorar(args: Json) {
   const started = Date.now();
   const tried: Json[] = [];
   for (const model of MODELS) {
-    const left = BUDGET_MS - (Date.now() - started);
+    const left = budget - (Date.now() - started);
     if (left < 8000) break;
     const t0 = Date.now();
     try {
       const r = await cfRun(cf, model, {
         messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }],
-        max_tokens: Math.min(2400, 300 + Math.round(texto.length * 0.9)),
+        max_tokens: Math.min(8000, 300 + Math.round(texto.length * 0.9)),
         temperature: otra ? 0.85 : 0.3,
-      }, Math.min(TRY_MS, left));
+      }, Math.min(tryMs, left));
       const pair = readPair(cfReply(r));
-      const nuevoTexto = cut(clean(pair?.texto ?? ""), BODY_MAX);
+      const nuevoTexto = cut(clean(pair?.texto ?? ""), outMax);
       let nuevoTitulo = cut(clean(pair?.titulo ?? "").replace(/[.]+$/, "").replace(/\n+/g, " "), TITLE_MAX);
       const extra = newNumbers(`${nuevoTitulo} ${nuevoTexto}`, source);
       const ok = nuevoTexto.length >= 15 && !extra.length;
