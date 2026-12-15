@@ -1,5 +1,14 @@
 # AE SPORTS · Guía visual v1
 
+### Rangos en Inicio · 15 dic 2026
+
+Debajo de los takes, «Sube de rango» muestra los siete escudos de
+`CamLeagues` de Cobre a Leyenda CAM en una sola fila. El botón «!» abre y
+cierra las reglas de clasificación, ascenso y descenso. Se mantienen
+«Jugar quiniela» y «Subir un pick». El carrusel de platos y el pick del editor
+salen de Inicio. Las listas y el análisis completo siguen en Picks.
+Prueba de la portada y del paso a Picks en `tests/home-platos-carrusel.py`.
+
 ### Notificaciones con prioridad de lectura · 3 dic 2026
 
 Comentarios a la izquierda y reacciones a la derecha, también en móvil. Los

@@ -1,4 +1,4 @@
-"""Inicio en una fila por carrusel y comanda en Picks, con el cliente local de pruebas.
+"""Inicio con rangos y carrusel de Takes. Comanda en Picks, con el cliente local de pruebas.
 
 Uso: python3 -B tests/home-platos-carrusel.py [--shots DIR]
 """
@@ -109,7 +109,25 @@ def full(width, dark):
     with fp.full_page(fake(SCORES) + TAKES, dark=dark, width=width, touch=width < 761, reduced_motion=True) as page:
         page.set_default_timeout(6000)
         assert not page.locator('.cam-pick-sample').is_visible()
-        assert 'Cocina tu Pick' not in page.locator('#camHomePicks').text_content()
+        assert not page.locator('#camHomePicks,#camHomeBestPlates,#cpWeekly,.cam-ag-pickrow').count()
+        assert not page.locator('#cpFeed').is_visible()
+        ranks = page.locator('.cam-ag-ranks')
+        assert ranks.locator('li').evaluate_all('els => els.map(el => el.title)') == page.evaluate('CamLeagues.levels')
+        assert ranks.locator('.cam-rank-emblem svg').count() == 7
+        assert ranks.evaluate("""el => {
+          const labels = Array.from(el.querySelectorAll('.cam-ag-rank-name'), label => label.getBoundingClientRect());
+          return el.scrollWidth <= el.clientWidth && el.clientHeight < 60 &&
+            labels.every((r,i) => !i || (r.y === labels[0].y && r.left > labels[i-1].right));
+        }""")
+        info = page.get_by_role('button', name='Cómo subir o bajar de rango')
+        hint = page.locator('#camAgoraInfo')
+        assert info.get_attribute('aria-expanded') == 'false' and not hint.is_visible()
+        info.click()
+        assert info.get_attribute('aria-expanded') == 'true' and hint.is_visible()
+        assert all(rule in hint.inner_text() for rule in ['20 % superior', '20 % inferior', 'dos meses', 'Leyenda CAM'])
+        info.press('Enter')
+        assert not hint.is_visible()
+        assert page.locator('.cam-ag-pick').is_visible() and page.locator('.cam-ag-play').is_visible()
         heights = []
         for i, target in enumerate(['#camHomeTakesRecent', '#aeHomeTakesPositiveList', '#aeHomeTakesNegativeList']):
             page.locator('.cam-take-filter').nth(i).click()
@@ -117,11 +135,9 @@ def full(width, dark):
             heights.append(carousel(page, target, 8 if i == 0 else 4, width))
             assert page.locator(target + ' .cam-hj-votes').first.locator('button').count() == 3
         assert max(heights) <= 166 and max(heights) - min(heights) < 2, heights
-        assert carousel(page, '#camHomeBestPlates', 10, width) <= 130
-        assert page.locator('#camHomeBestPlates a').count() == 10
         assert page.evaluate('document.documentElement.scrollWidth') <= width
         if SHOTS: page.screenshot(path=str(SHOTS / f'inicio-{where}.png'))
-        page.locator('#camHomePicks .cam-ag-all').click()
+        page.locator('button.category-btn[data-category="Picks"]:visible').click()
         sample = ticket(page)
         assert page.evaluate('document.documentElement.scrollWidth') <= width
         if SHOTS: page.screenshot(path=str(SHOTS / f'picks-{where}.png'))
@@ -132,9 +148,11 @@ def full(width, dark):
         if width == 390:
             page.locator('#camSectionTabs [data-tab="chefs"]').click()
             page.evaluate("filterByCategory('Todos')")
-            page.locator('#camHomePicks .cam-ag-all').click()
-            sample.wait_for(state='visible')
-        sample.click()
+            ranks.wait_for(state='visible')
+            assert not page.locator('#camHomePicks,#cpWeekly,#cpFeed:visible').count()
+            page.locator('.cam-ag-pick').click()
+        else:
+            sample.click()
         page.wait_for_selector('#cpComposePanel[open]')
         assert not page.errors, page.errors
         print('ok', where, flush=True)
@@ -142,11 +160,4 @@ def full(width, dark):
 
 for w, dark in [(390, True), (320, False), (390, False), (360, True), (900, True), (1366, False)]:
     full(w, dark)
-for scores in [[], [-3], [-3, -1]]:
-    with fp.full_page(fake(scores), width=390, dark=True) as page:
-        board = page.locator('#camHomeBestPlates')
-        assert board.get_attribute('data-cam-content-state') == ('ready' if scores else 'empty')
-        assert board.locator('a').count() == len(scores)
-        assert not page.locator('.cam-pick-sample').is_visible()
-        assert not page.errors, page.errors
-print('PASS: carruseles de Inicio, tres filtros y comanda encima de ¿Eres Chef? en Picks.')
+print('PASS: Inicio sin picks, siete rangos, reglas, tres filtros de Takes y comanda en Picks.')

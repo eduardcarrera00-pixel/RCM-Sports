@@ -16,7 +16,7 @@ const featured = w.document.getElementById('picksFeatured');
 await w.refreshEditorialWeeklyPick();
 assert.equal(featured.dataset.camEditorState, 'empty');
 assert.equal(w.document.getElementById('aePicksTopPair').dataset.camContentState, 'empty');
-assert.equal(w.document.getElementById('cpWeekly').dataset.camContentState, 'empty');
+assert.equal(w.document.getElementById('cpWeekly'), null);
 
 rows = [{id: '00000000-0000-0000-0000-000000000901', title: 'Pick vigente', event_name: 'Local vs visitante',
   selection: 'Local gana', american_odds: 150, analysis: 'Análisis original.',
@@ -25,8 +25,7 @@ await w.refreshEditorialWeeklyPick();
 assert.equal(featured.dataset.camEditorState, 'ready');
 assert.equal(w.document.getElementById('aePicksTopPair').dataset.camContentState, 'ready');
 assert.match(featured.textContent, /Pick vigente/);
-assert.equal(w.document.querySelector('#cpWeekly .ae-weekly-preview').getAttribute('role'),'button','Home uses the compact preview at every viewport');
-assert.equal(w.document.querySelector('#cpWeekly details'),null);
+assert.equal(w.document.querySelector('#cpWeekly,.ae-weekly-preview'),null,'Published editorial Picks stay in Picks');
 assert.ok(featured.querySelector('details'),'Picks retains its full expandable analysis');
 assert.equal(featured.querySelectorAll('.ae-weekly-empty').length, 0, 'Published Picks keep the complete existing card');
 

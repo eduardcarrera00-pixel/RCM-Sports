@@ -3162,20 +3162,6 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             </div>
 
             <aside class="lg:col-span-4 space-y-8">
-                <section id="camHomePicks" class="editorial-pick cam-home-picks" aria-labelledby="weeklyPickTitle">
-                    <div class="cam-home-picks-heading"><h2 id="weeklyPickTitle">Picks</h2><button type="button" class="cam-ag-all" aria-label="Ver todos los picks" onclick="filterByCategory('Picks'); window.camSectionTabs?.select('picks')">Ver todos</button></div>
-                    <span class="cam-home-weekly-label">Pick de la semana</span>
-                    <button type="button" id="aeHomeWeeklyShareButton" class="ae-weekly-share ae-home-weekly-share" hidden aria-label="Compartir el Pick del editor" title="Compartir Pick del editor"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>Compartir</span></button>
-                    <button type="button" class="ae-home-weekly-more" onclick="filterByCategory('Picks')" aria-label="Abrir Pick del editor y todos sus detalles">Ver más <span aria-hidden="true">→</span></button>
-                    <div class="editorial-pick-body">
-                    <div id="cpWeekly" aria-live="polite"><p>Cargando nuestra selección…</p></div></div>
-                    <div class="cam-home-plates">
-                      <div class="cam-home-plate-board">
-                        <ol id="camHomeBestPlates" class="cam-home-plate-list" tabindex="0" aria-roledescription="carrusel" aria-label="Picks de la comunidad"></ol>
-                      </div>
-                    </div>
-                </section>
-
                 <div id="aeHomeSidebarFeatures" class="ae-home-sidebar-features" hidden>
         <section id="aeTrendingPortada" class="rcm-panel editorial-trending ae-trending-portada" aria-labelledby="trendingTitle" hidden>
     <div class="ae-section-heading"><h2 id="trendingTitle">Lo más leído</h2></div>
@@ -4749,7 +4735,6 @@ currentUser = {
             document.querySelector('.editorial-layout').hidden = false;
             if(typeof refreshAeSportTopTakes==='function')refreshAeSportTopTakes();
             document.getElementById('editorialBottom').hidden = currentCategory !== 'Todos' || Boolean(currentSearchQuery);
-            document.querySelector('.editorial-pick').hidden = currentCategory !== 'Todos' || Boolean(currentSearchQuery);
             document.querySelector('.editorial-trending').hidden = currentCategory !== 'Todos' || Boolean(currentSearchQuery);
             document.getElementById('nflRankings').classList.toggle('hidden', currentCategory !== 'NFL');
             if (typeof renderChampionsVisibility === 'function') renderChampionsVisibility();
@@ -5743,7 +5728,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261110-branded-loading-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261118-power-rankings-cajas-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261104-apuesta-real-1"></script>
-<script src="assets/community-picks.js?v=20261215-carrusel-1"></script>
+<script src="assets/community-picks.js?v=20261215-rangos-1"></script>
 <script src="assets/weekly-picks.js?v=20261015-1"></script>
 <script src="assets/username-auth.js?v=20261112-auth-greek-simple-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
@@ -6677,7 +6662,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261215-chef-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261215-rangos-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261203-compartir-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261204-liguilla-texto-1"></script>
@@ -6698,7 +6683,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 
 <script src="assets/ae-mobile-compact-home.js?v=20261016-top3-swipe-v1"></script>
 <script src="assets/ae-football-mobile-redesign.js?v=20261112-take-arriba-1"></script>
-<script src="assets/ae-home-weekly-layout.js?v=20261215-carruseles-1"></script>
+<script src="assets/ae-home-weekly-layout.js?v=20261215-rangos-1"></script>
 <script src="assets/ae-notifications.js?v=20261203-notificaciones-horizontal-1"></script>
 <script src="assets/cam-analytics.js?v=20261118-bienvenida-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->
@@ -6710,7 +6695,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
 <script src="assets/cam-home-jornada.js?v=20261214-agora-3"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
-<script src="assets/cam-home-olimpo.js?v=20261214-mora-2"></script>
+<script src="assets/cam-home-olimpo.js?v=20261215-rangos-1"></script>
 <!-- NFL y Fútbol · La semana (4 nov, teléfono; desde el 8 nov también en escritorio, en columnas). Power Rankings en Noticias. -->
 <!-- 13 nov: El marcador como menú vertical (El marcador · Clasificación · Mejores anotadores / Goleadores) en NFL y las 4 ligas. -->
 <script src="assets/cam-sport-tables.js?v=20261113-marcador-menu-1"></script>
