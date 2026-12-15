@@ -5,9 +5,8 @@
     --ag-ink:#102e47!important; --ag-action:#85581c!important; --ag-muted:#465f73!important; --ag-line:#c4d1db!important;
     --ag-bg:#f4f7f9!important; --ag-surface:#fffefa!important;
     --ag-btn:linear-gradient(110deg,#123e67,#0c2a45)!important; --ag-inverse:#fff9ee!important;
-    --ag-soft:#e6eff7!important; --ag-stadium:url("rankings/ae-nfl-stadium-day.webp")!important;
-    --ag-fade:linear-gradient(90deg,#f8f8f5 0%,rgba(248,248,245,.9) 26%,rgba(248,248,245,.06) 85%)!important;
-    
+    --ag-soft:#e6eff7!important;
+
     display:flex!important;flex-direction:column!important;
     margin:0!important;gap:20px!important;min-width:0!important;
   }
@@ -15,9 +14,8 @@
     --ag-ink:#fff6e8!important; --ag-action:#f3ca87!important; --ag-muted:#b4c7d6!important; --ag-line:#315067!important;
     --ag-bg:#091d2c!important; --ag-surface:#112c41!important;
     --ag-btn:linear-gradient(110deg,#ffde9d,#edbc74)!important; --ag-inverse:#091d2c!important;
-    --ag-soft:#153148!important; --ag-stadium:url("rankings/ae-nfl-stadium-night.webp")!important;
-    --ag-fade:linear-gradient(90deg,#061724 0%,rgba(7,26,40,.84) 25%,rgba(8,28,43,.03) 85%)!important;
-    
+    --ag-soft:#153148!important;
+
   }
   html body.cam-agora #camHomeJornada > .cam-ag-intro {order:-3!important}
   html body.cam-agora #camHomeJornada > .cam-hj-section[data-row="takes"] {order:-2!important}
@@ -38,17 +36,25 @@
     fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linejoin:round!important;stroke-linecap:round!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-intro {
-    position:relative!important;isolation:isolate!important;margin:0!important;min-width:0!important;
-  }
-  html body.cam-agora #camHomeJornada .cam-ag-intro::before {
-    content:""!important;position:absolute!important;z-index:-1!important;inset:0 -16px auto!important;height:177px!important;mask-image:linear-gradient(#000 58%,transparent)!important;
-    background:linear-gradient(0deg,var(--ag-bg),transparent 46%),var(--ag-fade),var(--ag-stadium) 75% 52%/cover no-repeat!important;
+    background:var(--ag-surface)!important;border-radius:17px!important;
+    padding:clamp(15px,4.6vw,24px)!important;margin:0!important;min-width:0!important;
+    color:var(--ag-ink)!important;text-align:left!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-title {
-    margin:0!important;padding:14px 2px 19px!important;font:700 31px/1.12 "Playfair Display",Georgia,serif!important;
-    color:var(--ag-ink)!important;text-align:left!important;letter-spacing:-.9px!important;text-transform:none!important;
+    margin:0!important;padding:0!important;font:700 clamp(27px,8vw,35px)/1.15 "Playfair Display",Georgia,serif!important;
+    color:var(--ag-ink)!important;text-align:left!important;letter-spacing:-.7px!important;text-transform:none!important;
   }
-  html body.cam-agora #camHomeJornada .cam-ag-em {display:block!important;font:inherit!important;font-style:italic!important;color:var(--ag-action)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-description {
+    margin:6px 0 16px!important;font:400 clamp(14px,3.8vw,16px)/1.4 Inter,sans-serif!important;color:var(--ag-ink)!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-intro button.cam-ag-publish {
+    min-height:50px!important;font:700 17px/1.25 Inter,sans-serif!important;margin:0!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-example {
+    margin:14px 0 0!important;font:italic 400 17px/1.4 Georgia,serif!important;color:var(--ag-ink)!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-label {font:700 15px/1.4 Inter,sans-serif!important;color:var(--ag-action)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-quote {font:inherit!important}
   html body.cam-agora #camHomeJornada .cam-home-take-rank .cam-rank-emblem,
   html body.cam-agora #camHomeJornada .cam-home-take-rank .cam-rank-emblem svg {
     display:block!important;width:30px!important;height:35px!important;max-width:none!important;max-height:none!important;margin:0!important;
@@ -144,13 +150,9 @@
     }
     html body.cam-agora > header .cam-brand-crop .cam-brand-art {height:auto!important;width:100%!important;object-fit:contain!important}
     html body.cam-agora > header,html body.cam-agora > header > div {min-height:0!important;height:auto!important;padding-block:0!important}
-    html body.cam-agora #camHomeJornada .cam-ag-intro::before {top:-5px!important}
 
-    html body.cam-agora #camHomeJornada {margin-top:-8px!important}
-    html body.cam-agora #camHomeJornada .cam-ag-intro {margin-bottom:-5px!important}
   }
 
-  html body.cam-agora #camHomeJornada .cam-ag-intro button.cam-ag-publish {width:169px!important;font-size:14px!important;margin-left:2px!important}
   html body.cam-agora #camHomeJornada [data-row="takes"] .cam-hj-head {display:none!important}
   html body.cam-agora #camHomeJornada .cam-ag-copy {display:flex!important;align-items:center!important;margin:0 0 9px!important}
   html body.cam-agora #camHomeJornada .cam-ag-hint {margin:0 0 12px!important}
@@ -204,8 +206,6 @@
     html body.cam-agora #camHomeJornada .cam-home-take-unified .cam-hj-votes {gap:1px!important}
   }
   @media(min-width:761px){
-    html body.cam-agora #camHomeJornada .cam-ag-intro {padding:10px 22px 25px!important;overflow:hidden!important;border-radius:16px!important}
-    html body.cam-agora #camHomeJornada .cam-ag-intro::before {inset:0!important;height:auto!important}
     html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track:not([hidden]) {grid-auto-columns:calc((100% - 12px)/2)!important;grid-template-rows:repeat(2,auto)!important;scrollbar-width:thin!important}
     html body.cam-agora #camHomeJornada .cam-home-takes-track::-webkit-scrollbar {display:block!important}
   }
