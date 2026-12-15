@@ -170,13 +170,11 @@ const state = {
   result: null, busy: false,
   // Secciones (12 dic): nota u opinión, Power Rankings y Quiniela de los admins.
   section: 'nota', rankSport: 'nfl', rankDraft: {}, quiniela: null,
-  // Canción (12 dic): «no» = sale sola; «app» = Instagram y TikTok van como aviso de
-  // Buffer y la canción se elige en la app.
-  cancion: 'no',
   // Estilo de escritura (13 dic): {casa, mio} desde cam_redaccion_estilo(); null si no cargó.
   estilo: null
 };
-try { if (localStorage.getItem('cam_redaccion_cancion') === 'app') state.cancion = 'app'; } catch {}
+// Una elección de música anterior no debe dejar las siguientes publicaciones en modo manual.
+try { localStorage.removeItem('cam_redaccion_cancion'); } catch {}
 try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
 try { const v = localStorage.getItem('cam_redaccion_seccion'); if (['nota', 'ranking', 'quiniela'].includes(v)) state.section = v; } catch {}
 try { if (localStorage.getItem('cam_redaccion_modo') === 'literal') state.modo = 'literal'; } catch {}
@@ -476,20 +474,18 @@ async function openStyle() {
     status));
 }
 
-/* ---------- Canción (12 dic) ----------
- * Buffer no deja poner canciones de moda por API. «Elegir en la app»: Instagram y
- * TikTok salen como aviso de Buffer al teléfono y ahí se elige la canción. */
-function songChoice() {
-  const pick = value => { state.cancion = value; try { localStorage.setItem('cam_redaccion_cancion', value); } catch {} };
+/* La elección se limita a este borrador, incluso si se vuelve a dibujar la vista previa. */
+function songChoice(draft) {
   const option = (value, title, detail) => h('label', null,
-    h('input', {type: 'radio', name: 'rdSong' + (state.section === 'quiniela' ? 'Q' : ''), value, checked: state.cancion === value, onchange: () => pick(value)}),
+    h('input', {type: 'radio', name: 'rdSong' + (state.section === 'quiniela' ? 'Q' : ''), autocomplete: 'off',
+      value, checked: (draft.cancion || 'no') === value, onchange: () => { draft.cancion = value; }}),
     h('span', null, title, h('small', null, detail)));
   return h('fieldset', {class: 'rd-mode rd-song'},
-    h('legend', null, 'Canción para Instagram y TikTok'),
-    option('no', 'Sin canción', 'Salen solas, a la hora elegida.'),
-    option('app', 'Elegir la canción en la app', 'Te llega un aviso de Buffer al teléfono: lo abres, eliges la canción de moda en Instagram o TikTok y publicas. X sale sola.'));
+    h('legend', null, 'Instagram y TikTok'),
+    option('no', 'Publicar automáticamente', 'Buffer publica a la hora elegida sin que tengas que abrir la app.'),
+    option('app', 'Publicar a mano con música', 'Solo para este envío. Recibirás un aviso para elegir la canción y terminar de publicar en la app.'));
 }
-const avisoFor = networks => state.cancion === 'app' ? networks.filter(n => n === 'instagram' || n === 'tiktok') : [];
+const avisoFor = (draft, networks) => draft.cancion === 'app' ? networks.filter(n => n === 'instagram' || n === 'tiktok') : [];
 
 /* ---------- Mejorar texto (12 dic) ----------
  * Botón bajo un texto: la IA lo pule sin cambiar lo que dice y enseña cómo quedó,
@@ -700,7 +696,7 @@ function paintQuiniela() {
     h('section', {class: 'rd-card'},
       h('h2', null, 'Redes'),
       socialOn ? null : notice('Las redes no están conectadas: descarga la imagen y súbela a mano.', 'warn'),
-      nets, socialOn ? songChoice() : null, when,
+      nets, socialOn ? songChoice(q) : null, when,
       h('details', {class: 'rd-q-details'}, h('summary', null, 'Textos de cada red'),
         textField('instagram', 'Instagram', 6), textField('tiktok', 'TikTok', 3), textField('twitter', 'X', 3)),
       h('div', {class: 'rd-bar'}, publishButton),
@@ -908,6 +904,7 @@ async function publishQuiniela(out, button) {
   if (state.busy) return;
   const q = state.quiniela, data = q.data;
   const networks = Object.entries(q.networks).filter(([, on]) => on).map(([k]) => k);
+  const aviso = avisoFor(q, networks);
   if (!networks.length) { out.replaceChildren(notice('Elige al menos una red.', 'error')); return; }
   if (q.networks.twitter && xCount(q.texts.twitter) > 280) { out.replaceChildren(notice('El texto de X pasa de 280 caracteres.', 'error')); return; }
   if (q.when === 'later' && (!q.at || isNaN(new Date(q.at)) || new Date(q.at) < Date.now() + 3 * 60000)) {
@@ -930,7 +927,7 @@ async function publishQuiniela(out, button) {
     step('Publicando…');
     const title = 'Quiniela NFL · ' + (quinielaMode(data) === 'resultados' ? 'Resultados' : 'Pronósticos') + ' jornada ' + data.week;
     const payload = {title, author: oneLine(state.author || state.name, 80) || 'CAM Sports', season: data.season, week: data.week,
-      networks, images, aviso: avisoFor(networks), texts: {twitter: q.texts.twitter, instagram: q.texts.instagram, tiktok: q.texts.tiktok},
+      networks, images, aviso, texts: {twitter: q.texts.twitter, instagram: q.texts.instagram, tiktok: q.texts.tiktok},
       social_at: q.when === 'later' ? new Date(q.at).toISOString() : null,
       quiniela: Object.fromEntries((data.admins || []).map(a => [a.label, {picks: a.picks || {}, records: q.records[a.user_id]}]))};
     const {data: res, error} = await sb.rpc('cam_redaccion_publicar_quiniela', {p: payload});
@@ -1402,7 +1399,7 @@ async function showPreview() {
     h('h2', null, 'Dónde y cuándo'),
     h('p', {class: 'rd-help'}, 'La web siempre. Las redes que marques:'),
     nets,
-    socialOn ? songChoice() : null,
+    socialOn ? songChoice(pkg) : null,
     socialOn ? null : notice('Las redes no están conectadas. Conecta Buffer en «Conexiones» para que salgan solas; mientras, puedes guardar las fotos y subirlas a mano.', 'warn'),
     whenGroup);
 
@@ -1528,6 +1525,7 @@ async function publish(status, button) {
   const problem = validate(pkg);
   if (problem) { status.replaceChildren(notice(problem, 'error')); return; }
   const networks = Object.entries(state.networks).filter(([, on]) => on).map(([k]) => k);
+  const aviso = avisoFor(pkg, networks);
   state.busy = true; button.disabled = true;
   const step = text => status.replaceChildren(notice(text));
   try {
@@ -1558,7 +1556,7 @@ async function publish(status, button) {
       image_focus_x: 50, image_focus_y: 40, prompt: clean(state.texto, NO_MAX),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase})) : pkg.puntos,
-      networks, images, aviso: avisoFor(networks),
+      networks, images, aviso,
       texts: {twitter: pkg.texts.twitter, instagram: pkg.texts.instagram, tiktok: pkg.texts.tiktok},
       social_at: state.when === 'later' ? new Date(state.at).toISOString() : null
     };

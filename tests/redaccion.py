@@ -200,6 +200,7 @@ def test_guided_power_rankings():
         assert p['ranking']['team_ids'] == rows and p['ranking']['edition'] == 'Semana 14'
         assert p['ranking']['expected'] == '2026-12-03T22:35:06.980689+00:00'
         assert sorted(p['networks']) == ['instagram', 'tiktok', 'twitter'], p['networks']
+        assert p['aviso'] == []
         assert len(p['images']['instagram']) == 6 and len(p['images']['tiktok']) == 6 and len(p['images']['twitter']) == 1
         assert all(re.match(r'^https://zahuhmvmqvxaunqebqaa\.supabase\.co/storage/v1/object/public/article-images/redaccion/[0-9a-f-]{36}/(web|ig-\d|tt-\d)\.jpg$', u) for u in p['images']['instagram'] + p['images']['tiktok'] + [p['cover_url']])
         assert p['texts']['twitter'].endswith('{enlace}') and '#CAMSports' in p['texts']['instagram']
@@ -252,6 +253,7 @@ def test_news_with_photo_and_networks():
         p = page.evaluate('window.__fake.published')
         assert p['kind'] == 'noticia' and p['category'] == 'NFL', (p['kind'], p['category'])
         assert sorted(p['networks']) == ['instagram', 'twitter'] and len(p['images']['instagram']) == 5 and 'tiktok' not in p['images']
+        assert p['aviso'] == []
         assert p['body'].startswith('<p>La franquicia aseguró') and p['summary'].startswith('La franquicia aseguró')
         assert len(page.evaluate('window.__fake.uploads')) == 6
         assert not page.errors, page.errors
@@ -511,7 +513,7 @@ def quiniela_setup():
 
 
 def test_quiniela_section():
-    with page_for(quiniela_setup()) as page:
+    with page_for(quiniela_setup() + "localStorage.setItem('cam_redaccion_cancion', 'app');") as page:
         page.wait_for_selector('#rdText')
         page.click('.rd-sections >> text=Quiniela')
         page.wait_for_selector('.rd-q-game')
@@ -548,6 +550,7 @@ def test_quiniela_section():
         pub = page.evaluate('window.__fake.pubq')
         assert pub['title'] == 'Quiniela NFL · Pronósticos jornada 14' and pub['week'] == 14, pub['title']
         assert sorted(pub['networks']) == ['instagram', 'tiktok', 'twitter']
+        assert pub['aviso'] == []
         assert len(pub['images']['instagram']) == 1 and pub['images']['instagram'] == pub['images']['twitter'] and len(pub['images']['tiktok']) == 1
         assert '{enlace}' in pub['texts']['twitter']
         ups = page.evaluate('window.__fake.uploads')
@@ -633,7 +636,7 @@ def improve_function(body):
 
 
 def test_song_and_improve():
-    with page_for(setup(cloudflare=True), function=improve_function) as page:
+    with page_for(setup(cloudflare=True) + "localStorage.setItem('cam_redaccion_cancion', 'app');", function=improve_function) as page:
         page.wait_for_selector('#rdText')
         page.fill('#rdText', 'mahomes está solo, la línea es el problema')
         # Mejorar el texto antes de preparar: se ve cómo quedó y se elige.
@@ -653,13 +656,25 @@ def test_song_and_improve():
         assert page.input_value('#rdTextX') == 'MEJORADO twitter\n\n{enlace}'
         assert [c['para'] for c in page.calls if c.get('accion') == 'mejorar'] == ['nota', 'twitter']
         # Canción en la app: Instagram y TikTok como aviso; X sola.
+        assert page.is_checked('input[name=rdSong][value=no]')
         page.check('input[name=rdSong][value=app]')
         page.click('.rd-bar >> text=Publicar')
         page.wait_for_selector('.rd-done', timeout=20000)
         p = page.evaluate('window.__fake.published')
         assert p['aviso'] == ['instagram', 'tiktok'] and p['texts']['twitter'].startswith('MEJORADO twitter'), p['aviso']
         assert page.is_visible('text=Te llegará un aviso de Buffer')
-        assert page.evaluate("localStorage.getItem('cam_redaccion_cancion')") == 'app'
+        assert page.evaluate("localStorage.getItem('cam_redaccion_cancion')") is None
+        # El siguiente envío de la misma sesión vuelve al modo automático.
+        page.click('.rd-done >> text=Nueva publicación')
+        page.fill('#rdText', 'Kansas City gana en casa con otra gran actuación de Mahomes')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert page.is_checked('input[name=rdSong][value=no]')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        auto = page.evaluate('window.__fake.published')
+        assert sorted(auto['networks']) == ['instagram', 'tiktok', 'twitter'] and auto['aviso'] == []
+        assert not page.is_visible('text=Te llegará un aviso de Buffer')
         assert not page.errors, page.errors
 
 

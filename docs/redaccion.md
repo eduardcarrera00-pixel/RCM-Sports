@@ -82,13 +82,12 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
 
 ## Canción, quiniela rápida y «Mejorar texto» (12 dic, tarde)
 Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
-- **Canción**: Buffer no deja poner canciones de moda por API (Instagram solo con Reels y
-  reconectando por Facebook; TikTok sin campo de música). En «Dónde y cuándo» (y en la
-  Quiniela): «Sin canción» (salen solas) o **«Elegir la canción en la app»**: Instagram y
-  TikTok van con `schedulingType: notification`; a Buffer le llega un aviso al teléfono y
-  se termina en la app eligiendo la canción. X siempre sale sola. Va en el evento como
-  `payload.aviso` y en `publicaciones.package.aviso`; la pantalla «Publicado» y el
-  historial lo dicen. Se recuerda en el teléfono (`cam_redaccion_cancion`).
+- Cada nota, opinión, ranking o quiniela empieza con **Publicar automáticamente**.
+  Buffer publica en las redes seleccionadas a la hora prevista. La Redacción descarta
+  la preferencia antigua del teléfono (`cam_redaccion_cancion`).
+- **Publicar a mano con música** solo se aplica al envío actual. Buffer manda un aviso
+  para terminar en Instagram o TikTok. La Redacción guarda las redes elegidas para ese
+  paso en `payload.aviso` y `publicaciones.package.aviso`. X sigue siendo automática.
 - **Quiniela rápida**: «Favoritos para X» (favorito por las cuotas congeladas), «Igual que
   Y», y «Escribir o dictar las elecciones» («Eduard: Chiefs, Packers… Marco: igual que
   Eduard pero Bears · Adrián: favoritos · Todos: …»; sin nombre, para el admin elegido).
