@@ -49,7 +49,7 @@
     'M4 16 17 3a2.5 2.5 0 0 1 3.5 0l.5.5a2.5 2.5 0 0 1 0 3.5L8 20l-5 1 1-5ZM15 5l4 4m-8 12h10');
   publish.setAttribute('aria-haspopup', 'dialog');
   const example = node('p', 'example');
-  example.append(node('strong', 'label', 'Ejemplo:'), ' ', node('em', 'quote', '“Buffalo le gana a Miami por dos touchdowns.”'));
+  example.append(node('strong', 'label', 'Ejemplo:'), ' ', node('em', 'quote', '“Gilberto Mora balón de oro 2030”'));
   intro.append(title, description, publish, example);
   const compete = node('section', 'compete');
   const copy = node('div', 'copy');
