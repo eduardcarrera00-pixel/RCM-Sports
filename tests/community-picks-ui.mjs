@@ -169,7 +169,10 @@ assert.equal(homePick.querySelector('.cam-ag-odds').textContent,'+150');
 assert.equal(homePick.querySelector('.cam-ag-selection small').textContent,'3 selecciones');
 assert.match(bestPick.getAttribute('aria-label'),/1 a favor y 0 en contra/,'Mejores platos keeps the vote count');
 assert.equal(d.querySelector('#camHomePicks .cam-home-parlay,#camHomePicks .cam-pick-sample'),null);
-assert.ok(d.querySelector('#communityPicks .cam-pick-sample + .ae-picks-heading-cta-row'),'The example precedes ¿Eres Chef? in Picks');
+const publishBanner=d.querySelector('#communityPicks > .cam-pick-sample + .ae-picks-rail + .ae-picks-feed-heading');
+assert.ok(publishBanner?.querySelector('.ae-picks-heading-cta-row #cpPublishCta'),'The chef banner follows the two dish rankings');
+assert.equal(publishBanner.nextElementSibling.id,'cpFeedHeading','Últimos Picks follows the publication button');
+assert.equal(d.querySelectorAll('#cpPublishCta').length,1);
 assert.equal(d.querySelector('#camHomePicks [data-outcome],#camHomePicks .ae-pick-history-badge'),null,'Home cards do not announce or color results');
 assert.equal(d.querySelector('#homeRankingList,#homeChampionsList'),null,'Home no longer contains team ranking previews');
 
