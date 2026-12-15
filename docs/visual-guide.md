@@ -25,9 +25,11 @@ Impopulares). Los Takes van en carrusel (pedido de Eduard a las 14:49): en el
 teléfono la pista llega al borde de la pantalla, la primera ficha se alinea con
 el texto y la siguiente asoma entera; el titular reserva 3 líneas (2 en el
 ordenador) para que las tres pestañas midan lo mismo. Cada
-tarjeta: escudo y @autor con su rango, la liga en una píldora, el titular, una
-barra de apoyo («N % lo cree», verde sobre teja; sin votos, «Sin votos aún»),
-la hora en una ficha y los votos y respuestas. Después, «¿Por qué competir?
+tarjeta (diseño C3, 15 dic): escudo y @autor entero con su rango, la liga en
+letra Cinzel dorada sobre el titular, el titular, una barra de apoyo («N % lo
+cree», verde sobre teja; sin votos, «Sin votos aún») y abajo ▲ n | ▼ n juntos en
+una cápsula (grises hasta que votas; tu voto se pinta verde o teja) y el botón
+«Comentar n», que abre la conversación. Sin la hora de publicación. Después, «¿Por qué competir?
 Opinar es fácil. *Acertar te sube.*» (arena de día, degradado azul de noche):
 tres razones con icono, los siete escudos de `CamLeagues` sobre escalones que
 suben de Cobre a Leyenda CAM (el escalón propio se ilumina con el rango de la

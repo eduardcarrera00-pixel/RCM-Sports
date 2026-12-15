@@ -45,7 +45,11 @@ assert.equal(root.querySelectorAll('#camHomeTakesRecent .cam-home-take-comments'
 assert.equal(root.querySelectorAll('#camHomeTakesRecent .cam-home-take-rank + .cam-home-take-name').length,6,'The real profile rank precedes the username');
 for (const kind of ['recent','positive','negative']) {
   const card=w.camHomeTakeCard(state.takes[0],kind,new Map([['t0',2]]),null);
-  assert.equal(card.querySelector('.cam-home-take-comments').textContent,'2');
+  // 15 dic 2026 (diseño C3): botón «Comentar» con el número de respuestas, flechas en cápsula y sin la hora.
+  assert.equal(card.querySelector('.cam-home-take-comments .cam-home-take-comment-label').textContent,'Comentar');
+  assert.equal(card.querySelector('.cam-home-take-comments .cam-home-take-count').textContent,'2');
+  assert.equal(card.querySelectorAll('.cam-home-take-votebox .cam-home-take-vote').length,2);
+  assert.equal(card.querySelector('time.cam-hj-when'),null,'The card no longer shows how long ago it was published');
   assert.equal(card.className,root.querySelector('.cam-home-take-unified').className,'All three filters share the same component');
 }
 

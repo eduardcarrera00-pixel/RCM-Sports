@@ -19,6 +19,24 @@
       :'';
   };
 
+  // 15 dic 2026 (diseño C3): las flechas se colorean cuando ya votaste. Populares e
+  // Impopulares no traen tu voto: se toma del feed reciente o del voto que acabas de dar.
+  const localVotes=new Map();
+  const myVote=t=>t.my_vote!==undefined&&t.my_vote!==null
+    ?Number(t.my_vote)||0
+    :localVotes.get(String(t.id))||0;
+  const SVG_NS='http://www.w3.org/2000/svg';
+  function arrow(direction){
+    const svg=document.createElementNS(SVG_NS,'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('class','cam-home-take-arrow');
+    const path=document.createElementNS(SVG_NS,'path');
+    path.setAttribute('d',direction===1?'M12 5l7.5 11h-15z':'M12 19L4.5 8h15z');
+    svg.append(path);
+    return svg;
+  }
+
   async function vote(t,direction,button){
     if(typeof db==='undefined'||!db)return;
     try{
@@ -31,6 +49,8 @@
       button.disabled=true;
       const response=await db.rpc('ae_vote_free_take',{p_take_id:t.id,p_value:direction});
       if(response.error)throw response.error;
+      // Votar dos veces lo mismo lo retira, igual que en el servidor.
+      localVotes.set(String(t.id),myVote(t)===direction?0:direction);
       document.dispatchEvent(new Event('ae:takes-updated'));
     }catch(e){
       window.alert(e.message||'No se pudo guardar tu voto.');
@@ -65,14 +85,7 @@
     const sportIcon=make('i',null,'fa-solid '+(t.sport==='nfl'?'fa-football':t.sport==='football'?'fa-futbol':'fa-medal'));
     sportIcon.setAttribute('aria-hidden','true');
     top.append(sportIcon,make('span',league,'cam-hj-league'));
-    const created=new Date(t.created_at);
-    if(Number.isFinite(created.getTime())){
-      const day=make('time',null,'cam-hj-when');
-      day.dateTime=created.toISOString();
-      day.title=created.toLocaleString('es');
-      item.append(day);
-      updateTime(day);
-    }
+    // 15 dic 2026 (diseño C3): la tarjeta ya no dice hace cuánto se publicó.
     item.append(top);
 
     const title=make('button',t.title||'Ver Take','cam-hj-card-title cam-home-take-open');
@@ -112,33 +125,40 @@
     item.append(author);
     const stats=make('span',null,'cam-hj-votes cam-home-take-stats');
     const own=Boolean(viewerId&&t.author_id&&String(viewerId)===String(t.author_id));
+    // Diseño C3: ▲ n | ▼ n juntos en una cápsula, grises hasta que votas.
+    const mine=myVote(t);
+    const box=make('span',null,'cam-home-take-votebox');
+    box.setAttribute('role','group');
+    box.setAttribute('aria-label','Votar este Take');
     for(const [direction,key,css] of [
       [1,'upvotes','is-up'],
       [-1,'downvotes','is-down']
     ]){
       const value=count(t,key);
-      const button=make('button',null,css+' cam-home-take-vote');
-      const icon=make('i',null,'fa-regular fa-thumbs-'+(direction===1?'up':'down'));
-      icon.setAttribute('aria-hidden','true');
-      button.append(icon,document.createTextNode(String(value)));
+      const on=mine===direction;
+      const button=make('button',null,css+' cam-home-take-vote'+(on?' is-on':''));
+      button.append(arrow(direction),make('span',String(value),'cam-home-take-vote-count'));
       button.type='button';
       button.disabled=own;
-      button.setAttribute('aria-label',(direction===1?'Apoyar':'Cuestionar')+' este Take. Votos actuales: '+value+(own?'. No puedes votar tu propio Take.':''));
+      button.setAttribute('aria-pressed',String(on));
+      button.setAttribute('aria-label',(direction===1?'Me gusta':'No me gusta')+'. Votos actuales: '+value+(own?'. No puedes votar tu propio Take.':''));
       button.addEventListener('click',()=>vote(t,direction,button));
-      stats.append(button);
+      if(direction===-1)box.append(make('span',null,'cam-home-take-vote-sep'));
+      box.append(button);
     }
+    stats.append(box);
     const comments=make('button',null,'cam-home-take-comments');
     comments.type='button';
-    comments.setAttribute('aria-label','Responder al Take y ver su conversación');
+    comments.setAttribute('aria-label','Comentar este Take');
     const bubble=make('i',null,'fa-regular fa-comment');
     bubble.setAttribute('aria-hidden','true');
-    comments.append(bubble);
+    comments.append(bubble,make('span','Comentar','cam-home-take-comment-label'));
     // Una consulta fallida no se presenta como cero comentarios.
     const replies=replyCounts?.get(String(t.id));
     if(replyCounts){
       const replyTotal=Math.max(0,Number(replies)||0);
-      comments.append(make('span',String(replyTotal)));
-      comments.setAttribute('aria-label','Abrir conversación: '+replyTotal+' '+(replyTotal===1?'respuesta':'respuestas'));
+      comments.append(make('span',String(replyTotal),'cam-home-take-count'));
+      comments.setAttribute('aria-label','Comentar este Take. '+replyTotal+' '+(replyTotal===1?'respuesta':'respuestas'));
     }
     comments.addEventListener('click',()=>window.aeTakeReplies?.open(t,{focusComposer:true}));
     stats.append(comments);
@@ -228,7 +248,10 @@
   function render(data,replyCounts,viewerId,recentRows){
     const positive=$('aeHomeTakesPositiveList'),negative=$('aeHomeTakesNegativeList'),historic=$('aeHomeTakeHistoricTake');
     if(!positive||!negative||!historic)return;
-    const rows=Array.isArray(data)?data:[];
+    const feedVotes=new Map((Array.isArray(recentRows)?recentRows:[])
+      .filter(t=>t?.id&&t.my_vote!==undefined&&t.my_vote!==null).map(t=>[String(t.id),Number(t.my_vote)||0]));
+    const rows=(Array.isArray(data)?data:[]).map(r=>r?.id&&(r.my_vote===undefined||r.my_vote===null)&&feedVotes.has(String(r.id))
+      ?{...r,my_vote:feedVotes.get(String(r.id))}:r);
     function ranked(kind,target,message){
       const list=rows.filter(r=>r?.kind===kind&&r.id)
         .sort((a,b)=>Number(a.rank_number)-Number(b.rank_number)).slice(0,10);
@@ -307,6 +330,9 @@
   window.refreshAeHomeTakeDiscoveries=refresh;
   document.addEventListener('DOMContentLoaded',()=>void refresh(true));
   document.addEventListener('ae:takes-updated',()=>void refresh(true));
-  if(typeof db!=='undefined'&&db)db.auth.onAuthStateChange(()=>setTimeout(()=>void refresh(true),0));
+  if(typeof db!=='undefined'&&db)db.auth.onAuthStateChange(event=>{
+    if(event==='SIGNED_OUT'||event==='SIGNED_IN')localVotes.clear();
+    setTimeout(()=>void refresh(true),0);
+  });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
 })();
