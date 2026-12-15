@@ -614,14 +614,21 @@
     setTimeout(() => { note.textContent = ''; }, 3000);
   }
 
+  // Opinión borrada (14 dic) → misma nota publicada de nuevo, ya como noticia.
+  const REPUBLISHED = {
+    'bf6ac2ca-4541-466e-a544-ee6fb9644f61': '1e427940-bc4a-4990-bd01-468cc3298f11', // Bears · primer sembrado NFC
+    'ad971667-ff38-41c9-9f4b-740cb710ed7b': '714872f4-1309-490c-b45e-c3d29ed9b322'  // Cruz Azul bicampeón
+  };
   function openDeepLink() {
     if (!pendingDeepLink || !loaded) return;
     const id = pendingDeepLink; pendingDeepLink = null;
     if (items.some(o => o.id === id)) { openReader(id, null); return; }
     // Las opiniones de la Redacción ahora son noticias con el mismo id (15 dic):
-    // los enlaces ?opinion=<id> que ya salieron en redes abren la noticia.
+    // los enlaces ?opinion=<id> que ya salieron en redes abren la noticia. Las primeras
+    // versiones que se borraron al volver a publicar la misma nota llevan a la vigente.
+    const target = REPUBLISHED[id.toLowerCase()] || id;
     try {
-      const u = new URL(location.href); u.searchParams.delete('opinion'); u.searchParams.set('article', id);
+      const u = new URL(location.href); u.searchParams.delete('opinion'); u.searchParams.set('article', target);
       history.replaceState(history.state, '', u);
     } catch { return; }
     if (typeof openArticleFromShareLink === 'function') void openArticleFromShareLink();

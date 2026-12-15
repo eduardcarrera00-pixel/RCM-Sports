@@ -49,14 +49,22 @@ def run():
             page.screenshot(path=f'{SHOTS}/opinion-como-noticia-390-noche.png')
         assert not page.errors, page.errors
 
-    # Una opinión que ya no existe en ningún sitio: aviso «No encontramos esta publicación».
+    # Primera versión borrada al volver a publicar la misma nota: lleva a la vigente.
     with fp.full_page(fake_js=FAKE, width=390, height=900, dark=True) as page:
         page.route('https://img.test/**', lambda r: r.fulfill(status=200, content_type='image/webp', body=IMG))
         page.goto(page.url.split('?')[0] + '?opinion=ad971667-ff38-41c9-9f4b-740cb710ed7b', wait_until='load', timeout=60000)
+        page.wait_for_selector('#articleModal:not(.hidden)', timeout=20000)
+        assert 'article=' + ID in page.url, page.url
+        assert page.text_content('#modalTitle') == ARTICULOS[0]['title']
+        assert not page.errors, page.errors
+
+    # Una opinión que ya no existe en ningún sitio: aviso «No encontramos esta publicación».
+    with fp.full_page(fake_js=FAKE, width=390, height=900, dark=True) as page:
+        page.goto(page.url.split('?')[0] + '?opinion=99999999-0000-4000-8000-000000000000', wait_until='load', timeout=60000)
         page.wait_for_selector('#articleMissing:not(.hidden)', timeout=20000)
         assert not page.errors, page.errors
     print('PASS: ?opinion=<id> abre la noticia con el mismo id (Me gusta, comentarios, «Sigue leyendo»); '
-          'si no existe, aviso de publicación no encontrada.')
+          'la versión borrada lleva a la vigente; si no existe, aviso de publicación no encontrada.')
 
 
 if __name__ == '__main__':

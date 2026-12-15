@@ -31,7 +31,9 @@ devuelve un enlace `?article=`. El texto va en HTML (`articleHtml`); si llega si
 `20261215023000_cam_redaccion_opiniones_como_noticias.sql`: también movió las 2 opiniones
 ya publicadas (Bears/Soldier Field y Cruz Azul) a `articles` con el **mismo id**, fecha, foto
 y lecturas. Los enlaces `?opinion=<id>` que ya salieron en redes abren esa noticia
-(`openDeepLink` en `ae-opinions.js`); si no existe, «No encontramos esta publicación».
+(`openDeepLink` en `ae-opinions.js`); las dos primeras versiones que un admin borró al volver
+a publicar la misma nota (Bears `bf6ac2ca…`, Cruz Azul `ad971667…`) llevan a la vigente
+(`REPUBLISHED`), y su enlace del historial de la Redacción también; si no existe, «No encontramos esta publicación».
 Prueba: `python3 -B tests/opinion-como-noticia.py`. El editor «Escribir opinión» de
 Actualidad sigue usando `ae_opinions`.
 
