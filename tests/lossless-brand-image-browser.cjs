@@ -29,10 +29,18 @@ const fixture=(custom=false)=>'<!doctype html><html><head><meta name="viewport" 
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;
  if(pathname==='/normal'||pathname==='/custom'){res.setHeader('Content-Type','text/html');return res.end(fixture(pathname==='/custom'));}
+ if(pathname==='/loader'){
+  // Load the real theme bootstrap and local styles without starting the rest of the app.
+  const start=html.slice(0,html.indexOf('<script src="assets/cam-pick-share.js'));
+  const css=html.match(/<link rel="stylesheet" href="assets\/[^"]+">/g).join('\n');
+  const cover=html.match(/<body [^>]+>\s*<div id="camPageLoader"[\s\S]*?<\/div>\s*<\/div>/)[0];
+  res.setHeader('Content-Type','text/html');
+  return res.end(start+css+'</head>'+cover+'<script>camPageLoader.begin()</script></body></html>');
+ }
  const file=path.resolve(root,'.'+decodeURIComponent(pathname));
  if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
  try{
-  res.setHeader('Content-Type',file.endsWith('webp')?'image/webp':'text/javascript');
+  res.setHeader('Content-Type',file.endsWith('webp')?'image/webp':file.endsWith('.css')?'text/css':'text/javascript');
   res.end(fs.readFileSync(file));
  }catch{res.writeHead(404);res.end();}
 });
@@ -41,6 +49,32 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
   const url='http://127.0.0.1:'+server.address().port;
+  // The shared panel styles must never round the full-screen brand cover.
+  for(const theme of ['light','dark']){
+   const page=await browser.newPage({viewport:{width:390,height:699}});
+   await page.addInitScript(value=>localStorage.setItem('rcm_sports_theme',value),theme);
+   await page.goto(url+'/loader');
+   const cover=await page.evaluate(async()=>{
+    const screen=document.getElementById('camPageLoader');
+    const logo=screen.querySelector('img');
+    await logo.decode();
+    const style=getComputedStyle(screen);
+    const {x,y,width,height}=screen.getBoundingClientRect();
+    const corners=[[0,0],[innerWidth-1,0],[0,innerHeight-1],[innerWidth-1,innerHeight-1]];
+    return {rect:[x,y,width,height],radius:style.borderRadius,
+     covered:corners.every(([x,y])=>document.elementFromPoint(x,y)===screen),
+     edge:style.backgroundColor,filter:getComputedStyle(logo).filter,
+     track:getComputedStyle(screen.querySelector('.cam-loading-track'),'::after').animationName};
+   });
+   assert.deepEqual(cover.rect,[0,0,390,699]);
+   assert.equal(cover.radius,'0px');
+   assert.ok(cover.covered,'Every corner belongs to the cover in '+theme+' mode');
+   assert.equal(cover.edge,theme==='light'?'rgb(247, 241, 231)':'rgb(8, 23, 36)');
+   assert.equal(cover.filter==='none',theme==='dark','Day mode needs the dark logo');
+   assert.equal(cover.track,'cam-loading-slide');
+   await page.close();
+  }
+  console.log('PASS: full-viewport loading logo in both saved themes.');
   for(const custom of [false,true]){
    const context=await browser.newContext({viewport:{width:1280,height:720}});
    const page=await context.newPage();
