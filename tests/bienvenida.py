@@ -147,13 +147,11 @@ def check_home(page):
     welcome = page.locator('#camAgoraWelcome')
     welcome.wait_for(state='visible', timeout=4000)
     assert welcome.locator('h2').text_content() == '¿Cuántas veces has dicho «yo lo dije»?'
-    assert welcome.locator('p').all_text_contents() == [
-        'Bienvenido a CAM SPORTS',
-        'Aquí tu predicción queda guardada con tu nombre y la fecha. Si aciertas, tienes la prueba.',
-        'Compite en quinielas, lee las últimas noticias y debátelas con la afición.'
-    ]
+    # 15 dic 2026 (diseño D): sin rótulo de bienvenida y con una sola línea.
+    assert welcome.locator('p').all_text_contents() == ['Escríbelo aquí. Queda guardado con tu nombre y la fecha.']
     box = welcome.bounding_box()
-    assert box['y'] + box['height'] <= page.locator('#camAgoraTitle').bounding_box()['y']
+    assert box['y'] + box['height'] <= page.locator('.cam-ag-intro').bounding_box()['y']
+    assert page.locator('.cam-ag-publish').inner_text().strip() == '¿Qué crees que va a pasar?'
     assert welcome.evaluate('el => el.scrollWidth <= el.clientWidth + 1')
     st = state(page)
     assert not st['open'] and st['pending'] is None, st
@@ -174,6 +172,11 @@ def first_visit(dark):
         page.click('.cam-ag-publish')
         page.wait_for_selector('#aeTakeComposerDialog[open]', timeout=3000)
         assert not state(page)['login']
+        page.click('#aeTakeComposerClose')
+        page.wait_for_selector('#aeTakeComposerDialog[open]', state='detached', timeout=3000)
+        # El micrófono de la barra abre el mismo formulario (y empieza a dictar).
+        page.click('.cam-ag-mic')
+        page.wait_for_selector('#aeTakeComposerDialog[open]', timeout=3000)
         page.click('#aeTakeComposerClose')
         page.wait_for_selector('#aeTakeComposerDialog[open]', state='detached', timeout=3000)
         st = open_guide(page, f'bienvenida {tag}')

@@ -81,6 +81,19 @@
     title.addEventListener('click',()=>open(t));
     item.append(title);
 
+    // 15 dic 2026: barra de apoyo (cuántos lo creen) bajo el titular, como en el diseño D.
+    const up=count(t,'upvotes'),down=count(t,'downvotes'),votes=up+down;
+    const support=make('span',null,'cam-hj-support');
+    const bar=make('span',null,'cam-hj-support-bar');
+    bar.setAttribute('aria-hidden','true');
+    const fill=make('span',null,'cam-hj-support-fill');
+    const pct=votes?Math.round(100*up/votes):0;
+    fill.style.width=pct+'%';
+    if(!votes)bar.classList.add('is-empty');
+    bar.append(fill);
+    support.append(bar,make('span',votes?pct+' % lo cree':'Sin votos aún','cam-hj-support-label'));
+    item.append(support);
+
     const excerpt=String(t.body||'').replace(/^NFL[^\n]*\n\n/,'').replace(/\s+/g,' ').trim();
     if(excerpt)item.append(make('span',excerpt,'cam-hj-excerpt'));
 

@@ -2,7 +2,7 @@
 
 Uso: python3 -B tests/home-platos-carrusel.py [--shots DIR]
 """
-import importlib.util, json, pathlib, sys
+import importlib.util, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('full_page', ROOT / 'tests/full-page.py')
@@ -64,6 +64,26 @@ TAKES = r"""
 """
 
 
+def vertical(page, selector, count):
+    """Teléfono (diseño D): tres Takes en columna; «Ver todos los Takes» despliega el resto."""
+    track = page.locator(selector)
+    track.wait_for(state='visible')
+    measure = """el => {
+      const kids = [...el.children], shown = kids.filter(n => n.getBoundingClientRect().height > 0);
+      const r = shown.map(n => n.getBoundingClientRect());
+      return {count: kids.length, shown: shown.length, column: r.every((c, i) => !i || c.top >= r[i - 1].bottom - 1),
+        lefts: new Set(r.map(c => Math.round(c.left))).size, overflow: el.scrollWidth - el.clientWidth};
+    }"""
+    m = track.evaluate(measure)
+    assert m['count'] == count and m['shown'] == 3 and m['column'] and m['lefts'] == 1 and m['overflow'] <= 0, (selector, m)
+    more = page.locator('.cam-ag-more')
+    assert more.is_visible() and more.inner_text() == 'Ver todos los Takes ›' and more.get_attribute('aria-controls') == selector[1:]
+    more.click()
+    assert track.evaluate(measure)['shown'] == count and more.inner_text() == 'Ver menos'
+    more.click()
+    assert track.evaluate(measure)['shown'] == 3 and more.get_attribute('aria-expanded') == 'false'
+
+
 def carousel(page, selector, count, width):
     track = page.locator(selector)
     track.wait_for(state='visible')
@@ -114,11 +134,15 @@ def full(width, dark):
         ranks = page.locator('.cam-ag-ranks')
         assert ranks.locator('li').evaluate_all('els => els.map(el => el.title)') == page.evaluate('CamLeagues.levels')
         assert ranks.locator('.cam-rank-emblem svg').count() == 7
+        # 15 dic 2026 (diseño D): los siete escudos sobre escalones que suben, en una fila.
         assert ranks.evaluate("""el => {
-          const labels = Array.from(el.querySelectorAll('.cam-ag-rank-name'), label => label.getBoundingClientRect());
-          return el.scrollWidth <= el.clientWidth && el.clientHeight < 60 &&
-            labels.every((r,i) => !i || (r.y === labels[0].y && r.left > labels[i-1].right));
+          const steps = Array.from(el.querySelectorAll('.cam-ag-step'), s => s.getBoundingClientRect());
+          return el.scrollWidth <= el.clientWidth && steps.length === 7 &&
+            steps.every((r,i) => !i || (Math.abs(r.bottom - steps[0].bottom) < 1 && r.height > steps[i-1].height && r.left >= steps[i-1].right - 1));
         }""")
+        assert page.locator('.cam-ag-ends').inner_text().split('\n') == ['Cobre · empiezas aquí', 'Leyenda CAM']
+        assert page.locator('.cam-ag-reason').all_inner_texts() == [
+            'Tu Take queda con tu nombre y la fecha', 'Sumas puntos en la quiniela y con tus Picks', 'Cada mes, el 20 % mejor sube de rango']
         info = page.get_by_role('button', name='Cómo subir o bajar de rango')
         hint = page.locator('#camAgoraInfo')
         assert info.get_attribute('aria-expanded') == 'false' and not hint.is_visible()
@@ -132,9 +156,12 @@ def full(width, dark):
         for i, target in enumerate(['#camHomeTakesRecent', '#aeHomeTakesPositiveList', '#aeHomeTakesNegativeList']):
             page.locator('.cam-take-filter').nth(i).click()
             assert page.locator('.cam-home-takes-track:visible').count() == 1
-            heights.append(carousel(page, target, 8 if i == 0 else 4, width))
+            if width < 761: vertical(page, target, 8 if i == 0 else 4)
+            else: heights.append(carousel(page, target, 8 if i == 0 else 4, width))
             assert page.locator(target + ' .cam-hj-votes').first.locator('button').count() == 3
-        assert max(heights) <= 166 and max(heights) - min(heights) < 2, heights
+            label = page.locator(target + ' .cam-hj-support-label').first.inner_text()
+            assert re.fullmatch(r'\d{1,3} % lo cree|Sin votos aún', label), label
+        assert not heights or max(heights) - min(heights) < 2, heights
         assert page.evaluate('document.documentElement.scrollWidth') <= width
         if SHOTS: page.screenshot(path=str(SHOTS / f'inicio-{where}.png'))
         page.locator('button.category-btn[data-category="Picks"]:visible').click()

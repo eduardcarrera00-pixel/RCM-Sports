@@ -306,6 +306,8 @@
     if (a.category) media.append(el('span', a.category, 'cam-hj-chip'));
     read.append(media);
     const body = el('span', null, 'cam-hj-news-body');
+    // El Ágora (15 dic 2026) pone la sección encima del titular en lugar de sobre la foto.
+    if (a.category) body.append(el('span', a.category, 'cam-hj-news-kicker'));
     body.append(el('span', a.title || '', 'cam-hj-card-title'));
     if (a.summary) body.append(el('span', a.summary, 'cam-hj-news-summary'));
     read.append(body);

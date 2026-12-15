@@ -1,13 +1,25 @@
 # AE SPORTS · Guía visual v1
 
-### Rangos en Inicio · 15 dic 2026
+### Inicio «D · Fusión A + B» · 15 dic 2026
 
-Debajo de los takes, «Sube de rango» muestra los siete escudos de
-`CamLeagues` de Cobre a Leyenda CAM en una sola fila. El botón «!» abre y
-cierra las reglas de clasificación, ascenso y descenso. Se mantienen
-«Jugar quiniela» y «Subir un pick». El carrusel de platos y el pick del editor
-salen de Inicio. Las listas y el análisis completo siguen en Picks.
-Prueba de la portada y del paso a Picks en `tests/home-platos-carrusel.py`.
+Lo eligió Eduard entre las propuestas A, B y C. Arriba, sin rótulo, “¿Cuántas
+veces has dicho «yo lo dije»?” y una línea («Escríbelo aquí. Queda guardado con
+tu nombre y la fecha.»). Debajo, una barra tipo buscador «¿Qué crees que va a
+pasar?» que abre el formulario y un micrófono que lo abre y empieza a dictar.
+«Lo que dice la afición» lleva pestañas segmentadas (Recientes, Populares,
+Impopulares). En el teléfono los Takes van en columna, tres a la vista y «Ver
+todos los Takes ›» despliega el resto; en el ordenador sigue el carrusel. Cada
+tarjeta: escudo y @autor con su rango, la liga en una píldora, el titular, una
+barra de apoyo («N % lo cree», verde sobre teja; sin votos, «Sin votos aún»),
+la hora en una ficha y los votos y respuestas. Después, «¿Por qué competir?
+Opinar es fácil. *Acertar te sube.*» (arena de día, degradado azul de noche):
+tres razones con icono, los siete escudos de `CamLeagues` sobre escalones que
+suben de Cobre a Leyenda CAM (el escalón propio se ilumina con el rango de la
+cabecera), el «!» con las reglas de rango y los botones «Jugar quiniela» (velo
+dorado) y «Subir un Pick» (velo teja). La Actualidad del teléfono va en lista:
+miniatura de 64 px, sección encima del titular y «me gusta» y respuestas
+debajo; el ordenador conserva su Actualidad. Pruebas en
+`tests/home-platos-carrusel.py` y `tests/bienvenida.py`.
 
 ### Notificaciones con prioridad de lectura · 3 dic 2026
 
@@ -589,7 +601,7 @@ móvil, las rutas, los controles y las reglas de puntuación. Los grupos usan Mi
 
 ## Bienvenida y tarjetas de sección · 18 nov 2026
 
-- **Inicio · 15 dic 2026.** «Bienvenido a CAM SPORTS» y “¿Cuántas veces has dicho «yo lo dije»?” aparecen sobre «Tu predicción» en los dos temas, con o sin sesión. El texto explica que el take se guarda con nombre y fecha e invita a competir en quinielas, leer noticias y debatirlas. «Publicar mi take» abre el formulario directamente.
+- **Inicio · 15 dic 2026 (diseño D).** “¿Cuántas veces has dicho «yo lo dije»?” y «Escríbelo aquí. Queda guardado con tu nombre y la fecha.» aparecen sobre la barra «¿Qué crees que va a pasar?» en los dos temas, con o sin sesión. La barra abre el formulario directamente y el micrófono además empieza a dictar.
 - La guía de tres pasos se puede abrir con `camIntro.open('inicio')`. Solo aparece automáticamente si falta la bienvenida integrada y es la primera visita a Inicio sin sesión ni enlace directo. Presenta un ejemplo, los siete rangos y tres accesos para publicar un take, jugar la quiniela NFL o preparar un pick.
 - **Tarjetas de sección** (NFL, Fútbol, Picks, Actualidad), la primera vez que se abre cada una (24 nov, como el paso 3 de la bienvenida): título corto y tres cuadros que se tocan enteros y llevan a su sitio, sin botón grande; «Ahora no» la cierra. El primero va destacado y lleva el dato en vivo. NFL: «¿Le ganas al editor?» (·«Va con los Lions. ¿Y tú?» o «Cierra en 1 d 5 h») → La semana; «Publica tu Take»; «Lee las noticias». Fútbol («El fútbol, jornada a jornada»): «Elige a tus 8» / «Arma tu cuadro» en la Liguilla, «Juega la jornada» («Liga MX · cierra en…»), «Publica tu Take» (sin Liguilla: «Lee las noticias» al final). Picks: «Prepara tu primer Pick», «Mira la tabla de Chefs», «Revisa el historial». Actualidad: «Mira lo más debatido», «Lee las columnas», «Conoce a los distinguidos». Una «i» al final de las pestañas la vuelve a abrir.
 - **Forma:** hoja que sube desde abajo en el teléfono (también apaisado) y tarjeta centrada de 460 px en ordenador y tableta. Noche: fondo #0d2536, dorado #e3b979, crema #f4e8db, botón #d4ae83 con texto #0b2233. Día: papel #fffaf2, cobre #7a5229 (botón) y tinta #13283a.
