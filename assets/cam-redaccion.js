@@ -6,8 +6,8 @@
  *   · el carrusel de fotos para Instagram (4:5) y TikTok (9:16),
  *   · la portada para X y el texto de cada red.
  * Se revisa en una sola pantalla, se toca lo que haga falta y se publica con un botón.
- * La web sale al momento; las redes, 10 minutos después (o a la hora programada),
- * y mientras tanto se puede deshacer.
+ * La web y las redes salen al momento (o las redes a la hora programada). Instagram y
+ * TikTok salen solos, sin canción (15 dic: la música se añade después en la app).
  *
  * Quién escribe: con la cuenta gratis de Cloudflare conectada (o la clave de
  * Claude, opcional y de pago), la función cam-redaccion convierte cualquier texto
@@ -40,7 +40,6 @@ const CATEGORIES = ['NFL', 'Fútbol', 'Fútbol Americano Colegial', 'Básquetbol
 const OPINION_SPORTS = [['nfl', 'NFL'], ['futbol', 'Fútbol'], ['colegial', 'Colegial'], ['tenis', 'Tenis'], ['ciclismo', 'Ciclismo']];
 const NETWORKS = [['twitter', 'X', 'Portada + enlace'], ['instagram', 'Instagram', 'Carrusel 4:5'], ['tiktok', 'TikTok', 'Carrusel 9:16']];
 const TYPES = [['', 'Lo decide la Redacción'], ['power_rankings_nfl', 'Power Rankings NFL'], ['power_rankings_champions', 'Power Rankings Champions'], ['noticia', 'Noticia'], ['opinion', 'Opinión']];
-const SOCIAL_DELAY_MIN = 10;
 
 const Slides = window.CamRedaccionSlides;
 const sb = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -474,18 +473,9 @@ async function openStyle() {
     status));
 }
 
-/* La elección se limita a este borrador, incluso si se vuelve a dibujar la vista previa. */
-function songChoice(draft) {
-  const option = (value, title, detail) => h('label', null,
-    h('input', {type: 'radio', name: 'rdSong' + (state.section === 'quiniela' ? 'Q' : ''), autocomplete: 'off',
-      value, checked: (draft.cancion || 'no') === value, onchange: () => { draft.cancion = value; }}),
-    h('span', null, title, h('small', null, detail)));
-  return h('fieldset', {class: 'rd-mode rd-song'},
-    h('legend', null, 'Instagram y TikTok'),
-    option('no', 'Publicar automáticamente', 'Buffer publica a la hora elegida sin que tengas que abrir la app.'),
-    option('app', 'Publicar a mano con música', 'Solo para este envío. Recibirás un aviso para elegir la canción y terminar de publicar en la app.'));
-}
-const avisoFor = (draft, networks) => draft.cancion === 'app' ? networks.filter(n => n === 'instagram' || n === 'tiktok') : [];
+/* 15 dic (Eduard): todo sale solo en las redes, sin canción; la música se pone después en
+ * Instagram o TikTok. Ya no hay aviso de Buffer al teléfono (fallaba sin su app). */
+const NO_SONG = 'Instagram y TikTok salen solos, sin canción: la música se la pones después en la app.';
 
 /* ---------- Mejorar texto (12 dic) ----------
  * Botón bajo un texto: la IA lo pule sin cambiar lo que dice y enseña cómo quedó,
@@ -672,7 +662,7 @@ function paintQuiniela() {
   const at = h('input', {type: 'datetime-local', hidden: q.when !== 'later', value: q.at, 'aria-label': 'Hora de las redes', onchange: () => { q.at = at.value; }});
   const when = h('div', {class: 'rd-when'},
     h('label', null, h('input', {type: 'radio', name: 'rdQWhen', checked: q.when === 'now', onchange: () => { q.when = 'now'; at.hidden = true; }}),
-      h('span', null, 'Publicar en ' + SOCIAL_DELAY_MIN + ' minutos', h('small', null, 'Tiempo para deshacer.'))),
+      h('span', null, 'Publicar ahora', h('small', null, 'Sale al momento en las redes.'))),
     h('label', null, h('input', {type: 'radio', name: 'rdQWhen', checked: q.when === 'later', onchange: () => { q.when = 'later'; at.hidden = false; at.focus(); }}),
       h('span', null, 'Programar')),
     at);
@@ -696,7 +686,7 @@ function paintQuiniela() {
     h('section', {class: 'rd-card'},
       h('h2', null, 'Redes'),
       socialOn ? null : notice('Las redes no están conectadas: descarga la imagen y súbela a mano.', 'warn'),
-      nets, socialOn ? songChoice(q) : null, when,
+      nets, socialOn ? h('p', {class: 'rd-help'}, NO_SONG) : null, when,
       h('details', {class: 'rd-q-details'}, h('summary', null, 'Textos de cada red'),
         textField('instagram', 'Instagram', 6), textField('tiktok', 'TikTok', 3), textField('twitter', 'X', 3)),
       h('div', {class: 'rd-bar'}, publishButton),
@@ -904,7 +894,6 @@ async function publishQuiniela(out, button) {
   if (state.busy) return;
   const q = state.quiniela, data = q.data;
   const networks = Object.entries(q.networks).filter(([, on]) => on).map(([k]) => k);
-  const aviso = avisoFor(q, networks);
   if (!networks.length) { out.replaceChildren(notice('Elige al menos una red.', 'error')); return; }
   if (q.networks.twitter && xCount(q.texts.twitter) > 280) { out.replaceChildren(notice('El texto de X pasa de 280 caracteres.', 'error')); return; }
   if (q.when === 'later' && (!q.at || isNaN(new Date(q.at)) || new Date(q.at) < Date.now() + 3 * 60000)) {
@@ -927,7 +916,7 @@ async function publishQuiniela(out, button) {
     step('Publicando…');
     const title = 'Quiniela NFL · ' + (quinielaMode(data) === 'resultados' ? 'Resultados' : 'Pronósticos') + ' jornada ' + data.week;
     const payload = {title, author: oneLine(state.author || state.name, 80) || 'CAM Sports', season: data.season, week: data.week,
-      networks, images, aviso, texts: {twitter: q.texts.twitter, instagram: q.texts.instagram, tiktok: q.texts.tiktok},
+      networks, images, aviso: [], texts: {twitter: q.texts.twitter, instagram: q.texts.instagram, tiktok: q.texts.tiktok},
       social_at: q.when === 'later' ? new Date(q.at).toISOString() : null,
       quiniela: Object.fromEntries((data.admins || []).map(a => [a.label, {picks: a.picks || {}, records: q.records[a.user_id]}]))};
     const {data: res, error} = await sb.rpc('cam_redaccion_publicar_quiniela', {p: payload});
@@ -1391,7 +1380,7 @@ async function showPreview() {
   const at = h('input', {type: 'datetime-local', 'aria-label': 'Fecha y hora de las redes', hidden: state.when !== 'later', value: state.at, onchange: ev => { state.at = ev.target.value; }});
   const whenGroup = h('div', {class: 'rd-when', role: 'radiogroup', 'aria-label': 'Cuándo salen las redes'},
     h('label', null, h('input', {type: 'radio', name: 'rdWhen', value: 'now', checked: state.when === 'now', onchange: () => { state.when = 'now'; at.hidden = true; }}),
-      h('span', null, 'Ahora', h('small', null, 'La web al momento; las redes en ' + SOCIAL_DELAY_MIN + ' min (puedes deshacer).'))),
+      h('span', null, 'Ahora', h('small', null, 'La web y las redes al momento.'))),
     h('label', null, h('input', {type: 'radio', name: 'rdWhen', value: 'later', checked: state.when === 'later', onchange: () => { state.when = 'later'; at.hidden = false; at.focus(); }}),
       h('span', null, 'Programar las redes', h('small', null, 'La web sale ahora.'))),
     at);
@@ -1399,7 +1388,7 @@ async function showPreview() {
     h('h2', null, 'Dónde y cuándo'),
     h('p', {class: 'rd-help'}, 'La web siempre. Las redes que marques:'),
     nets,
-    socialOn ? songChoice(pkg) : null,
+    socialOn ? h('p', {class: 'rd-help'}, NO_SONG) : null,
     socialOn ? null : notice('Las redes no están conectadas. Conecta Buffer en «Conexiones» para que salgan solas; mientras, puedes guardar las fotos y subirlas a mano.', 'warn'),
     whenGroup);
 
@@ -1525,7 +1514,6 @@ async function publish(status, button) {
   const problem = validate(pkg);
   if (problem) { status.replaceChildren(notice(problem, 'error')); return; }
   const networks = Object.entries(state.networks).filter(([, on]) => on).map(([k]) => k);
-  const aviso = avisoFor(pkg, networks);
   state.busy = true; button.disabled = true;
   const step = text => status.replaceChildren(notice(text));
   try {
@@ -1556,7 +1544,7 @@ async function publish(status, button) {
       image_focus_x: 50, image_focus_y: 40, prompt: clean(state.texto, NO_MAX),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase})) : pkg.puntos,
-      networks, images, aviso,
+      networks, images, aviso: [],
       texts: {twitter: pkg.texts.twitter, instagram: pkg.texts.instagram, tiktok: pkg.texts.tiktok},
       social_at: state.when === 'later' ? new Date(state.at).toISOString() : null
     };
@@ -1594,7 +1582,7 @@ function showDone() {
       (r.aviso || []).length && !pub?.undone_at ? notice('Te llegará un aviso de Buffer al teléfono para ' + r.aviso.map(n => NET_LABEL[n]).join(' y ') +
         ': ábrelo, elige la canción en la app y publica. X sale sola.', 'info') : null,
       (r.networks || []).length ? h('div', {class: 'rd-net-status'},
-        h('p', null, pending ? 'Las redes salen a las ' + timeLabel(r.social_at) + (left ? ' (en ' + left + ' min)' : '') + '.' : 'Redes:'),
+        h('p', null, pending ? (left ? 'Las redes salen a las ' + timeLabel(r.social_at) + ' (en ' + left + ' min).' : 'Subiendo a las redes…') : 'Redes:'),
         h('ul', null, r.networks.map(n => {
           const d = redes[n] || {status: 'queued'};
           const aviso = (r.aviso || []).includes(n) && d.status === 'accepted';

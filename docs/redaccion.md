@@ -18,7 +18,8 @@ a la pantalla de inicio del teléfono como app.
    redes y hora. Todo se puede tocar; las fotos se redibujan solas.
 4. **Publicar**: sube las fotos a `article-images/redaccion/<id>/`, publica la nota
    (y el Power Ranking, si lo es) y deja las redes en la cola de `cam_social` para
-   10 minutos después (o la hora programada). Mientras no salgan, **Deshacer redes**;
+   **al momento** desde el 15 dic (antes 10 minutos después; o la hora programada).
+   La cola (`cam-social-dispatch`) las manda en menos de un minuto. Mientras no salgan, **Deshacer redes**;
    también **Quitar de la web** (si era un ranking y nadie lo cambió, vuelve el anterior).
 
 ## Opiniones = noticias (15 dic)
@@ -82,12 +83,12 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
 
 ## Canción, quiniela rápida y «Mejorar texto» (12 dic, tarde)
 Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
-- Cada nota, opinión, ranking o quiniela empieza con **Publicar automáticamente**.
-  Buffer publica en las redes seleccionadas a la hora prevista. La Redacción descarta
-  la preferencia antigua del teléfono (`cam_redaccion_cancion`).
-- **Publicar a mano con música** solo se aplica al envío actual. Buffer manda un aviso
-  para terminar en Instagram o TikTok. La Redacción guarda las redes elegidas para ese
-  paso en `payload.aviso` y `publicaciones.package.aviso`. X sigue siendo automática.
+- **15 dic: sin canción, siempre automático** (pedido de Eduard: «que no tenga ninguna
+  música… ya luego nosotros podemos agregarle la música»). Ya no hay opción de canción:
+  X, Instagram y TikTok salen solos. `cam_redaccion.aviso()` devuelve siempre `[]`
+  (migración `20261215030000_cam_redaccion_redes_al_momento.sql`), así que ni una página
+  vieja puede pedir el aviso de Buffer al teléfono (fallaba: ninguna app de Buffer con avisos).
+  La Redacción descarta la preferencia antigua del teléfono (`cam_redaccion_cancion`).
 - **Quiniela rápida**: «Favoritos para X» (favorito por las cuotas congeladas), «Igual que
   Y», y «Escribir o dictar las elecciones» («Eduard: Chiefs, Packers… Marco: igual que
   Eduard pero Bears · Adrián: favoritos · Todos: …»; sin nombre, para el admin elegido).

@@ -20,7 +20,7 @@ la función cam-redaccion se responde aquí. Cubre:
   · (12 dic) icono dorado (como los de Instagram): se dibuja solo al llegar a la vista
     previa, «Otro icono», «Quitarlo», cupo agotado con «Reintentar», y publicar espera;
   · (12 dic, tarde) quiniela rápida (favoritos, «igual que», texto «Marco: igual que
-    Eduard pero Bears»), canción en la app (aviso de Buffer) y «Mejorar texto»;
+    Eduard pero Bears»), redes solas sin canción y «Mejorar texto»;
   · (12 dic) secciones: «Power Rankings» (los diez tocando, desde el ranking vigente) y
     «Quiniela NFL» (cada admin elige al tocar, por él o por otro admin; imagen 4:5 y
     9:16 con los récords; el total corregido se guarda; publicar en redes);
@@ -80,7 +80,7 @@ def setup(user=True, editor=True, claude=False, social=True, imagenes=False, clo
     F.rpc.cam_redaccion_publicar = async ({p}) => {
       F.published = p;
       const id = 'd0000000-0000-4000-8000-00000000000' + (F.estado.publicaciones.length + 1);
-      const at = p.networks.length ? new Date(Date.now() + 10 * 60000).toISOString() : null;
+      const at = p.networks.length ? (p.social_at || new Date().toISOString()) : null;
       const link = 'https://camsports.github.io/?article=a1';
       F.estado.publicaciones.unshift({id, kind: p.kind, title: p.title, author: p.author, link, created_at: new Date().toISOString(), social_at: at,
         networks: p.networks, undone_at: null, social_cancelled_at: null,
@@ -210,7 +210,7 @@ def test_guided_power_rankings():
         ups = page.evaluate('window.__fake.uploads')
         assert len(ups) == 13 and all(u['bucket'] == 'article-images' and u['type'] == 'image/jpeg' and u['size'] > 20000 for u in ups), ups[:2]
         done = page.inner_text('.rd-done')
-        assert 'Publicado' in done and 'Las redes salen a las' in done and 'Deshacer redes' in done, done
+        assert 'Publicado' in done and 'Subiendo a las redes…' in done and 'Deshacer redes' in done, done
         no_overflow(page, 'publicado 390')
         shot(page, 'redaccion-pr-publicado')
         page.click('text=Deshacer redes')
@@ -655,26 +655,18 @@ def test_song_and_improve():
         xbox.locator('text=Usar este').click()
         assert page.input_value('#rdTextX') == 'MEJORADO twitter\n\n{enlace}'
         assert [c['para'] for c in page.calls if c.get('accion') == 'mejorar'] == ['nota', 'twitter']
-        # Canción en la app: Instagram y TikTok como aviso; X sola.
-        assert page.is_checked('input[name=rdSong][value=no]')
-        page.check('input[name=rdSong][value=app]')
+        # 15 dic: sin opción de canción; las tres redes salen solas y al momento,
+        # aunque quede guardada la preferencia vieja «app».
+        assert page.locator('input[name=rdSong]').count() == 0
+        assert page.is_visible('text=Instagram y TikTok salen solos, sin canción')
+        assert page.is_checked('input[name=rdWhen][value=now]') and page.is_visible('text=La web y las redes al momento.')
         page.click('.rd-bar >> text=Publicar')
         page.wait_for_selector('.rd-done', timeout=20000)
         p = page.evaluate('window.__fake.published')
-        assert p['aviso'] == ['instagram', 'tiktok'] and p['texts']['twitter'].startswith('MEJORADO twitter'), p['aviso']
-        assert page.is_visible('text=Te llegará un aviso de Buffer')
-        assert page.evaluate("localStorage.getItem('cam_redaccion_cancion')") is None
-        # El siguiente envío de la misma sesión vuelve al modo automático.
-        page.click('.rd-done >> text=Nueva publicación')
-        page.fill('#rdText', 'Kansas City gana en casa con otra gran actuación de Mahomes')
-        page.click('text=Preparar publicación')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
-        assert page.is_checked('input[name=rdSong][value=no]')
-        page.click('.rd-bar >> text=Publicar')
-        page.wait_for_selector('.rd-done', timeout=20000)
-        auto = page.evaluate('window.__fake.published')
-        assert sorted(auto['networks']) == ['instagram', 'tiktok', 'twitter'] and auto['aviso'] == []
+        assert sorted(p['networks']) == ['instagram', 'tiktok', 'twitter'] and p['aviso'] == [], p['aviso']
+        assert p['social_at'] is None and p['texts']['twitter'].startswith('MEJORADO twitter')
         assert not page.is_visible('text=Te llegará un aviso de Buffer')
+        assert page.evaluate("localStorage.getItem('cam_redaccion_cancion')") is None
         assert not page.errors, page.errors
 
 
