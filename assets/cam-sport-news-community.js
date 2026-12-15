@@ -200,7 +200,7 @@
     const scrollPositions = new Map([...distinguished.querySelectorAll('.cam-snc-track')]
       .map(track => [track.dataset.group, track.scrollLeft]));
     debated.replaceChildren(); distinguished.replaceChildren();
-    document.getElementById('camSportDebatedTitle').textContent='Lo más debatido · '+sports[sport].category;
+    document.getElementById('camSportDebatedTitle').textContent='Takes más debatidos • '+sports[sport].category;
     document.getElementById('camSportLeadersTitle').textContent='Opinadores distinguidos · '+sports[sport].category;
     for (const [kind, target] of [['debates', debated], ['leaders', distinguished]]) {
       target.setAttribute('aria-busy', String(Boolean(state.loading && !state[kind])));
