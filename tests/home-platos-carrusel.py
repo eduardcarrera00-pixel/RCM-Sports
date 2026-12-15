@@ -64,26 +64,6 @@ TAKES = r"""
 """
 
 
-def vertical(page, selector, count):
-    """Teléfono (diseño D): tres Takes en columna; «Ver todos los Takes» despliega el resto."""
-    track = page.locator(selector)
-    track.wait_for(state='visible')
-    measure = """el => {
-      const kids = [...el.children], shown = kids.filter(n => n.getBoundingClientRect().height > 0);
-      const r = shown.map(n => n.getBoundingClientRect());
-      return {count: kids.length, shown: shown.length, column: r.every((c, i) => !i || c.top >= r[i - 1].bottom - 1),
-        lefts: new Set(r.map(c => Math.round(c.left))).size, overflow: el.scrollWidth - el.clientWidth};
-    }"""
-    m = track.evaluate(measure)
-    assert m['count'] == count and m['shown'] == 3 and m['column'] and m['lefts'] == 1 and m['overflow'] <= 0, (selector, m)
-    more = page.locator('.cam-ag-more')
-    assert more.is_visible() and more.inner_text() == 'Ver todos los Takes ›' and more.get_attribute('aria-controls') == selector[1:]
-    more.click()
-    assert track.evaluate(measure)['shown'] == count and more.inner_text() == 'Ver menos'
-    more.click()
-    assert track.evaluate(measure)['shown'] == 3 and more.get_attribute('aria-expanded') == 'false'
-
-
 def carousel(page, selector, count, width):
     track = page.locator(selector)
     track.wait_for(state='visible')
@@ -92,12 +72,16 @@ def carousel(page, selector, count, width):
       const cards = [...el.children].map(n => n.getBoundingClientRect());
       return {rows: new Set(cards.map(c => c.top)).size, count: cards.length,
         peek: rect.right - cards[1].left, height: cards[0].height,
+        edges: [rect.left, innerWidth - rect.right, cards[0].left],
         overflow: el.scrollWidth - el.clientWidth, snap: getComputedStyle(el).scrollSnapType};
     }""")
     assert metrics['count'] == count and metrics['rows'] == 1, (selector, metrics)
     assert metrics['overflow'] > 0 and metrics['snap'].startswith('x'), (selector, metrics)
     if width < 600:
         assert 20 <= metrics['peek'] < 100, (selector, metrics)
+        # 15 dic 2026: la pista llega a los bordes de la pantalla y la primera ficha se alinea con el texto.
+        left, right, first = metrics['edges']
+        assert abs(left) < 1 and abs(right) < 1 and 8 <= first <= 24, (selector, metrics)
     track.press('ArrowRight')
     page.wait_for_function('s => document.querySelector(s).scrollLeft > 50', arg=selector)
     track.press('Home')
@@ -156,12 +140,12 @@ def full(width, dark):
         for i, target in enumerate(['#camHomeTakesRecent', '#aeHomeTakesPositiveList', '#aeHomeTakesNegativeList']):
             page.locator('.cam-take-filter').nth(i).click()
             assert page.locator('.cam-home-takes-track:visible').count() == 1
-            if width < 761: vertical(page, target, 8 if i == 0 else 4)
-            else: heights.append(carousel(page, target, 8 if i == 0 else 4, width))
+            heights.append(carousel(page, target, 8 if i == 0 else 4, width))
             assert page.locator(target + ' .cam-hj-votes').first.locator('button').count() == 3
             label = page.locator(target + ' .cam-hj-support-label').first.inner_text()
             assert re.fullmatch(r'\d{1,3} % lo cree|Sin votos aún', label), label
-        assert not heights or max(heights) - min(heights) < 2, heights
+        assert max(heights) - min(heights) < 2, heights
+        assert not page.locator('.cam-ag-more').count()
         assert page.evaluate('document.documentElement.scrollWidth') <= width
         if SHOTS: page.screenshot(path=str(SHOTS / f'inicio-{where}.png'))
         page.locator('button.category-btn[data-category="Picks"]:visible').click()

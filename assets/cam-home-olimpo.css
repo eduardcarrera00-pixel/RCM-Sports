@@ -1,7 +1,7 @@
 /* CAM SPORTS · El Ágora. Solo en Inicio. La navegación y las páginas de deporte
    conservan su propia cabecera, calendario y controles.
    15 dic 2026 · diseño «D · Fusión A + B»: barra para escribir el Take, «Lo que
-   dice la afición» con pestañas segmentadas y tres Takes en vertical (teléfono),
+   dice la afición» con pestañas segmentadas y Takes en carrusel,
    «¿Por qué competir?» con escalones de rangos y Actualidad en lista. */
 @layer cam-display-clarity {
   /* La barra de apoyo de las tarjetas solo existe dentro del Ágora. */
@@ -75,7 +75,7 @@
   html body.cam-agora #camHomeJornada > .cam-hj-section[data-row="news"] {order:5!important;margin-top:8px!important}
   html body.cam-agora #camHomeJornada > #aeHomeTakeHistoric:not([data-cam-content-state="ready"]) {display:none!important}
 
-  html body.cam-agora #camHomeJornada :is(.cam-ag-intro,.cam-ag-compete,[data-row="takes"]) button:is(.cam-ag-publish,.cam-ag-mic,.cam-ag-info,.cam-ag-play,.cam-ag-pick,.cam-ag-more) {
+  html body.cam-agora #camHomeJornada :is(.cam-ag-intro,.cam-ag-compete) button:is(.cam-ag-publish,.cam-ag-mic,.cam-ag-info,.cam-ag-play,.cam-ag-pick) {
     cursor:pointer!important;min-width:0!important;margin:0!important;padding:0!important;
     border:0!important;box-shadow:none!important;background:none!important;
     color:var(--ag-ink)!important;font:700 15px/1.3 Inter,system-ui,sans-serif!important;
@@ -199,40 +199,38 @@
   }
   html body.cam-agora #camHomeJornada .cam-home-take-unified .cam-hj-votes i {font-size:16px!important}
 
-  /* Teléfono: lista vertical de tres; «Ver todos los Takes» despliega el resto. */
-  html body.cam-agora #camHomeJornada .cam-home-takes-track {--cam-take-width:100%!important;padding:0!important;scroll-padding:0!important;scrollbar-width:none!important}
+  /* Carrusel de Takes (pedido de Eduard, 15 dic 14:49): se desliza de lado y asoma la siguiente ficha. */
+  html body.cam-agora #camHomeJornada .cam-home-takes-track {--cam-take-width:100%!important;scrollbar-width:none!important}
   html body.cam-agora #camHomeJornada .cam-home-takes-track::-webkit-scrollbar {display:none!important}
   html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track[hidden] {display:none!important}
-  html body.cam-agora #camHomeJornada [data-row="takes"] button.cam-ag-more {
-    display:flex!important;align-items:center!important;justify-content:center!important;
-    min-height:44px!important;margin:10px auto 0!important;padding:0 12px!important;color:var(--ag-action)!important;font:600 15px/1.3 Inter,system-ui,sans-serif!important;
+  html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track:not([hidden]) {
+    display:grid!important;grid-template-columns:none!important;grid-template-rows:auto!important;grid-auto-flow:column!important;
+    gap:12px!important;align-items:stretch!important;height:auto!important;max-height:none!important;
+    overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scroll-snap-type:x mandatory!important;
   }
-  html body.cam-agora #camHomeJornada [data-row="takes"] button.cam-ag-more[hidden] {display:none!important}
+  html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track > * {width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;flex:none!important;scroll-snap-align:start!important}
+  html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track .cam-home-take-unified {width:100%!important;height:100%!important;scroll-snap-align:start!important}
+  html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track:not([hidden]):has(> :only-child) {grid-auto-columns:100%!important}
   @media(max-width:760px){
+    /* La pista llega al borde de la pantalla: la ficha siguiente asoma entera por la derecha, sin cortes a media palabra. */
     html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track:not([hidden]) {
-      display:flex!important;flex-direction:column!important;gap:12px!important;overflow:visible!important;
-      height:auto!important;max-height:none!important;scroll-snap-type:none!important;
+      grid-auto-columns:min(86%,340px)!important;
+      --ag-gutter:16px; /* el margen lateral de Inicio en el teléfono (320–760 px) */
+      box-sizing:border-box!important;width:calc(100% + 2 * var(--ag-gutter))!important;max-width:none!important;
+      margin:0 0 0 calc(-1 * var(--ag-gutter))!important;padding:2px var(--ag-gutter) 12px!important;scroll-padding-inline:var(--ag-gutter)!important;
     }
-    html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track > * {width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;flex:none!important}
-    html body.cam-agora #camHomeJornada [data-row="takes"]:not([data-all]) .cam-home-takes-track > :nth-child(n+4) {display:none!important}
-    html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track .cam-home-take-unified {width:100%!important}
+    /* Mismo alto en las tres pestañas: el titular reserva tres líneas. */
+    html body.cam-agora #camHomeJornada .cam-home-takes-track .cam-home-take-unified .cam-hj-card-title {-webkit-line-clamp:3!important;line-clamp:3!important;min-height:3.9em!important}
   }
   @media(max-width:360px){
     html body.cam-agora #camHomeJornada .cam-home-takes-track .cam-home-take-unified {padding-inline:14px 10px!important}
     html body.cam-agora #camHomeJornada .cam-home-take-unified .cam-hj-votes button {min-width:38px!important;padding:0 3px!important}
   }
-  /* Escritorio: el carrusel de siempre con las mismas tarjetas. */
   @media(min-width:761px){
     html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track:not([hidden]) {
-      grid-template-columns:none!important;display:grid!important;grid-auto-flow:column!important;grid-template-rows:auto!important;
-      grid-auto-columns:min(90%,clamp(282px,calc((100% - 12px)/2),344px))!important;gap:12px!important;
-      align-items:stretch!important;overflow-x:auto!important;height:auto!important;max-height:none!important;scroll-snap-type:x mandatory!important;scrollbar-width:thin!important;
+      grid-auto-columns:min(90%,clamp(282px,calc((100% - 12px)/2),344px))!important;padding:2px 0 10px!important;scrollbar-width:thin!important;
     }
-    html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track > .cam-hj-item {width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;scroll-snap-align:start!important}
-    html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track .cam-home-take-unified {width:100%!important;height:100%!important;scroll-snap-align:start!important}
-    html body.cam-agora #camHomeJornada [data-row="takes"] .cam-home-takes-track:not([hidden]):has(> :only-child) {grid-auto-columns:100%!important}
     html body.cam-agora #camHomeJornada .cam-home-takes-track::-webkit-scrollbar {display:block!important;height:6px!important}
-    html body.cam-agora #camHomeJornada [data-row="takes"] button.cam-ag-more {display:none!important}
     /* Mismo alto en las tres pestañas: el titular reserva dos líneas. */
     html body.cam-agora #camHomeJornada .cam-home-takes-track .cam-home-take-unified .cam-hj-card-title {-webkit-line-clamp:2!important;line-clamp:2!important;min-height:2.6em!important}
   }

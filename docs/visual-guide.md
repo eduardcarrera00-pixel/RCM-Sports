@@ -7,8 +7,10 @@ veces has dicho «yo lo dije»?” y una línea («Escríbelo aquí. Queda guard
 tu nombre y la fecha.»). Debajo, una barra tipo buscador «¿Qué crees que va a
 pasar?» que abre el formulario y un micrófono que lo abre y empieza a dictar.
 «Lo que dice la afición» lleva pestañas segmentadas (Recientes, Populares,
-Impopulares). En el teléfono los Takes van en columna, tres a la vista y «Ver
-todos los Takes ›» despliega el resto; en el ordenador sigue el carrusel. Cada
+Impopulares). Los Takes van en carrusel (pedido de Eduard a las 14:49): en el
+teléfono la pista llega al borde de la pantalla, la primera ficha se alinea con
+el texto y la siguiente asoma entera; el titular reserva 3 líneas (2 en el
+ordenador) para que las tres pestañas midan lo mismo. Cada
 tarjeta: escudo y @autor con su rango, la liga en una píldora, el titular, una
 barra de apoyo («N % lo cree», verde sobre teja; sin votos, «Sin votos aún»),
 la hora en una ficha y los votos y respuestas. Después, «¿Por qué competir?

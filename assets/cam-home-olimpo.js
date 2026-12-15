@@ -1,7 +1,7 @@
 /* CAM SPORTS · El Ágora. Inicio comparte los botones y los datos del resto del sitio.
    15 dic 2026 (diseño «D · Fusión A + B» que eligió Eduard): arriba el titular
    «yo lo dije», una barra para escribir (o dictar) el Take y «Lo que dice la
-   afición» con tres Takes en vertical; abajo «¿Por qué competir?» con los
+   afición» en carrusel (desde las 14:49, a petición de Eduard); abajo «¿Por qué competir?» con los
    escudos sobre escalones y la Actualidad en lista. */
 (() => {
   'use strict';
@@ -67,31 +67,6 @@
   /* ---------- Lo que dice la afición ---------- */
   const heading = takes.querySelector('.cam-hj-heading');
   if (heading) heading.textContent = 'Lo que dice la afición';
-  // En el teléfono se ven tres Takes; «Ver todos» despliega el resto de la lista.
-  const more = node('button', 'more', 'Ver todos los Takes ›');
-  more.type = 'button';
-  more.setAttribute('aria-expanded', 'false');
-  more.addEventListener('click', () => {
-    const all = !takes.hasAttribute('data-all');
-    takes.toggleAttribute('data-all', all);
-    more.textContent = all ? 'Ver menos' : 'Ver todos los Takes ›';
-    more.setAttribute('aria-expanded', String(all));
-    if (!all) takes.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  });
-  function visibleTrack() {
-    return [...takes.querySelectorAll('.cam-home-takes-track')]
-      .find(t => !t.hidden && !t.closest('[hidden]')) || null;
-  }
-  function syncMore() {
-    const track = visibleTrack();
-    const count = track ? [...track.children].filter(n => !n.classList.contains('cam-hj-empty') && !n.classList.contains('ae-discovery-empty')).length : 0;
-    // Solo se toca si cambia: el observador de abajo también ve este atributo.
-    if (more.hidden !== (count <= 3)) more.hidden = count <= 3;
-    if (track?.id && more.getAttribute('aria-controls') !== track.id) more.setAttribute('aria-controls', track.id);
-  }
-  takes.append(more);
-  takes.querySelector('.cam-take-filters')?.addEventListener('click', () => queueMicrotask(syncMore));
-  new MutationObserver(() => queueMicrotask(syncMore)).observe(takes, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
   /* ---------- ¿Por qué competir? ---------- */
   const compete = node('section', 'compete');
@@ -190,7 +165,6 @@
     root.append(news);
   }
   root.setAttribute('aria-labelledby', question.id);
-  syncMore();
   const active = () => document.body.classList.contains('cam-home-jornada');
   function sync() {
     document.body.classList.toggle('cam-agora', active());
