@@ -162,10 +162,14 @@ assert.equal(votes.get(records[0].id+'|voter'),1);
 // requires login and then resumes at the same Pick with the reply field focused.
 const bestPick=d.querySelector('#picksPopular .cam-plato-link');
 assert.ok(bestPick,'A positively voted Pick must appear in Mejores platos');
-const homePick=d.querySelector('#camHomeBestPlates .cam-home-plate-open');
+const homePick=d.querySelector('#camHomeBestPlates .cam-ag-pickrow a.cam-ag-read');
+assert.ok(homePick,'A voted Pick has a link in the Home carousel');
 assert.equal(homePick.href,bestPick.href,'Home opens the same ranked Pick as Picks');
-assert.match(d.querySelector('#camHomeBestPlates .cam-home-plate-figures').textContent,/\+150.*▲ 1 voto/);
-assert.ok(homePick.classList.contains('ae-pick-history-card'),'Home uses the compact history card format');
+assert.equal(homePick.querySelector('.cam-ag-odds').textContent,'+150');
+assert.equal(homePick.querySelector('.cam-ag-selection small').textContent,'3 selecciones');
+assert.match(bestPick.getAttribute('aria-label'),/1 a favor y 0 en contra/,'Mejores platos keeps the vote count');
+assert.equal(d.querySelector('#camHomePicks .cam-home-parlay,#camHomePicks .cam-pick-sample'),null);
+assert.ok(d.querySelector('#communityPicks .cam-pick-sample + .ae-picks-heading-cta-row'),'The example precedes ¿Eres Chef? in Picks');
 assert.equal(d.querySelector('#camHomePicks [data-outcome],#camHomePicks .ae-pick-history-badge'),null,'Home cards do not announce or color results');
 assert.equal(d.querySelector('#homeRankingList,#homeChampionsList'),null,'Home no longer contains team ranking previews');
 

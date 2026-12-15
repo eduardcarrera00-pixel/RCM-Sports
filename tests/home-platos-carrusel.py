@@ -129,6 +129,11 @@ def full(width, dark):
             page.locator(f'#camSectionTabs [data-tab="{tab}"]').click()
             assert sample.is_visible() == (tab == 'picks')
         page.evaluate("window.__fake.user={id:'00000000-0000-4000-8000-000000000001'}")
+        if width == 390:
+            page.locator('#camSectionTabs [data-tab="chefs"]').click()
+            page.evaluate("filterByCategory('Todos')")
+            page.locator('#camHomePicks .cam-ag-all').click()
+            sample.wait_for(state='visible')
         sample.click()
         page.wait_for_selector('#cpComposePanel[open]')
         assert not page.errors, page.errors
