@@ -151,17 +151,33 @@
     return item;
   }
   window.camHomeTakeCard=communityCard;
+  // Laurel (el mismo dibujo que el botón «Hacer Take histórico» de los admins).
+  const LAUREL='M12 21v-6M12 15c-3.5 0-6-2.6-6-6.5M12 15c3.5 0 6-2.6 6-6.5M6 8.5c-1.4-.3-2.3-1.4-2.5-2.8 1.4-.1 2.6.6 3.1 1.8M6.6 12c-1.4.1-2.6-.6-3.1-1.9 1.3-.4 2.6 0 3.4 1M9.2 14.6c-1.2.6-2.6.4-3.4-.6 1.1-.8 2.5-.8 3.5 0M18 8.5c1.4-.3 2.3-1.4 2.5-2.8-1.4-.1-2.6.6-3.1 1.8M17.4 12c1.4.1 2.6-.6 3.1-1.9-1.3-.4-2.6 0-3.4 1M14.8 14.6c1.2.6 2.6.4 3.4-.6-1.1-.8-2.5-.8-3.5 0M12 3.5l.9 1.8 2 .3-1.5 1.4.4 2L12 8l-1.8 1 .4-2-1.5-1.4 2-.3z';
+  window.aeTakeLaurel=LAUREL;
   // Placa del Salón de la fama: medalla con los puntos + el Take.
-  function historicalCard(t){
+  function historicalCard(t,options={}){
     const btn=make('button',null,'ae-discovery-take cam-take-record');
     btn.type='button';
     const points=Number(t.points||0);
     const pointsLabel=points===1?'punto':'puntos';
-    btn.setAttribute('aria-label','Leer el Take histórico: '+(t.title||'Publicación')+'. '+points+' '+pointsLabel+'.');
-    btn.addEventListener('click',()=>open(t));
     const medal=make('span',null,'cam-take-record-medal');
     medal.setAttribute('aria-hidden','true');
-    medal.append(make('strong',points),make('small',points===1?'pt':'pts'));
+    if(options.chosen){
+      // 15 dic 2026: en NFL y Fútbol lo eligen los admins; la medalla es un laurel, sin puntos.
+      btn.classList.add('is-chosen');
+      btn.setAttribute('aria-label','Leer el Take histórico, elegido por los admins de CAM SPORTS: '+(t.title||'Publicación')+'.');
+      medal.classList.add('is-chosen');
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');
+      const leaf=document.createElementNS('http://www.w3.org/2000/svg','path');
+      leaf.setAttribute('d',LAUREL);
+      for(const [k,v] of [['fill','none'],['stroke','currentColor'],['stroke-width','1.6'],['stroke-linecap','round'],['stroke-linejoin','round']])leaf.setAttribute(k,v);
+      svg.append(leaf);medal.append(svg);
+    }else{
+      btn.setAttribute('aria-label','Leer el Take histórico: '+(t.title||'Publicación')+'. '+points+' '+pointsLabel+'.');
+      medal.append(make('strong',points),make('small',points===1?'pt':'pts'));
+    }
+    btn.addEventListener('click',()=>open(t));
     const body=make('span',null,'cam-take-record-body');
     body.append(make('span',competitionName(t),'ae-discovery-sport cam-take-record-chip'));
     body.append(make('strong',t.title||'Take de la comunidad','ae-discovery-title'));

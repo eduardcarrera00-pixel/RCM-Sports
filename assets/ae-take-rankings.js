@@ -177,7 +177,10 @@
   }
   async function loadRanking(where){
     const isHome=where==='home', list=$(isHome?'aeHomeTakeRankingList':'aeSportTakeRankingList');
-    if(!list || !db || (!isHome&&!sport))return;
+    // 15 dic 2026 (pedido de Eduard): NFL y Fútbol ya no tienen clasificación de Takes;
+    // en su lugar está el Take histórico que eligen los admins (ae-sport-top-takes.js).
+    if(!isHome)return;
+    if(!list || !db)return;
     const finishEntrance=window.camPageLoader?.begin?.();
     try{
     const seq=++rankRequest[where], selectedSport=isHome?'all':sport,period=rankState[where];
@@ -351,7 +354,7 @@
   }
   function refresh(){
     if($('aeHomeTakeRanking')&&!$('editorialBottom')?.hidden)loadRanking('home');
-    if(sport){loadRanking('sport');loadReview();}
+    if(sport)loadReview();
   }
   window.aeTakeRankings={setSport(section){
     const next=section==='NFL'?'nfl':section==='Fútbol'?'football':'';
@@ -373,6 +376,8 @@
     refresh();
   },refresh};
   document.addEventListener('DOMContentLoaded',()=>{
+    const sportRanking=$('aeSportTakeRanking');
+    if(sportRanking)sportRanking.hidden=true;
     for(const [where,id] of [['home','aeHomeTakeRanking'],['sport','aeSportTakeRanking']]){
       $(id)?.querySelectorAll('[data-take-rank]').forEach(button=>button.addEventListener('click',()=>{
         rankState[where]=button.dataset.takeRank;

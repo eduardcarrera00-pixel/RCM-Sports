@@ -3289,6 +3289,15 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             <section id="camFootballAdmin" class="cam-nfl-admin" aria-label="Controles de administradores" hidden></section>
             </div>
           </section>
+          <!-- 15 dic 2026: sin clasificación de Takes; el Take histórico lo eligen los admins y va en su lugar. -->
+          <section id="aeSportTakeHistoric" class="ae-home-take-feature" hidden aria-labelledby="aeSportTakeHistoricTitle" data-cam-optional>
+            <div class="ae-historic-copy">
+              <span id="aeSportTakeHistoricKicker" class="ae-home-take-feature-kicker cam-take-record-kicker">Salón de la fama · Takes</span>
+              <h3 id="aeSportTakeHistoricTitle">Take histórico</h3>
+              <p class="ae-home-take-feature-intro">El mejor Take de este deporte, elegido por los admins de CAM SPORTS.</p>
+            </div>
+            <div id="aeSportTakeHistoricTake" aria-live="polite"><p class="ae-discovery-empty">Cargando Take histórico…</p></div>
+          </section>
           <section id="aeSportTakeRanking" class="ae-take-ranking" aria-labelledby="aeSportTakeRankingTitle">
             <div class="ae-take-ranking-head"><div><span class="ae-take-ranking-kicker">CAM SPORTS · COMUNIDAD</span><h2 id="aeSportTakeRankingTitle">Top 10 · NFL</h2></div><p id="aeSportTakeRankingDescription">Los admins confirman cada acierto y asignan de 1 a 100 puntos. Un fallo vale 0.</p></div>
             <div class="ae-take-ranking-tabs" role="group" aria-label="Periodo del ranking de Takes"><button type="button" data-take-rank="month" aria-pressed="true">Mensual</button><button type="button" data-take-rank="all" aria-pressed="false">Histórico</button></div>
@@ -3386,14 +3395,6 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             <div id="camFootballWeekLeagues"></div>
           </div>
           <details id="aeTakeReview" class="ae-take-review" hidden><summary>Administrar · Puntuar Takes</summary><p>Primero calcula la dificultad de cada Take (tabla de la liga, nivel de sorpresa o cuota) y después marca si se cumplió. Los puntos (1–20) salen solos: lo obvio vale poco y la sorpresa vale mucho. Si recalculas un Take ya puntuado, su puntuación se actualiza.</p><p id="aeTakeReviewStatus" role="status" aria-live="polite"></p><div id="aeTakeReviewList"></div></details>
-          <section id="aeSportTakeHistoric" class="ae-home-take-feature" hidden aria-labelledby="aeSportTakeHistoricTitle" data-cam-optional>
-            <div class="ae-historic-copy">
-              <span id="aeSportTakeHistoricKicker" class="ae-home-take-feature-kicker cam-take-record-kicker">Salón de la fama · Takes</span>
-              <h3 id="aeSportTakeHistoricTitle">Take histórico</h3>
-              <p class="ae-home-take-feature-intro">El Take acertado con más puntos de todo el historial de este deporte.</p>
-            </div>
-            <div id="aeSportTakeHistoricTake" aria-live="polite"><p class="ae-discovery-empty">Cargando Take histórico…</p></div>
-          </section>
           
         </section>
 
@@ -4287,6 +4288,7 @@ async function handleUserLogout() {
             renderAdminUI();
             renderArticlesFeed();
             window.aeTakeRankings?.refresh();
+            window.refreshAeSportTopTakes?.(true);
             window.aeSeasonPredictions?.rerender();
             window.aeOpinions?.rerender();
             window.camSiteImages?.refresh();
@@ -5733,11 +5735,11 @@ updateThemeButton();
 <script src="assets/username-auth.js?v=20261112-auth-greek-simple-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
-<script src="assets/free-takes.js?v=20261214-sin-limite-1"></script>
+<script src="assets/free-takes.js?v=20261215-take-historico-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
 <script src="assets/cam-take-dictado.js?v=20261214-barra-1"></script>
 <script src="assets/cam-take-composer.js?v=20261214-sin-limite-1"></script>
-<script src="assets/ae-take-rankings.js?v=20261110-branded-loading-1"></script>
+<script src="assets/ae-take-rankings.js?v=20261215-take-historico-1"></script>
 <script src="assets/cam-image-compress.js?v=20261021-1"></script>
 <script src="assets/ae-editorial-weekly.js?v=20261112-pick-studio-1"></script>
 
@@ -6662,7 +6664,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261215-carrusel-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261215-take-historico-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261203-compartir-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261204-liguilla-texto-1"></script>
@@ -6671,9 +6673,9 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-lazy-editorial-loader.js?v=20261215-opinion-noticia-2"></script>
 <script src="assets/cam-opinions-section-banners.js?v=20261104-actualidad-1"></script>
 <script src="assets/cam-community-proof.js?v=20261202-public-text-1"></script>
-<script src="assets/ae-home-take-discoveries.js?v=20261215-fusion-1"></script>
+<script src="assets/ae-home-take-discoveries.js?v=20261215-take-historico-1"></script>
 
-<script src="assets/ae-sport-top-takes.js?v=20261112-take-arriba-1"></script>
+<script src="assets/ae-sport-top-takes.js?v=20261215-take-historico-1"></script>
 <script src="assets/ae-take-replies.js?v=20261111-escudo-rango-1"></script>
 <script src="assets/ae-draft-guard.js?v=20261214-composer-1"></script>
 <script src="assets/ae-take-category-edit.js?v=20261016-1"></script>

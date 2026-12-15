@@ -4,6 +4,9 @@
  const $=id=>document.getElementById(id);
  const footballSports=new Set(['football','laliga','premier','ligamx','champions']);
  let request=0,current='',lastRun=0;
+ // Take histórico elegido por los admins, por deporte (lo leen las tarjetas de free-takes.js).
+ const chosen={nfl:'',football:''};
+ window.aeSportTakeHistoricIds=chosen;
  const el=(tag,text,cls)=>{
    const n=document.createElement(tag);
    if(text!==undefined)n.textContent=String(text);
@@ -183,12 +186,16 @@
      const result=await db.rpc('ae_sport_take_historic',{p_sport:sport});
      if(result.error)throw result.error;
      if(!active())return;
-     const winner=(result.data||[]).find(t=>t.id&&Number(t.points)>0&&
+     // 15 dic 2026: lo eligen los admins (botón «Hacer Take histórico» en cada Take).
+     const winner=(result.data||[]).find(t=>t.id&&
        (sport==='nfl'?t.sport==='nfl':footballSports.has(t.sport)));
-     target.closest('#aeSportTakeHistoric').dataset.camContentState=winner?'ready':'empty';
-     if(winner)target.replaceChildren(window.aeTakeHistoricCard.create(winner));
-     else window.aeTakeHistoricCard.empty(target,
-       'Aún sin Takes puntuados.',section);
+     chosen[sport]=winner?String(winner.id):'';
+     document.dispatchEvent(new CustomEvent('ae:take-historic-changed',{detail:{sport,id:chosen[sport]}}));
+     const admin=typeof currentAdmin!=='undefined'&&Boolean(currentAdmin);
+     // Sin elegir: el público no ve nada; los admins ven cómo elegirlo.
+     target.closest('#aeSportTakeHistoric').dataset.camContentState=winner?'ready':admin?'admin-empty':'empty';
+     if(winner)target.replaceChildren(window.aeTakeHistoricCard.create(winner,{chosen:true}));
+     else target.replaceChildren(el('p','Elige el mejor Take de '+section+' con «Hacer Take histórico» en su tarjeta.','ae-discovery-empty'));
    }catch(error){
      if(!active())return;
      target.closest('#aeSportTakeHistoric').dataset.camContentState='error';

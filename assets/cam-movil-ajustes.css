@@ -272,9 +272,10 @@ html body #footballTakes #communityPicks #aeHomePickHistoricPick .cam-historic-r
     content:none!important;
     display:none!important;
   }
+  /* 15 dic 2026: ocupa el sitio de la clasificación de Takes, antes de «Demuestra tu conocimiento». */
   html body #freeTakes #aeSportTakeHistoric {
     margin:24px 0 0!important;
-    order:1000!important;
+    order:0!important;
   }
   html body #freeTakes #aeSportTakeHistoric[hidden] {display:none!important;}
   /* Cabecera */
@@ -385,6 +386,10 @@ html body #footballTakes #communityPicks #aeHomePickHistoricPick .cam-historic-r
   }
   html body :is(#aeHomeTakeHighlights #aeHomeTakeHistoric, #freeTakes #aeSportTakeHistoric) .cam-take-record-medal.is-empty svg {
     width:28px!important;height:28px!important;
+  }
+  /* Take histórico elegido por los admins (NFL y Fútbol, 15 dic 2026): laurel en la medalla, sin puntos. */
+  html body :is(#aeHomeTakeHighlights #aeHomeTakeHistoric, #freeTakes #aeSportTakeHistoric) .cam-take-record-medal.is-chosen svg {
+    width:30px!important;height:30px!important;
   }
   /* Las líneas recortadas (con «…») no deben llevar esquinas: cortarían letras. */
   html body :is(#aeHomeTakeHighlights #aeHomeTakeHistoric, #freeTakes #aeSportTakeHistoric) :is(.cam-take-record-body,.cam-take-record-empty-copy,.cam-take-record-byline) > :not(.cam-take-record-chip):not(.cam-take-record-cta) {

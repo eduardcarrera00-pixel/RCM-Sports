@@ -1,5 +1,19 @@
 # AE SPORTS · Guía visual v1
 
+### Take histórico elegido por los admins · 15 dic 2026
+
+En NFL y Fútbol › Takes ya no hay clasificación de Takes (Top 10 Mensual /
+Histórico). En su lugar, antes de «Demuestra tu conocimiento», va el **Take
+histórico** de ese deporte: uno por deporte, elegido por los admins (filas de
+`editors`). La placa es la del Salón de la fama con un **laurel** en la medalla
+(sin puntos). Sin elegir, el público no ve nada y los admins ven «Elige el mejor
+Take de NFL/Fútbol con «Hacer Take histórico» en su tarjeta». En cada Take de
+NFL y de Fútbol, solo los admins ven una fila con el botón «Hacer Take
+histórico» (laurel, contorno del color del deporte) y «Ocultar»; el elegido
+queda marcado «Take histórico» y tocarlo otra vez lo quita. Base de datos:
+`cam_take_records.featured` y `ae_set_sport_take_historic(p_sport, p_take_id)`.
+Prueba: `tests/take-historico-admin.py`.
+
 ### Inicio «D · Fusión A + B» · 15 dic 2026
 
 Lo eligió Eduard entre las propuestas A, B y C. Arriba, sin rótulo, “¿Cuántas

@@ -433,6 +433,40 @@
     font-variant-numeric:tabular-nums!important;
   }
   html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-reply .ae-take-reply-count[hidden] { display:none!important; }
+  /* 15 dic 2026: NFL y Fútbol ya no muestran clasificación de Takes (Top 10 Mensual/Histórico). */
+  html body #mainContent #aeSportTakeRanking[hidden] {display:none!important}
+  /* Solo admins (15 dic 2026): «Hacer Take histórico» y «Ocultar» en una fila propia. */
+  html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) > .cam-tk-admin {
+    display:flex!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:8px 12px!important;
+    margin:10px 0 0!important;
+    padding:0!important;
+  }
+  html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-historic {
+    display:inline-flex!important;
+    align-items:center!important;
+    gap:7px!important;
+    min-height:40px!important;
+    margin:0!important;
+    padding:0 14px 0 11px!important;
+    border:1px solid var(--tk-accent)!important;
+    border-radius:999px!important;
+    background:transparent!important;
+    color:var(--tk-accent)!important;
+    font:700 13px/1.2 Inter,system-ui,sans-serif!important;
+    cursor:pointer!important;
+  }
+  html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-historic svg {
+    width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;
+    stroke-width:1.6!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+  }
+  html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-historic[aria-pressed="true"] {
+    background:var(--tk-accent-soft)!important;
+  }
+  html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-historic:disabled {opacity:.6!important;cursor:wait!important}
   html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-hide {
     margin:0!important;
     padding:4px 0!important;

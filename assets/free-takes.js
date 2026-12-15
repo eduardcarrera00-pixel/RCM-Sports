@@ -116,6 +116,36 @@
    // Fútbol y NFL comparten la misma tarjeta: Take, extracto, votos y respuesta rápida.
    for(const t of sorted)area.append(buildCard(t));
  }
+ // Take histórico (15 dic 2026): uno por deporte, lo eligen los admins desde la tarjeta.
+ const HISTORIC_FOOTBALL=new Set(['football','laliga','premier','ligamx','champions']);
+ function historicButton(t,sport){
+   const id=String(t.id),label=sport==='nfl'?'NFL':'Fútbol';
+   const isChosen=window.aeSportTakeHistoricIds?.[sport]===id;
+   const b=button(null,async()=>{
+     const ask=isChosen
+       ?'¿Quitar este Take como Take histórico de '+label+'?'
+       :'¿Hacer este Take el Take histórico de '+label+'? Sustituye al que haya.';
+     if(!confirm(ask))return;
+     b.disabled=true;
+     try{
+       const r=await db.rpc('ae_set_sport_take_historic',{p_sport:sport,p_take_id:isChosen?null:t.id});
+       if(r.error)throw r.error;
+       if(window.aeSportTakeHistoricIds)window.aeSportTakeHistoricIds[sport]=isChosen?'':id;
+       status(isChosen?'Take histórico quitado.':'Take histórico de '+label+' actualizado.');
+       await window.refreshAeSportTopTakes?.(true);
+       render();
+     }catch(e){status(e.message||'No se pudo cambiar el Take histórico.');b.disabled=false;}
+   },'cam-tk-historic');
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(window.aeTakeLaurel||'')+'"/></svg>';
+   b.append(el('span',isChosen?'Take histórico':'Hacer Take histórico'));
+   b.setAttribute('aria-pressed',String(isChosen));
+   b.setAttribute('aria-label',isChosen?'Es el Take histórico de '+label+'. Tocar para quitarlo.':'Hacer este Take el Take histórico de '+label);
+   return b;
+ }
+ // Al cargar o cambiar el Take histórico, los admins ven el botón marcado en su tarjeta.
+ document.addEventListener('ae:take-historic-changed',()=>{
+   if(typeof currentAdmin!=='undefined'&&currentAdmin&&$('freeTakesFeed')?.querySelector('.cam-tk-historic'))render();
+ });
  function buildCard(t){
    const own=isOwn(t);
    const id=String(t.id);
@@ -183,10 +213,17 @@
    reply.setAttribute('aria-controls','camTkQuick-'+id);
    showReplyCount(reply,t);
    actions.append(votes,reply);
-   if(typeof currentAdmin!=='undefined'&&currentAdmin)actions.append(button('Ocultar',async()=>{
-     if(!confirm('¿Ocultar este Take?'))return;try{const r=await db.rpc('ae_hide_free_take',{p_take_id:t.id});if(r.error)throw r.error;await load();}catch(e){status(e.message||'No se pudo ocultar.');}
-   },'ae-take-minor cam-tk-hide'));
    card.append(actions);
+   if(typeof currentAdmin!=='undefined'&&currentAdmin){
+     // Solo admins: elegir el Take histórico de su deporte (15 dic 2026) y ocultar.
+     const admin=el('div',null,'cam-tk-admin');
+     const historicSport=t.sport==='nfl'?'nfl':HISTORIC_FOOTBALL.has(t.sport)?'football':'';
+     if(historicSport)admin.append(historicButton(t,historicSport));
+     admin.append(button('Ocultar',async()=>{
+       if(!confirm('¿Ocultar este Take?'))return;try{const r=await db.rpc('ae_hide_free_take',{p_take_id:t.id});if(r.error)throw r.error;await load();}catch(e){status(e.message||'No se pudo ocultar.');}
+     },'ae-take-minor cam-tk-hide'));
+     card.append(admin);
+   }
 
    // Respuesta rápida dentro del cuadro.
    const form=el('form',null,'cam-tk-quick');
