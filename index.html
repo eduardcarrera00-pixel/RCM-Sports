@@ -2900,6 +2900,37 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
           <div class="ae-picks-layout">
             <section class="ae-picks-feed" id="communityPicks" hidden aria-label="Picks de la comunidad">
               <div class="ae-picks-feed-heading">
+                 <button type="button" class="cam-pick-sample" aria-haspopup="dialog" aria-controls="cpComposePanel"
+                         aria-labelledby="camPickSampleTitle" aria-describedby="camPickSampleExample"
+                         onclick="aeOpenPickComposer()">
+                   <span class="cam-pick-sample-head">
+                     <svg class="cam-pick-sample-hat" width="26" height="19" viewBox="0 0 160 112" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true" focusable="false">
+                       <path class="is-fill" d="M47.6 72.2H112.4V99.2H47.6Z"/>
+                       <path d="M47.6 72.2C26 72.2 15.2 53.3 24.7 37.1C32.8 23.6 50.3 20.9 61.1 29C66.5 12.8 93.5 12.8 98.9 29C109.7 20.9 127.3 23.6 135.4 37.1C144.8 53.3 134 72.2 112.4 72.2"/>
+                       <path d="M47.6 72.2V99.2H112.4V72.2M47.6 83H112.4M66.5 72.2V53.3M93.5 72.2V53.3"/>
+                     </svg>
+                     <span class="cam-pick-sample-title" id="camPickSampleTitle">Cocina tu Pick</span>
+                     <span class="cam-pick-sample-example">Ejemplo</span>
+                   </span>
+                   <span class="cam-pick-sample-ticket" id="camPickSampleExample" role="img"
+                         aria-label="Ejemplo de comanda de NFL. Más de 49.5 puntos en Patriots contra Lions, momio −150. Más de 47.5 en Chiefs contra Falcons, momio +125. Momio total +275.">
+                     <span class="cam-pick-sample-legs">
+                       <span class="cam-pick-sample-leg">
+                         <span class="cam-pick-sample-selection">Más de 49.5 · NE–DET</span>
+                         <span class="cam-pick-sample-leg-odds">−150</span>
+                       </span>
+                       <span class="cam-pick-sample-leg">
+                         <span class="cam-pick-sample-selection">Más de 47.5 · KC–ATL</span>
+                         <span class="cam-pick-sample-leg-odds">+125</span>
+                       </span>
+                     </span>
+                     <span class="cam-pick-sample-total">
+                       <span class="cam-pick-sample-total-label">Momio total</span>
+                       <span class="cam-pick-sample-odds">+275</span>
+                     </span>
+                   </span>
+                   <span class="cam-pick-sample-cta">Cocinar mi Pick <span aria-hidden="true">›</span></span>
+                 </button>
                  <div class="ae-picks-heading-cta-row ae-chef-marble">
                    <span class="ae-picks-nudge">¿Eres Chef?</span>
                    <button id="cpPublishCta" type="button" class="ae-participate-cta ae-picks-publish-cta ae-chef-marble-button" aria-label="Publicar Pick: inicia sesión o crea una cuenta para publicar tu pronóstico" aria-controls="cpComposePanel" aria-haspopup="dialog" aria-expanded="false">Publicar Pick</button>
@@ -3140,41 +3171,8 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                     <div class="editorial-pick-body">
                     <div id="cpWeekly" aria-live="polite"><p>Cargando nuestra selección…</p></div></div>
                     <div class="cam-home-plates">
-                      <div class="cam-home-plate-intro">
-                        <button type="button" class="cam-home-parlay" aria-haspopup="dialog"
-                                aria-labelledby="camHomeParlayTitle" aria-describedby="camHomeParlayExample"
-                                onclick="aeOpenPickComposer()">
-                          <span class="cam-home-parlay-head">
-                            <svg class="cam-home-parlay-hat" viewBox="0 0 160 112" aria-hidden="true" focusable="false">
-                              <path class="is-fill" d="M47.6 72.2H112.4V99.2H47.6Z"/>
-                              <path d="M47.6 72.2C26 72.2 15.2 53.3 24.7 37.1C32.8 23.6 50.3 20.9 61.1 29C66.5 12.8 93.5 12.8 98.9 29C109.7 20.9 127.3 23.6 135.4 37.1C144.8 53.3 134 72.2 112.4 72.2"/>
-                              <path d="M47.6 72.2V99.2H112.4V72.2M47.6 83H112.4M66.5 72.2V53.3M93.5 72.2V53.3"/>
-                            </svg>
-                            <span class="cam-home-parlay-title" id="camHomeParlayTitle">Cocina tu Pick</span>
-                            <span class="cam-home-parlay-example">Ejemplo</span>
-                          </span>
-                          <span class="cam-home-parlay-ticket" id="camHomeParlayExample" role="img"
-                                aria-label="Ejemplo de comanda de NFL. Más de 49.5 puntos en Patriots contra Lions, momio −150. Más de 47.5 en Chiefs contra Falcons, momio +125. Momio total +275.">
-                            <span class="cam-home-parlay-legs">
-                              <span class="cam-home-parlay-leg">
-                                <span class="cam-home-parlay-selection">Más de 49.5 · NE–DET</span>
-                                <span class="cam-home-parlay-leg-odds">−150</span>
-                              </span>
-                              <span class="cam-home-parlay-leg">
-                                <span class="cam-home-parlay-selection">Más de 47.5 · KC–ATL</span>
-                                <span class="cam-home-parlay-leg-odds">+125</span>
-                              </span>
-                            </span>
-                            <span class="cam-home-parlay-total">
-                              <span class="cam-home-parlay-total-label">Momio total</span>
-                              <span class="cam-home-parlay-odds">+275</span>
-                            </span>
-                          </span>
-                          <span class="cam-home-parlay-cta">Cocinar mi Pick <span aria-hidden="true">›</span></span>
-                        </button>
-                      </div>
                       <div class="cam-home-plate-board">
-                        <ol id="camHomeBestPlates" class="cam-home-plate-list" aria-label="Picks de la comunidad"></ol>
+                        <ol id="camHomeBestPlates" class="cam-home-plate-list" tabindex="0" aria-roledescription="carrusel" aria-label="Picks de la comunidad"></ol>
                       </div>
                     </div>
                 </section>
@@ -5746,7 +5744,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261110-branded-loading-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261118-power-rankings-cajas-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261104-apuesta-real-1"></script>
-<script src="assets/community-picks.js?v=20261214-portada-4"></script>
+<script src="assets/community-picks.js?v=20261215-carrusel-1"></script>
 <script src="assets/weekly-picks.js?v=20261015-1"></script>
 <script src="assets/username-auth.js?v=20261112-auth-greek-simple-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
@@ -6680,7 +6678,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261214-comanda-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261215-carruseles-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261203-compartir-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261204-liguilla-texto-1"></script>
@@ -6701,7 +6699,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 
 <script src="assets/ae-mobile-compact-home.js?v=20261016-top3-swipe-v1"></script>
 <script src="assets/ae-football-mobile-redesign.js?v=20261112-take-arriba-1"></script>
-<script src="assets/ae-home-weekly-layout.js?v=20261109-escritorio-4"></script>
+<script src="assets/ae-home-weekly-layout.js?v=20261215-carruseles-1"></script>
 <script src="assets/ae-notifications.js?v=20261203-notificaciones-horizontal-1"></script>
 <script src="assets/cam-analytics.js?v=20261118-bienvenida-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->

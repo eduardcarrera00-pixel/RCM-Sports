@@ -1135,6 +1135,5 @@
     html body[data-cam-desk] #camDeskAside { position:static!important; }
     html body[data-cam-desk].ae-is-opinions #mainContent #aeOpinions:not([hidden]) { display:flex!important; flex-direction:column!important; }
     html body[data-cam-desk][data-cam-tab="picks"] #footballTakes { display:flex!important; flex-direction:column!important; }
-    html body[data-cam-desk][data-cam-tab="picks"] #footballTakes #communityPicks { display:flex!important; }
   }
 }

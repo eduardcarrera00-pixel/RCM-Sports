@@ -919,13 +919,8 @@ function sizePlateWindow(target){
    plateWindowObservers.set(target,observer);
  }
 }
-// 14 nov 2026 (noche): en Inicio, «Picks de la comunidad» es UN carrusel. Primero el
-// boleto, que explica qué es un Pick (la foto del parlay, votada por la comunidad); al
-// lado, los rombos con dos accesos («Mejores platos →» y «Peores platos →») para que los
-// dos se vean desde el principio; después hasta 5 mejores, el rótulo «Peores platos» y
-// hasta 5 peores; al final, «Ver todos los Picks →». Los votos llevan ▲ verde o ▼ teja.
+// Inicio reutiliza hasta cinco picks de cada lista semanal, sin consultas adicionales.
 const HOME_PLATES=5;
-const homePlates={best:null,worst:null};
 function homePlateRow(p,kind){
  const item=el('li',null,'cam-ag-pickrow');
  item.dataset.pickId=p.id;
@@ -950,15 +945,13 @@ function homePlateRow(p,kind){
  item.append(read);
  return item;
 }
-// Dos picks de la semana. Ver todos abre la sección completa.
-function paintHomePlateList(result,kind){
- homePlates[kind]=result||null;
+function paintHomePlateList(bestResult,worstResult){
  const target=$('camHomeBestPlates');
  if(!target)return;
- const best=Array.isArray(homePlates.best?.data)?homePlates.best.data.slice(0,HOME_PLATES):[];
- const worst=Array.isArray(homePlates.worst?.data)?homePlates.worst.data.slice(0,HOME_PLATES):[];
- const failed=Boolean(homePlates.best?.error||homePlates.worst?.error);
- const items=[...best.map(p=>homePlateRow(p,'best')),...worst.map(p=>homePlateRow(p,'worst'))].slice(0,2);
+ const best=Array.isArray(bestResult?.data)?bestResult.data.slice(0,HOME_PLATES):[];
+ const worst=Array.isArray(worstResult?.data)?worstResult.data.slice(0,HOME_PLATES):[];
+ const failed=Boolean(bestResult?.error||worstResult?.error);
+ const items=[...best.map(p=>homePlateRow(p,'best')),...worst.map(p=>homePlateRow(p,'worst'))];
  if(!items.length&&!failed)items.push(el('li','Aún sin picks votados esta semana.','cam-ag-empty'));
  if(failed){
   const retry=button('Reintentar',()=>loadChefLists());
@@ -970,7 +963,6 @@ function paintHomePlateList(result,kind){
  target.dataset.camContentState=failed?'error':(best.length||worst.length)?'ready':'empty';
 }
 function paintChefList(id,result,kind){
- paintHomePlateList(result,kind);
  const target=$(id);
  if(!target)return;
  plateWindowObservers.get(target)?.disconnect();
@@ -1038,11 +1030,13 @@ async function loadChefLists(){
        .order('downvotes',{ascending:false}).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(15)
    ]);
    if(seq!==chefRequest)return;
+   paintHomePlateList(best,worst);
    paintChefList('picksPopular',best,'best');
    paintChefList('picksQuestioned',worst,'worst');
  }catch(e){
    if(seq!==chefRequest)return;
    const failure={error:e};
+   paintHomePlateList(failure,failure);
    paintChefList('picksPopular',failure,'best');
    paintChefList('picksQuestioned',failure,'worst');
  }

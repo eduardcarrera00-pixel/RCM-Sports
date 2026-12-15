@@ -40,10 +40,10 @@
       }
     }
     // Touch uses native scrolling. Mouse dragging keeps links clickable on taps.
-    for(const list of preview.querySelectorAll('.cam-home-plate-list')){
+    for(const list of document.querySelectorAll('#camHomePicks .cam-home-plate-list, #camHomeTakesRecent, #aeHomeTakesPositiveList, #aeHomeTakesNegativeList')){
       let drag=null,suppressClick=false;
       list.addEventListener('pointerdown',event=>{
-        if(event.pointerType!=='mouse'||event.button!==0)return;
+        if(event.pointerType!=='mouse'||event.button!==0||list.scrollWidth<=list.clientWidth)return;
         drag={id:event.pointerId,x:event.clientX,left:list.scrollLeft,moved:false};
         suppressClick=false;
       });
@@ -61,7 +61,7 @@
       list.addEventListener('dragstart',event=>event.preventDefault());
       list.addEventListener('keydown',event=>{
         if(event.target!==list||event.ctrlKey||event.metaKey||event.altKey)return;
-        const step=(list.firstElementChild?.getBoundingClientRect().width||164)+10;
+        const step=(list.firstElementChild?.getBoundingClientRect().width||164)+(parseFloat(getComputedStyle(list).columnGap)||0);
         const destinations={ArrowLeft:list.scrollLeft-step,ArrowRight:list.scrollLeft+step,Home:0,End:list.scrollWidth-list.clientWidth};
         if(!(event.key in destinations))return;
         event.preventDefault();suppressClick=false;list.scrollLeft=destinations[event.key];
