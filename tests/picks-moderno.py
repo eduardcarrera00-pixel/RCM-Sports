@@ -2,9 +2,9 @@
 Uso: python3 -B tests/picks-moderno.py [--shots DIR]
 Comprueba en 360/390/900/1366 px, día y noche:
   · pestañas Picks · Chefs · Historial;
-  · orden: «¿Eres Chef?» → Pick del editor → Mejores y Peores platos → título «Últimos Picks» → feed;
+  · orden: comanda → Pick del editor → Mejores y Peores platos → «¿Eres Chef?» → «Últimos Picks» → feed;
   · los banners de siempre (¿Eres Chef?, Mejores platos, Peores platos) siguen ahí
-    y el botón «Cocina Picks» es grande (≥ 54 px de alto, letra ≥ 21 px);
+    y el botón «Publicar Pick» es grande (≥ 54 px de alto, letra ≥ 21 px);
   · feed sin scroll propio: 6 Picks en el flujo y el resto en «Ver todos los Picks»;
   · cada Pick: @usuario · deporte, pronóstico, momio a la derecha (con «−»), sin
     «paga», «cierra en» ni fechas; ▲ ▼, responder y compartir; combinada con su rótulo;
@@ -92,9 +92,20 @@ STATE = """() => {
     bestVisible: vis(document.querySelector('.ae-chef-best')),
     worstVisible: vis(document.querySelector('.ae-chef-worst')),
     banners: ['.ae-picks-heading-cta-row', '.ae-chef-best .ae-picks-rail-heading', '.ae-chef-worst .ae-picks-rail-heading']
-      .map(s => { const e = document.querySelector(s); return !!e && vis(e) && e.hasAttribute('data-cam-banner') && e.getBoundingClientRect().height >= 80; }),
+      .map(s => {
+        const e = document.querySelector(s);
+        if (!vis(e) || !e.hasAttribute('data-cam-banner') || e.getBoundingClientRect().height < 80) return false;
+        const art = getComputedStyle(e, '::after');
+        return art.maskImage.includes('cam-banner-') && art.maskSize === 'contain' && art.maskPosition === '50% 50%';
+      }),
+    chefBetween: (() => {
+      const rect = s => document.querySelector(s).getBoundingClientRect();
+      const chef = rect('.ae-picks-heading-cta-row');
+      return Math.max(rect('.ae-chef-best').bottom, rect('.ae-chef-worst').bottom) <= chef.top
+        && chef.bottom <= rect('#cpFeedHeading').top;
+    })(),
     tabs: [...document.querySelectorAll('#camSectionTabs .cam-section-tab, #camSectionTabs button')].map(b => b.dataset.tab).filter((t, i, a) => t && a.indexOf(t) === i),
-    order: ['.ae-picks-heading-cta-row', '#aePicksTopPair', '#communityPicks > .ae-picks-rail', '#cpFeedHeading', '#cpFeed', '#cpViewAll']
+    order: ['.cam-pick-sample', '#aePicksTopPair', '#communityPicks > .ae-picks-rail', '.ae-picks-heading-cta-row', '#cpFeedHeading', '#cpFeed', '#cpViewAll']
       .map(s => document.querySelector(s)).filter(vis).map(e => Math.round(e.getBoundingClientRect().top + scrollY)),
     sideBySide: (() => { const a = document.querySelector('.ae-chef-best').getBoundingClientRect(), b = document.querySelector('.ae-chef-worst').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right - 1; })(),
     chefsRight: (() => { const c = document.querySelector('#communityPicks > .ae-chefs-dual-standings'), f = document.getElementById('cpFeed'); return !!c && vis(c) && c.getBoundingClientRect().left >= f.getBoundingClientRect().right - 1; })(),
@@ -143,8 +154,9 @@ def check(width, dark):
         assert any(n.startswith('Gana ') for n in st['bestNames'])
         assert st['banners'] == [True, True, True], f'{where}: banners de siempre {st["banners"]}'
         assert st['tabs'] == ['picks', 'chefs', 'historial'], f'{where}: pestañas {st["tabs"]}'
-        assert len(st['order']) == 6 and st['order'] == sorted(st['order']), f'{where}: orden ¿Eres Chef? → editor → platos → Picks → Ver todos {st["order"]}'
-        assert st['cta'][0] >= 54 and st['cta'][1] >= 21, f'{where}: «Cocina Picks» grande {st["cta"]}'
+        assert len(st['order']) == 7 and st['order'] == sorted(st['order']), f'{where}: orden comanda → editor → platos → ¿Eres Chef? → Últimos Picks → Ver todos {st["order"]}'
+        assert st['chefBetween'], f'{where}: «Publicar Pick» entre los platos y «Últimos Picks»'
+        assert st['cta'][0] >= 54 and st['cta'][1] >= 21, f'{where}: «Publicar Pick» grande {st["cta"]}'
         assert st['bestVisible'] and st['worstVisible'] and st['platosTabs'] == 0, f'{where}: los dos tableros, sin pestañas'
         assert st['sideBySide'] == (width >= 761), f'{where}: tableros lado a lado solo en el ordenador'
         if width >= 1024:
@@ -172,6 +184,7 @@ def check(width, dark):
         assert page.evaluate("document.querySelector('#cpFeed > .cam-pk').dataset.open") == 'false', f'{where}: «Ocultar» lo recoge'
         page.click('.ae-chef-best > .cam-platos-more'); page.wait_for_timeout(150)
         st3 = page.evaluate(STATE)
+        assert st3['chefBetween'], f'{where}: el banner respeta los platos desplegados'
         assert st3['bestShown'] == len(BEST) and st3['moreText'] == 'Ver menos', f'{where}: «Ver los N» despliega'
         # Inicio, archivo y perfil siguen con la tarjeta de siempre.
         assert page.evaluate("window.renderCamPickCard(" + json.dumps(FEED[0]) + ").classList.contains('cam-ticket-card')")
@@ -180,7 +193,7 @@ def check(width, dark):
         chefs = page.evaluate("""() => { const vis = e => !!e && e.getClientRects().length > 0, top = e => e.getBoundingClientRect().top;
           const d = document.querySelector('#communityPicks > .ae-chefs-dual-standings'), g = document.getElementById('camPartyEntryPicks');
           const heads = [...document.querySelectorAll('.ae-chefs-art-heading')].map(h => h.style.getPropertyValue('--cam-banner-art'));
-          return [vis(d), vis(g), vis(d) && vis(g) && top(d) < top(g), ['cpFeed', 'cpFeedHeading', 'cpFeedFooter'].some(id => vis(document.getElementById(id))),
+          return [vis(d), vis(g), vis(d) && vis(g) && top(d) < top(g), ['cpFeed', 'cpFeedHeading', 'cpFeedFooter', 'cpPublishCta', 'camPickSampleTitle'].some(id => vis(document.getElementById(id))),
                   heads.length === 2 && /cam-banner-best-chef[.]svg/.test(heads[0]) && /cam-banner-worst-chef[.]svg/.test(heads[1]),
                   [...document.querySelectorAll('.ae-chefs-dual-standings .ae-chefs-table-cols, .ae-chefs-dual-standings .cam-metric-label')].length,
                   /Por resultados|AFICIONADO/.test(d.innerText)]; }""")
@@ -195,4 +208,4 @@ def check(width, dark):
 for dark in (False, True):
     for width in (360, 390, 900, 1366):
         check(width, dark)
-print('PASS: Picks moderno · Picks desplegables · Chefs con Mejores y Peores Chefs primero · pestañas Picks · Chefs · Historial, «¿Eres Chef?» primero con «Cocina Picks» grande, platos con sus banners y luego los Picks, feed sin scroll propio (6 + «Ver todos»), Pick sin texto de sobra (360/390/900/1366, día y noche).')
+print('PASS: Picks · Platos, ¿Eres Chef? y Últimos Picks en orden, iconos completos y pestañas verificadas (360/390/900/1366, día y noche).')

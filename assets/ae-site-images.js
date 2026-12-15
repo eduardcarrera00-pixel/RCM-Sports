@@ -711,9 +711,10 @@
   function fitBannerArtwork(el, url, focus, crop = null) {
     const vector = vectorBannerPaths.some(path => toURL(path)?.href === url);
     const artKey = JSON.stringify([url, crop]);
-    // Paint vectors immediately, then measure their actual ink bounds too.
-    // The displayed mask remains the original SVG at every display density.
-    if (vector && !bannerArtCache.has(artKey)) {
+    // Los SVG originales de Picks ya llevan margen dentro del viewBox.
+    // Mantenerlo evita recortar el gorro, el plato y los cubiertos en Safari.
+    const picksIcon = vector && el.dataset.camBannerKey?.startsWith('picks.');
+    if (vector && (picksIcon || !bannerArtCache.has(artKey))) {
       bannerProperty(el,'--cam-banner-mask',cssUrl(url));
       bannerProperty(el,'--cam-banner-art-size','contain');
       bannerProperty(el,'--cam-banner-art-position',focus || 'center');
@@ -722,7 +723,7 @@
       delete el.dataset.camBannerPhoto;
       delete el.dataset.camBannerEmpty;
     }
-    if (!window.camBannerArtwork) return;
+    if (picksIcon || !window.camBannerArtwork) return;
     const requested = bannerArtRequests.get(el) === artKey;
     bannerArtRequests.set(el, artKey);
     const paint = art => {
