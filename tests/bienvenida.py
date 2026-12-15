@@ -2,11 +2,12 @@
 
 Página completa en Chromium (tests/full-page.py, Supabase falso, sin red). Cada
 caso abre un navegador nuevo: es como alguien que llega por primera vez. Los
-navegadores automáticos no ven la bienvenida salir sola; aquí se activa con
+navegadores automáticos omiten las tarjetas de sección. Aquí se activan con
 window.__camIntroTest = true (salvo en el caso que comprueba justo eso).
 
 Cubre:
-  · primera visita a Inicio sin sesión (390 px, día y noche): sale sola, en tres
+  · primera visita a Inicio sin sesión (390 px, día y noche): saludo sobre la
+    predicción, sin ventana superpuesta, y acceso al formulario. Guía manual en tres
     pasos (24 nov: qué es → qué ganas → por dónde empiezas): el logotipo con un
     Take de ejemplo → «Rangos» con los 7 escudos → «Por dónde empiezas» con tres
     cuadros (Take destacado, quiniela, Pick) y sin botón grande; «Saltar» en los
@@ -142,10 +143,40 @@ def go(page, cat):
     page.evaluate(f"filterByCategory({cat!r})")
 
 
+def check_home(page):
+    welcome = page.locator('#camAgoraWelcome')
+    welcome.wait_for(state='visible', timeout=4000)
+    assert welcome.locator('h2').text_content() == '¿Cuántas veces has dicho «yo lo dije»?'
+    assert welcome.locator('p').all_text_contents() == [
+        'Bienvenido a CAM SPORTS',
+        'Aquí tu predicción queda guardada con tu nombre y la fecha. Si aciertas, tienes la prueba.',
+        'Compite en quinielas, lee las últimas noticias y debátelas con la afición.'
+    ]
+    box = welcome.bounding_box()
+    assert box['y'] + box['height'] <= page.locator('#camAgoraTitle').bounding_box()['y']
+    assert welcome.evaluate('el => el.scrollWidth <= el.clientWidth + 1')
+    st = state(page)
+    assert not st['open'] and st['pending'] is None, st
+
+
+def open_guide(page, where):
+    check_home(page)
+    assert page.evaluate("window.camIntro.open('inicio')")
+    return wait_open(page, where)
+
+
 def first_visit(dark):
     tag = 'noche' if dark else 'dia'
     with fp.full_page(fake_js=ON + DATA, dark=dark, width=390, height=844, touch=True) as page:
-        st = wait_open(page, f'bienvenida {tag}')
+        never_opens(page, tag, 2000)
+        check_home(page)
+        shot(page, f'inicio-{tag}')
+        page.click('.cam-ag-publish')
+        page.wait_for_selector('#aeTakeComposerDialog[open]', timeout=3000)
+        assert not state(page)['login']
+        page.click('#aeTakeComposerClose')
+        page.wait_for_selector('#aeTakeComposerDialog[open]', state='detached', timeout=3000)
+        st = open_guide(page, f'bienvenida {tag}')
         assert st['card'] == 'bienvenida' and st['step'] == 0, st
         assert st['title'] == 'Demuestra cuánto sabes de deporte', st['title']
         assert st['kicker'] == '' and st['logo'] and st['logo']['mask'] and st['logo']['w'] >= 96, f'{tag}: el logotipo en lugar de «Bienvenido» {st["logo"]}'
@@ -156,7 +187,7 @@ def first_visit(dark):
         assert 'Inter' in st['font'], f'botón con letra de interfaz: {st["font"]}'
         assert st['titleRing'] == 'none', f'el título recibe el foco sin recuadro: {st["titleRing"]}'
         assert st['box']['bottom'] >= 843 and st['box']['width'] == 390, f'{tag}: hoja abajo y a todo el ancho {st["box"]}'
-        assert st['seen'].get('bienvenida'), 'queda marcada al salir'
+        assert not st['seen'].get('bienvenida'), 'la guía manual no cuenta como automática'
         shot(page, f'bienvenida-1-{tag}')
         page.click('#camIntro .cam-intro-primary'); page.wait_for_timeout(400)
         st = state(page)
@@ -201,6 +232,7 @@ def first_visit(dark):
         # Recargar: no se repite.
         page.reload(wait_until='load'); page.wait_for_timeout(1200)
         never_opens(page, f'recarga {tag}')
+        check_home(page)
         assert not page.errors, page.errors
     print(f'  ok · primera visita {tag}: tres pasos, Take sin cuenta, no se repite')
 
@@ -211,7 +243,7 @@ def localStorage_has(page, key, text):
 
 def choose_quiniela():
     with fp.full_page(fake_js=ON + DATA, width=390, height=844, touch=True) as page:
-        wait_open(page, 'bienvenida para la quiniela')
+        open_guide(page, 'bienvenida para la quiniela')
         page.click('#camIntro .cam-intro-primary'); page.wait_for_timeout(400)
         page.click('#camIntro .cam-intro-primary'); page.wait_for_timeout(400)
         page.click('#camIntro .cam-intro-choice >> nth=1')
@@ -220,7 +252,7 @@ def choose_quiniela():
         assert page.evaluate("currentCategory") == 'NFL', 'lleva a la NFL'
         st = never_opens(page, 'tarjeta de NFL tras elegir la quiniela', 3500)
         assert st['tab'] == 'semana', f'abre La semana, donde vive la quiniela: {st["tab"]}'
-        assert st['seen'].get('nfl') and st['seen'].get('bienvenida'), st['seen']
+        assert st['seen'].get('nfl') and not page.locator('#camAgoraWelcome').is_visible()
         assert not page.errors, page.errors
     print('  ok · cuadro de la quiniela: va a la quiniela NFL sin otra ventana encima')
 
@@ -228,11 +260,11 @@ def choose_quiniela():
 def no_welcome_cases():
     with fp.full_page(fake_js=ON + DATA + SIGNED, width=390, height=844) as page:
         never_opens(page, 'con sesión')
-        assert page.evaluate("window.camIntro.seen('bienvenida')"), 'con sesión queda como vista'
+        check_home(page)
     with fp.full_page(fake_js=DATA, width=390, height=844) as page:
         never_opens(page, 'navegador automático')
         assert page.evaluate("window.camIntro.pending()") is None
-    print('  ok · sin bienvenida: con sesión y en navegadores automáticos')
+    print('  ok · sin ventana superpuesta con sesión y en navegadores automáticos')
 
 
 def cards(st, titles):
@@ -344,7 +376,7 @@ def calm():
 
 def narrow_desktop_motion():
     with fp.full_page(fake_js=ON + DATA, dark=True, width=320, height=640) as page:
-        st = wait_open(page, '320 px')
+        st = open_guide(page, '320 px')
         shot(page, 'bienvenida-320')
         for i in range(2):
             page.click('#camIntro .cam-intro-primary'); page.wait_for_timeout(400)
@@ -353,12 +385,12 @@ def narrow_desktop_motion():
             assert st['box']['top'] >= 0, f'cabe en la pantalla {st["box"]}'
         shot(page, 'bienvenida-320-paso3')
     with fp.full_page(fake_js=ON + DATA, dark=False, width=1366, height=900) as page:
-        st = wait_open(page, 'ordenador')
+        st = open_guide(page, 'ordenador')
         assert st['box']['width'] <= 460 and abs(st['box']['left'] - (1366 - st['box']['width']) / 2) <= 2, st['box']
         assert st['box']['bottom'] < 900, f'centrada, no pegada abajo {st["box"]}'
         shot(page, 'bienvenida-ordenador')
     with fp.full_page(fake_js=ON + DATA, width=390, height=844, reduced_motion=True) as page:
-        st = wait_open(page, 'reducir movimiento')
+        st = open_guide(page, 'reducir movimiento')
         assert st['anim'] in ('none', ''), st['anim']
         page.click('#camIntro .cam-intro-close')
         assert not state(page)['open'], 'se cierra al momento'

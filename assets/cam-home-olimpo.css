@@ -17,6 +17,26 @@
     --ag-soft:#153148!important;
 
   }
+  html body.cam-agora #camHomeJornada > .cam-ag-welcome {
+    order:-4!important;min-width:0!important;padding:6px 3px 0!important;
+    color:var(--ag-ink)!important;text-align:left!important;text-wrap:pretty;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-greeting {
+    margin:0 0 9px!important;font:700 11px/1.45 Inter,system-ui,sans-serif!important;
+    text-transform:uppercase!important;letter-spacing:1.45px!important;color:var(--ag-action)!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-question {
+    margin:0!important;padding:0!important;text-align:left!important;text-wrap:balance;
+    font:600 clamp(23px,7vw,32px)/1.15 "Playfair Display",Georgia,serif!important;
+    letter-spacing:-.7px!important;text-transform:none!important;color:var(--ag-ink)!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-emphasis {
+    font:inherit!important;font-style:italic!important;color:var(--ag-action)!important;white-space:nowrap;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-welcome-text {
+    margin:8px 0 0!important;font:400 clamp(15px,1.25vw,16px)/1.45 Inter,sans-serif!important;
+    color:var(--ag-ink)!important;text-align:left!important;
+  }
   html body.cam-agora #camHomeJornada > .cam-ag-intro {order:-3!important}
   html body.cam-agora #camHomeJornada > .cam-hj-section[data-row="takes"] {order:-2!important}
   html body.cam-agora #camHomeJornada > .cam-ag-compete {order:-1!important}
@@ -40,7 +60,7 @@
     color:var(--ag-ink)!important;text-align:left!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-title {
-    margin:0!important;padding:0!important;font:700 clamp(25px,7vw,32px)/1.15 "Playfair Display",Georgia,serif!important;
+    margin:0!important;padding:0!important;font:600 25px/1.15 "Playfair Display",Georgia,serif!important;
     color:var(--ag-ink)!important;text-align:left!important;letter-spacing:-.7px!important;text-transform:none!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-description {

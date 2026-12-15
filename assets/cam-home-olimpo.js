@@ -29,8 +29,19 @@
     return b;
   }
   const openTake = () => window.aeOpenTakeComposer?.();
+  const welcome = node('div', 'welcome');
+  welcome.id = 'camAgoraWelcome';
+  const greeting = node('p', 'greeting', 'Bienvenido a CAM SPORTS');
+  greeting.id = 'camAgoraGreeting';
+  const question = node('h2', 'question');
+  question.append('¿Cuántas veces has dicho ', node('em', 'emphasis', '«yo lo dije»?'));
+  welcome.append(
+    greeting, question,
+    node('p', 'welcome-text', 'Aquí tu predicción queda guardada con tu nombre y la fecha. Si aciertas, tienes la prueba.'),
+    node('p', 'welcome-text', 'Compite en quinielas, lee las últimas noticias y debátelas con la afición.')
+  );
   const intro = node('section', 'intro');
-  const title = node('h2', 'title', 'Tu predicción');
+  const title = node('h3', 'title', 'Tu predicción');
   const description = node('p', 'description', 'Un take es lo que crees que va a pasar.');
   title.id = 'camAgoraTitle';
   intro.setAttribute('aria-labelledby', title.id);
@@ -72,7 +83,7 @@
     'M4 16 17 3a2.5 2.5 0 0 1 3.5 0l.5.5a2.5 2.5 0 0 1 0 3.5L8 20l-5 1 1-5ZM15 5l4 4m-8 12h10');
   publish.setAttribute('aria-haspopup', 'dialog');
   const example = node('p', 'example');
-  example.append(node('strong', 'label', 'Ejemplo:'), ' ', node('em', 'quote', '“Gilberto Mora balón de oro 2030”'));
+  example.append(node('strong', 'label', 'Ejemplo'), ' ', node('em', 'quote', '“Gilberto Mora balón de oro 2030”'));
   intro.append(title, description, publish, example);
   const compete = node('section', 'compete');
   const copy = node('div', 'copy');
@@ -90,14 +101,14 @@
   if (ranks.childElementCount) compete.append(ranks);
   compete.append(hint, actions);
   const news = root.querySelector('[data-row="news"]');
-  root.append(intro, takes, compete);
+  root.append(welcome, intro, takes, compete);
   const record = $('aeHomeTakeHistoric');
   if (record) root.append(record);
   if (news) {
     news.querySelector('.cam-hj-heading').textContent = 'Actualidad';
     root.append(news);
   }
-  root.setAttribute('aria-labelledby', title.id);
+  root.setAttribute('aria-labelledby', greeting.id);
   const active = () => document.body.classList.contains('cam-home-jornada');
   function sync() {
     document.body.classList.toggle('cam-agora', active());

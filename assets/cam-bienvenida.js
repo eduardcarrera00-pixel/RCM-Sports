@@ -1,6 +1,8 @@
 /* CAM SPORTS — Bienvenida y tarjetas de sección (18 nov 2026, pedido de Eduard).
 
-   Bienvenida (la primera vez que alguien entra por Inicio): una hoja que sube
+   Si Inicio ya muestra la bienvenida sobre «Tu predicción», no se abre la hoja
+   automáticamente. Sigue disponible bajo demanda con camIntro.open('inicio').
+   Bienvenida alternativa (primera visita sin el bloque de Inicio): una hoja que sube
    desde abajo con tres pasos, una idea por paso y pocas palabras
    (más sencilla, pedido de Eduard, 24 nov 2026): qué es → qué ganas → por dónde empiezas.
      1. el logotipo y «Demuestra cuánto sabes de deporte», con un Take de ejemplo;
@@ -555,7 +557,7 @@
   function consider() {
     if (!AUTO) return;
     const where = area();
-    if (where !== 'inicio') welcomeEligible = false;            // la bienvenida es solo al llegar a la portada
+    if (where !== 'inicio' || $('camAgoraWelcome')) welcomeEligible = false;
     if (plan && plan.area === where) return;
     cancelPlan();
     if (dialog?.open) return;
