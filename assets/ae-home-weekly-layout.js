@@ -1,15 +1,11 @@
-/* CAM SPORTS · one compact home module; the full editorial Pick stays in Picks. */
+/* CAM SPORTS · Lo más leído en móvil y desplazamiento de los Takes de Inicio. */
 (() => {
   'use strict';
   function setup(){
-    const preview=document.getElementById('camHomePicks');
-    const hero=document.getElementById('heroSection');
     const main=document.getElementById('mainContent');
     const trending=document.querySelector('.editorial-trending');
     const community=document.querySelector('.editorial-community');
-    if(!preview||!hero||!main||!trending)return;
-    const anchor=document.createComment('Picks de la comunidad · columna de escritorio');
-    preview.before(anchor);
+    if(!main||!trending)return;
     const trendingAnchor=document.createComment('Lo más leído · columna de escritorio');
     // Escritorio (8 nov 2026): si la página abrió en Actualidad, Lo más leído ya está en
     // su hueco; su sitio de la portada es #aeHomeSidebarFeatures, no ese hueco.
@@ -22,16 +18,11 @@
     footer.hidden=true;main.append(footer);
     function sync(){
       const home=document.body.classList.contains('ae-is-home');
-      preview.hidden=!home;
       if(mobile.matches&&home){
-        const mobileHome=document.getElementById('camHomeJornada');
-        if(mobileHome){if(preview.parentNode!==mobileHome)mobileHome.append(preview);}
-        else if(preview.nextElementSibling!==hero)hero.before(preview);
         if(community?.parentNode&&footer.nextElementSibling!==community)community.before(footer);
         if(trending.parentNode!==footer)footer.append(trending);
         footer.hidden=false;
       }else{
-        if(anchor.nextSibling!==preview)anchor.after(preview);
         // En Actualidad «Lo más leído» vive en su propio hueco (syncOpinionHighlights);
         // devolverlo aquí lo dejaba oculto dentro de la columna de Inicio.
         const opinions=document.body.classList.contains('ae-is-opinions');
@@ -40,7 +31,7 @@
       }
     }
     // Touch uses native scrolling. Mouse dragging keeps links clickable on taps.
-    for(const list of document.querySelectorAll('#camHomePicks .cam-home-plate-list, #camHomeTakesRecent, #aeHomeTakesPositiveList, #aeHomeTakesNegativeList')){
+    for(const list of document.querySelectorAll('#camHomeTakesRecent, #aeHomeTakesPositiveList, #aeHomeTakesNegativeList')){
       let drag=null,suppressClick=false;
       list.addEventListener('pointerdown',event=>{
         if(event.pointerType!=='mouse'||event.button!==0||list.scrollWidth<=list.clientWidth)return;

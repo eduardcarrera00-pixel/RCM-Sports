@@ -919,49 +919,6 @@ function sizePlateWindow(target){
    plateWindowObservers.set(target,observer);
  }
 }
-// Inicio reutiliza hasta cinco picks de cada lista semanal, sin consultas adicionales.
-const HOME_PLATES=5;
-function homePlateRow(p,kind){
- const item=el('li',null,'cam-ag-pickrow');
- item.dataset.pickId=p.id;
- const first=p.legs?.[0];
- const match=first?.event||p.title;
- const prediction=window.camPickChoiceText(first?.selection||p.title,first?.sport);
- const read=el('a',null,'cam-ag-read');
- read.href=link(p.id);read.setAttribute('aria-label',(kind==='best'?'Mejor plato':'Peor plato')+'. Abrir Pick de '+(p.author||'Aficionado')+': '+match+'. '+prediction);
- read.addEventListener('click',event=>{
-  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
-  event.preventDefault();open(p.id);
- });
- const sport=String(first?.sport||'').toLowerCase();
- const icon=el('i',null,'fa-solid '+(/nfl|americano/.test(sport)?'fa-football':/f[uú]tbol|soccer|football/.test(sport)?'fa-futbol':'fa-bullseye'));
- icon.setAttribute('aria-hidden','true');
- const content=el('span',null,'cam-ag-selection');
- const count=ticketChoices(p).length;
- content.append(el('strong',count>1?p.title||'Combinada':prediction||match),el('small',count>1?count+' selecciones':match));
- const odds=el('span',p.american_odds==null?'—':(Number(p.american_odds)>0?'+':'')+p.american_odds,'cam-ag-odds');
- odds.setAttribute('aria-label','Momio '+odds.textContent);
- read.append(icon,content,odds);
- item.append(read);
- return item;
-}
-function paintHomePlateList(bestResult,worstResult){
- const target=$('camHomeBestPlates');
- if(!target)return;
- const best=Array.isArray(bestResult?.data)?bestResult.data.slice(0,HOME_PLATES):[];
- const worst=Array.isArray(worstResult?.data)?worstResult.data.slice(0,HOME_PLATES):[];
- const failed=Boolean(bestResult?.error||worstResult?.error);
- const items=[...best.map(p=>homePlateRow(p,'best')),...worst.map(p=>homePlateRow(p,'worst'))];
- if(!items.length&&!failed)items.push(el('li','Aún sin picks votados esta semana.','cam-ag-empty'));
- if(failed){
-  const retry=button('Reintentar',()=>loadChefLists());
-  const empty=el('li','No se pudieron cargar los picks. ','cam-home-plate-empty');
-  empty.append(retry);items.push(empty);
- }
-
- target.replaceChildren(...items);
- target.dataset.camContentState=failed?'error':(best.length||worst.length)?'ready':'empty';
-}
 function paintChefList(id,result,kind){
  const target=$(id);
  if(!target)return;
@@ -1030,13 +987,11 @@ async function loadChefLists(){
        .order('downvotes',{ascending:false}).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(15)
    ]);
    if(seq!==chefRequest)return;
-   paintHomePlateList(best,worst);
    paintChefList('picksPopular',best,'best');
    paintChefList('picksQuestioned',worst,'worst');
  }catch(e){
    if(seq!==chefRequest)return;
    const failure={error:e};
-   paintHomePlateList(failure,failure);
    paintChefList('picksPopular',failure,'best');
    paintChefList('picksQuestioned',failure,'worst');
  }

@@ -162,18 +162,12 @@ assert.equal(votes.get(records[0].id+'|voter'),1);
 // requires login and then resumes at the same Pick with the reply field focused.
 const bestPick=d.querySelector('#picksPopular .cam-plato-link');
 assert.ok(bestPick,'A positively voted Pick must appear in Mejores platos');
-const homePick=d.querySelector('#camHomeBestPlates .cam-ag-pickrow a.cam-ag-read');
-assert.ok(homePick,'A voted Pick has a link in the Home carousel');
-assert.equal(homePick.href,bestPick.href,'Home opens the same ranked Pick as Picks');
-assert.equal(homePick.querySelector('.cam-ag-odds').textContent,'+150');
-assert.equal(homePick.querySelector('.cam-ag-selection small').textContent,'3 selecciones');
+assert.equal(d.querySelector('#camHomePicks,#camHomeBestPlates,.cam-ag-pickrow'),null,'Votes never repopulate a Home carousel');
 assert.match(bestPick.getAttribute('aria-label'),/1 a favor y 0 en contra/,'Mejores platos keeps the vote count');
-assert.equal(d.querySelector('#camHomePicks .cam-home-parlay,#camHomePicks .cam-pick-sample'),null);
 const publishBanner=d.querySelector('#communityPicks > .cam-pick-sample + .ae-picks-rail + .ae-picks-feed-heading');
 assert.ok(publishBanner?.querySelector('.ae-picks-heading-cta-row #cpPublishCta'),'The chef banner follows the two dish rankings');
 assert.equal(publishBanner.nextElementSibling.id,'cpFeedHeading','Últimos Picks follows the publication button');
 assert.equal(d.querySelectorAll('#cpPublishCta').length,1);
-assert.equal(d.querySelector('#camHomePicks [data-outcome],#camHomePicks .ae-pick-history-badge'),null,'Home cards do not announce or color results');
 assert.equal(d.querySelector('#homeRankingList,#homeChampionsList'),null,'Home no longer contains team ranking previews');
 
 assert.equal(bestPick.parentElement.classList.contains('cam-plato'),true,'Platos are one-line ranking rows');

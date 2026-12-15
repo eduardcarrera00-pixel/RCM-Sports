@@ -35,14 +35,37 @@
   title.id = 'camAgoraTitle';
   intro.setAttribute('aria-labelledby', title.id);
   $('aeHomeTakePublish')?.addEventListener('click', openTake);
-  const hint = node('p', 'hint', 'Tu mejor rango en quinielas o picks aparece en cada take.');
+  const ranks = node('ol', 'ranks');
+  ranks.setAttribute('aria-label', 'Rangos de CAM SPORTS, de menor a mayor');
+  const leagues = window.CamLeagues;
+  leagues?.levels.forEach((name, index) => {
+    const step = node('li', 'rank');
+    const label = node('span', 'rank-name', name === 'Leyenda CAM' ? 'Leyenda' : name);
+    const shield = leagues.emblem(index);
+    step.dataset.rank = shield.dataset.rank;
+    step.title = name;
+    step.append(shield, label);
+    ranks.append(step);
+  });
+  const hint = node('div', 'hint');
+  const rules = [
+    ['Clasifica', 'En Picks necesitas 10 aciertos o fallos en el mes. En cada quiniela, pronostica al menos la mitad de los partidos terminados. Tu rango más alto aparece en tus takes.'],
+    ['Subes', 'Si terminas el mes en el 20 % superior de tu modalidad, avanzas un rango hasta Diamante.'],
+    ['Bajas', 'Si quedas en el 20 % inferior o pasas dos meses seguidos sin clasificar, bajas un rango. Los meses en pausa no cuentan. Cobre es el mínimo.'],
+    ['Leyenda CAM', 'Desde Diamante, termina dos meses seguidos en el top 5 %. Mantente en el top 10 % cada mes para conservarlo.']
+  ];
+  for (const [label, text] of rules) {
+    const line = node('p', 'rule');
+    line.append(node('strong', 'label', label), ' · ', text);
+    hint.append(line);
+  }
   hint.id = 'camAgoraInfo';
   hint.hidden = true;
   const info = button('info', '', () => {
     hint.hidden = !hint.hidden;
     info.setAttribute('aria-expanded', String(!hint.hidden));
-  }, 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 11v5m0-9v.5');
-  info.setAttribute('aria-label', 'Cómo se gana el rango');
+  }, 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 7v6m0 3.5v.25');
+  info.setAttribute('aria-label', 'Cómo subir o bajar de rango');
   info.setAttribute('aria-controls', hint.id);
   info.setAttribute('aria-expanded', 'false');
   const publish = button('publish', 'Publicar mi take', openTake,
@@ -63,7 +86,9 @@
     if (window.aeOpenPickComposer) window.aeOpenPickComposer();
     else window.filterByCategory?.('Picks');
   }, 'M20 10a9 9 0 1 1-6-6M16 12a5 5 0 1 1-5-5m0 6L21 3m-5 5V4l3-3v4h4l-3 3Z'));
-  compete.append(copy, hint, actions);
+  compete.append(copy);
+  if (ranks.childElementCount) compete.append(ranks);
+  compete.append(hint, actions);
   const news = root.querySelector('[data-row="news"]');
   root.append(intro, takes, compete);
   const record = $('aeHomeTakeHistoric');
