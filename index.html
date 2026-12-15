@@ -3118,28 +3118,6 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                   <header class="ae-vote-column-heading"><h3 id="aeHomeTakesNegativeTitle">Takes impopulares</h3></header>
                   <ol id="aeHomeTakesNegativeList" class="ae-discovery-list" aria-live="polite"><li class="ae-discovery-empty">Cargando Takes…</li></ol>
                 </section>
-            <section id="aeHomeTopTakes" class="ae-esports-standings" aria-label="Liga de Takes de la comunidad: Genios y Anoetos" data-cam-optional>
-              <div class="ae-points-period" role="group" aria-label="Periodo de la clasificación por puntos de Takes">
-                <button type="button" data-home-take-period="month" aria-pressed="false">Mensual</button>
-                <button type="button" data-home-take-period="all" aria-pressed="true">Histórico</button>
-              </div>
-              <div class="ae-top-takes-grid">
-                <section class="ae-top-takes-card" aria-labelledby="aeTopTakesPositiveTitle">
-                  <header class="ae-top-takes-card-head"><h3 id="aeTopTakesPositiveTitle">Genios</h3></header>
-                  <div class="ae-points-table-scroll" tabindex="0" role="region" aria-label="Genios: clasificación por puntos, acierto y mejor Take, desplazable verticalmente">
-                    <table class="ae-points-table"><colgroup><col class="ae-points-col-rank"><col class="ae-points-col-person"><col class="ae-points-col-rate"><col class="ae-points-col-score"></colgroup><thead class="ae-points-head-accessible"><tr><th scope="col">Pos.</th><th scope="col">Aficionado · Mejor Take</th><th scope="col">Acierto</th><th scope="col">Pts</th></tr></thead>
-                    <tbody id="aeTopTakesPositive" aria-live="polite"><tr><td colspan="4" class="ae-points-table-empty">Cargando clasificación…</td></tr></tbody></table>
-                  </div>
-                </section>
-                <section class="ae-top-takes-card is-questioned" aria-labelledby="aeTopTakesNegativeTitle">
-                  <header class="ae-top-takes-card-head"><h3 id="aeTopTakesNegativeTitle">Anoetos</h3></header>
-                  <div class="ae-points-table-scroll" tabindex="0" role="region" aria-label="Anoetos: clasificación de puntuaciones más bajas fuera del podio, desplazable verticalmente">
-                    <table class="ae-points-table"><colgroup><col class="ae-points-col-rank"><col class="ae-points-col-person"><col class="ae-points-col-rate"><col class="ae-points-col-score"></colgroup><thead class="ae-points-head-accessible"><tr><th scope="col">Pos.</th><th scope="col">Aficionado · Mejor Take</th><th scope="col">Acierto</th><th scope="col">Pts</th></tr></thead>
-                    <tbody id="aeTopTakesNegative" aria-live="polite"><tr><td colspan="4" class="ae-points-table-empty">Cargando clasificación…</td></tr></tbody></table>
-                  </div>
-                </section>
-              </div>
-            </section>
                 <section id="aeHomeTakeHistoric" class="ae-home-take-feature" aria-labelledby="aeHomeTakeHistoricTitle" data-cam-optional>
                   <div class="ae-historic-copy">
                     <h3 id="aeHomeTakeHistoricTitle">Take histórico</h3>
@@ -3155,17 +3133,15 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 
             <aside class="lg:col-span-4 space-y-8">
                 <section id="camHomePicks" class="editorial-pick cam-home-picks" aria-labelledby="weeklyPickTitle">
-                    <header class="cam-home-picks-heading"><h2 id="weeklyPickTitle">Picks de la comunidad</h2></header>
-                    <p class="cam-home-picks-lead">Comparte tu apuesta y pelea por el <strong>primer lugar</strong> de CAM Sports.</p>
+                    <div class="cam-home-picks-heading"><h2 id="weeklyPickTitle">Picks</h2><button type="button" class="cam-ag-all" onclick="filterByCategory('Picks')">Ver todos</button></div>
                     <span class="cam-home-weekly-label">Pick de la semana</span>
                     <button type="button" id="aeHomeWeeklyShareButton" class="ae-weekly-share ae-home-weekly-share" hidden aria-label="Compartir el Pick del editor" title="Compartir Pick del editor"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>Compartir</span></button>
                     <button type="button" class="ae-home-weekly-more" onclick="filterByCategory('Picks')" aria-label="Abrir Pick del editor y todos sus detalles">Ver más <span aria-hidden="true">→</span></button>
                     <div class="editorial-pick-body">
                     <div id="cpWeekly" aria-live="polite"><p>Cargando nuestra selección…</p></div></div>
                     <div class="cam-home-plates">
-                      <!-- 14 nov 2026: un solo carrusel · tarjeta del Pick (18 nov: comanda del Chef), Mejores platos y Peores platos (community-picks.js). 2 dic: vuelve el carrusel único a petición de Eduard. -->
                       <div class="cam-home-plate-board">
-                        <ol id="camHomeBestPlates" class="cam-home-plate-list" tabindex="0" aria-label="Sube tu parlay, mejores y peores platos de la semana; desliza horizontalmente" aria-live="polite"><li class="cam-home-plate-empty">Cargando Picks…</li></ol>
+                        <ol id="camHomeBestPlates" class="cam-home-plate-list" aria-label="Picks de la comunidad"></ol>
                       </div>
                     </div>
                 </section>
@@ -5737,7 +5713,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261110-branded-loading-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261118-power-rankings-cajas-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261104-apuesta-real-1"></script>
-<script src="assets/community-picks.js?v=20261202-comanda-tarjeta-1"></script>
+<script src="assets/community-picks.js?v=20261214-portada-4"></script>
 <script src="assets/weekly-picks.js?v=20261015-1"></script>
 <script src="assets/username-auth.js?v=20261112-auth-greek-simple-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
@@ -6671,7 +6647,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261214-composer-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261214-portada-4">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261203-compartir-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261204-liguilla-texto-1"></script>
@@ -6680,8 +6656,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-lazy-editorial-loader.js?v=20261214-otros-deportes-1"></script>
 <script src="assets/cam-opinions-section-banners.js?v=20261104-actualidad-1"></script>
 <script src="assets/cam-community-proof.js?v=20261202-public-text-1"></script>
-<script src="assets/ae-home-takes.js?v=20261214-agora-1"></script>
-<script src="assets/ae-home-take-discoveries.js?v=20261214-agora-2"></script>
+<script src="assets/ae-home-take-discoveries.js?v=20261214-portada-4"></script>
 
 <script src="assets/ae-sport-top-takes.js?v=20261112-take-arriba-1"></script>
 <script src="assets/ae-take-replies.js?v=20261111-escudo-rango-1"></script>
@@ -6705,7 +6680,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
 <script src="assets/cam-home-jornada.js?v=20261214-agora-3"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
-<script src="assets/cam-home-olimpo.js?v=20261214-agora-3"></script>
+<script src="assets/cam-home-olimpo.js?v=20261214-portada-4"></script>
 <!-- NFL y Fútbol · La semana (4 nov, teléfono; desde el 8 nov también en escritorio, en columnas). Power Rankings en Noticias. -->
 <!-- 13 nov: El marcador como menú vertical (El marcador · Clasificación · Mejores anotadores / Goleadores) en NFL y las 4 ligas. -->
 <script src="assets/cam-sport-tables.js?v=20261113-marcador-menu-1"></script>

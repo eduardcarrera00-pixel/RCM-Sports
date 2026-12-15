@@ -46,18 +46,32 @@
     const name=String(t.competition||'').trim();
     return competitionNames.get(name.toLowerCase())||name||(t.sport==='nfl'?'NFL':t.sport?'Fútbol':'Deportes');
   }
+  function updateTime(day){
+    const d=new Date(day.dateTime);
+    const mins=Math.max(0,Math.floor((Date.now()-d.getTime())/60000));
+    const label=mins<1?'Ahora':mins<60?mins+' min':mins<1440?Math.floor(mins/60)+' h':d.toLocaleDateString('es',{day:'numeric',month:'short'}).replace('.','');
+    if(day.textContent!==label)day.textContent=label;
+  }
+  setInterval(()=>{
+    if(!document.hidden && document.body.classList.contains('cam-agora'))
+      document.querySelectorAll('#camHomeJornada time.cam-hj-when').forEach(updateTime);
+  },60000);
   function communityCard(t,kind,replyCounts,viewerId){
     const item=make(kind==='recent'?'article':'li',null,'ae-top-take ae-community-popular-take cam-hj-take cam-home-take-unified');
     item.dataset.kind=kind;
 
     const top=make('span',null,'cam-hj-kicker');
     const league=competitionName(t);
-    top.append(make('span',league,'cam-hj-league'));
+    const sportIcon=make('i',null,'fa-solid '+(t.sport==='nfl'?'fa-football':t.sport==='football'?'fa-futbol':'fa-medal'));
+    sportIcon.setAttribute('aria-hidden','true');
+    top.append(sportIcon,make('span',league,'cam-hj-league'));
     const created=new Date(t.created_at);
     if(Number.isFinite(created.getTime())){
-      const day=make('time',created.toLocaleDateString('es',{day:'numeric',month:'short'}).replace(/\./g,''),'cam-hj-when');
-      day.dateTime=t.created_at||'';
-      top.append(day);
+      const day=make('time',null,'cam-hj-when');
+      day.dateTime=created.toISOString();
+      day.title=created.toLocaleString('es');
+      item.append(day);
+      updateTime(day);
     }
     item.append(top);
 
@@ -83,15 +97,6 @@
     const name=make('span',author.textContent,'cam-home-take-name');
     author.replaceChildren(rank,name);
     item.append(author);
-    if(t.author_id){
-      const history=make('button',null,'cam-ag-record');
-      history.type='button';
-      history.dataset.author=String(t.author_id);
-      history.addEventListener('click',()=>window.openAePublicProfile?.(t.author_id,true,'takes'));
-      window.camHomeTakeRecord?.(history,history.dataset.author);
-      item.append(history);
-    }
-
     const stats=make('span',null,'cam-hj-votes cam-home-take-stats');
     const own=Boolean(viewerId&&t.author_id&&String(viewerId)===String(t.author_id));
     for(const [direction,key,css] of [
@@ -211,7 +216,17 @@
     }
     const winner=rows.find(r=>r?.kind==='historical'&&Number(r.points)>0);
     $('aeHomeTakeHistoric').dataset.camContentState=winner?'ready':'empty';
-    if(winner)historic.replaceChildren(historicalCard(winner));
+    if(winner){
+      const card=historicalCard(winner);
+      const badge=make('span',null,'cam-ag-winner');
+      badge.dataset.rankFace=String(winner.author_id||'');
+      if(winner.author_id)window.CamLeagues?.avatar?.(badge,winner.author_id);
+      card.querySelector('.cam-take-record-byline').prepend(badge);
+      const trophy=make('i',null,'fa-solid fa-trophy');
+      trophy.setAttribute('aria-hidden','true');
+      card.append(trophy);
+      historic.replaceChildren(card);
+    }
     else emptyHistoric(historic,'Aún sin Takes puntuados.');
   }
   async function refresh(force=false){
