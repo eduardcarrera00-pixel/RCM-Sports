@@ -363,11 +363,16 @@
       if (!takes.error) state.takes = Array.isArray(takes.data) ? takes.data : [];
       if (!takes.error) {
         const takeIds=state.takes.map(t=>String(t.id));
+        // 15 dic 2026: la base de datos cuenta como mucho 30 Takes por llamada y aquí hay más;
+        // camTakeReplyCounts los pide por tandas para que ninguno salga con 0 comentarios.
         const [counts,viewer]=await Promise.all([
-          takeIds.length ? c.rpc('ae_public_take_reply_counts',{p_take_ids:takeIds}) : Promise.resolve({data:[]}),
+          !takeIds.length ? Promise.resolve({data:new Map()})
+            : typeof window.camTakeReplyCounts==='function' ? window.camTakeReplyCounts(c,takeIds)
+            : c.rpc('ae_public_take_reply_counts',{p_take_ids:takeIds.slice(0,30)})
+              .then(r=>r.error?r:{data:new Map((r.data||[]).map(x=>[String(x.take_id),Math.max(0,Number(x.reply_count)||0)]))}),
           c.auth.getUser().catch(()=>({data:{user:null}}))
         ]);
-        state.takeReplyCounts=counts.error ? null : new Map((counts.data||[]).map(r=>[String(r.take_id),Math.max(0,Number(r.reply_count)||0)]));
+        state.takeReplyCounts=counts.error ? null : counts.data;
         state.takeViewerId=viewer.data?.user?.id||null;
       }
       state.loadedAt = now();

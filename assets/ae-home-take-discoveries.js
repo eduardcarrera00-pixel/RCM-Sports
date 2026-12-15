@@ -25,6 +25,21 @@
   const myVote=t=>t.my_vote!==undefined&&t.my_vote!==null
     ?Number(t.my_vote)||0
     :localVotes.get(String(t.id))||0;
+  // ae_public_take_reply_counts responde como mucho 30 Takes por llamada: con más, los
+  // que se quedaban fuera salían con 0 comentarios. Se piden por tandas de 30.
+  async function fetchReplyCounts(client,ids){
+    const unique=[...new Set((ids||[]).map(String))];
+    const chunks=[];
+    for(let i=0;i<unique.length;i+=30)chunks.push(unique.slice(i,i+30));
+    const results=await Promise.all(chunks.map(chunk=>client.rpc('ae_public_take_reply_counts',{p_take_ids:chunk})));
+    const failed=results.find(r=>r?.error);
+    if(failed)return {error:failed.error};
+    const counts=new Map();
+    for(const result of results)
+      for(const row of result.data||[])counts.set(String(row.take_id),Math.max(0,Number(row.reply_count)||0));
+    return {data:counts};
+  }
+  window.camTakeReplyCounts=fetchReplyCounts;
   const SVG_NS='http://www.w3.org/2000/svg';
   function arrow(direction){
     const svg=document.createElementNS(SVG_NS,'svg');
@@ -301,19 +316,19 @@
       const rows=Array.isArray(result.data)?result.data:[];
       const recentRows=Array.isArray(newest.data)?newest.data:[];
       const takeIds=[...new Set([...rows.filter(t=>t?.id && (t.kind==='positive'||t.kind==='negative')),...recentRows.slice(0,12)].map(t=>String(t.id)))];
-      let replyCounts=new Map();
+      let counts=new Map();
       if(takeIds.length){
-        const countsResult=await db.rpc('ae_public_take_reply_counts',{p_take_ids:takeIds});
+        const countsResult=await fetchReplyCounts(db,takeIds);
         if(countsResult.error){
           // Rankings still work if the count endpoint is temporarily unavailable.
           console.warn('No se pudo consultar el número de respuestas de los Takes.',countsResult.error);
-          replyCounts=null;
+          counts=null;
         }else{
-          replyCounts=new Map((countsResult.data||[]).map(r=>[String(r.take_id),Math.max(0,Number(r.reply_count)||0)]));
+          counts=countsResult.data;
         }
       }
       if(request!==sequence)return;
-      render(rows,replyCounts,session.data?.user?.id||null,recentRows);
+      render(rows,counts,session.data?.user?.id||null,recentRows);
       lastFetch=Date.now();
     }catch(error){
       empty($('aeHomeTakesRecentList'),'No se pudieron cargar los Takes recientes.',true);
