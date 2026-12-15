@@ -617,7 +617,14 @@
   function openDeepLink() {
     if (!pendingDeepLink || !loaded) return;
     const id = pendingDeepLink; pendingDeepLink = null;
-    if (items.some(o => o.id === id)) openReader(id, null);
+    if (items.some(o => o.id === id)) { openReader(id, null); return; }
+    // Las opiniones de la Redacción ahora son noticias con el mismo id (15 dic):
+    // los enlaces ?opinion=<id> que ya salieron en redes abren la noticia.
+    try {
+      const u = new URL(location.href); u.searchParams.delete('opinion'); u.searchParams.set('article', id);
+      history.replaceState(history.state, '', u);
+    } catch { return; }
+    if (typeof openArticleFromShareLink === 'function') void openArticleFromShareLink();
   }
 
   // ---------- Edición (solo administradores) ----------

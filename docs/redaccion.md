@@ -21,6 +21,20 @@ a la pantalla de inicio del teléfono como app.
    10 minutos después (o la hora programada). Mientras no salgan, **Deshacer redes**;
    también **Quitar de la web** (si era un ranking y nadie lo cambió, vuelve el anterior).
 
+## Opiniones = noticias (15 dic)
+Pedido de Eduard: lo publicado desde la Redacción debe salir como las demás publicaciones
+(Me gusta, Compartir, Copiar enlace, Comentarios y «Sigue leyendo»). Una **opinión** ya no
+va a `ae_opinions` (ventana aparte, sin esas secciones): `cam_redaccion_publicar` la guarda
+en `public.articles` con la categoría de su deporte (NFL, Fútbol…) y la firma del admin, y
+devuelve un enlace `?article=`. El texto va en HTML (`articleHtml`); si llega sin etiquetas,
+`cam_redaccion.texto_a_html` lo pasa a párrafos. Migración
+`20261215023000_cam_redaccion_opiniones_como_noticias.sql`: también movió las 2 opiniones
+ya publicadas (Bears/Soldier Field y Cruz Azul) a `articles` con el **mismo id**, fecha, foto
+y lecturas. Los enlaces `?opinion=<id>` que ya salieron en redes abren esa noticia
+(`openDeepLink` en `ae-opinions.js`); si no existe, «No encontramos esta publicación».
+Prueba: `python3 -B tests/opinion-como-noticia.py`. El editor «Escribir opinión» de
+Actualidad sigue usando `ae_opinions`.
+
 ## Todo gratis con Cloudflare Workers AI (12 dic, «No dinero»)
 - Una cuenta gratis de Cloudflare (sin tarjeta) da 10.000 «neuronas» al día, que se
   renuevan a medianoche UTC. Desde el 13 dic una publicación gasta unas 200 (≈60–75 la

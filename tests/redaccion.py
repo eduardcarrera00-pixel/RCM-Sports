@@ -81,7 +81,7 @@ def setup(user=True, editor=True, claude=False, social=True, imagenes=False, clo
       F.published = p;
       const id = 'd0000000-0000-4000-8000-00000000000' + (F.estado.publicaciones.length + 1);
       const at = p.networks.length ? new Date(Date.now() + 10 * 60000).toISOString() : null;
-      const link = 'https://camsports.github.io/?' + (p.kind === 'opinion' ? 'opinion=' : 'article=') + 'a1';
+      const link = 'https://camsports.github.io/?article=a1';
       F.estado.publicaciones.unshift({id, kind: p.kind, title: p.title, author: p.author, link, created_at: new Date().toISOString(), social_at: at,
         networks: p.networks, undone_at: null, social_cancelled_at: null,
         redes: Object.fromEntries(p.networks.map(n => [n, {status: 'queued', url: null, error: null}]))});
@@ -288,7 +288,8 @@ def test_claude_opinion():
         page.wait_for_selector('.rd-done', timeout=20000)
         p = page.evaluate('window.__fake.published')
         assert p['kind'] == 'opinion' and p['sport'] == 'nfl'
-        assert p['body'] == 'Nadie en esta liga hace más con menos.\n\nLa línea\n\nEl problema está en la línea ofensiva, no en el brazo.', p['body']
+        # 15 dic: la opinión se publica como noticia (HTML del lector de noticias).
+        assert p['body'] == '<p>Nadie en esta liga hace más con menos.</p><h3>La línea</h3><p>El problema está en la línea ofensiva, no en el brazo.</p>', p['body']
         assert not page.errors, page.errors
 
 
@@ -409,7 +410,7 @@ def test_literal_mode_keeps_words():
         page.wait_for_selector('.rd-done', timeout=20000)
         p = page.evaluate('window.__fake.published')
         # Claude propuso otro texto; la nota lleva lo que se escribió.
-        assert p['body'] == 'Nadie en esta liga hace más con menos, eh, de verdad.\n\nLa línea ofensiva es el problema.', p['body']
+        assert p['body'] == '<p>Nadie en esta liga hace más con menos, eh, de verdad.</p><p>La línea ofensiva es el problema.</p>', p['body']
         assert p['title'] == 'Mahomes no está en declive: está solo'
         assert not page.errors, page.errors
 

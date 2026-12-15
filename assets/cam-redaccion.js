@@ -1489,7 +1489,6 @@ function articleHtml(pkg) {
   }
   return pkg.body.map(b => b.tipo === 'subtitulo' ? '<h3>' + esc(b.texto) + '</h3>' : paras(b.texto)).join('');
 }
-function opinionText(pkg) { return pkg.body.map(b => b.texto.trim()).filter(Boolean).join('\n\n'); }
 function canvasBlob(canvas) {
   return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('No pude preparar una foto.')), 'image/jpeg', .9));
 }
@@ -1553,7 +1552,8 @@ async function publish(status, button) {
     step('Publicando…');
     const payload = {
       kind: pkg.kind, title: oneLine(pkg.title, NO_MAX), summary: oneLine(pkg.summary, NO_MAX),
-      body: pkg.kind === 'opinion' ? opinionText(pkg) : articleHtml(pkg),
+      // Las opiniones también salen como noticia (Me gusta, comentarios, «Sigue leyendo»).
+      body: articleHtml(pkg),
       author: pkg.author, cover_url: urls['web.jpg'], sport: pkg.sport, category: pkg.category,
       image_focus_x: 50, image_focus_y: 40, prompt: clean(state.texto, NO_MAX),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
