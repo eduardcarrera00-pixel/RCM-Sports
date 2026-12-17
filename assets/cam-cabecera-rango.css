@@ -1,8 +1,7 @@
 /* CAM SPORTS · Rango y avisos (9 nov 2026).
    1. Cabecera: luna · perfil · rango · salir, en ese orden y del mismo tamaño
       (en el ordenador Perfil está en la navegación: luna · rango · salir).
-      Las herramientas del editor (Editar, Publicar) van en su propia fila en
-      el teléfono y antes de la luna en el ordenador ancho.
+      En la sesión de admin, cam-header-system.css coloca Publicar antes de Salir.
    2. Rango: el icono de siempre (CamLeagues.emblem), sin texto.
    3. Globito con los avisos sin leer sobre el icono de Perfil.
    4. Campana junto a «Editar perfil» y panel de avisos: hoja desde abajo en el
@@ -23,8 +22,6 @@
   html body > header .ae-header-actions > #camHeaderRank { order: 3 !important; }
   html body > header .ae-header-actions :is(.ae-classical-logout,.ae-signout-action) { order: 4 !important; }
   html body > header .ae-header-actions .ae-admin-profile { order: 5 !important; }
-  html body > header .ae-header-actions :is(#camGlobalEditToggle,.ae-publish-action) { order: 10 !important; }
-  html body > header .ae-header-actions .ae-publish-action { order: 11 !important; }
   html body > header #camHeaderRank[hidden] { display: none !important; }
 
   /* Rango: el escudo de las ligas, del alto de los otros iconos. */
@@ -42,33 +39,10 @@
   html body > header #camHeaderRank .cam-rank-shield { fill: var(--rank-fill, #c96f4b) !important; stroke: var(--rank-deep, #86391d) !important; stroke-width: 2.6 !important; }
   html body > header #camHeaderRank .cam-rank-symbol { stroke: var(--rank-ink, #10293b) !important; stroke-width: 3.2 !important; }
 
-  /* Ordenador ancho: Editar y Publicar antes de la luna, en la misma fila. */
-  @media (min-width: 1101px) {
-    html body > header .ae-header-actions :is(#camGlobalEditToggle,.ae-publish-action) { order: 0 !important; }
-  }
-  /* Teléfono y 761–1100 px: el editor tiene sus herramientas en una segunda fila. */
-  @media (max-width: 1100px) {
-    html body > header .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) {
-      flex-wrap: wrap !important; justify-content: flex-end !important; max-width: 100% !important;
-    }
-    html body > header .ae-header-actions:has(#loggedAdminContainer:not(.hidden))::after {
-      content: "" !important; display: block !important; order: 9 !important;
-      flex: 0 0 100% !important; width: 100% !important; height: 0 !important;
-      margin: 0 !important; padding: 0 !important; border: 0 !important;
-    }
-  }
-
   /* Teléfono: cuatro botones iguales de 44 × 44 (área táctil mínima). */
   @media (max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
-    html body > header .ae-header-actions,
-    html body > header .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) {
+    html body > header .ae-header-actions {
       column-gap: 2px !important; row-gap: 2px !important;
-    }
-    /* Herramientas del editor (segunda fila): mismo ancho que los de arriba. */
-    html body > header .ae-header-actions :is(#camGlobalEditToggle,.ae-publish-action):not([hidden]) {
-      flex: 0 0 44px !important;
-      width: 44px !important; min-width: 44px !important; max-width: 44px !important;
-      padding-inline: 0 !important;
     }
     html body > header .ae-header-actions > :is(#themeToggle,#camNavProfile,#camHeaderRank):not([hidden]),
     html body > header .ae-header-actions :is(.ae-classical-logout,.ae-signout-action) {
@@ -210,138 +184,5 @@
   @keyframes cam-panel-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) {
     html body #aeNotificationsDialog.ae-notifications-dialog[open] { animation: none !important; }
-  }
-}
-
-
-/* CAM SPORTS · correction: admin controls alongside logo, no overlap (12 nov 2026). */
-@layer cam-header {
-  @media (max-width: 760px) {
-    /* The logo and admin toolbar are peers; no absolute offsets and no implicit rows. */
-    html body > header .ae-mobile-header-grid:has(#loggedAdminContainer:not(.hidden)) {
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      position: relative !important;
-      box-sizing: border-box !important;
-      width: 100% !important;
-      height: 78px !important;
-      min-height: 78px !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      gap: 4px !important;
-    }
-    html body > header .ae-mobile-header-grid:has(#loggedAdminContainer:not(.hidden)) > a.cam-brand {
-      position: relative !important;
-      flex: 0 0 clamp(75px, calc(100vw - 260px), 145px) !important;
-      box-sizing: border-box !important;
-      width: clamp(75px, calc(100vw - 260px), 145px) !important;
-      min-width: 0 !important;
-      max-width: clamp(75px, calc(100vw - 260px), 145px) !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      transform: none !important;
-      align-self: center !important;
-      justify-self: start !important;
-    }
-    html body > header .ae-mobile-header-grid:has(#loggedAdminContainer:not(.hidden)) > .ae-header-actions {
-      position: relative !important;
-      inset: auto !important;
-      left: auto !important;
-      right: auto !important;
-      top: auto !important;
-      bottom: auto !important;
-      display: flex !important;
-      flex: 0 0 auto !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      justify-content: flex-end !important;
-      box-sizing: border-box !important;
-      width: auto !important;
-      min-width: 0 !important;
-      max-width: none !important;
-      height: 44px !important;
-      min-height: 44px !important;
-      max-height: 44px !important;
-      margin: 0 0 0 auto !important;
-      padding: 0 !important;
-      gap: 2px !important;
-      border: 0 !important;
-      transform: none !important;
-    }
-    html body > header .ae-mobile-header-grid > .ae-header-actions:has(#loggedAdminContainer:not(.hidden))::after {
-      display: none !important;
-      content: none !important;
-    }
-    /* Flatten the wrapper only after flex geometry is established. */
-    html body > header .ae-mobile-header-grid > .ae-header-actions #loggedAdminContainer:not(.hidden) {
-      display: contents !important;
-    }
-    html body > header .ae-mobile-header-grid > .ae-header-actions:has(#loggedAdminContainer:not(.hidden))
-      :is(#themeToggle,#camHeaderRank:not([hidden]),#camGlobalEditToggle:not([hidden]),
-          #loggedAdminContainer .ae-admin-profile,
-          #loggedAdminContainer .ae-publish-action,
-          #loggedAdminContainer .ae-signout-action) {
-      position: relative !important;
-      inset: auto !important;
-      display: grid !important;
-      place-items: center !important;
-      flex: 0 0 clamp(30px, 8.2vw, 35px) !important;
-      box-sizing: border-box !important;
-      width: clamp(30px, 8.2vw, 35px) !important;
-      min-width: clamp(30px, 8.2vw, 35px) !important;
-      max-width: clamp(30px, 8.2vw, 35px) !important;
-      height: 44px !important;
-      min-height: 44px !important;
-      max-height: 44px !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      gap: 0 !important;
-      border: 0 !important;
-      border-radius: 8px !important;
-      box-shadow: none !important;
-      background: transparent !important;
-      transform: none !important;
-      align-self: center !important;
-    }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #themeToggle { order: 0 !important; }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #loggedAdminContainer .ae-admin-profile { order: 1 !important; }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #camHeaderRank { order: 2 !important; }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #camGlobalEditToggle { order: 3 !important; }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #loggedAdminContainer .ae-publish-action { order: 4 !important; }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #loggedAdminContainer .ae-signout-action { order: 5 !important; }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #camGlobalEditToggle .cam-global-edit-label,
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden)) #loggedAdminContainer #adminNameDisplay {
-      display: none !important;
-    }
-    html body > header .ae-mobile-header-grid .ae-header-actions:has(#loggedAdminContainer:not(.hidden))
-      :is(#themeToggle,#camHeaderRank,#camGlobalEditToggle,
-          #loggedAdminContainer .ae-admin-profile,
-          #loggedAdminContainer .ae-publish-action,
-          #loggedAdminContainer .ae-signout-action)::after {
-      display: none !important;
-      content: none !important;
-    }
-  }
-}
-
-
-/* CAM SPORTS · admin duplicate profile fix (12 nov 2026).
-   The mobile dock already inserts #camNavProfile, which handles both
-   authentication and the logged-in profile. Hide only the redundant
-   admin profile button, leaving the single shared profile control. */
-@layer cam-header {
-  @media (max-width: 760px) {
-    html body > header .ae-mobile-header-grid > .ae-header-actions:has(#loggedAdminContainer:not(.hidden))
-      #loggedAdminContainer .ae-admin-profile {
-      display: none !important;
-    }
-    html body > header .ae-mobile-header-grid > .ae-header-actions:has(#loggedAdminContainer:not(.hidden))
-      > #camNavProfile {
-      order: 1 !important;
-    }
   }
 }

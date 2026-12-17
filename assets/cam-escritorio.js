@@ -26,7 +26,7 @@
     return window.camSectionTabs?.current?.().section || 'otra';
   }
   /* ---------- 1. Cabecera: Inicio y Perfil también en el ordenador ---------- */
-  const nav = header.querySelector('nav.ae-sport-nav');
+  const nav = header.querySelector('nav.ae-sport-nav') || document.querySelector('body > nav.cam-mobile-bottom-nav');
   const home = nav ? nav.querySelector('button.category-btn[data-category="Todos"]') : null;
   function headerLayout() {
     const dock = window.camMobileDock;
