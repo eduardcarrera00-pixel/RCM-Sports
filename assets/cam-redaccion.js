@@ -680,7 +680,7 @@ function paintQuiniela() {
       formats,
       h('div', {class: 'rd-q-frame'}, preview),
       h('details', {class: 'rd-q-details'}, h('summary', null, 'Récords de la imagen'), records,
-        h('p', {class: 'rd-help'}, 'Se calculan solos. Si alguno no cuadra con su cuenta, corrígelo aquí: el total se recuerda para las próximas jornadas.')),
+        h('p', {class: 'rd-help'}, 'Se calculan solos con los resultados de lo que eligieron. Si alguno no cuadra con su cuenta, corrígelo aquí: al descargar o publicar se recuerda para las próximas jornadas.')),
       h('div', {class: 'rd-actions rd-actions-wrap'},
         h('button', {type: 'button', class: 'rd-button', onclick: () => downloadQuiniela(out)}, 'Descargar imagen'))),
     h('section', {class: 'rd-card'},
@@ -864,15 +864,18 @@ async function renderQuiniela() {
     img.replaceWith(notice(friendly(e, 'No pude dibujar la imagen.'), 'error'));
   }
 }
-// El total que sale en la imagen se guarda: las jornadas siguientes suman desde ahí.
+// Los récords que salen en la imagen se guardan (17 dic: también el de la semana): las
+// jornadas siguientes suman solas los resultados desde ahí.
 async function saveQuinielaRecords() {
   const q = state.quiniela, data = q.data, results = quinielaMode(data) === 'resultados';
   const rows = [];
   for (const a of data.admins || []) {
     const r = parseRecord(q.records[a.user_id]?.[1]);
     if (!r) throw Error('El récord total de ' + a.label + ' debe ser como «42-15».');
-    if (!parseRecord(q.records[a.user_id]?.[0])) throw Error('El récord de ' + a.label + ' debe ser como «9-5».');
-    rows.push({user_id: a.user_id, won: r.won, lost: r.lost});
+    const w = parseRecord(q.records[a.user_id]?.[0]);
+    if (!w) throw Error('El récord de ' + a.label + ' debe ser como «9-5».');
+    if (w.won > r.won || w.lost > r.lost) throw Error('El récord de la semana de ' + a.label + ' no puede ser mayor que su total.');
+    rows.push({user_id: a.user_id, won: r.won, lost: r.lost, week_won: w.won, week_lost: w.lost});
   }
   const week = results ? data.week : (data.previous_week || 0);
   const {error} = await sb.rpc('cam_redaccion_quiniela_records', {p_week: week, p: rows});

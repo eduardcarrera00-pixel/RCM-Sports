@@ -74,6 +74,14 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
   - Récord total: los admins llevan su propia cuenta. El total de la imagen (corregible a
     mano) se guarda en `cam_redaccion.quiniela_records` como «hasta la jornada N»
     (`cam_redaccion_quiniela_records`) y las jornadas siguientes suman desde ahí.
+  - **17 dic** (migración `20261217140000_cam_redaccion_quiniela_semana.sql`): el récord de
+    la semana (semana previa, o la jornada con resultados) es `cam_redaccion.nfl_week` =
+    total hasta esa jornada − total hasta la anterior (sin récords guardados, igual que
+    antes: lo de la web). Al descargar o publicar, la página manda también `week_won` /
+    `week_lost` y la función guarda el total hasta la jornada anterior (total − semana).
+    Base cargada a mano el 17 dic con la foto oficial de la jornada 14 (récords de la 13:
+    8-6, 9-5, 9-5; totales 72-28, 60-40, 75-25) y sus resultados (Eduard 11-4, Adrián 11-4,
+    Marco 12-3): filas de las jornadas 12, 13 y 14.
   - Imagen: `CamStandingsShare.adminWeek()` (en `assets/cam-standings-share.js`): la misma
     ficha que las publicaciones de Instagram («Quiniela NFL», «Pronósticos jornada N»,
     columnas EDUARD/ADRIÁN/MARCO, récord semana previa y total, «Participa con tus amigos

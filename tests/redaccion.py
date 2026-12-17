@@ -546,7 +546,8 @@ def test_quiniela_section():
         page.click('text=Publicar en redes')
         page.wait_for_selector('.rd-done', timeout=20000)
         rec = page.evaluate('window.__fake.records')
-        assert rec['p_week'] == 13 and {'user_id': MARCO, 'won': 45, 'lost': 12} in rec['p'], rec
+        assert rec['p_week'] == 13 and {'user_id': MARCO, 'won': 45, 'lost': 12, 'week_won': 0, 'week_lost': 0} in rec['p'], rec
+        assert {'user_id': ME, 'won': 49, 'lost': 18, 'week_won': 3, 'week_lost': 4} in rec['p'], rec
         pub = page.evaluate('window.__fake.pubq')
         assert pub['title'] == 'Quiniela NFL · Pronósticos jornada 14' and pub['week'] == 14, pub['title']
         assert sorted(pub['networks']) == ['instagram', 'tiktok', 'twitter']
