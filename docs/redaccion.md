@@ -90,6 +90,10 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
     ficha que las publicaciones de Instagram («Quiniela NFL», «Pronósticos jornada N»,
     columnas EDUARD/ADRIÁN/MARCO, récord semana previa y total, «Participa con tus amigos
     para competir contra los Admins»). Con todos los partidos terminados: «Resultados» con ✓/✗.
+  - En la foto de TikTok (1080 × 1920), la tabla aprovecha el espacio a la izquierda
+    de los botones. El logo queda debajo del buscador y el enlace por encima de la
+    descripción. El texto sugerido empieza con la pregunta porque TikTok ya muestra
+    el título de la jornada. La vista previa, la descarga y la publicación usan la misma ficha.
   - Descargar (4:5 o 9:16) o publicar: `cam_redaccion_publicar_quiniela` (kind `quiniela`,
     sin nota en la web; 4:5 a Instagram y X, 9:16 a TikTok; misma cola y «Deshacer redes»).
 

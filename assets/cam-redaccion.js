@@ -650,7 +650,8 @@ function quinielaTexts(data) {
   const tags = '#CAMSports #NFL #QuinielaNFL';
   return {
     instagram: 'Quiniela NFL · ' + label + ' 🏈\n\nAsí vamos los admins esta semana. ¿Con quién vas tú?\n\nParticipa con tus amigos para competir contra los Admins en ' + SITE + '\n\n' + tags,
-    tiktok: 'Quiniela NFL · ' + label + ' 🏈 ¿Con quién vas? Compite contra los Admins en ' + SITE + ' ' + tags,
+    // TikTok ya muestra el título de la jornada encima de la descripción.
+    tiktok: '🏈 ¿Con quién vas? Compite contra los Admins en ' + SITE + ' ' + tags,
     twitter: 'Quiniela NFL · ' + label + ' 🏈 ¿Con quién vas? Compite contra los Admins:\n\n{enlace}'
   };
 }

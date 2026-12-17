@@ -551,6 +551,8 @@ def test_quiniela_section():
         assert {'user_id': ME, 'won': 49, 'lost': 18, 'week_won': 3, 'week_lost': 4} in rec['p'], rec
         pub = page.evaluate('window.__fake.pubq')
         assert pub['title'] == 'Quiniela NFL · Pronósticos jornada 14' and pub['week'] == 14, pub['title']
+        assert pub['title'] not in pub['texts']['tiktok'] and '¿Con quién vas?' in pub['texts']['tiktok']
+        assert pub['texts']['instagram'].startswith(pub['title'])
         assert sorted(pub['networks']) == ['instagram', 'tiktok', 'twitter']
         assert pub['aviso'] == []
         assert len(pub['images']['instagram']) == 1 and pub['images']['instagram'] == pub['images']['twitter'] and len(pub['images']['tiktok']) == 1
@@ -679,6 +681,33 @@ def test_ranking_paste_carousel():
         assert tall.value.suggested_filename == 'power-rankings-nfl-semana-14-tiktok-1.jpg', tall.value.suggested_filename
         no_overflow(page, 'publicado con fotos 390')
         assert not page.errors, page.errors
+
+
+def test_quiniela_tiktok_photo():
+    # Jornada completa. Medimos la tinta del lienzo, sin depender de las fuentes del sistema.
+    with page_for(quiniela_setup()) as page:
+        bounds = page.evaluate("""async () => {
+            const games = Array.from({length: 16}, (_, id) => ({id, away_id: 'SEA', home_id: 'PHI'}));
+            const picks = Object.fromEntries(games.map(g => [g.id, 'SEA']));
+            const admins = window.__fake.q.admins.map(a => ({label: a.label, picks}));
+            const boxes = ['SEMANA PREVIA', 'TOTAL'].map(s => ({label: ['RÉCORD', s], values: ['11-4', '11-4', '12-3']}));
+            const cv = await CamStandingsShare.adminWeek({week: 15, games, admins, boxes}, 'tiktok');
+            const {width: w, height: h} = cv;
+            const px = cv.getContext('2d').getImageData(0, 0, w, h).data;
+            let left = w, right = 0, top = h, bottom = 0;
+            for (let i = 0; i < w*h; i++) {
+                if (px[i*4] < 150) continue; // descarta el fondo azul
+                const x = i % w, y = Math.floor(i / w);
+                left = Math.min(x, left); right = Math.max(x, right);
+                top = Math.min(y, top); bottom = Math.max(y, bottom);
+            }
+            return {w, h, left, right, top, bottom};
+        }""")
+        assert (bounds['w'], bounds['h']) == (1080, 1920), bounds
+        # Recorte de la foto en el teléfono, buscador, acciones y descripción.
+        assert 350 <= bounds['top'] < 460 and 1450 < bounds['bottom'] <= 1550, bounds
+        assert bounds['left'] >= 48 and bounds['right'] <= 915, bounds
+        assert bounds['right'] - bounds['left'] >= 800, bounds
 
 
 def test_quick_quiniela():

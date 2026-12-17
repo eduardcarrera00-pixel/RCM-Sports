@@ -372,7 +372,7 @@ function nameLines(c, text, u, width) {
 }
 // La semana: partidos × miembros, con el récord debajo (como la ficha de los admins).
 function weekBody(board) {
-  const {games, columns, boxes, sport} = board;
+  const {games, columns, boxes, sport, compact} = board;
   const probe = document.createElement('canvas').getContext('2d');
   return (u, width) => {
     const k = Math.max(1, columns.length);
@@ -394,7 +394,8 @@ function weekBody(board) {
     const headOf = m => m.label ? clean(m.label, 20).toLocaleUpperCase('es') : '@' + handle(m.name);
     const heads = probe ? columns.map(m => nameLines(probe, headOf(m), u, colW - 14 * u)) : columns.map(m => ({lines: [headOf(m)], size: 15 * u}));
     const twoLines = heads.some(hd => hd.lines.length > 1);
-    const headH = (twoLines ? 78 : 56) * u, rowH = 47 * u, boxH = 82 * u, boxGap = 14 * u;
+    const headH = (twoLines ? 78 : 56) * u;
+    const rowH = (compact ? 40 : 47) * u, boxH = (compact ? 68 : 82) * u, boxGap = (compact ? 10 : 14) * u;
     const gridH = headH + games.length * rowH;
     const h = gridH + boxes.length * (boxGap + boxH);
     return {h, draw(c, x, y) {
@@ -547,7 +548,7 @@ function footer(c, S, width) {
   drawSpaced(c, 'camsports.github.io', x + width / 2, S.link, S.landscape ? 1.6 : 2.4);
 }
 function compose(card, size) {
-  const S = SIZES[sizeOf(size)];
+  const S = card.layout || SIZES[sizeOf(size)];
   if (!logoImage) throw Error('El logo oficial todavía no está listo.');
   const canvas = document.createElement('canvas');
   canvas.width = S.w; canvas.height = S.h;
@@ -555,18 +556,21 @@ function compose(card, size) {
   if (!c) throw Error('Este navegador no permite generar la imagen. Prueba desde otro navegador.');
   if (S.landscape) return composeLandscape(card, S, canvas, c);
   const width = S.r - S.l, avail = S.link - 74 - S.t;
+  const bodyWidth = u => S.compact ? width : Math.min(width, 900 * Math.max(u, .9));
   const build = u => {
-    const head = headBlocks(card, c, u, width);
-    const body = card.body(u, Math.min(width, 900 * Math.max(u, .9)));
-    const tag = taglineBlock(card, c, u, width);
-    return [...head, {h: 40 * u}, {h: body.h, body}, tag ? {h: 36 * u} : null, tag];
+    // Con 16 partidos damos prioridad al tamaño de las siglas y los escudos.
+    const scale = S.compact ? .78 * u : u;
+    const head = headBlocks(card, c, scale, width);
+    const body = card.body(u, bodyWidth(u));
+    const tag = taglineBlock(card, c, scale, width);
+    return [...head, {h: 40 * scale}, {h: body.h, body}, tag ? {h: 36 * scale} : null, tag];
   };
   const u = search(v => stackHeight(build(v)) <= avail, .3, card.maxScale || 1.12);
   const blocks = build(u), total = stackHeight(blocks);
   const y0 = S.t + Math.max(0, (avail - total) / 2);
   paintBackground(c, S.w, S.h, y0 + blocks[0].h * .82, Math.max(.6, u) * S.w / 1080);
   // Cuerpo centrado en el ancho (las tablas no pasan de 900 px).
-  const bodyW = Math.min(width, 900 * Math.max(u, .9));
+  const bodyW = bodyWidth(u);
   let at = y0;
   for (const b of blocks) {
     if (!b) continue;
@@ -1106,13 +1110,17 @@ async function adminWeek(src, size = 'post') {
     }
     return {name: a.label, label: a.label, picks};
   });
+  // Al ver la foto en TikTok se recortan los extremos del 9:16. Dejamos el
+  // buscador arriba, los botones a la derecha y la descripción bajo el enlace.
+  const layout = size === 'tiktok' ? {...SIZES.tiktok, l: 64, r: 904, t: 380, link: 1520, compact: true} : null;
   const card = {
+    layout,
     title: 'Quiniela NFL',
     pill: src.pill || 'Pronósticos jornada ' + src.week,
     party: null,
     tagline: src.tagline || 'Participa con tus amigos para competir contra los Admins',
-    body: weekBody({games, columns, boxes: src.boxes || [], sport: 'nfl'}),
-    maxScale: 1
+    body: weekBody({games, columns, boxes: src.boxes || [], sport: 'nfl', compact: layout?.compact}),
+    maxScale: layout ? 1.12 : 1
   };
   return compose(card, size);
 }
