@@ -125,17 +125,20 @@ def run():
         assert page.locator('#aeOpinions').is_visible()
         assert not page.errors, page.errors
 
-    # Administrador: ve borradores, publica, edita y borra
+    # Administrador: ve borradores, edita y borra. Las opiniones nuevas se publican
+    # desde la Redacción (17 dic 2026): ya no hay «Escribir opinión».
     with fp.full_page(fake_js=fake(user=user, admin=True), width=1366) as page:
         images(page)
         open_opinions(page)
         assert page.locator('.ae-opinion-card').count() == 4
         assert page.locator('.ae-opinion-card.is-draft').count() == 1
-        page.locator('#loggedAdminContainer .ae-publish-action').click()
-        page.wait_for_selector('#publishModal:not(.hidden)')
-        page.locator('#aeOpinionsWrite').click()
+        assert page.locator('#aeOpinionsWrite').count() == 0, 'las opiniones nuevas salen de la Redacción'
+        page.locator('.ae-opinion-card', has_text='Alcaraz').locator('.ae-opinion-open').click()
+        page.wait_for_selector('#aeOpinionReader[open]')
+        assert page.locator('#aeOpinionReaderAdmin').is_visible()
+        page.evaluate("document.documentElement.classList.add('cam-global-edit-active')")  # Editar solo en modo edición
+        page.locator('#aeOpinionReaderEdit').click()
         page.wait_for_selector('#aeOpinionEditor[open]')
-        assert page.locator('#publishModal').is_hidden(), 'el panel Publicar se cierra antes de abrir el editor'
         if SHOTS:
             page.wait_for_timeout(200)
             page.screenshot(path=f'{SHOTS}/opinion-editor-1366.png')
@@ -143,38 +146,24 @@ def run():
         page.locator('#aeOpinionTitle').fill('Hola')
         page.locator('#aeOpinionSave').click()
         assert 'al menos 5' in page.locator('#aeOpinionFormError').inner_text()
-        assert not calls(page, 'ae_publish_opinion')
-        page.locator('#aeOpinionSport').select_option('colegial')
-        page.locator('#aeOpinionTitle').fill('Ohio State manda en el Big Ten')
-        page.locator('#aeOpinionBody').fill('Primer párrafo con suficiente longitud para guardar.\n\nSegundo párrafo.')
-        page.locator('#aeOpinionImage').fill('https://img.test/new.webp')
+        assert not calls(page, 'ae_update_opinion')
+        page.locator('#aeOpinionTitle').fill('Alcaraz y el arte de sufrir en pista dura')
         page.locator('#aeOpinionSave').click()
         page.wait_for_selector('#aeOpinionReader[open]', timeout=10000)
-        args = calls(page, 'ae_publish_opinion')[0]['args']
-        assert args['p_sport'] == 'colegial' and args['p_is_published'] is True and args['p_author'] == 'Eduard', args
-        assert args['p_image'] == 'https://img.test/new.webp'
-        assert 'Ohio State' in page.locator('.ae-opinion-reader-title').inner_text()
-        assert page.locator('#aeOpinionReaderAdmin').is_visible()
-        page.locator('#aeOpinionReaderEdit').click()
-        page.wait_for_selector('#aeOpinionEditor[open]')
-        assert page.locator('#aeOpinionTitle').input_value() == 'Ohio State manda en el Big Ten'
-        page.locator('#aeOpinionTitle').fill('Ohio State ya manda en el Big Ten')
-        page.locator('#aeOpinionSave').click()
-        page.wait_for_selector('#aeOpinionReader[open]', timeout=10000)
-        assert calls(page, 'ae_update_opinion')[0]['args']['p_title'] == 'Ohio State ya manda en el Big Ten'
+        assert calls(page, 'ae_update_opinion')[0]['args']['p_title'] == 'Alcaraz y el arte de sufrir en pista dura'
         page.locator('#aeOpinionReaderDelete').click()
         page.wait_for_function("!document.querySelector('#aeOpinionReader').open")
         assert calls(page, 'ae_delete_opinion')
-        assert 'Ohio State' not in page.locator('#aeOpinionsList').inner_text()
+        assert 'Alcaraz' not in page.locator('#aeOpinionsList').inner_text()
         assert not page.errors, page.errors
 
     with fp.full_page(fake_js=fake(user=user, admin=True), width=390, dark=True) as page:
         open_opinions(page)
-        page.locator('#loggedAdminContainer .ae-publish-action').click()
-        page.wait_for_selector('#publishModal:not(.hidden)')
-        page.locator('#aeOpinionsWrite').click()
+        page.locator('.ae-opinion-card .ae-opinion-open').first.click()
+        page.wait_for_selector('#aeOpinionReader[open]')
+        page.evaluate("document.documentElement.classList.add('cam-global-edit-active')")
+        page.locator('#aeOpinionReaderEdit').click()
         page.wait_for_selector('#aeOpinionEditor[open]')
-        assert page.locator('#publishModal').is_hidden(), 'el panel Publicar se cierra antes de abrir el editor'
         assert page.evaluate('document.documentElement.scrollWidth') <= 390
         if SHOTS:
             page.wait_for_timeout(200)

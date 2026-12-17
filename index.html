@@ -2815,7 +2815,8 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                     <!-- Logged-in State: Admin Profile & Actions -->
                     <div id="loggedAdminContainer" class="hidden flex items-center space-x-2 sm:space-x-3">
                         <!-- Publish Button -->
-                        <button onclick="openPublishModal()" class="ae-publish-action flex items-center bg-pitch-600 hover:bg-pitch-700 text-white" aria-label="Publicar" title="Publicar">
+                        <!-- 17 dic 2026: Publicar (+) abre directo la Redacción; el formulario viejo queda solo para «Editar publicación». -->
+                        <button onclick="openRedaccion()" class="ae-publish-action flex items-center bg-pitch-600 hover:bg-pitch-700 text-white" aria-label="Publicar en la Redacción" title="Publicar">
                             <span class="cam-control-icon" aria-hidden="true"><svg class="cam-ui-symbol" viewBox="2.15 2.15 19.7 19.7" width="24" height="24" fill="none" aria-hidden="true" focusable="false"><use href="#cam-symbol-plus"/></svg></span>
                         </button>
 
@@ -3726,12 +3727,6 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             </div>
 
             <form onsubmit="handlePublishSubmit(event)" class="p-6 space-y-4">
-                <!-- Acceso administrativo a nuevas opiniones desde el menú Publicar (+). -->
-                <div class="flex justify-end items-center gap-4">
-                    <!-- 9 dic 2026: la Redacción publica nota + fotos + redes a partir de lo que se dicta. -->
-                    <a href="redaccion/" id="camRedaccionLink" class="text-xs font-semibold text-pitch-700 underline underline-offset-4 hover:text-pitch-900">Redacción: dictar y publicar todo</a>
-                    <button type="button" id="aeOpinionsWrite" class="text-xs font-semibold text-pitch-700 underline underline-offset-4 hover:text-pitch-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-controls="aeOpinionEditor" aria-haspopup="dialog">Escribir opinión</button>
-                </div>
                 <p id="publishErrorMsg" role="alert" class="hidden p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl"></p>
 
                 <div>
@@ -5192,6 +5187,15 @@ currentUser = {
                 event.preventDefault(); first.focus();
             }
         }, true);
+
+        // Publicar (+): todo lo nuevo (notas, opiniones, Power Rankings) se publica desde la Redacción.
+        function openRedaccion() {
+            if (!currentAdmin) {
+                openLoginModal();
+                return;
+            }
+            window.location.href = 'redaccion/';
+        }
 
         async function openPublishModal() {
             editingArticleId = null;

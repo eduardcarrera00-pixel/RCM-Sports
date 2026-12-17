@@ -1,7 +1,9 @@
 # Redacción · publicar todo a partir de una frase (9 dic 2026)
 
 Página solo para los administradores: **https://camsports.github.io/redaccion/**
-(también desde «Publicar» → «Redacción: dictar y publicar todo»). Se puede añadir
+(el botón «Publicar» (+) de la web lleva aquí directamente desde el 17 dic 2026; el
+formulario viejo «Publicar Nuevo Artículo» ya no se usa para publicar, solo para
+«Editar publicación» de una nota existente). Se puede añadir
 a la pantalla de inicio del teléfono como app.
 
 ## Qué hace
@@ -35,8 +37,10 @@ y lecturas. Los enlaces `?opinion=<id>` que ya salieron en redes abren esa notic
 (`openDeepLink` en `ae-opinions.js`); las dos primeras versiones que un admin borró al volver
 a publicar la misma nota (Bears `bf6ac2ca…`, Cruz Azul `ad971667…`) llevan a la vigente
 (`REPUBLISHED`), y su enlace del historial de la Redacción también; si no existe, «No encontramos esta publicación».
-Prueba: `python3 -B tests/opinion-como-noticia.py`. El editor «Escribir opinión» de
-Actualidad sigue usando `ae_opinions`.
+Prueba: `python3 -B tests/opinion-como-noticia.py`. Desde el 17 dic 2026 ya no hay
+«Escribir opinión» en la web: las opiniones nuevas salen de la Redacción. El editor de
+`ae_opinions` queda solo para Editar/Borrar las que ya existían. Prueba del botón:
+`python3 -B tests/publicar-redaccion.py`.
 
 ## Todo gratis con Cloudflare Workers AI (12 dic, «No dinero»)
 - Una cuenta gratis de Cloudflare (sin tarjeta) da 10.000 «neuronas» al día, que se

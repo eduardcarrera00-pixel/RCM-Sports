@@ -802,12 +802,8 @@
   }
 
   function bind() {
-    // La acción de crear opinión vive ahora en Publicar (+), no en la cabecera de Opiniones.
-    $('aeOpinionsWrite')?.addEventListener('click', () => {
-      if (!isAdmin()) return;
-      if (typeof window.closePublishModal === 'function') window.closePublishModal();
-      openEditor(null);
-    });
+    // 17 dic 2026: las opiniones nuevas se publican desde la Redacción (salen como noticias);
+    // aquí solo quedan Editar y Borrar de las que ya existen.
     document.addEventListener('ae:takes-updated',()=>{
       if(!$('aeOpinions')?.hidden)void loadTakes(true);
     });
