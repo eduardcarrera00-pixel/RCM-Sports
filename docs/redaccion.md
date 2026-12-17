@@ -122,6 +122,31 @@ y las fotos del carrusel a mano.
   9:16). En el teléfono abre la hoja de compartir («Guardar imágenes»); si no se puede, las
   descarga una por una.
 
+## Pegar el ranking tal cual y escudos nítidos (17 dic, tarde)
+Pedido de Eduard: al pegar el Power Ranking de Champions con «## 1. Real Madrid» y la
+explicación debajo, el texto no llegaba bien (sobre todo el del Barça y el Madrid), y los
+escudos salían borrosos en las fotos.
+- **Lector**: quita el formato del renglón antes de leer el puesto («## », «**…**», «- »).
+  Antes el «##» tapaba el número, el lector no veía ningún puesto y llenaba el modelo, que
+  no copiaba bien las explicaciones. Ahora salen los diez con las palabras del admin.
+- **Lo que sobra no se mezcla**: el título y la fecha sueltos se saltan; lo que va antes
+  del primer puesto es la **entrada** de la nota (editable en la vista previa); un título
+  que no es de un puesto («## Fuera del top 10») o un renglón «Fuera del top 10: …» cierra
+  los diez y lo de abajo no entra en ningún equipo.
+- **Movimientos**: además de «(+1)», «(Nuevo)», «(sube 2)» y notas sueltas («— 91,3»), se
+  quitan las frases que solo dicen el movimiento («Sube dos puestos.», «Entra al top 10.»,
+  «Se mantiene sexto.»): las flechas se calculan solas. Una frase que además explica algo se
+  queda («Baja dos puestos por lo de Birmingham: …»).
+- Un marcador al empezar un renglón («el 3-1 a la Real Sociedad…») ya no abre el puesto 3,
+  y dentro de una explicación un número sin equipo no pisa un puesto ya leído. Un nombre con
+  guion o barra («Paris Saint-Germain: Sigue…», «Bodø/Glimt») ya no se come la primera palabra.
+- **Escudos**: los clubes de la Champions están guardados con el escudo de 70×70 de la UEFA
+  y en las fotos se dibujan hasta a 280 px. `cam-redaccion-slides.js` pide el de 240×240 del
+  mismo servidor (si no llega, el de siempre) y los dibuja con suavizado alto. Las fotos
+  publicadas y las de «Guardar las fotos» van en JPEG al 95 % (antes 90 % y 85 %).
+- Pruebas: `test_ranking_paste_formatted`, `test_ranking_paste_other_formats` y
+  `test_sharper_crests` en `tests/redaccion.py`.
+
 ## Canción, quiniela rápida y «Mejorar texto» (12 dic, tarde)
 Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 - **15 dic: sin canción, siempre automático** (pedido de Eduard: «que no tenga ninguna

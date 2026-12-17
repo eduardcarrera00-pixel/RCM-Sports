@@ -683,6 +683,134 @@ def test_ranking_paste_carousel():
         assert not page.errors, page.errors
 
 
+
+# 17 dic (Eduard): el ranking de Champions pegado tal cual de otro sitio, con «## 1. Real
+# Madrid» y la explicación debajo, título, entrada y «Fuera del top 10». Antes el lector
+# no veía ningún puesto (el «##» delante del número) y lo llenaba el modelo, que no
+# copiaba bien las explicaciones del 1 y el 2.
+CHAMPIONS_ALL = [('50051', 'Real Madrid'), ('50080', 'Barcelona'), ('52747', 'Paris Saint-Germain'), ('52758', 'Borussia Dortmund'),
+                 ('52265', 'Real Betis'), ('52280', 'Arsenal'), ('79946', 'Como'), ('50064', 'Porto'), ('70691', 'Villarreal'),
+                 ('50124', 'Atlético de Madrid'), ('52683', 'Aston Villa'), ('7889', 'Liverpool'), ('52919', 'Manchester City'),
+                 ('50138', 'Inter'), ('50037', 'Bayern München'), ('50149', 'Sporting CP'), ('50067', 'Galatasaray'), ('59333', 'Bodø/Glimt')]
+CHAMPIONS_PASTE = """Power Rankings Champions · 17 de diciembre
+El orden mezcla lo hecho en la Champions, la forma del 4 al 14 de diciembre (la jornada 6 y dos jornadas de liga) y el peso de cada equipo en su liga.
+## 1. Real Madrid
+Es el único con pleno en la Champions y el primer clasificado para octavos. Su gran virtud es atacar el espacio a toda velocidad: en el Emirates aprovechó la línea alta del Arsenal y le ganó 2-4, con doblete de Mbappé. Después le metió cinco al Osasuna. Sube dos puestos.
+## 2. Barcelona
+Ganó sus tres partidos (4-1 al Celta, 2-1 al City y 0-6 en Málaga) y le saca ocho puntos al Madrid en LaLiga. Se queda segundo solo porque el Madrid no ha perdido ni un punto en Europa.
+## 3. Paris Saint-Germain
+Sigue invicto en esta Champions. Baja dos puestos por lo de Birmingham: rescató el 1-1 con un cabezazo de Pacho en el 88.
+## 4. Borussia Dortmund
+Ganó sus tres partidos y es líder de la Bundesliga. Entra al top 10.
+## 5. Real Betis
+Ganó 5-6 en el campo del Atlético. Sube cinco puestos.
+## 6. Arsenal
+Cortó seis partidos sin ganar con el 4-1 al Bournemouth. Se mantiene sexto.
+## 7. Como
+Perdió 2-0 con el Monza. Baja tres puestos. El sábado visita al Milan.
+## 8. Porto
+Ganó 1-2 en Anfield, su primera victoria de Champions en Inglaterra. Entra al top 10.
+## 9. Villarreal
+El 3-1 a la Real Sociedad fue su cuarta victoria seguida.
+## 10. Atlético de Madrid
+Es tercero en LaLiga. Cayó 5-6 en casa con el Betis. En la Champions es 19.º. Entra al top 10.
+## Fuera del top 10
+Aston Villa, que goleó 6-0 en Coventry; Liverpool, que perdió 1-2 en casa con el Porto; y Bayern, que perdió 3-5 con el Slavia."""
+CHAMPIONS_IDS = ['50051', '50080', '52747', '52758', '52265', '52280', '79946', '50064', '70691', '50124']
+
+
+def champions_setup():
+    return setup() + """
+    F.tables.champions_clubs = %s;
+    F.estado.champions = {id: 'c0000000-0000-4000-8000-000000000001', season: '2026/27', edition: 'Champions + forma · 3 dic',
+      team_ids: ['52747', '50080', '50051', '79946', '50138', '52280', '52919', '7889', '50037', '52265']};
+    """ % json.dumps([dict(id=i, name=n, logo='', season='2026/27', participating=True) for i, n in CHAMPIONS_ALL])
+
+
+def test_ranking_paste_formatted():
+    with page_for(champions_setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-sections >> text=Power Rankings')
+        page.click('.rd-chip >> text=Fútbol · Champions')
+        page.wait_for_selector('#rdRankEdition')
+        page.click('summary:has-text("Pegar o dictar el ranking")')
+        page.fill('#rdRankText', CHAMPIONS_PASTE)
+        page.click('text=Llenar los 10')
+        page.wait_for_selector('text=Listo: los diez llenos')
+        vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
+        assert vals == CHAMPIONS_IDS, vals
+        assert page.input_value('#rdRankEdition') == 'Jornada 6'
+        why = page.eval_on_selector_all('.rd-rank-why', 'els => els.map(e => e.value)')
+        # El 1 y el 2, completos y con las palabras del admin.
+        assert why[0].startswith('Es el único con pleno') and 'le metió cinco al Osasuna.' in why[0], why[0]
+        assert why[1].startswith('Ganó sus tres partidos') and why[1].endswith('ni un punto en Europa.'), why[1]
+        # Lo que sobra: movimientos escritos, «Fuera del top 10», título y entrada.
+        joined = ' '.join(why)
+        for extra in ('Sube dos puestos', 'Sube cinco puestos', 'Entra al top 10', 'Se mantiene sexto', 'Baja tres puestos', '##',
+                      'Fuera del top', 'Aston Villa', 'Bayern', '17 de diciembre', 'El orden mezcla'):
+            assert extra not in joined, (extra, why)
+        # Una frase que además explica algo se queda.
+        assert why[2] == 'Sigue invicto en esta Champions. Baja dos puestos por lo de Birmingham: rescató el 1-1 con un cabezazo de Pacho en el 88.', why[2]
+        assert why[6] == 'Perdió 2-0 con el Monza. El sábado visita al Milan.', why[6]
+        assert why[9] == 'Es tercero en LaLiga. Cayó 5-6 en casa con el Betis. En la Champions es 19.º.', why[9]
+        no_overflow(page, 'ranking champions pegado 390')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        pkg = page.evaluate('window.camRedaccion._state().pkg')
+        assert [t['id'] for t in pkg['teams']] == CHAMPIONS_IDS
+        assert [t['move'] for t in pkg['teams']] == [2, 0, -2, 'new', 5, 0, -3, 'new', 'new', 'new'], [t['move'] for t in pkg['teams']]
+        assert pkg['teams'][0]['frase'] == 'Es el único con pleno en la Champions y el primer clasificado para octavos.'
+        assert pkg['intro'].startswith('El orden mezcla') and '17 de diciembre' not in pkg['intro'], pkg['intro']
+        html = page.evaluate('window.camRedaccion._articleHtml(window.camRedaccion._state().pkg)')
+        assert html.startswith('<p>El orden mezcla') and 'Fuera del top' not in html and 'Aston Villa' not in html, html[:300]
+        assert not page.errors, page.errors
+
+
+def test_ranking_paste_other_formats():
+    with page_for(champions_setup()) as page:
+        page.wait_for_selector('#rdText')
+        guided = lambda text: page.evaluate("t => window.camRedaccion._guided(t, 'power_rankings_champions')", text)
+        # Negritas con nota y movimiento detrás; el nombre con guion en el mismo renglón.
+        out = guided("**1. Real Madrid — 91,3 (sube 2)**\nPleno en Europa.\n**2. Barcelona (=)**\nNueve de nueve.\n"
+                     "3. Paris Saint-Germain: Sigue invicto. Sube dos puestos.\n4. BORUSSIA DORTMUND\nLíder en Alemania.\n"
+                     "Fuera del top 10: Aston Villa, Liverpool y Bayern.")
+        t = out['teams']
+        assert [x and x['id'] for x in t[:4]] == ['50051', '50080', '52747', '52758'], t[:4]
+        assert t[0]['texto'] == 'Pleno en Europa.' and t[1]['texto'] == 'Nueve de nueve.', (t[0], t[1])
+        assert t[2]['texto'] == 'Sigue invicto.' and t[2]['frase'] == 'Sigue invicto.', t[2]
+        assert t[3]['texto'] == 'Líder en Alemania.', t[3]
+        # «Bodø/Glimt» se escribe como una palabra: no se come la primera de la explicación.
+        out = guided('5. Bodø/Glimt: Ganaron en Lens.')
+        assert out['teams'][4]['texto'] == 'Ganaron en Lens.', out['teams'][4]
+        assert not page.errors, page.errors
+
+
+def test_sharper_crests():
+    # 17 dic: los escudos de la Champions (70×70 en la base) se piden de 240×240; si ese
+    # no llega, el de siempre.
+    import io
+    from PIL import Image
+    png = lambda n: Image.new('RGBA', (n, n), (200, 160, 40, 255))
+    def as_bytes(img):
+        b = io.BytesIO(); img.save(b, 'PNG'); return b.getvalue()
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        sharper = page.evaluate("u => window.CamRedaccionSlides._test.sharperCrest(u)", 'https://img.uefa.com/imgml/TP/teams/logos/70x70/50051.png')
+        assert sharper == 'https://img.uefa.com/imgml/TP/teams/logos/240x240/50051.png', sharper
+        nfl = 'https://a.espncdn.com/i/teamlogos/nfl/500/buf.png'
+        assert page.evaluate("u => window.CamRedaccionSlides._test.sharperCrest(u)", nfl) == nfl
+        cors = {'Access-Control-Allow-Origin': '*'}
+        page.route('https://img.uefa.com/**', lambda r: r.fulfill(status=200, content_type='image/png', headers=cors,
+                   body=as_bytes(png(240 if '/240x240/' in r.request.url else 70))))
+        w = page.evaluate("async u => (await window.CamRedaccionSlides._test.loadCrest(u))?.naturalWidth", 'https://img.uefa.com/imgml/TP/teams/logos/70x70/50051.png')
+        assert w == 240, w
+        page.unroute('https://img.uefa.com/**')
+        page.route('https://img.uefa.com/**', lambda r: r.fulfill(status=404, body='') if '/240x240/' in r.request.url
+                   else r.fulfill(status=200, content_type='image/png', headers=cors, body=as_bytes(png(70))))
+        w = page.evaluate("async u => (await window.CamRedaccionSlides._test.loadCrest(u))?.naturalWidth", 'https://img.uefa.com/imgml/TP/teams/logos/70x70/50080.png')
+        assert w == 70, w
+        assert not page.errors, page.errors
+
 def test_quiniela_tiktok_photo():
     # Jornada completa. Medimos la tinta del lienzo, sin depender de las fuentes del sistema.
     with page_for(quiniela_setup()) as page:

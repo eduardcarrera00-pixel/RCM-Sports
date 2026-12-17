@@ -594,6 +594,8 @@ function showRankingSection() {
         else missing.push(i + 1);
       });
       if (out.edition) draft.edition = out.edition;
+      // Lo que va antes del 1 (o del 10) es la entrada de la nota; se puede cambiar en la vista previa.
+      draft.intro = out.intro || '';
       draft.text = text;
       draft.filled = missing.length
         ? (out.note ? out.note + ' ' : '') + 'No encontré los puestos ' + missing.join(', ') + ': elígelos abajo.'
@@ -609,7 +611,7 @@ function showRankingSection() {
   const paste = h('details', {class: 'rd-q-details', open: Boolean(draft.text || draft.pasteOpen), ontoggle: () => { draft.pasteOpen = paste.open; }},
     h('summary', null, 'Pegar o dictar el ranking'),
     h('div', {class: 'rd-input'}, area, micButton(area, v => { draft.text = v; })),
-    h('p', {class: 'rd-help'}, 'Un equipo por renglón con su número y su explicación, en el orden que quieras (del 10 al 1 también). Los movimientos «(+1)» o «(Nuevo)» se quitan: se calculan solos.'),
+    h('p', {class: 'rd-help'}, 'Pega el texto tal cual: cada equipo con su número y su explicación, en el mismo renglón o debajo, en el orden que quieras (del 10 al 1 también). El título, la entrada y «Fuera del top 10» no se mezclan con los equipos, y los movimientos («(+1)», «Sube dos puestos») se quitan: se calculan solos.'),
     h('div', {class: 'rd-actions'}, fill), fillStatus);
   const status = h('div', {class: 'rd-form-status', role: 'status'});
   const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async () => {
@@ -618,7 +620,7 @@ function showRankingSection() {
     if (new Set(ids).size !== 10) { status.replaceChildren(notice('Hay un equipo repetido.', 'error')); return; }
     if (!oneLine(draft.edition)) { status.replaceChildren(notice('Escribe la semana o jornada.', 'error')); edition.focus(); return; }
     state.texto = '';
-    const pkg = normalize({kind: 'power_rankings', sport, edition: draft.edition,
+    const pkg = normalize({kind: 'power_rankings', sport, edition: draft.edition, intro: draft.intro || '',
       title: 'Power Rankings ' + label + ' · ' + oneLine(draft.edition, 60),
       teams: draft.teams.map(t => ({id: t.id, frase: firstSentence(t.texto || t.frase), texto: clean(t.texto || t.frase || '', NO_MAX)}))});
     if (pkg.missing.length) { status.replaceChildren(notice(pkg.missing.join(' '), 'error')); return; }
@@ -1136,17 +1138,64 @@ function edition(text) {
   if (!m) return '';
   return (m[1] === 'jornada' || m[1] === 'matchday' ? 'Jornada ' : 'Semana ') + m[2];
 }
+/* Texto pegado de otro sitio (17 dic, Eduard: «cuando pegue el texto, que se pegue el
+ * texto»). Los renglones pueden traer formato: «## 1. Real Madrid», «**1. Barcelona**»,
+ * «- 3. PSG», con la explicación en los renglones de abajo. Se quita el formato antes de
+ * leer el puesto. Un renglón que era título («## …» o todo en negrita) y no abre puesto
+ * es un apartado aparte. */
+function plainRankLine(raw) {
+  const t = raw.trim();
+  const heading = /^#{1,6}\s/.test(t) || /^(\*\*|__)[^*_].*\1[:.]?$/.test(t);
+  const line = t.replace(/^>\s*/, '').replace(/^#{1,6}\s*/, '').replace(/^[-•–]\s+|^\*\s+/, '').replace(/\*\*|__/g, '').trim();
+  return {line, heading};
+}
+// Lo que va después de los diez y no es de ningún puesto: «Fuera del top 10», menciones…
+const RANK_OUTRO = /^(?:fuera del (?:top|ranking)|se (?:caen|cayeron|quedan fuera|salen)|salen del|bajan del|menci[oó]n(?:es)?\b|tambi[eé]n (?:recibieron|votados|en la pelea)|los que (?:salen|se caen|se quedan)|llamando a la puerta|en la puerta|otros equipos)/i;
+// Renglones que no son texto: la fecha o la semana sueltas («17 de diciembre de 2026»).
+const RANK_LABEL = /^(?:\d{1,2}\s+de\s+[a-záéíóú]+(?:\s+(?:de|del)\s+\d{4})?|(?:semana|jornada|week|matchday)\s+\d{1,2})[.:]?$/i;
+// Detrás del equipo: el movimiento escrito («(Nuevo)», «(+1)», «(sube 2)») y una nota
+// suelta («— 91,3 (sube 2)»). Las flechas se calculan con el ranking vigente.
+const RANK_MOVE_TAG = /^\(\s*(?:nuev[oa]|new|=|igual|sin cambios?|[+\-−–]\s*\d+|[▲▼↑↓]\s*\d*|(?:sube|baja|cae)\s+[^)]{1,20}|entra|repite)\s*\)/i;
+function rankTail(s) {
+  let out = String(s || '').replace(/^[\s,.:;\-–—)]+/, '');
+  for (let k = 0; k < 4; k++) {
+    const before = out;
+    out = out.replace(/^\d{1,3}(?:[.,]\d+)?(?=\s*(?:\(|$))/, '').replace(/^\s*/, '').replace(RANK_MOVE_TAG, '').replace(/^[\s,.:;\-–—)]+/, '');
+    if (out === before) break;
+  }
+  return out.trim();
+}
+// Frases que solo dicen cómo se movió («Sube dos puestos.», «Entra al top 10.», «Se
+// mantiene sexto.»): sobran, porque el movimiento sale solo en la web y en las fotos, y
+// podrían contradecirlo. Una frase que además explica algo se queda.
+const RANK_MOVE_SENTENCE = /^(?:sube|baja|cae|escala|desciende|retrocede|avanza|entra|vuelve|regresa|repite|sigue|se mantiene|mantiene|se queda|conserva)\b[^.!?]{0,40}?\b(?:puestos?|lugar(?:es)?|posici[oó]n(?:es)?|top\s*10|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[eé]ptim[oa]|octav[oa]|noven[oa]|d[eé]cim[oa])\b[^.!?]{0,12}[.!]?$/i;
+function withoutMoveSentences(text) {
+  return String(text || '').split(/\n\s*\n|\n/).map(p => {
+    const parts = p.match(/[^.!?…]+(?:[.!?…]+["»”)]*)?\s*/g) || [];
+    return parts.filter(s => !RANK_MOVE_SENTENCE.test(s.trim())).join('').replace(/\s{2,}/g, ' ').trim();
+  }).filter(Boolean).join('\n\n');
+}
+// El resto del renglón después del nombre del equipo (el nombre puede tener guiones:
+// «Paris Saint-Germain: Sigue invicto…» no pierde «Sigue»).
+function afterTeam(rest, key) {
+  const words = rest.split(/\s+/);
+  for (let j = 1; j <= words.length; j++) {
+    if ((' ' + norm(words.slice(0, j).join(' ')) + ' ').includes(' ' + key + ' ')) return words.slice(j).join(' ');
+  }
+  return rest;
+}
 function guided(text, tipo) {
   const {kind, sport} = guidedKind(text, tipo);
   if (kind === 'power_rankings') {
     const list = sport === 'champions' ? state.teams.champions : state.teams.nfl;
     const index = teamIndex(list);
     const slots = [];
-    let current = null, intro = [];
+    let current = null, intro = [], outro = false;
     for (const raw of text.split(/\n+/)) {
-      const line = raw.trim();
+      const {line, heading} = plainRankLine(raw);
       if (!line) continue;
-      let m = line.match(/^(?:#|n\.?\s*[ºo°]?\s*|n[uú]mero\s+|el\s+)?(\d{1,2})\s*(?:[.)\-–—:º°]\s*|\s+)(.+)$/i);
+      // «3-1», «2-0»: un marcador al empezar el renglón no es un puesto (17 dic).
+      let m = line.match(/^(?:#|n\.?\s*[ºo°]?\s*|n[uú]mero\s+|el\s+)?(\d{1,2})\s*(?:[.)\-–—:º°](?!\d)\s*|\s+)(.+)$/i);
       if (!m) {
         // Dictado: «número uno, los 49ers…», «en el tercero los Bears…».
         const w = line.match(/^(?:(?:en\s+)?el\s+|n[uú]mero\s+|puesto\s+)?(uno|primero|dos|segundo|tres|tercero|cuatro|cuarto|cinco|quinto|seis|sexto|siete|s[eé]ptimo|ocho|octavo|nueve|noveno|diez|d[eé]cimo)\b[\s,.:;\-–—]*(?:lugar\s+|puesto\s+)?(.+)$/i);
@@ -1157,27 +1206,28 @@ function guided(text, tipo) {
       // («Cuatro triunfos seguidos…», «3 victorias…») solo si el equipo va justo
       // detrás: si no, es otra línea de la explicación (17 dic). Un equipo nombrado
       // muy adentro de la frase no es el del puesto («…tras ganar en Jacksonville»).
-      const strong = /^(?:#|n\.?\s*[ºo°]?\s*|n[uú]mero\s+|el\s+)?\d{1,2}\s*[.)\-–—:º°]/i.test(line);
+      const strong = /^(?:#|n\.?\s*[ºo°]?\s*|n[uú]mero\s+|el\s+)?\d{1,2}\s*[.)\-–—:º°](?!\d)/i.test(line);
       let found = rank ? findTeam(m[2], index) : null;
       if (found && found.at > (strong ? 32 : 6)) found = null;
-      if (rank >= 1 && rank <= 10 && (strong || found)) {
+      // Dentro de una explicación, un número sin equipo detrás no pisa un puesto ya leído.
+      if (rank >= 1 && rank <= 10 && (strong || found) && !(current && !found && slots[rank - 1])) {
         const rest = m[2];
-        let frase = rest;
-        if (found) {
-          const words = norm(rest).split(' '), keyWords = found.key.split(' ').length;
-          const start = norm(rest).split(' ').indexOf(found.key.split(' ')[0]);
-          const originalWords = rest.split(/\s+/);
-          frase = originalWords.slice(Math.max(0, start) + keyWords).join(' ');
-          void words;
-        }
-        frase = frase.replace(/^[\s,.:;\-–—)]+/, '').replace(/^\((?:nuevo|new|=|[+\-−–]\s*\d+)\)\s*/i, '').replace(/^[\s,.:;\-–—]+/, '').trim();
+        let frase = rankTail(found ? afterTeam(rest, found.key) : rest);
         frase = frase.charAt(0).toUpperCase() + frase.slice(1);
         current = {rank, id: found?.id || '', raw: rest, frase, texto: [frase].filter(Boolean)};
         slots[rank - 1] = current;
-      } else if (current) current.texto.push(line);
-      else if (!/power ?rank/i.test(line)) intro.push(line);
+        outro = false;
+      } else if (outro) continue;
+      else if (current && (heading || RANK_OUTRO.test(line))) { current = null; outro = true; }
+      else if (current) current.texto.push(line);
+      else if (!heading && !/power ?rank/i.test(line) && !RANK_LABEL.test(line)) intro.push(line);
     }
-    const teams = Array.from({length: 10}, (_, i) => slots[i] ? {id: slots[i].id, frase: oneLine(slots[i].frase, NO_MAX), texto: slots[i].texto.join('\n\n'), raw: slots[i].raw} : null);
+    const teams = Array.from({length: 10}, (_, i) => {
+      const s = slots[i];
+      if (!s) return null;
+      const texto = withoutMoveSentences(s.texto.join('\n\n'));
+      return {id: s.id, frase: oneLine(withoutMoveSentences(s.frase), NO_MAX) || firstSentence(texto), texto, raw: s.raw};
+    });
     return {kind, sport, edition: edition(text), teams, intro: intro.join('\n\n'), guided: true};
   }
   const lines = text.split(/\n/).map(l => l.trim());
@@ -1314,7 +1364,8 @@ async function renderSlides() {
   try {
     await Slides.prepare(pkg);
     if (token !== renderToken) return;
-    const toUrl = cv => new Promise(res => cv.toBlob(b => res(b ? URL.createObjectURL(b) : cv.toDataURL('image/jpeg', .85)), 'image/jpeg', .85));
+    // Las de la vista previa son las que se guardan con «Guardar las fotos»: la misma calidad que las publicadas.
+    const toUrl = cv => new Promise(res => cv.toBlob(b => res(b ? URL.createObjectURL(b) : cv.toDataURL('image/jpeg', .95)), 'image/jpeg', .95));
     const cover = await toUrl(Slides.cover(pkg, artSource()));
     const list = await Promise.all(Slides.carousel(pkg, state.format, artSource()).map(toUrl));
     if (token !== renderToken) return;
@@ -1594,7 +1645,7 @@ function articleHtml(pkg) {
   return pkg.body.map(b => b.tipo === 'subtitulo' ? '<h3>' + esc(b.texto) + '</h3>' : paras(b.texto)).join('');
 }
 function canvasBlob(canvas) {
-  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('No pude preparar una foto.')), 'image/jpeg', .9));
+  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('No pude preparar una foto.')), 'image/jpeg', .95));
 }
 async function upload(path, canvas) {
   const blob = await canvasBlob(canvas);

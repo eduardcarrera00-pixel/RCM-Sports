@@ -197,10 +197,13 @@ function prepareLogo() {
   return logoTask;
 }
 const crests = new Map();
-function loadCrest(url) {
-  if (!url || !/^https:\/\//.test(url)) return Promise.resolve(null);
-  if (crests.has(url)) return crests.get(url);
-  const task = new Promise(resolve => {
+/* Escudos nítidos (17 dic, Eduard: «la calidad de los logos no es buena»). Los clubes de
+ * la Champions están guardados con el escudo de 70×70 de la UEFA, y en las fotos se
+ * dibujan hasta a 280 px: salían borrosos. El mismo servidor tiene el de 240×240; se
+ * pide ese y, si no llega, el de siempre. Los de la NFL ya son de 500×500. */
+const sharperCrest = url => String(url || '').replace(/^(https:\/\/img\.uefa\.com\/imgml\/TP\/teams\/logos\/)\d+x\d+\//, '$1240x240/');
+function loadImage(url) {
+  return new Promise(resolve => {
     const img = new Image();
     img.crossOrigin = 'anonymous'; img.decoding = 'async';
     const timer = setTimeout(() => done(null), 7000);
@@ -209,6 +212,12 @@ function loadCrest(url) {
     img.onerror = () => done(null);
     img.src = url + (url.includes('?') ? '&' : '?') + 'cam-redaccion=1';
   });
+}
+function loadCrest(url) {
+  if (!url || !/^https:\/\//.test(url)) return Promise.resolve(null);
+  if (crests.has(url)) return crests.get(url);
+  const big = sharperCrest(url);
+  const task = (async () => (big !== url && await loadImage(big)) || loadImage(url))();
   crests.set(url, task);
   return task;
 }
@@ -242,7 +251,9 @@ function crest(c, team, cx, cy, size) {
   if (team?.crest) {
     const img = team.crest, ratio = img.naturalWidth / img.naturalHeight;
     const w = ratio >= 1 ? size : size * ratio, h = ratio >= 1 ? size / ratio : size;
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+    c.restore();
     return;
   }
   c.save();
@@ -575,5 +586,5 @@ function cover(pkg, photo = null) {
   return canvas;
 }
 
-window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, slide, FORMATS, _fitWrap: fitWrap, _test: {loadCrest}});
+window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, slide, FORMATS, _fitWrap: fitWrap, _test: {loadCrest, sharperCrest}});
 })();
