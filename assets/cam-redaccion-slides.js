@@ -9,7 +9,9 @@
  *    de las zonas que TikTok no tapa).
  *  · Portada 16:9 (1600×900) para la nota de la web y para X.
  *
- * Power Rankings (6): portada con el podio · el n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
+ * Power Rankings (5, 17 dic, como las publicaciones de los admins): la lista del 10
+ * al 4 · el 3 · el 2 · el 1 (cada uno con su explicación) · cierre «¿Los quieres
+ * conocer de lleno?». Fondo liso azul noche, el de las publicaciones nuevas.
  * Noticia / Opinión (4–8): portada · una idea clave por foto (de 2 a 6) · cierre.
  * Fondo de la portada y del cierre (12 dic): la foto del administrador o la
  * ilustración al óleo de la Redacción ({wide: 16:9, tall: 9:16}), con un velo
@@ -252,27 +254,6 @@ function crest(c, team, cx, cy, size) {
   c.fillText(abbr, cx, cy + size * .09);
   c.restore();
 }
-// Subió (dorado), bajó (atenuado), igual o nuevo.
-function movement(c, move, x, y, u, align = 'left') {
-  let label, color, dir = 0;
-  if (move === 'new') { label = 'Nuevo'; color = K.gold; }
-  else if (!move) { label = '='; color = K.muted; }
-  else { label = String(Math.abs(move)); color = move > 0 ? K.gold : K.muted; dir = move > 0 ? 1 : -1; }
-  c.font = FONT.sans(24 * u);
-  const tw = c.measureText(label).width, tri = dir ? 18 * u : 0, w = tw + tri + (dir ? 8 * u : 0);
-  let at = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-  c.fillStyle = color;
-  if (dir) {
-    const cy = y - 9 * u;
-    c.beginPath();
-    if (dir > 0) { c.moveTo(at, cy + 8 * u); c.lineTo(at + tri, cy + 8 * u); c.lineTo(at + tri / 2, cy - 8 * u); }
-    else { c.moveTo(at, cy - 8 * u); c.lineTo(at + tri, cy - 8 * u); c.lineTo(at + tri / 2, cy + 8 * u); }
-    c.closePath(); c.fill();
-    at += tri + 8 * u;
-  }
-  c.textAlign = 'left'; c.fillText(label, at, y);
-  return w;
-}
 function footer(c, F, index, total, u) {
   const width = F.r - F.l;
   c.fillStyle = K.goldSoft; c.fillRect(F.l, F.foot - 42 * u, width, 2);
@@ -318,70 +299,103 @@ function veil(c, w, h, strength = 1) {
 
 /* ---------- Power Rankings ---------- */
 const sportLabel = pkg => pkg.sport === 'champions' ? 'Champions League' : 'NFL';
-function prCover(c, F, pkg, u) {
-  const cx = (F.l + F.r) / 2, width = F.r - F.l;
-  let y = F.t + 10 * u;
-  y += drawLogo(c, cx, y, 250 * u) + 46 * u;
-  y += pill(c, 'POWER RANKINGS · ' + sportLabel(pkg).toUpperCase(), cx, y, u) + 70 * u;
-  const t = fitLine(c, clean(pkg.edition || 'Esta semana', 60), width, FONT.title, 118 * u, 60 * u);
-  c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
-  c.fillText(t.text, cx, y + t.size * .8); y += t.size + 26 * u;
-  c.font = FONT.italic(36 * u); c.fillStyle = K.soft;
-  c.fillText('Los diez mejores, según CAM Sports', cx, y + 30 * u); y += 120 * u;
-  // Podio: el 1 al centro y más grande.
-  const teams = pkg.teams || [];
-  const spots = [[1, cx - 270 * u, 150 * u, 60 * u], [0, cx, 210 * u, 0], [2, cx + 270 * u, 150 * u, 60 * u]];
-  for (const [i, x, size, drop] of spots) {
-    if (!teams[i]) continue;
-    crest(c, teams[i], x, y + size / 2 + drop, size);
-    c.font = FONT.italic((i ? 54 : 70) * u); c.fillStyle = goldFill(c, y + size + drop + 80 * u, 70 * u); c.textAlign = 'center';
-    c.fillText(String(i + 1), x, y + size + drop + 74 * u);
+// Azul de las publicaciones nuevas de la Redacción (17 dic: el de la portada de
+// «Cruz Azul, merecido bicampeón»), liso, un poco más oscuro abajo.
+function navyBackground(c, w, h) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#0A2042'); g.addColorStop(.5, '#071B38'); g.addColorStop(1, '#0A182B');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+}
+// Movimiento como lo escriben los admins: (Nuevo), (=), (+1), (−2). Subidas y nuevos
+// en dorado; bajadas e iguales, atenuados (sin verdes ni rojos).
+function moveLabel(move) {
+  if (move === 'new') return {text: '(Nuevo)', color: K.gold};
+  if (!move) return {text: '(=)', color: K.muted};
+  return move > 0 ? {text: '(+' + move + ')', color: K.gold} : {text: '(−' + Math.abs(move) + ')', color: K.muted};
+}
+// «Pittsburgh Steelers» → ciudad normal y apodo en negrita, como en sus publicaciones.
+function nameParts(team, sport) {
+  const name = clean(team?.name || team?.id || '', 60);
+  const words = name.split(' ');
+  if (sport === 'champions' || words.length < 2) return ['', name];
+  return [words.slice(0, -1).join(' ') + ' ', words.at(-1)];
+}
+// El tamaño más grande con el que el texto cabe en el alto que hay.
+function fitBox(c, text, width, font, max, min, height, lh) {
+  for (let s = max; s >= min * .7; s -= 1) {
+    c.font = font(s);
+    const lines = wrap(c, text, width);
+    if (lines.length * s * lh <= height && lines.every(l => c.measureText(l).width <= width)) return {size: s, lines, ok: s >= min};
   }
-  c.font = FONT.sans(21 * u); c.fillStyle = K.muted;
-  drawSpaced(c, 'DESLIZA PARA VER EL TOP 10', cx, F.b - 6 * u, 4 * u);
+  const f = fitWrap(c, text, width, font, min * .7, min * .7, Math.max(1, Math.floor(height / (min * .7 * lh))));
+  return {...f, ok: false};
 }
-function prLeader(c, F, pkg, u) {
-  const cx = (F.l + F.r) / 2, width = F.r - F.l, team = (pkg.teams || [])[0] || {};
-  const top = header(c, F, 'Power Rankings · ' + sportLabel(pkg), u);
-  c.font = FONT.italic(46 * u);
-  const fLines = fitWrap(c, clean(team.frase, LONG), width - 40 * u, FONT.italic, 46 * u, 32 * u, 4);
-  const blockH = 168 * u + 330 * u + 80 * u + 64 * u + fLines.lines.length * fLines.size * 1.3;
-  let y = top + Math.max(20 * u, (F.b - 70 * u - top - blockH) / 2);
-  c.font = FONT.italic(150 * u); c.fillStyle = goldFill(c, y + 130 * u, 150 * u); c.textAlign = 'center';
-  c.fillText('1', cx, y + 128 * u); y += 168 * u;
-  crest(c, team, cx, y + 150 * u, 300 * u); y += 330 * u;
-  const n = fitLine(c, clean(team.name || team.id, 60), width, FONT.name, 54 * u, 34 * u);
-  c.font = FONT.name(n.size); c.fillStyle = K.ink; c.textAlign = 'center';
-  c.fillText(n.text, cx, y + n.size); y += n.size + 26 * u;
-  movement(c, team.move, cx, y + 26 * u, u, 'center'); y += 64 * u;
-  const f = fLines;
-  c.font = FONT.italic(f.size); c.fillStyle = K.soft; c.textAlign = 'center';
-  f.lines.forEach((l, i) => c.fillText(l, cx, y + f.size * (1 + i * 1.3)));
-}
-function prRows(c, F, pkg, u, from) {
-  const width = F.r - F.l;
-  let y = header(c, F, 'Power Rankings · ' + sportLabel(pkg), u) + 6 * u;
-  const rows = (pkg.teams || []).slice(from, from + 3);
-  const rowH = (F.b - 60 * u - y) / 3;
-  rows.forEach((team, i) => {
-    const top = y + i * rowH, mid = top + rowH / 2;
-    if (i) { c.fillStyle = K.goldSoft; c.fillRect(F.l + 40 * u, top, width - 80 * u, 2); }
-    const rank = String(from + i + 1);
-    c.font = FONT.italic(96 * u); c.fillStyle = goldFill(c, mid + 30 * u, 96 * u); c.textAlign = 'center';
-    c.fillText(rank, F.l + 58 * u, mid + 32 * u);
-    crest(c, team, F.l + 190 * u, mid, 118 * u);
-    const tx = F.l + 280 * u, tw = F.r - tx;
-    const n = fitLine(c, clean(team.name || team.id, 60), tw - 130 * u, FONT.name, 38 * u, 26 * u);
-    const f = fitWrap(c, clean(team.frase, LONG), tw, FONT.serif, 27 * u, 21 * u, 3);
-    const block = n.size + 22 * u + f.lines.length * f.size * 1.42;
-    let ty = mid - block / 2 + n.size * .85;
-    c.font = FONT.name(n.size); c.fillStyle = K.ink; c.textAlign = 'left';
-    c.fillText(n.text, tx, ty);
-    movement(c, team.move, F.r, ty - 2 * u, u * .9, 'right');
-    ty += 22 * u;
-    c.font = FONT.serif(f.size); c.fillStyle = K.soft;
-    f.lines.forEach((l, k) => c.fillText(l, tx, ty + f.size * (1.1 + k * 1.42)));
+function prList(c, F, pkg, u) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l, teams = pkg.teams || [];
+  let y = F.t;
+  y += drawLogo(c, cx, y, 130 * u) + 40 * u;
+  kicker(c, 'Power Rankings · ' + sportLabel(pkg), cx, y + 22 * u, u); y += 56 * u;
+  const t = fitLine(c, clean(pkg.edition || 'Esta semana', 60), width, FONT.title, 96 * u, 56 * u);
+  c.font = FONT.title(t.size); c.fillStyle = goldFill(c, y + t.size * .82, t.size); c.textAlign = 'center';
+  c.fillText(t.text, cx, y + t.size * .82); y += t.size + 30 * u;
+  const order = [9, 8, 7, 6, 5, 4, 3], bottom = F.b - 70 * u, rowH = (bottom - y) / order.length;
+  order.forEach((idx, k) => {
+    const team = teams[idx] || {}, top = y + k * rowH, mid = top + rowH / 2;
+    if (k) { c.fillStyle = K.goldSoft; c.fillRect(F.l + 8 * u, top, width - 16 * u, 2); }
+    c.font = FONT.italic(58 * u); c.fillStyle = goldFill(c, mid + 20 * u, 58 * u); c.textAlign = 'right';
+    c.fillText(String(idx + 1), F.l + 78 * u, mid + 20 * u);
+    const cs = Math.min(rowH * .68, 86 * u);
+    crest(c, team, F.l + 102 * u + cs / 2, mid, cs);
+    const nx = F.l + 122 * u + cs;
+    const mv = moveLabel(team.move);
+    c.font = FONT.sans(26 * u);
+    const mw = c.measureText(mv.text).width;
+    c.fillStyle = mv.color; c.textAlign = 'right'; c.fillText(mv.text, F.r, mid + 9 * u);
+    const room = F.r - mw - 22 * u - nx;
+    let [city, nick] = nameParts(team, pkg.sport), size = 40 * u;
+    const measure = s => { c.font = FONT.serif(s); const a = c.measureText(city).width; c.font = FONT.name(s); return a + c.measureText(nick).width; };
+    while (size > 24 * u && measure(size) > room) size -= 1;
+    if (measure(size) > room) { city = ''; size = 40 * u; while (size > 22 * u && measure(size) > room) size -= 1; }
+    c.textAlign = 'left';
+    c.font = FONT.serif(size); c.fillStyle = K.soft; c.fillText(city, nx, mid + size * .34);
+    const cw = c.measureText(city).width;
+    const n = fitLine(c, nick, room - cw, FONT.name, size, size * .6);
+    c.font = FONT.name(n.size); c.fillStyle = K.ink; c.fillText(n.text, nx + cw, mid + size * .34);
   });
+  c.font = FONT.sans(21 * u); c.fillStyle = K.muted;
+  drawSpaced(c, 'DESLIZA PARA EL TOP 3', cx, F.b - 8 * u, 4 * u);
+}
+// El 3, el 2 y el 1: el puesto, el escudo, el nombre, cómo se movió y su explicación.
+function prTop(c, F, pkg, u, rank) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l, team = (pkg.teams || [])[rank - 1] || {};
+  const top = header(c, F, 'Power Rankings · ' + sportLabel(pkg), u);
+  const text = clean(team.texto || team.frase, LONG);
+  const avail = F.b - 20 * u - top;
+  let crestS = 0, fit = {size: 0, lines: []}, fixed = 0;
+  // El número va solo en su renglón: los números de Playfair bajan de la línea.
+  for (const s of [280, 240, 200, 160, 120]) {
+    crestS = s * u;
+    fixed = 168 * u + crestS + 34 * u + 60 * u + 58 * u + (text ? 40 * u : 0);
+    if (!text) break;
+    fit = fitBox(c, text, width - 16 * u, FONT.serif, 42 * u, 25 * u, avail - fixed, 1.45);
+    if (fit.ok) break;
+  }
+  const textH = fit.lines.length * fit.size * 1.45;
+  let y = top + Math.max(8 * u, (avail - fixed - textH) / 2);
+  c.font = FONT.italic(140 * u); c.fillStyle = goldFill(c, y + 108 * u, 140 * u); c.textAlign = 'center';
+  c.fillText(String(rank), cx, y + 108 * u); y += 168 * u;
+  crest(c, team, cx, y + crestS / 2, crestS); y += crestS + 34 * u;
+  const n = fitLine(c, clean(team.name || team.id, 60), width, FONT.name, 56 * u, 32 * u);
+  c.font = FONT.name(n.size); c.fillStyle = K.ink; c.textAlign = 'center';
+  c.fillText(n.text, cx, y + n.size * .8); y += 60 * u;
+  const mv = moveLabel(team.move);
+  c.font = FONT.sans(30 * u); c.fillStyle = mv.color; c.fillText(mv.text, cx, y + 30 * u); y += 58 * u;
+  if (!text) return;
+  c.fillStyle = K.goldLine; c.fillRect(cx - 40 * u, y + 10 * u, 80 * u, 2); y += 40 * u;
+  c.font = FONT.serif(fit.size); c.fillStyle = K.soft;
+  const short = fit.lines.length <= 2, x = short ? cx : F.l + 8 * u;
+  c.textAlign = short ? 'center' : 'left';
+  fit.lines.forEach((l, i) => c.fillText(l, x, y + fit.size * (1 + i * 1.45)));
 }
 function closing(c, F, pkg, u, line2, art) {
   const cx = (F.l + F.r) / 2, width = F.r - F.l;
@@ -480,7 +494,7 @@ function newsPoint(c, F, pkg, u, i, total) {
 // la 3.ª) y hasta 6; con portada y cierre, 8 fotos (Instagram y TikTok aceptan 10).
 const ideas = pkg => (pkg.puntos || []).filter(p => clean(p)).slice(0, 6);
 function plan(pkg) {
-  if (pkg.kind === 'power_rankings') return ['cover', 'leader', 'rows:2', 'rows:5', 'rows:8', 'closing'];
+  if (pkg.kind === 'power_rankings') return ['list', 'top:3', 'top:2', 'top:1', 'closing'];
   return ['cover', ...ideas(pkg).map((_, i) => 'point:' + i), 'closing'];
 }
 function canvasFor(F) {
@@ -494,21 +508,26 @@ function slide(pkg, kind, format, index, total, photo) {
   const F = FORMATS[format];
   const {canvas, c} = canvasFor(F);
   const u = (F.r - F.l) / 912;
-  let art = pickArt(photo, 'tall');
-  // El icono va en la portada de noticias/opiniones y en el cierre; la portada del
-  // ranking es el podio con los escudos.
-  if (isIcon(art) && kind === 'cover' && pkg.kind === 'power_rankings') art = null;
+  // Power Rankings (17 dic): todas las fotos en el azul de las publicaciones nuevas,
+  // sin icono ni foto de fondo; el cierre lleva el logo.
+  if (pkg.kind === 'power_rankings') {
+    navyBackground(c, F.w, F.h);
+    if (kind === 'list') prList(c, F, pkg, u);
+    else if (kind.startsWith('top:')) prTop(c, F, pkg, u, Number(kind.slice(4)));
+    else closing(c, F, pkg, u, 'Conócelos y súmate a la conversación en', null);
+    footer(c, F, index, total, u);
+    return canvas;
+  }
+  const art = pickArt(photo, 'tall');
   const onArt = art && (kind === 'cover' || kind === 'closing');
   if (onArt && isIcon(art)) iconFill(c, art, F.w, F.h);
-  else if (onArt && !(kind === 'cover' && pkg.kind !== 'power_rankings')) {
+  else if (onArt && kind !== 'cover') {
     coverPhoto(c, art, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 45);
     veil(c, F.w, F.h, kind === 'closing' ? 1.15 : 1);
   } else if (!onArt) paintBackground(c, F.w, F.h, F.foot - 120 * u, u * (F.w / 1080) * 1.1, 20261209 + index);
-  if (kind === 'cover') pkg.kind === 'power_rankings' ? prCover(c, F, pkg, u) : newsCover(c, F, pkg, u, art);
-  else if (kind === 'leader') prLeader(c, F, pkg, u);
-  else if (kind.startsWith('rows:')) prRows(c, F, pkg, u, Number(kind.slice(5)) - 1);
+  if (kind === 'cover') newsCover(c, F, pkg, u, art);
   else if (kind.startsWith('point:')) newsPoint(c, F, pkg, u, Number(kind.slice(6)), total);
-  else closing(c, F, pkg, u, pkg.kind === 'power_rankings' ? 'Deja tu Take en CAM Sports' : 'Lee la nota completa en CAM Sports', onArt ? art : null);
+  else closing(c, F, pkg, u, 'Lee la nota completa en CAM Sports', onArt ? art : null);
   footer(c, F, index, total, u);
   return canvas;
 }
@@ -526,7 +545,8 @@ function cover(pkg, photo = null) {
   if (isIcon(art) && pkg.kind !== 'power_rankings') { iconFill(c, art, F.w, F.h); drawIcon(c, art, F.w / 2, F.h / 2, 780); return canvas; }
   if (isIcon(art)) art = null;
   if (art && pkg.kind !== 'power_rankings') { coverPhoto(c, art, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40); return canvas; }
-  if (art) { coverPhoto(c, art, 0, 0, F.w, F.h, 50, 50); veil(c, F.w, F.h, 1); }
+  if (pkg.kind === 'power_rankings') navyBackground(c, F.w, F.h);
+  else if (art) { coverPhoto(c, art, 0, 0, F.w, F.h, 50, 50); veil(c, F.w, F.h, 1); }
   else paintBackground(c, F.w, F.h, 700, 1.05);
   const left = 110, colW = pkg.kind === 'power_rankings' ? 720 : 1380, cx = pkg.kind === 'power_rankings' ? left + colW / 2 : F.w / 2;
   let y = 150;

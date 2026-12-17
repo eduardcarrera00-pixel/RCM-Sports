@@ -4,8 +4,8 @@ Supabase es el falso de tests/fake-supabase.js (más subida de fotos y sesión c
 la función cam-redaccion se responde aquí. Cubre:
   · sin sesión → acceso con usuario y contraseña; cuenta sin permiso → aviso;
   · modo guiado (sin Claude): Power Rankings NFL dictados en lista → 10 puestos con
-    flechas frente al ranking vigente, portada y carrusel de 6 fotos (4:5 y 9:16);
-    publicar sube 13 fotos y manda cam_redaccion_publicar con los 10 ids, la semana,
+    flechas frente al ranking vigente, portada y carrusel de 5 fotos (4:5 y 9:16: del 10 al 4, el 3, el 2, el 1
+    y el cierre); publicar sube 11 fotos y manda cam_redaccion_publicar con los 10 ids, la semana,
     el texto de X con {enlace} y las fotos de cada red; pantalla «Publicado» con la hora
     de las redes y «Deshacer redes» (cam_redaccion_deshacer);
   · ranking incompleto → pregunta por los puestos que faltan;
@@ -182,13 +182,14 @@ def test_guided_power_rankings():
         moves = [t['move'] for t in state['teams']]
         assert moves == [0, 0, 1, -1, 2, 0, -2, 0, 0, 'new'], moves
         assert 'Purdy' in state['teams'][0]['texto'] and state['teams'][0]['frase'].startswith('Cuatro triunfos')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
-        assert page.inner_text('#rdSlideCount') == '6 fotos'
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert page.inner_text('#rdSlideCount') == '5 fotos'
+        assert state['pregunta'] == '¿Los quieres conocer de lleno?'
         assert page.get_attribute('#rdCoverImg', 'src').startswith('blob:')
         no_overflow(page, 'vista previa 390')
         shot(page, 'redaccion-pr-preview-390-noche')
         page.click('text=TikTok 9:16')
-        page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 6")
+        page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 5")
         page.click('#rdStrip .rd-slide >> nth=1')
         page.wait_for_selector('.rd-viewer-img')
         page.click('.rd-dialog [aria-label=Cerrar]')
@@ -201,14 +202,14 @@ def test_guided_power_rankings():
         assert p['ranking']['expected'] == '2026-12-03T22:35:06.980689+00:00'
         assert sorted(p['networks']) == ['instagram', 'tiktok', 'twitter'], p['networks']
         assert p['aviso'] == []
-        assert len(p['images']['instagram']) == 6 and len(p['images']['tiktok']) == 6 and len(p['images']['twitter']) == 1
+        assert len(p['images']['instagram']) == 5 and len(p['images']['tiktok']) == 5 and len(p['images']['twitter']) == 1
         assert all(re.match(r'^https://zahuhmvmqvxaunqebqaa\.supabase\.co/storage/v1/object/public/article-images/redaccion/[0-9a-f-]{36}/(web|ig-\d|tt-\d)\.jpg$', u) for u in p['images']['instagram'] + p['images']['tiktok'] + [p['cover_url']])
         assert p['texts']['twitter'].endswith('{enlace}') and '#CAMSports' in p['texts']['instagram']
         assert '<h3 data-cam-rank-team="SF" data-cam-rank="1">1. San Francisco 49ers</h3>' in p['body']
         assert '<p>Lo hicieron sin Purdy, que es lo que más dice de este equipo.</p>' in p['body']
         assert p['social_at'] is None and p['author'] == 'Eduard Carrera'
         ups = page.evaluate('window.__fake.uploads')
-        assert len(ups) == 13 and all(u['bucket'] == 'article-images' and u['type'] == 'image/jpeg' and u['size'] > 20000 for u in ups), ups[:2]
+        assert len(ups) == 11 and all(u['bucket'] == 'article-images' and u['type'] == 'image/jpeg' and u['size'] > 20000 for u in ups), ups[:2]
         done = page.inner_text('.rd-done')
         assert 'Publicado' in done and 'Subiendo a las redes…' in done and 'Deshacer redes' in done, done
         no_overflow(page, 'publicado 390')
@@ -577,20 +578,106 @@ def test_ranking_section():
         vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
         assert vals == ['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB'], vals
         page.select_option('[aria-label="Equipo del puesto 10"]', 'LAR')
-        page.fill('[aria-label="Frase del puesto 1"]', 'Cuatro triunfos al hilo.')
+        page.fill('[aria-label="Explicación del puesto 1"]', 'Cuatro triunfos al hilo. La defensa ahoga.')
         no_overflow(page, 'ranking 390')
         shot(page, 'redaccion-ranking-390')
         page.click('text=Preparar publicación')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert pkg['title'] == 'Power Rankings NFL · Semana 12' and pkg['teams'][9]['id'] == 'LAR' and pkg['teams'][9]['move'] == 'new'
-        assert pkg['teams'][0]['frase'] == 'Cuatro triunfos al hilo.'
+        assert pkg['teams'][0]['frase'] == 'Cuatro triunfos al hilo.' and pkg['teams'][0]['texto'] == 'Cuatro triunfos al hilo. La defensa ahoga.'
         page.click('.rd-bar >> text=Publicar')
         page.wait_for_selector('.rd-done', timeout=20000)
         p = page.evaluate('window.__fake.published')
         assert p['ranking']['team_ids'][-1] == 'LAR' and p['ranking']['edition'] == 'Semana 12'
         page.click('text=Nueva publicación')
         page.wait_for_selector('#rdRankEdition')  # vuelve a su sección
+        assert not page.errors, page.errors
+
+
+# 17 dic: pegar o dictar el ranking entero (del 10 al 1, con movimientos escritos)
+# llena los diez con su explicación; carrusel de 5 fotos y «Guardar las fotos».
+PASTE_TEXT = """Power Rankings (Semana 14)
+10. Pittsburgh Steelers (Nuevo): entran por la puerta grande tras ganar en Jacksonville.
+9. Minnesota Vikings (=) Irregulares pero peligrosos.
+8. Cincinnati Bengals (=): Burrow los mantiene vivos.
+7. Jacksonville Jaguars (-2): dos derrotas que duelen.
+6. Kansas City Chiefs (+1): Mahomes saca agua de las piedras.
+5. Detroit Lions (+1): muy sólidos en casa.
+4. Buffalo Bills (-2): ganan sin brillar.
+3. Denver Broncos (+1): la defensa sostiene todo. Bo Nix ya no regala balones y el calendario que viene es amable.
+2. Chicago Bears (+1): Caleb Williams ya juega como franquicia.
+Cuatro triunfos seguidos y el ataque más equilibrado de la conferencia.
+1. San Francisco 49ers (=): cuatro triunfos al hilo y una defensa que ahoga a cualquiera. Lo hicieron sin Purdy, que es lo que más dice de este equipo."""
+
+
+def test_ranking_paste():
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-sections >> text=Power Rankings')
+        page.wait_for_selector('#rdRankEdition')
+        page.click('summary:has-text("Pegar o dictar el ranking")')
+        page.fill('#rdRankText', PASTE_TEXT)
+        page.click('text=Llenar los 10')
+        # Los Steelers no están en la lista de equipos de la prueba: avisa y deja el 10 como estaba.
+        page.wait_for_selector('text=No encontré los puestos 10: elígelos abajo.')
+        vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
+        assert vals == ['SF', 'CHI', 'DEN', 'BUF', 'DET', 'KC', 'JAX', 'CIN', 'MIN', 'GB'], vals
+        assert page.input_value('#rdRankEdition') == 'Semana 14'
+        why = page.eval_on_selector_all('.rd-rank-why', 'els => els.map(e => e.value)')
+        assert why[0].startswith('Cuatro triunfos al hilo') and 'Purdy' in why[0], why[0]
+        assert why[1].startswith('Caleb Williams') and 'ataque más equilibrado' in why[1], why[1]
+        assert why[6] == 'Dos derrotas que duelen.', why[6]
+        assert not any('(' in w for w in why), why
+        no_overflow(page, 'ranking pegado 390')
+        shot(page, 'redaccion-ranking-pegado-390')
+        assert not page.errors, page.errors
+
+
+def test_ranking_paste_carousel():
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.click('.rd-sections >> text=Power Rankings')
+        page.wait_for_selector('#rdRankEdition')
+        page.click('summary:has-text("Pegar o dictar el ranking")')
+        # Los Steelers no están en la lista de prueba: el 10 se elige a mano.
+        page.fill('#rdRankText', PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
+        page.click('text=Llenar los 10')
+        page.wait_for_selector('text=Listo: los diez llenos')
+        page.click('text=Preparar publicación')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        pkg = page.evaluate('window.camRedaccion._state().pkg')
+        assert [t['id'] for t in pkg['teams']] == ['SF', 'CHI', 'DEN', 'BUF', 'DET', 'KC', 'JAX', 'CIN', 'MIN', 'LAR']
+        assert [t['move'] for t in pkg['teams']] == [0, 1, 1, -2, 1, 1, -2, 0, 0, 'new'], [t['move'] for t in pkg['teams']]
+        assert pkg['teams'][2]['texto'].startswith('La defensa sostiene todo.') and pkg['teams'][2]['frase'] == 'La defensa sostiene todo.'
+        assert page.evaluate("window.CamRedaccionSlides.plan(window.camRedaccion._state().pkg)") == ['list', 'top:3', 'top:2', 'top:1', 'closing']
+        if SHOTS:
+            for fmt in ('post', 'tiktok'):
+                if fmt == 'tiktok':
+                    page.click('text=TikTok 9:16')
+                    page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 5")
+                urls = page.eval_on_selector_all('#rdStrip img', """async els => Promise.all(els.map(async e => {
+                    const b = await (await fetch(e.src)).blob();
+                    return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+                }))""")
+                for i, u in enumerate(urls):
+                    (SHOTS / f'pr-{fmt}-{i + 1}.jpg').write_bytes(base64.b64decode(u.split(',', 1)[1]))
+            cover = page.evaluate("""(async () => { const b = await (await fetch(document.querySelector('#rdCoverImg').src)).blob();
+                return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); })()""")
+            (SHOTS / 'pr-cover.jpg').write_bytes(base64.b64decode(cover.split(',', 1)[1]))
+        # Guardar las fotos: sin hoja de compartir (Chromium de escritorio), se descargan.
+        with page.expect_download() as first:
+            page.click('#rdSaveSlides')
+        assert first.value.suggested_filename.startswith('power-rankings-nfl-semana-14'), first.value.suggested_filename
+        page.wait_for_selector('#rdSaveOut >> text=fotos descargadas')
+        assert '5 fotos descargadas' in page.inner_text('#rdSaveOut')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=20000)
+        assert page.is_visible('text=Fotos 9:16 · TikTok')
+        with page.expect_download() as tall:
+            page.click('text=Fotos 9:16 · TikTok')
+        assert tall.value.suggested_filename == 'power-rankings-nfl-semana-14-tiktok-1.jpg', tall.value.suggested_filename
+        no_overflow(page, 'publicado con fotos 390')
         assert not page.errors, page.errors
 
 

@@ -515,7 +515,9 @@ function improveBox(get, set, para) {
 
 /* ---------- Sección Power Rankings (12 dic) ----------
  * Los diez equipos se eligen tocando (empieza con el ranking vigente), con una
- * frase opcional por equipo; luego, la misma vista previa y publicación. */
+ * explicación por equipo; luego, la misma vista previa y publicación.
+ * 17 dic: también se pega o dicta el ranking entero y se llenan solos los diez con
+ * su explicación (el 1, el 2 y el 3 la llevan en su foto del carrusel). */
 function nextEdition(current, sport) {
   const m = String(current || '').match(/(\d+)/);
   return m ? (sport === 'champions' ? 'Jornada ' : 'Semana ') + (Number(m[1]) + 1) : '';
@@ -524,11 +526,35 @@ function rankDraft(sport) {
   if (!state.rankDraft[sport]) {
     const current = sport === 'champions' ? state.estado?.champions : state.estado?.nfl;
     state.rankDraft[sport] = {
-      edition: nextEdition(current?.edition, sport),
-      teams: Array.from({length: 10}, (_, i) => ({id: String((current?.team_ids || [])[i] || ''), frase: ''}))
+      edition: nextEdition(current?.edition, sport), text: '',
+      teams: Array.from({length: 10}, (_, i) => ({id: String((current?.team_ids || [])[i] || ''), frase: '', texto: ''}))
     };
   }
   return state.rankDraft[sport];
+}
+// La primera frase de una explicación: la que se guarda como frase del equipo.
+const firstSentence = text => oneLine(sentences(clean(text, NO_MAX))[0] || text, NO_MAX);
+// Del texto pegado o dictado a los diez: primero el lector propio («10. Steelers: …»,
+// «número uno, los 49ers…»); si no salen los diez y la escritura gratis está
+// conectada, el modelo en modo literal (con las palabras del admin).
+async function rankingFromText(text, sport) {
+  const tipo = sport === 'champions' ? 'power_rankings_champions' : 'power_rankings_nfl';
+  const mine = guided(text, tipo);
+  let teams = mine.teams, edition = mine.edition, note = '';
+  const count = list => (list || []).filter(t => t && t.id).length;
+  if (count(teams) < 10 && writer()) {
+    try {
+      const raw = (await callFunction({accion: 'preparar', texto: text, tipo, autor: state.author, modo: 'literal'}, 120000)).paquete;
+      if (raw?.kind === 'power_rankings' && Array.isArray(raw.teams)) {
+        const kept = keepWords(raw, text);
+        if (count(kept.teams) > count(teams)) { teams = kept.teams; edition = edition || oneLine(raw.edition, 60); }
+      }
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) throw e;
+      note = 'La lectura automática no respondió; llené lo que entendí.';
+    }
+  }
+  return {teams, edition, intro: mine.intro, note};
 }
 function showRankingSection() {
   const sport = state.rankSport === 'champions' ? 'champions' : 'nfl';
@@ -541,10 +567,50 @@ function showRankingSection() {
     oninput: () => { draft.edition = edition.value; }});
   const rows = draft.teams.map((t, i) => {
     const select = h('select', {'aria-label': 'Equipo del puesto ' + (i + 1), onchange: () => { draft.teams[i].id = select.value; }}, teamOptions(sport, t.id));
-    const frase = h('input', {value: t.frase, placeholder: 'Frase para la foto (opcional)', 'aria-label': 'Frase del puesto ' + (i + 1),
-      oninput: () => { draft.teams[i].frase = frase.value; }});
-    return h('li', {class: 'rd-rank-row'}, h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)), h('div', null, select, frase));
+    const why = h('textarea', {rows: i < 3 ? 3 : 2, class: 'rd-rank-why', 'aria-label': 'Explicación del puesto ' + (i + 1),
+      placeholder: i < 3 ? 'Explicación (sale en su foto y en la nota)' : 'Explicación (sale en la nota)',
+      oninput: () => { draft.teams[i].texto = why.value; draft.teams[i].frase = ''; }});
+    why.value = t.texto || t.frase || '';
+    return h('li', {class: 'rd-rank-row'}, h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)), h('div', null, select, why));
   });
+  // Pegar o dictar el ranking entero.
+  const fillStatus = h('div', {class: 'rd-form-status', role: 'status'});
+  const area = h('textarea', {id: 'rdRankText', rows: 5, 'aria-label': 'Texto del ranking',
+    placeholder: sport === 'champions'
+      ? '1. PSG: …\n2. Barcelona: …\n3. Real Madrid: …'
+      : '10. Steelers: …\n9. Vikings: …\n…\n1. 49ers: …'});
+  area.value = draft.text || '';
+  area.addEventListener('input', () => { draft.text = area.value; });
+  const fill = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
+    const text = area.value.trim();
+    if (text.length < 8) { fillStatus.replaceChildren(notice('Pega o dicta el ranking: los diez equipos con su explicación.', 'error')); area.focus(); return; }
+    fill.disabled = true;
+    fillStatus.replaceChildren(notice('Leyendo el ranking…'));
+    try {
+      const out = await rankingFromText(text, sport);
+      const missing = [];
+      out.teams.forEach((t, i) => {
+        if (t && t.id) draft.teams[i] = {id: String(t.id), frase: oneLine(t.frase, NO_MAX), texto: clean(t.texto || t.frase || '', NO_MAX)};
+        else missing.push(i + 1);
+      });
+      if (out.edition) draft.edition = out.edition;
+      draft.text = text;
+      draft.filled = missing.length
+        ? (out.note ? out.note + ' ' : '') + 'No encontré los puestos ' + missing.join(', ') + ': elígelos abajo.'
+        : 'Listo: los diez llenos con su explicación. Revísalos abajo.';
+      draft.filledOk = !missing.length;
+      showRankingSection();
+    } catch (e) {
+      fill.disabled = false;
+      fillStatus.replaceChildren(notice(friendly(e, 'No pude leer el ranking.'), 'error'));
+    }
+  }}, 'Llenar los 10');
+  if (draft.filled) fillStatus.replaceChildren(notice(draft.filled, draft.filledOk ? 'info' : 'warn'));
+  const paste = h('details', {class: 'rd-q-details', open: Boolean(draft.text || draft.pasteOpen), ontoggle: () => { draft.pasteOpen = paste.open; }},
+    h('summary', null, 'Pegar o dictar el ranking'),
+    h('div', {class: 'rd-input'}, area, micButton(area, v => { draft.text = v; })),
+    h('p', {class: 'rd-help'}, 'Un equipo por renglón con su número y su explicación, en el orden que quieras (del 10 al 1 también). Los movimientos «(+1)» o «(Nuevo)» se quitan: se calculan solos.'),
+    h('div', {class: 'rd-actions'}, fill), fillStatus);
   const status = h('div', {class: 'rd-form-status', role: 'status'});
   const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async () => {
     const ids = draft.teams.map(t => t.id);
@@ -554,7 +620,7 @@ function showRankingSection() {
     state.texto = '';
     const pkg = normalize({kind: 'power_rankings', sport, edition: draft.edition,
       title: 'Power Rankings ' + label + ' · ' + oneLine(draft.edition, 60),
-      teams: draft.teams.map(t => ({id: t.id, frase: oneLine(t.frase, NO_MAX), texto: oneLine(t.frase, NO_MAX)}))});
+      teams: draft.teams.map(t => ({id: t.id, frase: firstSentence(t.texto || t.frase), texto: clean(t.texto || t.frase || '', NO_MAX)}))});
     if (pkg.missing.length) { status.replaceChildren(notice(pkg.missing.join(' '), 'error')); return; }
     state.pkg = pkg;
     await showPreview();
@@ -562,11 +628,11 @@ function showRankingSection() {
   show(sectionTabs(), h('section', {class: 'rd-card rd-compose'},
     h('h1', null, 'Power Rankings'),
     sports,
+    paste,
     field('Semana o jornada', edition),
-    h('p', {class: 'rd-help'}, 'Empieza con el ranking vigente: cambia los equipos que se movieron. Las flechas se calculan solas.'),
+    h('p', {class: 'rd-help'}, 'Empieza con el ranking vigente: cambia los equipos que se movieron. Las flechas se calculan solas. En el carrusel: del 10 al 4 en una foto y el 3, el 2 y el 1 con su explicación.'),
     h('ol', {class: 'rd-rank-list'}, rows),
-    go, status,
-    h('p', {class: 'rd-help'}, '¿Prefieres dictarlo? En «Notas» di «Power Rankings…» con los diez equipos.')));
+    go, status));
 }
 
 /* ---------- Sección Quiniela de los admins (12 dic) ----------
@@ -1086,9 +1152,15 @@ function guided(text, tipo) {
         if (w) m = [line, String(SPANISH_NUMBERS[norm(w[1])]), w[2]];
       }
       const rank = m ? Number(m[1]) : 0;
-      if (rank >= 1 && rank <= 10) {
+      // «10.», «#3», «2)» abren puesto siempre. Un número sin signo o en palabras
+      // («Cuatro triunfos seguidos…», «3 victorias…») solo si el equipo va justo
+      // detrás: si no, es otra línea de la explicación (17 dic). Un equipo nombrado
+      // muy adentro de la frase no es el del puesto («…tras ganar en Jacksonville»).
+      const strong = /^(?:#|n\.?\s*[ºo°]?\s*|n[uú]mero\s+|el\s+)?\d{1,2}\s*[.)\-–—:º°]/i.test(line);
+      let found = rank ? findTeam(m[2], index) : null;
+      if (found && found.at > (strong ? 32 : 6)) found = null;
+      if (rank >= 1 && rank <= 10 && (strong || found)) {
         const rest = m[2];
-        const found = findTeam(rest, index);
         let frase = rest;
         if (found) {
           const words = norm(rest).split(' '), keyWords = found.key.split(' ').length;
@@ -1097,7 +1169,7 @@ function guided(text, tipo) {
           frase = originalWords.slice(Math.max(0, start) + keyWords).join(' ');
           void words;
         }
-        frase = frase.replace(/^[\s,.:;\-–—)]+/, '').trim();
+        frase = frase.replace(/^[\s,.:;\-–—)]+/, '').replace(/^\((?:nuevo|new|=|[+\-−–]\s*\d+)\)\s*/i, '').replace(/^[\s,.:;\-–—]+/, '').trim();
         frase = frase.charAt(0).toUpperCase() + frase.slice(1);
         current = {rank, id: found?.id || '', raw: rest, frase, texto: [frase].filter(Boolean)};
         slots[rank - 1] = current;
@@ -1181,7 +1253,8 @@ function normalize(raw) {
     pkg.intro = clean(raw.intro, NO_MAX);
     const top3 = pkg.teams.slice(0, 3).map(t => t.name).filter(Boolean);
     pkg.summary = oneLine(raw.summary, NO_MAX) || (top3.length === 3 ? `${top3[0]} manda; ${top3[1]} y ${top3[2]} completan el podio.` : 'Los diez mejores de la semana, según CAM Sports.');
-    pkg.pregunta = oneLine(raw.pregunta, NO_MAX) || '¿Quién falta en tu Top 10?';
+    // El cierre del carrusel, como en las publicaciones de los admins (17 dic).
+    pkg.pregunta = '¿Los quieres conocer de lleno?';
     pkg.category = pkg.sport === 'champions' ? 'Fútbol' : 'NFL';
   } else {
     pkg.title = oneLine(raw.title, NO_MAX);
@@ -1273,12 +1346,13 @@ function rankingEditor(pkg) {
       Object.assign(pkg.teams[i], {id: team?.id || '', name: team?.name || '', logo: team?.logo || ''});
       recomputeMoves(pkg); scheduleRender();
     }}, teamOptions(pkg.sport, t.id));
-    const frase = bind(h('input', {value: t.frase, 'aria-label': 'Frase del carrusel, puesto ' + (i + 1)}), v => { pkg.teams[i].frase = v; });
-    const texto = bind(h('textarea', {rows: 4, 'aria-label': 'Texto de la nota, puesto ' + (i + 1)}), v => { pkg.teams[i].texto = v; }, false);
-    texto.value = t.texto;
+    const texto = bind(h('textarea', {rows: i < 3 ? 4 : 3, class: 'rd-rank-why', 'aria-label': 'Explicación del puesto ' + (i + 1),
+      placeholder: i < 3 ? 'Sale en su foto y en la nota' : 'Sale en la nota'}),
+      v => { pkg.teams[i].texto = v; pkg.teams[i].frase = firstSentence(v); }, i < 3);
+    texto.value = t.texto || t.frase || '';
     return h('li', {class: 'rd-rank-row'},
       h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)),
-      h('div', null, select, frase, h('details', null, h('summary', null, 'Texto de la nota'), texto)));
+      h('div', null, select, texto));
   });
   return h('ol', {class: 'rd-rank-list'}, rows);
 }
@@ -1335,7 +1409,7 @@ async function showPreview() {
 
   const content = pkg.kind === 'power_rankings'
     ? h('section', {class: 'rd-card'}, h('h2', null, 'Los diez del ranking'),
-        h('p', {class: 'rd-help'}, 'La frase sale en el carrusel; el texto, en la nota. Las flechas se calculan con el ranking vigente.'),
+        h('p', {class: 'rd-help'}, 'La explicación del 1, el 2 y el 3 sale en su foto; la de los diez, en la nota. Las flechas se calculan con el ranking vigente.'),
         rankingEditor(pkg))
     : h('section', {class: 'rd-card'}, h('h2', null, 'Ideas del carrusel'),
         h('p', {class: 'rd-help'}, 'Salen solas de tu texto: una por foto, de 2 a 6. Cámbialas si quieres; la que dejes vacía no sale.'),
@@ -1350,7 +1424,10 @@ async function showPreview() {
     h('div', {class: 'rd-row-between'}, h('h2', null, 'Carrusel'), h('span', {id: 'rdSlideCount', class: 'rd-muted'}, '')),
     tabs,
     h('div', {id: 'rdStrip', class: 'rd-strip', 'aria-label': 'Fotos del carrusel'}, h('p', {class: 'rd-muted'}, 'Dibujando las fotos…')),
-    h('p', {class: 'rd-help'}, 'Toca una foto para verla grande. Se actualizan solas al cambiar los textos.'));
+    h('p', {class: 'rd-help'}, 'Toca una foto para verla grande. Se actualizan solas al cambiar los textos.'),
+    h('div', {class: 'rd-actions rd-actions-wrap'},
+      h('button', {type: 'button', id: 'rdSaveSlides', class: 'rd-button', onclick: () => saveCarousel($('#rdSaveOut'))}, 'Guardar las fotos')),
+    h('div', {id: 'rdSaveOut', class: 'rd-save-status', role: 'status'}));
 
   const xCounter = h('span', {class: 'rd-counter'});
   const xArea = h('textarea', {rows: 4});
@@ -1454,6 +1531,43 @@ async function generateArt() {
     if (e.status === 409) refreshEstado().catch(() => {});
   }
   paintArtBar(); renderSlides();
+}
+/* Guardar las fotos del carrusel (17 dic): «Guardar imágenes» desde la hoja de
+ * compartir del teléfono (todas de una vez); si el navegador no deja, se descargan
+ * una por una. Usa las fotos ya dibujadas del formato que se ve. */
+async function carouselFiles(pkg, format) {
+  let urls = state.thumbs?.[format];
+  if (!urls?.length) {
+    await Slides.prepare(pkg);
+    urls = await Promise.all(Slides.carousel(pkg, format, artSource()).map(cv => canvasBlob(cv).then(b => URL.createObjectURL(b))));
+    state.thumbs[format] = urls;
+  }
+  const base = (norm(pkg.title || KIND_LABEL[pkg.kind] || 'cam sports').replace(/\s+/g, '-').slice(0, 60) || 'cam-sports') + (format === 'tiktok' ? '-tiktok' : '');
+  return Promise.all(urls.map(async (u, i) => new File([await (await fetch(u)).blob()], base + '-' + (i + 1) + '.jpg', {type: 'image/jpeg'})));
+}
+async function saveCarousel(out, format = state.format) {
+  const pkg = state.pkg;
+  if (!pkg) return;
+  try {
+    out.replaceChildren(notice('Preparando las fotos…'));
+    const files = await carouselFiles(pkg, format);
+    if (navigator.share && navigator.canShare?.({files})) {
+      try {
+        await navigator.share({files, title: pkg.title});
+        out.replaceChildren(notice('Listo: elige «Guardar imágenes» para tenerlas en tus fotos.', 'info'));
+        return;
+      } catch (e) {
+        if (e?.name === 'AbortError') { out.replaceChildren(); return; }
+      }
+    }
+    for (const f of files) {
+      const a = h('a', {href: URL.createObjectURL(f), download: f.name});
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      await new Promise(r => setTimeout(r, 300));
+    }
+    out.replaceChildren(notice(files.length + ' fotos descargadas.', 'info'));
+  } catch (e) { out.replaceChildren(notice(friendly(e, 'No pude guardar las fotos.'), 'error')); }
 }
 function openViewer(index) {
   const list = state.thumbs[state.format];
@@ -1571,6 +1685,7 @@ function showDone() {
   clearInterval(doneTimer);
   const r = state.result;
   const box = h('section', {class: 'rd-card rd-done'});
+  const saveOut = h('div', {class: 'rd-save-status', role: 'status'});
   const paint = () => {
     const pub = (state.estado?.publicaciones || []).find(p => p.id === r.id);
     const redes = pub?.redes || {};
@@ -1593,6 +1708,12 @@ function showDone() {
             d.url ? [' · ', h('a', {href: d.url, target: '_blank', rel: 'noopener'}, 'ver')] : null,
             d.status === 'failed' && d.error ? h('small', null, ' ' + d.error) : null);
         }))) : null,
+      r.kind !== 'quiniela' && state.pkg ? h('div', {class: 'rd-done-photos'},
+        h('p', null, 'Las fotos del carrusel, por si las subes tú (con música en la app):'),
+        h('div', {class: 'rd-actions rd-actions-wrap'},
+          h('button', {type: 'button', class: 'rd-button', onclick: () => saveCarousel(saveOut, 'post')}, 'Fotos 4:5 · Instagram'),
+          h('button', {type: 'button', class: 'rd-button', onclick: () => saveCarousel(saveOut, 'tiktok')}, 'Fotos 9:16 · TikTok')),
+        saveOut) : null,
       h('div', {class: 'rd-actions rd-actions-wrap'},
         pending ? h('button', {type: 'button', class: 'rd-button', onclick: () => undo(r.id, false)}, 'Deshacer redes') : null,
         pub && !pub.undone_at && r.kind !== 'quiniela' ? h('button', {type: 'button', class: 'rd-button rd-danger', onclick: () => undo(r.id, true)}, pending ? 'Deshacer todo (también la web)' : 'Quitar de la web') : null,

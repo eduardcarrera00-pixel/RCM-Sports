@@ -89,6 +89,31 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
   - Descargar (4:5 o 9:16) o publicar: `cam_redaccion_publicar_quiniela` (kind `quiniela`,
     sin nota en la web; 4:5 a Instagram y X, 9:16 a TikTok; misma cola y «Deshacer redes»).
 
+## Power Rankings como las publicaciones de los admins (17 dic)
+Pedido de Eduard (con capturas de su publicación «Power Rankings (Semana 13)» y de la de
+Cruz Azul): pegar o dictar el texto y que se llenen los diez; en el carrusel, del 10 al 4
+en una foto y el 3, el 2 y el 1 con su explicación; el azul de las publicaciones nuevas;
+y las fotos del carrusel a mano.
+- **Pestaña Power Rankings**: «Pegar o dictar el ranking» (con «Dictar») → «Llenar los 10».
+  Primero el lector propio (`guided`: «10. Steelers (Nuevo): …», en cualquier orden, con
+  renglones de explicación debajo); si no salen los diez y hay escritura gratis, la función
+  `preparar` en modo literal. Los movimientos escritos («(+1)», «(=)», «(Nuevo)») se quitan:
+  se calculan con el ranking vigente. Si falta algún puesto, avisa y deja lo que había.
+  Lector más estricto: un número sin signo o en palabras al inicio de un renglón
+  («Cuatro triunfos seguidos…») ya no abre puesto si no va el equipo justo detrás, y un
+  equipo nombrado a más de 32 caracteres no cuenta como el del puesto.
+- Cada equipo lleva **una explicación** (el texto de la nota); la frase guardada es su
+  primera oración. Igual en la vista previa.
+- **Carrusel (5 fotos)**: la lista del 10 al 4 (ciudad normal + apodo en negrita y
+  «(Nuevo)/(=)/(+1)/(−2)»), el 3, el 2 y el 1 (número, escudo, nombre, movimiento y su
+  explicación: la letra y el escudo se achican si es larga) y el cierre «¿Los quieres
+  conocer de lleno?» / «Conócelos y súmate a la conversación en» / CAMSPORTS.GITHUB.IO.
+  Fondo liso `navyBackground` (#0A2042 → #071B38 → #0A182B), también en la portada 16:9.
+  Sin icono ni foto de fondo en el ranking.
+- **Guardar las fotos**: en la vista previa (formato que se ve) y en «Publicado» (4:5 y
+  9:16). En el teléfono abre la hoja de compartir («Guardar imágenes»); si no se puede, las
+  descarga una por una.
+
 ## Canción, quiniela rápida y «Mejorar texto» (12 dic, tarde)
 Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 - **15 dic: sin canción, siempre automático** (pedido de Eduard: «que no tenga ninguna
