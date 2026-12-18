@@ -214,9 +214,11 @@ function renderCommentRows(rows, article) {
         }
         return el;
     }
-    const positives = roots.filter(c => Number(c.downvotes) <= Number(c.upvotes));
-    const negatives = roots.filter(c => Number(c.downvotes) > Number(c.upvotes))
-        .sort((a,b) => Number(b.downvotes) - Number(a.downvotes) || new Date(b.created_at) - new Date(a.created_at));
+    const margin = row => Number(row.downvotes) - Number(row.upvotes);
+    const positives = roots.filter(c => margin(c) <= 0);
+    const negatives = roots.filter(c => margin(c) > 0)
+        .sort((a,b) => margin(b) - margin(a) || Number(b.downvotes) - Number(a.downvotes)
+            || new Date(b.created_at) - new Date(a.created_at) || String(b.id).localeCompare(String(a.id)));
     positives.forEach(c => positive.append(card(c))); negatives.forEach(c => negative.append(card(c)));
     if (!positives.length) positive.append(node('p', 'No hay comentarios en este grupo.'));
     if (!negatives.length) negative.append(node('p', 'No hay comentarios en este grupo.'));

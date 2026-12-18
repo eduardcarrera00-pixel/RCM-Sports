@@ -36,14 +36,28 @@
       ids.push(...rows.map(row => String(row.id)));
       if (rows.length < 200) break;
     }
+    const margin = row => Number(row.downvotes) - Number(row.upvotes);
     const top = async column => {
-      // Filter by this sport before taking the top results, including when its
-      // comments would fall outside the global top ten.
-      const groups = await Promise.all(chunks(ids, 50).map(part => dataOf(client().from('rcm_comment_totals')
-        .select('id,article_id,author,body,created_at,article_title,upvotes,downvotes,my_vote')
-        .in('article_id', part).gt(column, 0).order(column, {ascending: false})
-        .order('created_at', {ascending: false}).order('id', {ascending: false}).limit(5))));
-      return groups.flat().sort((a, b) => Number(b[column]) - Number(a[column]) || latest(a, b)).slice(0, 5);
+      const negative = column === 'downvotes';
+      const score = negative ? margin : row => Number(row.upvotes);
+      const compare = (a, b) => score(b) - score(a) || Number(b[column]) - Number(a[column]) || latest(a, b);
+      const groups = await Promise.all(chunks(ids, 50).map(async part => {
+        const pageSize = 20;
+        let best = [];
+        for (let offset = 0; ; offset += pageSize) {
+          const rows = await dataOf(client().from('rcm_comment_totals')
+            .select('id,article_id,author,body,created_at,article_title,upvotes,downvotes,my_vote')
+            .in('article_id', part).gt(column, 0).order(column, {ascending: false})
+            .order('created_at', {ascending: false}).order('id', {ascending: false})
+            .range(offset, offset + pageSize - 1));
+          const eligible = rows.filter(row => negative ? margin(row) > 0 : margin(row) < 0);
+          best = best.concat(eligible).sort(compare).slice(0, 5);
+          // Raw votes bound the score of any unseen row. Ties use the query order.
+          if (rows.length < pageSize || (best.length === 5 && score(best[4]) >= Number(rows.at(-1)[column]))) break;
+        }
+        return best;
+      }));
+      return groups.flat().sort(compare).slice(0, 5);
     };
     const [supported, questioned] = await Promise.all([top('upvotes'), top('downvotes')]);
     const commentIds = [...new Set([...supported, ...questioned].map(row => row.id))];

@@ -14,6 +14,13 @@ const comments = [
   {id: 'other', article_id: 'c0', upvotes: 999, downvotes: 999},
   {id: 'n-best', article_id: 'n200', upvotes: 12, downvotes: 1},
   {id: 'n-second', article_id: 'n0', upvotes: 3, downvotes: 0},
+  {id: 'n-tie', article_id: 'n0', upvotes: 20, downvotes: 20},
+  {id: 'n-mixed', article_id: 'n0', upvotes: 9, downvotes: 8},
+  // High raw totals on page one must not hide a larger net margin on page two.
+  ...Array.from({length: 21}, (_, i) => ({id: 'n-close-' + i, article_id: 'n0', upvotes: 10, downvotes: 11})),
+  {id: 'n-clear', article_id: 'n0', upvotes: 1, downvotes: 8},
+  {id: 'n-other', article_id: 'n200', upvotes: 3, downvotes: 8},
+  {id: 'n-more', article_id: 'n0', upvotes: 4, downvotes: 9},
   ...Array.from({length: 5}, (_, i) => ({id: 'n-extra-' + i, article_id: 'n0', upvotes: 2, downvotes: 0})),
   {id: 'f-best', article_id: 'f0', upvotes: 7, downvotes: 0},
   {id: 'f-worst', article_id: 'f0', upvotes: 0, downvotes: 8}
@@ -91,6 +98,8 @@ assert.deepEqual([...d.querySelectorAll('#camSportDebatedList article')].map(n =
   ['take-champions', 'take-laliga', 'take-premier']);
 assert.ok(d.querySelector('#camSportLeadersList').textContent.includes('f-best'));
 assert.ok(!d.querySelector('#camSportLeadersList').textContent.includes('n-best'));
+const leaderIds = group => [...d.querySelectorAll('#camSportLeadersList .is-' + group + ' article')].map(n => n.dataset.recordId);
+assert.deepEqual(leaderIds('questioned'), ['f-worst']);
 blockNfl = false; releaseNfl(); await settle();
 assert.ok(!d.querySelector('#camSportDebatedList').textContent.includes('Debate nfl'));
 assert.ok(!d.querySelector('#camSportNewsCommunity').textContent.includes('other'));
@@ -104,6 +113,12 @@ d.body.className = 'ae-is-nfl'; await settle();
 assert.equal(d.querySelector('#camSportLeadersList article').dataset.recordId, 'n-best', 'Rank within the sport across all article pages and ID chunks');
 assert.ok(reads.some(r => r.table === 'articles' && r.range[0] === 200), 'Article lookup is paginated');
 const supportedTrack = d.querySelector('#camSportLeadersList .is-supported .cam-snc-track');
+const supported = leaderIds('supported'), questioned = leaderIds('questioned');
+assert.equal(questioned.length, 5);
+assert.deepEqual(questioned.slice(0, 3), ['n-clear', 'n-more', 'n-other'], 'Rank by net opposition, then by raw downvotes');
+assert.deepEqual(supported.slice(0, 3), ['n-best', 'n-mixed', 'n-second'], 'Only net-supported comments qualify, ordered by likes');
+assert.ok(![...supported, ...questioned].includes('n-tie'));
+assert.ok(questioned.every(id => !supported.includes(id)), 'The two lists cannot overlap');
 assert.equal(supportedTrack.querySelectorAll('article').length, 5, 'The sport-specific top five stays available in the carousel');
 assert.ok([...supportedTrack.querySelectorAll('article')].every(n => !n.hidden), 'Scrolling replaces the old expansion gate');
 assert.equal(d.querySelector('#camSportLeadersList .cam-snc-more'), null);
