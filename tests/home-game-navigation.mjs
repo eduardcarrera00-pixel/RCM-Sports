@@ -9,6 +9,8 @@ for (const sport of ['football', 'nfl']) {
   d.body.innerHTML = fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
   d.body.classList.add('ae-is-home');
   w.matchMedia = () => ({matches:true,addEventListener(){}});
+  // This test drives navigation directly; do not run synthetic DOM repaint observers.
+  w.MutationObserver = class { observe() {} };
   let loaded = false, loading = true;
   const calls = [], routes = [];
   const api = {snapshot:()=>({loaded,loading}),focus:async id=>calls.push(id)};
@@ -24,14 +26,18 @@ for (const sport of ['football', 'nfl']) {
   const game = {id:'selected-game',competition:'premier',week:10,season:2026,matchday:12,
     home_id:'home',away_id:'away',status:'scheduled',picks_open:true,
     odds_locked_at:new Date().toISOString(),kickoff:new Date(Date.now()+864e5).toISOString()};
-  state[sport === 'football' ? 'football' : 'nfl'] = [game];
-  w.camHomeJornada.repaint();
-  const card = d.querySelector('.cam-hj-game[data-sport="'+sport+'"]');
-  card.click();
+  state[sport] = [game];
+  const other = sport === 'nfl' ? 'football' : 'nfl';
+  state[other] = [{...game, id:'other-game', kickoff:new Date(Date.now()+3600000).toISOString()}];
+  w.eval(fs.readFileSync('assets/cam-home-olimpo.js','utf8'));
+  const play = [...d.querySelectorAll('.cam-ag-play')];
+  assert.deepEqual(play.map(button=>button.textContent), ['Jugar NFL','Jugar Fútbol']);
+  const button = play[sport === 'nfl' ? 0 : 1];
+  button.click();
   await new Promise(r=>setTimeout(r,120));
   assert.deepEqual(calls,[],sport+': wait for the calendar, not only the script');
-  assert.equal(routes[0].kind,sport);
-  assert.equal(routes[0].options.gameId,game.id,'Suppress the generic section scroll for a specific match');
+  assert.equal(routes.at(-1).kind,sport);
+  assert.equal(routes.at(-1).options.gameId,game.id);
   loaded = true;
   await new Promise(r=>setTimeout(r,120));
   assert.deepEqual(calls,[],sport+': an in-flight refresh must not overwrite match focus');
@@ -39,14 +45,19 @@ for (const sport of ['football', 'nfl']) {
   await new Promise(r=>setTimeout(r,120));
   assert.deepEqual(calls,[game.id],sport+': focus the selected match once the calendar settles');
 
-  // Leaving the sport cancels the delayed navigation rather than pulling readers back.
+  // Leaving the sport cancels delayed navigation rather than pulling readers back.
   calls.length = 0; loaded = false; loading = true;
-  card.click();
+  button.click();
   d.body.classList.remove('ae-is-football','ae-is-nfl');
   d.body.classList.add('ae-is-home');
   loaded = true; loading = false;
   await new Promise(r=>setTimeout(r,120));
   assert.deepEqual(calls,[],sport+': do not focus after the reader has left');
+
+  // No open matches: open the selected sport's quiniela, never switch sports.
+  state[sport] = [{...game,kickoff:new Date(Date.now()-1).toISOString()}];
+  button.click();
+  assert.deepEqual(routes.at(-1),{kind:sport,options:undefined});
   await w.happyDOM.close();
 }
-console.log('PASS: selected-match navigation waits for calendars and refreshes, preserves the target and cancels on exit.');
+console.log('PASS: both Home buttons open the chosen sport, wait for its calendar, focus the open match and stay in that sport when no matches are open.');

@@ -129,14 +129,20 @@
   ends.append(startEnd, node('span', 'end-top', 'Leyenda CAM'));
 
   const actions = node('div', 'actions');
-  const play = button('play', 'Jugar quiniela', () => {
-    if (window.camHomeJornada?.playQuiniela) window.camHomeJornada.playQuiniela();
-    else window.camGoQuiniela?.('nfl');
-  }, 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7l5 3.6-2 5.4H9l-2-5.4L12 7Zm0 0V2M7 10.6l-4-1.2M17 10.6l4-1.2M9 16l-2.5 4.2M15 16l2.5 4.2');
-  actions.append(play, button('pick', 'Subir un Pick', () => {
+  const play = sport => {
+    if (window.camHomeJornada?.playQuiniela) window.camHomeJornada.playQuiniela(sport);
+    else window.camGoQuiniela?.(sport);
+  };
+  const nfl = button('play', 'Jugar NFL', () => play('nfl'),
+    'M3 21c-1-5 0-10 4-14s9-5 14-4c1 5 0 10-4 14s-9 5-14 4ZM8 16l8-8M9 11l4 4m-2-6 4 4');
+  const football = button('play', 'Jugar Fútbol', () => play('football'),
+    'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7l5 3.6-2 5.4H9l-2-5.4L12 7Zm0 0V2M7 10.6l-4-1.2M17 10.6l4-1.2M9 16l-2.5 4.2M15 16l2.5 4.2');
+  const pick = button('pick', 'Subir un Pick', () => {
     if (window.aeOpenPickComposer) window.aeOpenPickComposer();
     else window.filterByCategory?.('Picks');
-  }, 'M20 10a9 9 0 1 1-6-6M16 12a5 5 0 1 1-5-5m0 6L21 3m-5 5V4l3-3v4h4l-3 3Z'));
+  }, 'M20 10a9 9 0 1 1-6-6M16 12a5 5 0 1 1-5-5m0 6L21 3m-5 5V4l3-3v4h4l-3 3Z');
+  pick.style.gridColumn = '1 / -1';
+  actions.append(nfl, football, pick);
 
   compete.append(top, lead, hint, reasons);
   if (ranks.childElementCount) compete.append(ranks, ends);

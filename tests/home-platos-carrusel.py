@@ -135,7 +135,9 @@ def full(width, dark):
         assert all(rule in hint.inner_text() for rule in ['20 % superior', '20 % inferior', 'dos meses', 'Leyenda CAM'])
         info.press('Enter')
         assert not hint.is_visible()
-        assert page.locator('.cam-ag-pick').is_visible() and page.locator('.cam-ag-play').is_visible()
+        assert page.locator('.cam-ag-pick').is_visible()
+        assert page.get_by_role('button', name='Jugar NFL', exact=True).is_visible()
+        assert page.get_by_role('button', name='Jugar Fútbol', exact=True).is_visible()
         heights = []
         for i, target in enumerate(['#camHomeTakesRecent', '#aeHomeTakesPositiveList', '#aeHomeTakesNegativeList']):
             page.locator('.cam-take-filter').nth(i).click()

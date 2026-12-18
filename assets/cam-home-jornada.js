@@ -1,5 +1,5 @@
 /* CAM SPORTS · Inicio. Takes y noticias con los listados originales.
-   Los próximos partidos alimentan los atajos y el botón «Jugar quiniela». */
+   Los próximos partidos alimentan los atajos de NFL y Fútbol. */
 (() => {
   'use strict';
 
@@ -269,7 +269,11 @@
     try { await loadEvent(c); } finally { state.evLoading = false; }
   }
   // Los partidos ya vienen ordenados por hora. Se vuelve a comprobar el cierre al tocar.
-  function playQuiniela() {
+  function playQuiniela(sport) {
+    if (sport === 'nfl' || sport === 'football') {
+      const game = state[sport].find(isOpen);
+      return game ? goGame(game, sport) : goQuiniela(sport);
+    }
     const nfl = state.nfl.find(isOpen);
     const football = state.football.find(isOpen);
     if (football && (!nfl || Date.parse(football.kickoff) < Date.parse(nfl.kickoff))) {
