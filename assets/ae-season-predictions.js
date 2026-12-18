@@ -1,6 +1,6 @@
 /* CAM SPORTS · ¿Quién será campeón? dentro de Fútbol y NFL.
  * Usa las mismas preguntas cerradas de ae_take_questions y suma sus premios
- * a la clasificación de Takes cuando el resultado se confirma. La elección es
+ * a la clasificación de la quiniela (desde el 18 dic 2026; antes a Takes) cuando el resultado se confirma. La elección es
  * definitiva: no hay forma de cambiarla ni de retirarla.
  */
 (() => {
@@ -96,7 +96,7 @@
     guide.hidden = true;
     const help = [
       ['Cierre:', 'Elige antes del ' + closeText(q.closes_at) + '. Una vez guardada, la elección es definitiva.'],
-      ['Puntos:', 'Cada escudo muestra lo que ganas al acertar. Si fallas, 0 puntos. Se suman a Takes tras confirmar el resultado.'],
+      ['Puntos:', 'Cada escudo muestra lo que ganas al acertar. Si fallas, 0 puntos. Se suman a tu quiniela (la clasificación de la temporada) tras confirmar el resultado.'],
       ['Comentarios:', 'Debate en los comentarios de los Takes; no afectan tus puntos ni cambian tu elección.']
     ];
     for (const [label, description] of help) {
@@ -132,7 +132,7 @@
       copy.append(el('span', 'ESTA ES TU ELECCIÓN', 'ae-season-receipt-kicker'),
         el('strong', selected.label, 'ae-season-receipt-team'));
       copy.append(el('span', settled
-        ? (won ? '+' + existing.awarded_points + ' puntos sumados a tus Takes' : 'Resultado confirmado · 0 puntos')
+        ? (won ? '+' + existing.awarded_points + ' puntos sumados a tu quiniela' : 'Resultado confirmado · 0 puntos')
         : (picked ? '+' + pointsOf(q, picked) + ' puntos si aciertas · elección definitiva' : 'Elección definitiva'),
         'ae-season-receipt-detail'));
       const state = el('span', settled ? (won ? 'Acertaste' : 'No acertaste') : '✓ Pick guardado',
@@ -171,7 +171,7 @@
     const settle = el('button', 'Validar resultado'); settle.type = 'button';
     settle.addEventListener('click', async () => {
       if (!select.value || busy || !confirm('¿Confirmar el resultado oficial y repartir los puntos?')) return;
-      await adminAction('ae_settle_take', { p_question_id: q.id, p_option_id: select.value }, 'Resultado confirmado. Los puntos ya cuentan en Takes.');
+      await adminAction('ae_settle_take', { p_question_id: q.id, p_option_id: select.value }, 'Resultado confirmado. Los puntos ya cuentan en la quiniela.');
     });
     box.append(select, settle);
     const cancel = el('button', 'Anular pregunta', 'is-minor'); cancel.type = 'button';
@@ -225,7 +225,7 @@
     try {
       const r = await api.rpc('ae_submit_take', { p_question_id: q.id, p_option_id: o.id });
       if (r.error) throw r.error;
-      status('¡Predicción guardada! Los puntos se sumarán a Takes si aciertas.');
+      status('¡Predicción guardada! Los puntos se sumarán a tu quiniela si aciertas.');
       busy = false;
       await load(true);
     } catch (e) { status(e.message || 'No se pudo guardar la predicción.'); }

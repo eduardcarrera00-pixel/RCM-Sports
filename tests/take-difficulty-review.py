@@ -1,3 +1,6 @@
+# 18 dic 2026 (pedido de Eduard): los Takes no tienen puntos por ahora; el panel
+# «Puntuar Takes» y el «Perfil de prestigio» están ocultos en la web, así que esta
+# prueba falla a propósito hasta que se reactiven (ae-take-rankings.js, ae-profile.js).
 """Prueba del panel admin de Takes por dificultad (Chromium real vía Playwright).
 
 Carga index.html sin sus scripts, inyecta un `db` falso y el módulo

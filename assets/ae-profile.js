@@ -51,6 +51,7 @@ let profileName='';
 let ownUnpopularTakeId=null;
 let recentScrollObserver=null;
 let prestigeRequest=0;
+const TAKES_WITHOUT_POINTS=true;
 // Cada pestaña carga lo suyo la primera vez que se abre (cuota de Supabase).
 let takesLoaded=false,takesLoading=null,picksLoaded=false,picksLoading=null;
 // Session data is used only to paint the UI; every private query remains
@@ -121,7 +122,7 @@ function renderPrestige(summary,legendary,champions=[]){
   }
   target.hidden=activeTab!=='takes';
 }
-/* Vitrina de campeones: las elecciones de «¿Quién será campeón?» (suman a Takes). */
+/* Vitrina de campeones: las elecciones de «¿Quién será campeón?» (desde el 18 dic 2026 suman a la quiniela). */
 const CHAMPION_LEAGUES={laliga:'LaLiga',premier:'Premier League',ligamx:'Liga MX',champions:'Champions',nfl:'NFL',colegial:'Colegial'};
 let nflCrests=null;
 function championInitials(label){return /^otro\b/i.test(label)?'Otro':String(label||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();}
@@ -188,6 +189,12 @@ function appendChampionPicks(target,champions){
 async function loadPrestige(userId,reuse=false){
   const target=$('aeProfilePrestige');
   if(!target||!userId)return;
+  // 18 dic 2026 (pedido de Eduard): por ahora los Takes no tienen puntos; se compite en
+  // las quinielas. El «Perfil de prestigio» y el «Salón de la fama» (puntos por
+  // dificultad) dejan de mostrarse. Para volver, quitar estas tres líneas.
+  target.replaceChildren();
+  target.hidden=true;
+  if(TAKES_WITHOUT_POINTS)return;
   const finishEntrance=window.camPageLoader?.begin?.();
   const ticket=++prestigeRequest;
   // Al abrir Takes se reutiliza lo que ya trajo el resumen (prestigio y campeones).

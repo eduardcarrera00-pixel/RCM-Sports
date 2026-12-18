@@ -1,3 +1,6 @@
+# 18 dic 2026 (pedido de Eduard): los Takes no tienen puntos por ahora; el panel
+# «Puntuar Takes» y el «Perfil de prestigio» están ocultos en la web, así que esta
+# prueba falla a propósito hasta que se reactiven (ae-take-rankings.js, ae-profile.js).
 """Prueba del perfil de prestigio de Takes (Chromium real vía Playwright, con un `db` falso).
 Uso: python3 tests/take-difficulty-public.py [--shots DIR]
 """

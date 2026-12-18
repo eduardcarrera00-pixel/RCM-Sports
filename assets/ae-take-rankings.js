@@ -330,7 +330,9 @@
   async function loadReview(){
     const panel=$('aeTakeReview');if(!panel)return;
     const isAdmin=typeof currentAdmin!=='undefined'&&Boolean(currentAdmin);
-    panel.hidden=!isAdmin||!sport;
+    // 18 dic 2026 (pedido de Eduard): por ahora los Takes no tienen puntos; el panel
+    // «Administrar · Puntuar Takes» deja de mostrarse. Para volver, quitar «true||».
+    panel.hidden=true||!isAdmin||!sport;
     if(panel.hidden){reviewRequest++;return;}
     const seq=++reviewRequest,selectedSport=sport;
     const list=$('aeTakeReviewList');

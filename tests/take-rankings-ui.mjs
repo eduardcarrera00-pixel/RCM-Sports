@@ -1,3 +1,6 @@
+// 18 dic 2026 (pedido de Eduard): los Takes no tienen puntos por ahora; el panel
+// «Puntuar Takes» está oculto en la web, así que esta prueba falla a propósito
+// hasta que se reactive (ae-take-rankings.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {Window} from 'happy-dom';

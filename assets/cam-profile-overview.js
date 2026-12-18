@@ -390,7 +390,8 @@ function highlights(data, extras) {
     .filter(r => r.pos > 0)
     .sort((a, b) => a.pos - b.pos);
   if (ranks.length) out.push({text: ranks[0].pos + '.º en la Quiniela ' + ranks[0].label, strong: ranks[0].pos <= 3, icon: ranks[0].pos <= 3 ? 'trophy' : ''});
-  const prestige = extras?.prestige;
+  // 18 dic 2026: los Takes no tienen puntos por ahora; el perfil de riesgo no se muestra.
+  const prestige = null && extras?.prestige;
   if (prestige && num(prestige.resolved) > 0 && prestige.risk_label) {
     const legends = num(prestige.legendary_count);
     out.push({text: prestige.risk_label + (legends ? ' · ' + legends + (legends === 1 ? ' legendario' : ' legendarios') : '')});
