@@ -1,0 +1,485 @@
+/* CAM SPORTS · Sección Takes «El Oráculo» (18 dic 2026, pedido de Eduard).
+   Ocupa el lugar de Actualidad en la barra (?s=takes). Un Take a la vez:
+   «¿Va a pasar?» Sí / No cuenta como apoyar / cuestionar (ae_vote_free_take).
+   Fichas Todo · NFL · Fútbol · Otros filtran todo.
+
+   El sello: cuando llega la fecha del Take, un admin lo sella como «se cumplió»
+   o «no se cumplió», con el marcador (ae_set_take_verdict). Mientras, la afición
+   puede votar «¿Se cumplió?» (ae_vote_take_verdict). Un Take sellado ya no admite
+   votos. Con los sellados salen: el veredicto (cuántas veces acertó la mayoría),
+   Laureles (se cumplió y casi nadie lo creía) y Columnas caídas (todos lo creían
+   y no). No es una puntuación.
+
+   La fecha de cada Take se lee del título («… el 19 de diciembre»); sin fecha,
+   el Take se queda en el mazo dos semanas y no pide veredicto. */
+(() => {
+  'use strict';
+  const root = document.getElementById('camTakesPage');
+  if (!root || window.camTakesOraculo) return;
+
+  const client = () => { try { return typeof db !== 'undefined' && db ? db : null; } catch { return null; } };
+  const isAdmin = () => { try { return typeof currentAdmin !== 'undefined' && Boolean(currentAdmin); } catch { return false; } };
+  const make = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = String(text);
+    return node;
+  };
+  const SVG = 'http://www.w3.org/2000/svg';
+  function icon(d, size = 18) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', size); svg.setAttribute('height', size);
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+    return svg;
+  }
+  const LAUREL = 'M7 20c-3-3-4-8-2-12M17 20c3-3 4-8 2-12M5.5 14c1.5 0 2.5 1 3 2M4.6 10c1.5 0 2.6.8 3 2M18.5 14c-1.5 0-2.5 1-3 2M19.4 10c-1.5 0-2.6.8-3 2';
+  const COLUMN = 'M6 4h12M7 7h10M8 7v5l3 1.5-3 1.5v4M16 7v12M6 21h12';
+  const PLUS = 'M12 5v14M5 12h14';
+
+  const CHIPS = [['todo', 'Todo'], ['nfl', 'NFL'], ['futbol', 'Fútbol'], ['otros', 'Otros']];
+  const MONTHS = { enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5, julio: 6, agosto: 7, septiembre: 8, setiembre: 8, octubre: 9, noviembre: 10, diciembre: 11 };
+  const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const LEAGUES = new Map([['nfl', 'NFL'], ['premier', 'Premier League'], ['premier league', 'Premier League'], ['ligamx', 'Liga MX'], ['liga mx', 'Liga MX'],
+    ['champions', 'Champions'], ['champions league', 'Champions'], ['laliga', 'LaLiga'], ['futbol', 'Fútbol'], ['fútbol', 'Fútbol']]);
+  const NO_DATE_DAYS = 14;
+
+  const state = { sport: 'todo', takes: [], verdicts: new Map(), me: null, index: 0, answered: null, loaded: false, loading: false, error: false, last: 0 };
+
+  const sportOf = t => t.sport === 'nfl' ? 'nfl' : t.sport === 'football' ? 'futbol' : 'otros';
+  const league = t => {
+    const name = String(t.competition || '').trim();
+    return LEAGUES.get(name.toLowerCase()) || name || (t.sport === 'nfl' ? 'NFL' : t.sport === 'football' ? 'Fútbol' : 'Otros');
+  };
+  const votes = t => ({ up: Math.max(0, Number(t.upvotes) || 0), down: Math.max(0, Number(t.downvotes) || 0) });
+  const pctOf = t => { const { up, down } = votes(t); return up + down ? Math.round(100 * up / (up + down)) : null; };
+  function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function decides(t) {
+    if (t._decides !== undefined) return t._decides;
+    const re = /\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/i;
+    const m = re.exec(t.title || '') || re.exec(String(t.body || '').slice(0, 400));
+    let when = null;
+    if (m) {
+      const created = new Date(t.created_at);
+      const month = MONTHS[m[2].toLowerCase()];
+      let year = Number.isFinite(created.getTime()) ? created.getFullYear() : new Date().getFullYear();
+      if (Number.isFinite(created.getTime()) && month < created.getMonth() - 1) year += 1;
+      when = new Date(year, month, Number(m[1]));
+      if (!Number.isFinite(when.getTime())) when = null;
+    }
+    t._decides = when;
+    return when;
+  }
+  function status(t) {
+    if (state.verdicts.get(String(t.id))?.outcome) return 'sealed';
+    const when = decides(t);
+    if (when) return when >= startOfToday() ? 'open' : 'waiting';
+    const age = (Date.now() - new Date(t.created_at).getTime()) / 864e5;
+    return age <= NO_DATE_DAYS ? 'open' : 'old';
+  }
+  const whenLabel = t => { const d = decides(t); return d ? DAYS[d.getDay()] + ' ' + d.getDate() : ''; };
+  const inSport = t => state.sport === 'todo' || sportOf(t) === state.sport;
+  const verdictOf = t => state.verdicts.get(String(t.id)) || null;
+
+  // ---------- Datos ----------
+  async function load(force) {
+    const c = client();
+    if (!c || state.loading) return;
+    if (!force && state.loaded && Date.now() - state.last < 60000) return;
+    state.loading = true;
+    if (!state.loaded) render();
+    try {
+      const [feed, verdicts, auth] = await Promise.all([
+        c.rpc('ae_public_take_feed', { p_sport: 'all' }),
+        c.rpc('ae_public_take_verdicts'),
+        c.auth?.getUser ? c.auth.getUser().catch(() => null) : null
+      ]);
+      if (feed.error) throw feed.error;
+      state.takes = (feed.data || []).map(t => ({ ...t }));
+      state.verdicts = new Map((verdicts && !verdicts.error ? verdicts.data || [] : []).map(v => [String(v.take_id), v]));
+      state.me = auth?.data?.user?.id || null;
+      state.loaded = true; state.error = false; state.last = Date.now();
+    } catch {
+      state.error = !state.loaded;
+    } finally {
+      state.loading = false;
+      render();
+    }
+  }
+
+  // ---------- Acciones ----------
+  async function signedIn() {
+    const c = client();
+    if (!c) return null;
+    const auth = await c.auth.getUser().catch(() => null);
+    const user = auth?.data?.user || null;
+    if (!user && typeof openUserAuthModal === 'function') openUserAuthModal();
+    return user;
+  }
+  async function answer(t, value, button) {
+    const user = await signedIn();
+    if (!user) return;
+    if (user.id === t.author_id) return;
+    button.disabled = true;
+    try {
+      const r = await client().rpc('ae_vote_free_take', { p_take_id: t.id, p_value: value });
+      if (r.error) throw r.error;
+      const before = Number(t.my_vote) || 0, after = Number(r.data) || 0;
+      if (before === 1) t.upvotes = Math.max(0, Number(t.upvotes) - 1);
+      if (before === -1) t.downvotes = Math.max(0, Number(t.downvotes) - 1);
+      if (after === 1) t.upvotes = Number(t.upvotes) + 1;
+      if (after === -1) t.downvotes = Number(t.downvotes) + 1;
+      t.my_vote = after;
+      state.answered = { id: String(t.id), value: after || value, fresh: before === 0 };
+      render();
+      document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'oraculo', takeId: t.id } }));
+    } catch (e) {
+      window.alert(e?.message || 'No se pudo guardar tu respuesta.');
+      button.disabled = false;
+    }
+  }
+  async function voteVerdict(t, value, button) {
+    const user = await signedIn();
+    if (!user || user.id === t.author_id) return;
+    button.disabled = true;
+    try {
+      const r = await client().rpc('ae_vote_take_verdict', { p_take_id: t.id, p_value: value });
+      if (r.error) throw r.error;
+      const v = state.verdicts.get(String(t.id)) || { take_id: t.id, outcome: null, score: null, yes_votes: 0, no_votes: 0, my_verdict: null };
+      if (v.my_verdict === true) v.yes_votes = Math.max(0, Number(v.yes_votes) - 1);
+      if (v.my_verdict === false) v.no_votes = Math.max(0, Number(v.no_votes) - 1);
+      v.my_verdict = r.data === null || r.data === undefined ? null : Boolean(r.data);
+      if (v.my_verdict === true) v.yes_votes = Number(v.yes_votes) + 1;
+      if (v.my_verdict === false) v.no_votes = Number(v.no_votes) + 1;
+      state.verdicts.set(String(t.id), v);
+      render();
+    } catch (e) {
+      window.alert(e?.message || 'No se pudo guardar tu veredicto.');
+      button.disabled = false;
+    }
+  }
+  async function seal(t, outcome, scoreInput, button) {
+    const text = outcome === null ? '¿Quitar el sello de este Take?' : '¿Sellar este Take como «' + (outcome === 'hit' ? 'Se cumplió' : 'No se cumplió') + '»?';
+    if (!window.confirm(text + '\n\n' + (t.title || ''))) return;
+    button.disabled = true;
+    try {
+      const score = scoreInput ? scoreInput.value.trim() : null;
+      const r = await client().rpc('ae_set_take_verdict', { p_take_id: t.id, p_outcome: outcome, p_score: score || null });
+      if (r.error) throw r.error;
+      await load(true);
+    } catch (e) {
+      window.alert(e?.message || 'No se pudo guardar el sello.');
+      button.disabled = false;
+    }
+  }
+  const openTake = t => window.aeTakeReplies?.open?.(t);
+  function publish() {
+    const sport = state.sport === 'nfl' ? 'NFL' : state.sport === 'futbol' ? 'Fútbol' : undefined;
+    if (typeof window.aeOpenTakeComposer === 'function') window.aeOpenTakeComposer(sport);
+  }
+
+  // ---------- Piezas ----------
+  function bar(pct, cls) {
+    const track = make('span', 'cam-tk-bar' + (cls ? ' ' + cls : ''));
+    track.setAttribute('aria-hidden', 'true');
+    const fill = make('span', 'cam-tk-bar-fill');
+    fill.style.width = (pct == null ? 0 : pct) + '%';
+    if (pct == null) track.classList.add('is-empty');
+    track.append(fill);
+    return track;
+  }
+  function titleButton(t, cls) {
+    const b = make('button', cls, t.title || 'Ver Take');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Abrir Take y conversación: ' + (t.title || 'Take'));
+    b.addEventListener('click', () => openTake(t));
+    return b;
+  }
+  function adminSeal(t, sealed) {
+    if (!isAdmin()) return null;
+    const row = make('div', 'cam-tk-admin');
+    if (sealed) {
+      const undo = make('button', 'cam-tk-admin-btn', 'Quitar sello');
+      undo.type = 'button';
+      undo.addEventListener('click', () => seal(t, null, null, undo));
+      row.append(undo);
+      return row;
+    }
+    const label = make('label', 'cam-tk-admin-score');
+    const span = make('span', 'cam-tk-sr', 'Marcador (opcional)');
+    const input = make('input');
+    input.type = 'text'; input.maxLength = 80; input.placeholder = 'Marcador (opcional)';
+    label.append(span, input);
+    const hit = make('button', 'cam-tk-admin-btn is-hit', 'Se cumplió');
+    const miss = make('button', 'cam-tk-admin-btn is-miss', 'No se cumplió');
+    hit.type = miss.type = 'button';
+    hit.addEventListener('click', () => seal(t, 'hit', input, hit));
+    miss.addEventListener('click', () => seal(t, 'miss', input, miss));
+    row.append(label, hit, miss);
+    return row;
+  }
+
+  function deckCard(deck) {
+    const wrap = make('section', 'cam-tk-deck');
+    wrap.setAttribute('aria-label', 'Takes que se deciden pronto');
+    if (!deck.length) {
+      const empty = make('div', 'cam-tk-empty');
+      empty.append(make('p', 'cam-tk-empty-text', state.sport === 'otros'
+        ? 'Aquí todavía nadie ha dicho nada. El primero que lo diga se queda con la fecha.'
+        : 'No hay Takes por decidir ahora mismo. Di tú lo que ves venir.'));
+      const b = make('button', 'cam-tk-cta', 'Publicar mi Take');
+      b.type = 'button'; b.addEventListener('click', publish);
+      empty.append(b);
+      wrap.append(empty);
+      return wrap;
+    }
+    if (state.index >= deck.length) state.index = 0;
+    const t = deck[state.index];
+    const head = make('div', 'cam-tk-progress');
+    head.append(make('span', 'cam-tk-progress-text', (state.index + 1) + ' de ' + deck.length + ' por decidir'));
+    const dots = make('span', 'cam-tk-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    deck.slice(0, 14).forEach((_, i) => dots.append(make('span', 'cam-tk-dot' + (i < state.index ? ' is-done' : i === state.index ? ' is-now' : ''))));
+    head.append(dots);
+    wrap.append(head);
+
+    const card = make('article', 'cam-tk-card');
+    const top = make('div', 'cam-tk-card-top');
+    top.append(make('span', 'cam-tk-league', league(t)));
+    const when = whenLabel(t);
+    if (when) top.append(make('span', 'cam-tk-when', when));
+    card.append(top, titleButton(t, 'cam-tk-card-title'));
+    const by = make('span', 'cam-tk-by');
+    by.append(make('span', 'cam-tk-avatar', (t.author || '?').charAt(0).toUpperCase()), make('span', null, '@' + (t.author || 'aficionado')));
+    card.append(by);
+
+    const mine = state.me && state.me === t.author_id;
+    const answered = state.answered && state.answered.id === String(t.id);
+    const already = (Number(t.my_vote) || 0) !== 0;
+    if (answered || mine || already) {
+      const pct = pctOf(t);
+      const { up, down } = votes(t);
+      const reveal = make('div', 'cam-tk-reveal');
+      const legend = make('div', 'cam-tk-reveal-legend');
+      legend.append(make('span', 'is-yes', 'Va a pasar ' + (pct ?? 0) + ' %'), make('span', 'is-no', (pct == null ? 0 : 100 - pct) + ' % No'));
+      reveal.append(legend, bar(pct, 'is-big'));
+      let msg;
+      if (mine) msg = 'Es tu Take: ' + (up + down ? up + ' lo apoyan y ' + down + ' lo cuestionan.' : 'aún nadie ha votado.');
+      else {
+        const yes = (answered ? state.answered.value : Number(t.my_vote)) === 1;
+        const share = pct == null ? 100 : yes ? pct : 100 - pct;
+        msg = share >= 50 ? 'Vas con el ' + share + ' % de la afición.' : 'Vas contra el ' + (100 - share) + ' %. Si aciertas, entras en los Laureles.';
+      }
+      reveal.append(make('p', 'cam-tk-reveal-text', msg));
+      const next = make('button', 'cam-tk-next', 'Siguiente Take ›');
+      next.type = 'button';
+      next.addEventListener('click', () => {
+        // Un Take recién respondido pasa al final del mazo: el siguiente ocupa su sitio.
+        const slides = answered && state.answered.fresh;
+        state.answered = null;
+        state.index = slides ? state.index : state.index + 1;
+        render();
+        root.querySelector('.cam-tk-card-title')?.focus({ preventScroll: true });
+      });
+      if (deck.length > 1) reveal.append(next);
+      card.append(reveal);
+    } else {
+      const choices = make('div', 'cam-tk-choices');
+      const no = make('button', 'cam-tk-choice is-no', 'No va a pasar');
+      const yes = make('button', 'cam-tk-choice is-yes', 'Va a pasar');
+      no.type = yes.type = 'button';
+      no.addEventListener('click', () => answer(t, -1, no));
+      yes.addEventListener('click', () => answer(t, 1, yes));
+      choices.append(no, yes);
+      card.append(choices);
+      const skip = make('button', 'cam-tk-skip', 'Saltar');
+      skip.type = 'button';
+      skip.addEventListener('click', () => { state.index = (state.index + 1) % deck.length; render(); });
+      if (deck.length > 1) card.append(skip);
+    }
+    const admin = adminSeal(t, false);
+    if (admin) card.append(admin);
+    wrap.append(card);
+    return wrap;
+  }
+
+  function verdictBlock(sealed) {
+    const counted = sealed.filter(t => { const { up, down } = votes(t); return up !== down; });
+    const ok = counted.filter(t => { const { up, down } = votes(t); const hit = verdictOf(t).outcome === 'hit'; return (up > down) === hit; }).length;
+    const box = make('section', 'cam-tk-verdict');
+    box.setAttribute('aria-labelledby', 'camTkVerdictTitle');
+    box.append(make('p', 'cam-tk-kicker', 'El veredicto'));
+    const h = make('h2', 'cam-tk-verdict-title');
+    h.id = 'camTkVerdictTitle';
+    if (!counted.length) {
+      h.textContent = 'Todavía no hay Takes sellados.';
+      box.append(h, make('p', 'cam-tk-note', 'Cuando llega la fecha de un Take, queda sellado: se cumplió o no. Aquí verás cuántas veces acertó la mayoría.'));
+      return box;
+    }
+    h.append('La mayoría acertó ', make('em', null, ok + ' de ' + counted.length + '.'));
+    box.append(h);
+    if (counted.length <= 60) {
+      const dots = make('div', 'cam-tk-verdict-dots');
+      dots.setAttribute('role', 'img');
+      dots.setAttribute('aria-label', ok + ' aciertos de la mayoría y ' + (counted.length - ok) + ' fallos');
+      for (let i = 0; i < counted.length; i++) dots.append(make('span', i < ok ? 'is-ok' : 'is-bad'));
+      box.append(dots);
+    }
+    const bad = counted.length - ok;
+    box.append(make('p', 'cam-tk-note', bad
+      ? 'En ' + bad + (bad === 1 ? ' Take' : ' Takes') + ' la afición se equivocó. Por eso vale la pena decirlo antes que nadie.'
+      : 'La afición no ha fallado todavía. ¿Te atreves a llevarle la contraria?'));
+    return box;
+  }
+
+  function sealedList(kind, items) {
+    if (!items.length) return null;
+    const hit = kind === 'hit';
+    const box = make('section', 'cam-tk-list ' + (hit ? 'is-hit' : 'is-miss'));
+    const id = hit ? 'camTkLaurels' : 'camTkFallen';
+    box.setAttribute('aria-labelledby', id);
+    const head = make('div', 'cam-tk-list-head');
+    head.append(icon(hit ? LAUREL : COLUMN, 22));
+    const h = make('h2', 'cam-tk-list-title', hit ? 'Laureles' : 'Columnas caídas');
+    h.id = id;
+    head.append(h, make('span', 'cam-tk-list-sub', hit ? 'nadie le creyó y pasó' : 'todos lo creían'));
+    box.append(head);
+    const list = make('ol', 'cam-tk-items');
+    for (const t of items) {
+      const v = verdictOf(t), pct = pctOf(t);
+      const li = make('li', 'cam-tk-item');
+      li.append(titleButton(t, 'cam-tk-item-title'));
+      const meta = make('p', 'cam-tk-item-meta');
+      if (v.score) meta.append(make('b', null, v.score), ' · ');
+      meta.append((pct == null ? 'sin votos' : (pct < 50 ? 'solo el ' : 'el ') + pct + ' % lo creía') + ' · @' + (t.author || 'aficionado'));
+      li.append(meta);
+      const admin = adminSeal(t, true);
+      if (admin) li.append(admin);
+      list.append(li);
+    }
+    box.append(list);
+    return box;
+  }
+
+  function waitingList(items) {
+    if (!items.length) return null;
+    const box = make('section', 'cam-tk-waiting');
+    box.setAttribute('aria-labelledby', 'camTkWaiting');
+    const h = make('h2', 'cam-tk-list-title', 'Esperan tu veredicto');
+    h.id = 'camTkWaiting';
+    box.append(h, make('p', 'cam-tk-note', 'Ya pasó la fecha. ¿Se cumplió? La afición opina y un admin lo sella.'));
+    for (const t of items) {
+      const v = verdictOf(t) || {};
+      const item = make('article', 'cam-tk-wait');
+      item.append(titleButton(t, 'cam-tk-item-title'));
+      const row = make('div', 'cam-tk-wait-row');
+      const yes = Number(v.yes_votes) || 0, no = Number(v.no_votes) || 0;
+      row.append(make('span', 'cam-tk-wait-meta', '@' + (t.author || 'aficionado') + (whenLabel(t) ? ' · ' + whenLabel(t).toLowerCase() : '') + (yes + no ? ' · ' + yes + ' sí, ' + no + ' no' : '')));
+      if (!(state.me && state.me === t.author_id)) {
+        const si = make('button', 'cam-tk-wait-btn is-yes', 'Se cumplió');
+        const nope = make('button', 'cam-tk-wait-btn is-no', 'No');
+        si.type = nope.type = 'button';
+        si.setAttribute('aria-pressed', String(v.my_verdict === true));
+        nope.setAttribute('aria-pressed', String(v.my_verdict === false));
+        si.addEventListener('click', () => voteVerdict(t, true, si));
+        nope.addEventListener('click', () => voteVerdict(t, false, nope));
+        row.append(si, nope);
+      }
+      item.append(row);
+      const admin = adminSeal(t, false);
+      if (admin) item.append(admin);
+      box.append(item);
+    }
+    return box;
+  }
+
+  // ---------- Pintar ----------
+  function header() {
+    const head = make('header', 'cam-tk-head');
+    head.append(make('p', 'cam-tk-kicker', 'El Oráculo · Takes'));
+    const h = make('h1', 'cam-tk-title', '¿Va a pasar?');
+    h.id = 'camTakesTitle';
+    head.append(h, make('p', 'cam-tk-sub', 'Un Take a la vez. Tu respuesta cuenta como apoyar o cuestionar.'));
+    const b = make('button', 'cam-tk-publish');
+    b.type = 'button';
+    b.append(icon(PLUS, 16), make('span', null, 'Publicar mi Take'));
+    b.addEventListener('click', publish);
+    head.append(b);
+    const chips = make('div', 'cam-tk-chips');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Deporte');
+    for (const [key, label] of CHIPS) {
+      const c = make('button', 'cam-tk-chip', label);
+      c.type = 'button';
+      c.setAttribute('aria-pressed', String(key === state.sport));
+      c.addEventListener('click', () => {
+        if (state.sport === key) return;
+        state.sport = key; state.index = 0; state.answered = null;
+        render();
+      });
+      chips.append(c);
+    }
+    head.append(chips);
+    return head;
+  }
+
+  function render() {
+    const nodes = [header()];
+    if (!state.loaded) {
+      const sk = make('div', 'cam-tk-skeleton');
+      sk.setAttribute('aria-hidden', 'true');
+      nodes.push(sk);
+      if (state.error) nodes.push(make('p', 'cam-tk-note', 'No se pudieron cargar los Takes. Inténtalo de nuevo en un momento.'));
+      root.replaceChildren(...nodes);
+      root.setAttribute('aria-busy', String(state.loading));
+      return;
+    }
+    const takes = state.takes.filter(inSport);
+    const byStatus = s => takes.filter(t => status(t) === s);
+    const open = byStatus('open').filter(t => !(state.me && t.author_id === state.me) || (state.answered && state.answered.id === String(t.id)));
+    const time = t => decides(t)?.getTime() ?? Infinity;
+    // Primero los que aún no respondiste; dentro, los que se deciden antes.
+    const answeredId = state.answered?.id;
+    const deck = open.slice().sort((a, b) => {
+      const va = (Number(a.my_vote) || 0) !== 0 && String(a.id) !== answeredId, vb = (Number(b.my_vote) || 0) !== 0 && String(b.id) !== answeredId;
+      return (va - vb) || (time(a) - time(b)) || (new Date(b.created_at) - new Date(a.created_at));
+    });
+    if (answeredId) {
+      const at = deck.findIndex(t => String(t.id) === answeredId);
+      if (at >= 0) state.index = at;
+    }
+    const sealed = byStatus('sealed');
+    const laurels = sealed.filter(t => verdictOf(t).outcome === 'hit').sort((a, b) => (pctOf(a) ?? 50) - (pctOf(b) ?? 50)).slice(0, 3);
+    const fallen = sealed.filter(t => verdictOf(t).outcome === 'miss').sort((a, b) => (pctOf(b) ?? 50) - (pctOf(a) ?? 50)).slice(0, 3);
+    const waiting = byStatus('waiting').sort((a, b) => time(b) - time(a)).slice(0, isAdmin() ? 12 : 3);
+
+    nodes.push(deckCard(deck), verdictBlock(sealed));
+    for (const block of [sealedList('hit', laurels), sealedList('miss', fallen), waitingList(waiting)]) if (block) nodes.push(block);
+    const keep = document.activeElement && root.contains(document.activeElement) ? document.activeElement.className : null;
+    root.replaceChildren(...nodes);
+    root.setAttribute('aria-busy', 'false');
+    if (keep && /cam-tk-chip/.test(keep)) root.querySelector('.cam-tk-chip[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+
+  function show() {
+    root.hidden = false;
+    if (!state.loaded) render();
+    load(false);
+  }
+
+  document.addEventListener('ae:takes-updated', event => {
+    if (event?.detail?.source === 'oraculo') return;
+    state.last = 0;
+    if (!root.hidden) load(true);
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !root.hidden) load(false); });
+
+  window.camTakesOraculo = Object.freeze({ show, reload: () => load(true), _state: state });
+  // Si la página ya abrió en Takes (?s=takes) antes de este script, se pinta ahora.
+  if (document.body.classList.contains('cam-is-takes')) show();
+})();

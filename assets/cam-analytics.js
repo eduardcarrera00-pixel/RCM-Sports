@@ -11,7 +11,7 @@
   const SESSION_WINDOW = 30 * 60 * 1000;
   const VISITOR_WINDOW = 30 * 24 * 60 * 60 * 1000;
   const sections = {'Todos':'Inicio','Picks':'Picks','NFL':'NFL','Fútbol':'Fútbol',
-    'Opiniones':'Opiniones','Fútbol Americano Colegial':'Colegial','NBA':'NBA',
+    'Takes':'Takes','Opiniones':'Opiniones','Fútbol Americano Colegial':'Colegial','NBA':'NBA',
     'Tenis':'Tenis','Ciclismo':'Ciclismo'};
   const safe = (v,length=80) => String(v||'').replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,length);
   const uuid = () => (window.crypto?.randomUUID?.()||null);

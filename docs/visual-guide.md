@@ -658,3 +658,28 @@ destinos con las mismas zonas seguras (Historia, TikTok, Publicación, X, Foto).
   píldora.
 - Escudos de los equipos solo si el CDN los entrega con permiso CORS; si no,
   abreviaturas (la ficha nunca falla por un escudo).
+
+## Takes · «El Oráculo» en el lugar de Actualidad · 18 dic 2026
+
+Pedido de Eduard: Actualidad sale de la navegación y Takes ocupa su sitio. Barra del
+teléfono **Inicio · NFL · Fútbol · Picks · Takes** (Perfil sigue arriba); cabecera del
+ordenador igual, con Perfil al final. NFL y Fútbol no cambian. `?s=takes` abre la
+sección y la dirección vieja `?s=opiniones` también; un enlace a una opinión
+(`?opinion=…`) sigue abriendo su lectura.
+
+- Cabecera centrada: «El Oráculo · Takes» (Cinzel), «¿Va a pasar?» (Playfair cursiva),
+  una línea de explicación, «+ Publicar mi Take» y fichas Todo · NFL · Fútbol · Otros.
+- El mazo: un Take a la vez en tarjeta crema (de día, azul noche como «La cita»):
+  liga, fecha que se lee del título («Sáb 19»), titular, autor y «No va a pasar» /
+  «Va a pasar» (cuentan como cuestionar / apoyar). Tras responder: barra de la
+  afición, «Vas con el N %» o «Vas contra…», y «Siguiente Take ›».
+- El veredicto: «La mayoría acertó X de Y» con un punto por Take sellado (dorado si
+  la mayoría acertó). Laureles (se cumplió y casi nadie lo creía) y Columnas caídas
+  (todos lo creían y no) con el marcador. «Esperan tu veredicto»: Takes cuya fecha ya
+  pasó, con «Se cumplió» / «No».
+- El sello lo ponen los admins desde la misma sección (Se cumplió / No se cumplió y
+  marcador opcional); un Take sellado ya no admite votos. No es una puntuación.
+- Archivos: `assets/cam-takes-oraculo.js/.css` (CSS al final de `style-sources.json`),
+  migración `supabase/migrations/20261218213000_cam_take_verdicts.sql`
+  (`cam_take_records.verdicts`, `verdict_votes`, `ae_public_take_verdicts`,
+  `ae_set_take_verdict`, `ae_vote_take_verdict`). Prueba: `python3 -B tests/takes-oraculo.py`.

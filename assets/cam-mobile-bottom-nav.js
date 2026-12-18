@@ -1,4 +1,6 @@
-/* CAM SPORTS — phone app dock: Inicio · NFL · Fútbol · Picks · Actualidad.
+/* CAM SPORTS — phone app dock: Inicio · NFL · Fútbol · Picks · Takes.
+   18 dic 2026 (pedido de Eduard): Takes ocupa el lugar de Actualidad, que sale
+   de la navegación (su botón sigue en la página, oculto, para los enlaces viejos).
    Reuses the real header category buttons (same handlers, same filterByCategory);
    only their place and order change on phones. Perfil lives in the header
    and opens the profile (or sign-in).
@@ -17,8 +19,8 @@
   const originalOrder = buttons.slice();
   const byCategory = key => buttons.find(button => button.dataset.category === key) || null;
   const home = byCategory('Todos');
-  const opinions = byCategory('Opiniones');
-  const DOCK = ['Todos', 'NFL', 'Fútbol', 'Picks', 'Opiniones'];
+  const takes = byCategory('Takes');
+  const DOCK = ['Todos', 'NFL', 'Fútbol', 'Picks', 'Takes'];
   const dockButtons = DOCK.map(byCategory).filter(Boolean);
   const originalButtonLabels = new Map(buttons.map(button => [button, button.getAttribute('aria-label')]));
   const homeOriginal = home ? { html: home.innerHTML, hidden: home.hidden } : null;
@@ -62,9 +64,9 @@
       if (on) { button.setAttribute('aria-current', 'page'); active = button; }
       else button.removeAttribute('aria-current');
     }
-    if (opinions) {
-      if (opinions.classList.contains('active')) opinions.setAttribute('aria-current', 'page');
-      else opinions.removeAttribute('aria-current');
+    if (takes) {
+      if (takes.classList.contains('active')) takes.setAttribute('aria-current', 'page');
+      else takes.removeAttribute('aria-current');
     }
     lastActive = active;
     labelProfile();
@@ -82,13 +84,13 @@
     // The five real category buttons retain their original handlers.
     for (const button of dockButtons) nav.appendChild(button);
     for (const button of originalOrder) {
-      if (!dockButtons.includes(button) && button !== opinions) nav.appendChild(button);
+      if (!dockButtons.includes(button) && button !== takes) nav.appendChild(button);
     }
     if (actions && profile.parentNode !== actions) {
       const theme = actions.querySelector("#themeToggle");
       actions.insertBefore(profile, theme?.parentNode === actions ? theme.nextSibling : actions.firstChild);
     }
-    for (const button of dockButtons) button.setAttribute('aria-label', button === home ? 'Inicio' : button === opinions ? 'Actualidad' : button.dataset.category);
+    for (const button of dockButtons) button.setAttribute('aria-label', button === home ? 'Inicio' : button.dataset.category);
   }
 
   function desktopLayout() {

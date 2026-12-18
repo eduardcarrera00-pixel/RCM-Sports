@@ -60,12 +60,12 @@
       --dk-tab: #d2c0a6;
     }
 
-    /* ---------- cabecera: Inicio · NFL · Fútbol · Picks · Actualidad · Perfil ---------- */
+    /* ---------- cabecera: Inicio · NFL · Fútbol · Picks · Takes · Perfil (18 dic: Takes en lugar de Actualidad) ---------- */
     html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn[data-category="Todos"] { order: 1 !important; }
     html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn[data-category="NFL"] { order: 2 !important; }
     html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn[data-category="Fútbol"] { order: 3 !important; }
     html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn[data-category="Picks"] { order: 4 !important; }
-    html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn[data-category="Opiniones"] { order: 5 !important; }
+    html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn[data-category="Takes"] { order: 5 !important; }
     html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn:not([data-category]) { order: 6 !important; }
     html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn[data-category="Todos"]:not([hidden]) { display: inline-flex !important; }
     /* Perfil vive en la navegación (abre el perfil o el acceso), como en el teléfono. */

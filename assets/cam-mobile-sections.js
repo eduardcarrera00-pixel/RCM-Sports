@@ -30,8 +30,11 @@
     Picks: { key: 'picks', group: 'picks', label: 'Picks', tabs: [['picks', 'Picks'], ['chefs', 'Chefs'], ['historial', 'Historial']] }
   };
   // Address of each top-level page (Inicio has none).
-  const SLUGS = { NFL: 'nfl', 'Fútbol': 'futbol', Picks: 'picks', Opiniones: 'opiniones' };
+  const SLUGS = { NFL: 'nfl', 'Fútbol': 'futbol', Picks: 'picks', Takes: 'takes', Opiniones: 'opiniones' };
   const FROM_SLUG = Object.fromEntries(Object.entries(SLUGS).map(([category, slug]) => [slug, category]));
+  // 18 dic 2026: Actualidad sale de la navegación y Takes ocupa su lugar; ?s=opiniones abre Takes.
+  // (Un enlace a una opinión, ?opinion=…, sigue abriendo su lectura.)
+  FROM_SLUG.opiniones = 'Takes';
   // Which tab owns each part (kept in step with the CSS hiding rules).
   const OWNERS = {
     sport: {

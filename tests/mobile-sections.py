@@ -3,7 +3,8 @@
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red).
 
 Cubre, a 320/390 px de día y de noche (y 1366 px para escritorio):
-  · la barra inferior Inicio · NFL · Fútbol · Picks · Perfil (Perfil al final);
+  · la barra inferior Inicio · NFL · Fútbol · Picks · Takes (18 dic 2026: Takes en el
+    lugar de Actualidad; Perfil sigue en el encabezado);
   · NFL: La semana · Takes · Noticias (La semana con La Quiniela; los Power
     Rankings de NFL van en Noticias); Fútbol: La semana ·
     Takes · Noticias; qué módulo enseña cada pestaña (Savant · Rookie, debajo
@@ -90,7 +91,7 @@ def phone(width, dark):
     with fp.full_page(fake_js=FAKE, dark=dark, width=width, height=800) as page:
         page.wait_for_timeout(800)
         st = page.evaluate(STATE)
-        assert st['dock'] == ['Todos', 'NFL', 'Fútbol', 'Picks', 'Opiniones'], f'{where}: barra inferior {st["dock"]}'
+        assert st['dock'] == ['Todos', 'NFL', 'Fútbol', 'Picks', 'Takes'], f'{where}: barra inferior {st["dock"]}'
         assert not st['bar'], f'{where}: Inicio no lleva pestañas'
 
         for cat, slug, tabs, expect in [('NFL', 'nfl', NFL_TABS, NFL_EXPECT), ('Fútbol', 'futbol', SPORT_TABS, SPORT_EXPECT),
@@ -147,10 +148,10 @@ def phone(width, dark):
         page.click('body > nav.cam-mobile-bottom-nav > button[data-category="NFL"]'); page.wait_for_timeout(900)
         assert page.evaluate('scrollY') < 5, f'{where}: tocar NFL otra vez no sube'
 
-        # Opiniones sigue en el encabezado y no lleva pestañas.
-        page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Opiniones"]'); page.wait_for_timeout(700)
+        # Takes (en el lugar de Actualidad) no lleva pestañas.
+        page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Takes"]'); page.wait_for_timeout(700)
         st = page.evaluate(STATE)
-        assert st['cat'] == 'Opiniones' and not st['bar'] and st['url'] == '?s=opiniones', f'{where}: Opiniones {st}'
+        assert st['cat'] == 'Takes' and not st['bar'] and st['url'] == '?s=takes', f'{where}: Takes {st}'
 
         # Perfil (sin sesión) abre el acceso.
         page.click('#camNavProfile'); page.wait_for_timeout(400)
@@ -183,7 +184,7 @@ def desktop(dark):
     with fp.full_page(fake_js=FAKE, dark=dark, width=1366, height=900, scale=1) as page:
         page.wait_for_timeout(800)
         order = page.evaluate("[...document.querySelectorAll('header nav.ae-sport-nav > button')].filter(b => !b.hidden && b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(b => b.dataset.category || b.id)")
-        assert order == ['Todos', 'NFL', 'Fútbol', 'Picks', 'Opiniones', 'camNavProfile'], f'{where}: menú de escritorio {order}'
+        assert order == ['Todos', 'NFL', 'Fútbol', 'Picks', 'Takes', 'camNavProfile'], f'{where}: menú de escritorio {order}'
         for cat, tabs in [('NFL', ['semana', 'takes', 'noticias']), ('Picks', ['picks', 'chefs', 'historial'])]:
             page.evaluate('c => filterByCategory(c)', cat); page.wait_for_timeout(700)
             assert not page.evaluate("document.getElementById('camSectionTabs').hidden"), f'{where} {cat}: faltan las pestañas en escritorio'

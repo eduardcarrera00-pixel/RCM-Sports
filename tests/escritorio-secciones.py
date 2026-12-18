@@ -262,9 +262,10 @@ def sections(width, dark):
             check(st['overflow'] <= 0, f'{where}: {query} scroll horizontal {st["overflow"]}')
             clipped = page.evaluate(TEXT_CHECK, ['body > header nav', '#camSectionTabs', '#camDeskRail', '#camDeskAside'])
             check(not clipped, f'{where}: {query} textos recortados {clipped}')
+        # 18 dic 2026: Actualidad sale de la navegación; su dirección vieja abre Takes.
         visit(page, '?s=opiniones')
         st = page.evaluate(STATE)
-        check(st['cat'] == 'Opiniones' and not st['bar'] and st['navCurrent'] == ['Actualidad'], f'{where}: Actualidad {st["cat"]} {st["bar"]} {st["navCurrent"]}')
+        check(st['cat'] == 'Takes' and not st['bar'] and st['navCurrent'] == ['Takes'], f'{where}: ?s=opiniones abre Takes {st["cat"]} {st["bar"]} {st["navCurrent"]}')
         check(not page.errors, f'{where}: errores {page.errors}')
 
 SPORT = r"""() => {
@@ -327,7 +328,7 @@ def sport(width, dark):
         sp = page.evaluate(SPORT)
         check(sp['rankings'][0] and not sp['asideOn'], f'{where}: Noticias NFL con Power Rankings y sin carril derecho {sp["rankings"]} {sp["asideOn"]}')
         # Al ir a Actualidad, Lo más leído pasa a su hueco de Actualidad (no se queda suelto en el carril).
-        visit(page, '?s=futbol&v=noticias'); page.click('body > header nav.ae-sport-nav button[data-category="Opiniones"]'); page.wait_for_timeout(900)
+        visit(page, '?s=futbol&v=noticias'); page.evaluate("filterByCategory('Opiniones')"); page.wait_for_timeout(900)
         check(page.evaluate("!!document.querySelector('#aeOpinionsTrendingSlot > #aeTrendingPortada')"), f'{where}: Lo más leído no llegó a su hueco de Actualidad')
         check(page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, f'{where}: scroll horizontal en NFL/Fútbol')
         check(not page.errors, f'{where}: errores {page.errors}')
@@ -381,7 +382,7 @@ def picks_and_opinions(width, dark):
               f'{where}: Chefs a todo el ancho, lado a lado {pk["boards"]} feed={pk["feed"]}')
         clipped = page.evaluate(TEXT_CHECK, ['#footballTakes'])
         check(not clipped, f'{where} Chefs: textos recortados {clipped}')
-        page.click('body > header nav.ae-sport-nav button[data-category="Opiniones"]'); page.wait_for_timeout(1500)
+        page.evaluate("filterByCategory('Opiniones')"); page.wait_for_timeout(1500)
         op = page.evaluate(OPINIONS)
         # «Actualidad moderna» (9 nov) trae su propia columna derecha: no se presta nada.
         check(op['aside'] == [] and all(op['slots']) and op['highlightsHome'] == 'aeOpinions', f'{where}: Actualidad con Opinadores y Lo más leído en su sitio {op}')
