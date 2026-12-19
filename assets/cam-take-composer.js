@@ -247,21 +247,21 @@
   // Un Take es una opinión que alguien pueda discutir, con su porqué; no una línea de apuesta.
   const EXAMPLES = {
     football: [
-      ['A este Liverpool le falta un 9', 'Domina, pero sin un delantero de área no convierte. Se le van a escapar puntos que hoy da por ganados.'],
+      ['Este Arsenal empata demasiado para ser campeón', 'Juega bien, pero deja ir partidos que un campeón gana. El City lo va a pasar antes de marzo.'],
       ['El Bayern no pasa de octavos', 'El 3–5 del Slavia no fue casualidad: en cuanto le corren a la espalda, se parte.'],
-      ['Gilberto Mora será Balón de Oro en 2030', 'Con 18 años ya decide partidos en México. Cuando llegue a Europa va a explotar.'],
+      ['Gilberto Mora será Balón de Oro en 2030', 'Con 18 años ya juega como si llevara diez. En cuatro años nadie va a estar a su nivel.'],
       ['Este Madrid gana partidos feos como nadie', 'Y eso también es saber jugar: por eso gana fuera cuando todos lo daban por muerto.'],
-      ['Cruz Azul va por el tricampeonato', 'Es el plantel más completo de México y en el Clausura vuelve a ser el rival a vencer.']
+      ['Cruz Azul también gana el Clausura y hace el tricampeonato', 'Es el plantel más completo de México y ya sabe ganar finales. Nadie le quita la corona.']
     ],
     nfl: [
-      ['Los Bears llegan al Super Bowl', 'Con esa defensa y enero en Soldier Field, nadie quiere ir a Chicago.'],
+      ['Los Bears llegan al Super Bowl', 'Le meten puntos a cualquiera, y en enero nadie quiere ir a jugar a Soldier Field.'],
       ['Dak se va a retirar sin ningún anillo', 'Números de sobra en temporada regular, pero en enero siempre le pesa el partido.'],
       ['Este año el campeón no está en el top 5 del ranking', 'Enero se juega con defensa y con el equipo que llega sano, no con el que ganó en octubre.'],
       ['El mejor QB de la temporada no va a ganar el MVP', 'El premio se lo lleva el que tiene el mejor récord, no el que mejor juega.']
     ],
     general: [
-      ['Este año el campeón de F1 se decide en la última carrera', 'Los coches están más parejos que nunca y nadie va a escaparse antes del verano.'],
-      ['El próximo gran ciclista sale de Latinoamérica', 'La generación que viene de Colombia y Ecuador ya gana en Europa con 21 años.']
+      ['El campeón de F1 se decide en la última carrera', 'Nadie se va a escapar: van a llegar tres pilotos con opciones al último Gran Premio.'],
+      ['El próximo ganador del Tour sale de Latinoamérica', 'Hay una generación que sube como nadie. En cinco años uno de ellos gana en París.']
     ]
   };
   let exampleTurn = Math.floor(Math.random() * 5);

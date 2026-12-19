@@ -61,7 +61,7 @@ def run(dark):
         page.check('#freeTakesForm input[name="sport"][value="football"]', force=True)
         page.wait_for_timeout(100)
         s = page.evaluate(STATE)
-        futbol = ['Liverpool', 'Bayern', 'Gilberto', 'Madrid', 'Cruz Azul']
+        futbol = ['Arsenal', 'Bayern', 'Gilberto', 'Madrid', 'Cruz Azul']
         check(any(w in s['title'] for w in futbol), tag + ': al elegir Fútbol cambia el ejemplo → ' + s['title'])
         type_in(page, '#freeTakesForm input[name="title"]', 'Green Bay anotará al menos 30 puntos ante Miami')
         page.wait_for_timeout(100)
