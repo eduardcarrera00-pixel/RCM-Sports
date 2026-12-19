@@ -683,3 +683,13 @@ sección y la dirección vieja `?s=opiniones` también; un enlace a una opinión
   migración `supabase/migrations/20261218213000_cam_take_verdicts.sql`
   (`cam_take_records.verdicts`, `verdict_votes`, `ae_public_take_verdicts`,
   `ae_set_take_verdict`, `ae_vote_take_verdict`). Prueba: `python3 -B tests/takes-oraculo.py`.
+
+## Takes que se creen · «Publicar mi Take» · 18 dic 2026
+
+Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los takes» (parecían líneas de apuesta).
+
+- Arriba del formulario: **«¿Qué ves venir que los demás no?»** y «Dilo en una frase que alguien pueda discutir».
+- El título y el Take traen un ejemplo atrevido en voz de aficionado (`EXAMPLES` en `cam-take-composer.js`), según el deporte elegido y distinto cada vez que se abre.
+- Si lo escrito suena a apuesta (una cifra exacta de puntos, goles o yardas, «momio», «hándicap», «+150»…), sale bajo el título el aviso `.cam-tc-pickhint` con «Subirlo como Pick». No bloquea: se puede publicar igual. Ojo: `.cam-tc-hint` ya es la nota del dictado.
+- La semana NFL ya no propone «ganan por 10 o más» ni «remontan en el último cuarto», sino ideas con opinión. La escala dice «más se recuerda si aciertas» (los Takes no dan puntos por ahora).
+- Prueba: `tests/take-composer-creible.py`.

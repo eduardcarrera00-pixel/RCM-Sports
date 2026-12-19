@@ -16,7 +16,12 @@
      take»): ya no hay contador ni tope de 1800. Solo queda un tope de seguridad muy alto
      (SAFETY, el mismo que pone la base de datos) para que nadie llene la web pegando
      textos enormes. «Mejorar» con IA trabaja hasta MODEL_MAX caracteres; un Take más
-     largo se ordena aquí mismo, sin gastar mejoras. */
+     largo se ordena aquí mismo, sin gastar mejoras.
+   · Ejemplos que se creen (18 dic 2026, Eduard: los Takes de la página «no son lo que
+     esperamos»): arriba, «¿Qué ves venir que los demás no?»; el título y el Take traen
+     cada vez un ejemplo atrevido en voz de aficionado (según el deporte elegido), y si
+     lo que se escribe suena a apuesta (una cifra exacta de puntos o goles, momio,
+     hándicap) sale un aviso amable con «Subirlo como Pick». */
 (() => {
   'use strict';
 
@@ -238,6 +243,59 @@
     }
   }
 
+  /* ---------- Ejemplos y aviso de apuesta ---------- */
+  // Un Take es una opinión que alguien pueda discutir, con su porqué; no una línea de apuesta.
+  const EXAMPLES = {
+    football: [
+      ['A este Liverpool le falta un 9', 'Domina, pero sin un delantero de área no convierte. Se le van a escapar puntos que hoy da por ganados.'],
+      ['El Bayern no pasa de octavos', 'El 3–5 del Slavia no fue casualidad: en cuanto le corren a la espalda, se parte.'],
+      ['Gilberto Mora será Balón de Oro en 2030', 'Con 18 años ya decide partidos en México. Cuando llegue a Europa va a explotar.'],
+      ['Este Madrid gana partidos feos como nadie', 'Y eso también es saber jugar: por eso gana fuera cuando todos lo daban por muerto.'],
+      ['Cruz Azul va por el tricampeonato', 'Es el plantel más completo de México y en el Clausura vuelve a ser el rival a vencer.']
+    ],
+    nfl: [
+      ['Los Bears llegan al Super Bowl', 'Con esa defensa y enero en Soldier Field, nadie quiere ir a Chicago.'],
+      ['Dak se va a retirar sin ningún anillo', 'Números de sobra en temporada regular, pero en enero siempre le pesa el partido.'],
+      ['Este año el campeón no está en el top 5 del ranking', 'Enero se juega con defensa y con el equipo que llega sano, no con el que ganó en octubre.'],
+      ['El mejor QB de la temporada no va a ganar el MVP', 'El premio se lo lleva el que tiene el mejor récord, no el que mejor juega.']
+    ],
+    general: [
+      ['Este año el campeón de F1 se decide en la última carrera', 'Los coches están más parejos que nunca y nadie va a escaparse antes del verano.'],
+      ['El próximo gran ciclista sale de Latinoamérica', 'La generación que viene de Colombia y Ecuador ya gana en Europa con 21 años.']
+    ]
+  };
+  let exampleTurn = Math.floor(Math.random() * 5);
+  function setExample() {
+    const sport = checked()?.value;
+    const list = EXAMPLES[sport === 'nfl' ? 'nfl' : sport === 'football' ? 'football' : OTHER_SPORTS.has(sport) ? 'general' : (exampleTurn % 2 ? 'nfl' : 'football')];
+    const [title, body] = list[exampleTurn % list.length];
+    const t = field('title'), b = field('body');
+    if (t) t.placeholder = 'Ej.: ' + title;
+    if (b) b.placeholder = 'Ej.: ' + body;
+  }
+  // Una cifra exacta de puntos, goles, yardas… o palabras de apuesta: eso es un Pick.
+  const BET = /(?:al menos|como m[ií]nimo|como m[aá]ximo|m[aá]s de|menos de|over|under)\s+\d+(?:[.,]5)?\s*(?:puntos|pts|goles|yardas|touchdowns?|tds?|recepciones|capturas|tiros|c[oó]rners|tarjetas|carreras)|h[aá]ndicap|\bmomios?\b|\bcuotas?\b|\bparlay\b|\b[+-]\d{3}\b|\b\d+[.,]5\s*(?:puntos|goles|yardas)/i;
+  function betHint() {
+    const box = form.querySelector('.cam-tc-pickhint');
+    if (!box) return;
+    const text = (field('title')?.value || '') + ' \n' + (field('body')?.value || '');
+    const bet = BET.test(text);
+    if (bet === !box.hidden) return;
+    box.hidden = !bet;
+    box.replaceChildren();
+    if (!bet) return;
+    box.append(el('span', null, 'Esto suena a apuesta. Las apuestas van en Picks; un Take es tu opinión, algo que alguien pueda discutir.'));
+    if (typeof window.aeOpenPickComposer === 'function') {
+      const go = el('button', 'cam-tc-pickhint-btn', 'Subirlo como Pick');
+      go.type = 'button';
+      go.addEventListener('click', () => {
+        try { dialog?.close(); } catch {}
+        window.aeOpenPickComposer();
+      });
+      box.append(go);
+    }
+  }
+
   /* ---------- Ordenar en el navegador (sin cuenta o si la mejora no responde) ---------- */
   // Arreglos seguros que no cambian lo que se dijo: muletillas del dictado, palabras
   // repetidas, mayúsculas, espacios y puntuación, acentos que no admiten duda y nombres
@@ -426,8 +484,9 @@
     form.addEventListener('change', onSportChange);
     form.addEventListener('input', event => {
       if (event.target === field('competition') && !isOther()) paint();
-      guide();
+      guide(); betHint();
     });
+    form.addEventListener('change', event => { if (event.target?.name === 'sport') setExample(); });
     form.addEventListener('reset', () => window.setTimeout(() => {
       custom = false; lastVersion = null; undo = null; better();
       const radio = otros(); if (radio) radio.value = 'general';
@@ -437,9 +496,10 @@
     // Cada vez que se abre: lee lo que traiga (borrador, deporte de la sección, idea del duelo).
     new MutationObserver(() => {
       if (!dialog.open) { ui.syncedOnce = false; return; }
-      sync(); guide();
+      exampleTurn += 1;
+      sync(); guide(); setExample(); betHint();
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
-    sync(); guide();
+    sync(); guide(); setExample();
   }
 
   // Validación propia (el formulario es novalidate): mensajes claros y el foco al campo.

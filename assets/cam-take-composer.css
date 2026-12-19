@@ -285,3 +285,26 @@
     html body #aeTakeComposerDialog.cam-tc .cam-tc-improve[aria-busy="true"] svg { animation:none!important; }
   }
 }
+
+/* 18 dic 2026 · Takes que se creen: la pregunta de arriba y el aviso cuando lo
+   escrito suena a apuesta (con «Subirlo como Pick»). */
+@layer cam-banners {
+  html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro .cam-tc-ask {
+    margin:0 0 6px!important; color:var(--tc-text)!important; font:400 15px/1.45 "Libre Baskerville",Georgia,serif!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro .cam-tc-ask strong {
+    display:block!important; margin:0 0 2px!important; color:var(--tc-ink)!important; font:600 19px/1.25 "Playfair Display",Georgia,serif!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint {
+    display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:8px 12px!important; margin:-6px 0 0!important; padding:12px 14px!important;
+    border:1px solid var(--tc-line)!important; border-left:3px solid var(--tc-gold)!important; border-radius:14px!important; background:var(--tc-card)!important;
+    color:var(--tc-text)!important; font:400 13.5px/1.45 Inter,system-ui,sans-serif!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint[hidden] { display:none!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint > span { flex:1 1 220px!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint-btn {
+    flex:0 0 auto!important; min-height:40px!important; padding:0 14px!important; border:1px solid var(--tc-gold)!important; border-radius:999px!important;
+    background:none!important; color:var(--tc-gold)!important; font:700 13px/1 Inter,system-ui,sans-serif!important; cursor:pointer!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint-btn:focus-visible { outline:2px solid var(--tc-gold)!important; outline-offset:2px!important; }
+}

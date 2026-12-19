@@ -3434,6 +3434,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
       <button id="aeTakeComposerClose" type="button" aria-label="Cerrar formulario">×</button>
     </header>
     <div id="aeTakeComposerIntro" class="cam-take-disclaimer" role="note">
+      <p class="cam-tc-ask"><strong>¿Qué ves venir que los demás no?</strong> Dilo en una frase que alguien pueda discutir.</p>
       <p>La comunidad vota y responde. <strong>Lo publicado no se edita ni se borra.</strong></p>
     </div>
     <form id="freeTakesForm" class="ae-free-compose ae-take-composer-form" novalidate>
@@ -3453,6 +3454,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
       <label class="ae-take-field cam-tc-title">Título
         <input name="title" required minlength="5" maxlength="160" autocomplete="off" placeholder="Tu Take en una frase">
       </label>
+      <p class="cam-tc-pickhint" role="note" aria-live="polite" hidden></p>
       <div class="ae-take-field ae-wide cam-tc-body">
         <label for="aeTakeBody">Tu Take</label>
         <div class="cam-tc-box">
@@ -5767,7 +5769,7 @@ updateThemeButton();
 <script src="assets/free-takes.js?v=20261215-take-historico-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
 <script src="assets/cam-take-dictado.js?v=20261214-barra-1"></script>
-<script src="assets/cam-take-composer.js?v=20261214-sin-limite-1"></script>
+<script src="assets/cam-take-composer.js?v=20261218-creible-1"></script>
 <script src="assets/ae-take-rankings.js?v=20261218-sin-puntos-1"></script>
 <script src="assets/cam-image-compress.js?v=20261021-1"></script>
 <script src="assets/ae-editorial-weekly.js?v=20261112-pick-studio-1"></script>
@@ -6693,7 +6695,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261218-takes-oraculo-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261218-creible-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261203-compartir-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261218-historica-1"></script>
@@ -6732,8 +6734,8 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- NFL y Fútbol · La semana (4 nov, teléfono; desde el 8 nov también en escritorio, en columnas). Power Rankings en Noticias. -->
 <!-- 13 nov: El marcador como menú vertical (El marcador · Clasificación · Mejores anotadores / Goleadores) en NFL y las 4 ligas. -->
 <script src="assets/cam-sport-tables.js?v=20261113-marcador-menu-1"></script>
-<script src="assets/cam-nfl-semana.js?v=20261114-encuentro-4"></script>
-<script src="assets/cam-football-semana.js?v=20261114-encuentro-4"></script>
+<script src="assets/cam-nfl-semana.js?v=20261218-creible-1"></script>
+<script src="assets/cam-football-semana.js?v=20261218-creible-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->
 <script defer src="assets/cam-escritorio.js?v=20261217-cabecera-admin-1"></script>
 <script defer src="assets/cam-sport-news-community.js?v=20261218-margen-1"></script>

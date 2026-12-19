@@ -304,7 +304,8 @@
     if (invited) {
       const ideas = el('div', null, 'cam-ns-ideas');
       const list = el('div', null, 'cam-ns-ideas-row');
-      for (const idea of ['Los ' + pickedNick + ' ganan por 10 o más', 'Los ' + pickedNick + ' remontan en el último cuarto'])
+      // 18 dic 2026: ideas con opinión (no líneas de apuesta, que son de Picks).
+      for (const idea of ['Los ' + pickedNick + ' son mejores de lo que dice el ranking', 'Nadie va a querer cruzarse con los ' + pickedNick + ' en enero'])
         list.append(action(idea, () => openTake(idea), 'cam-ns-idea', { 'aria-haspopup': 'dialog', 'aria-controls': 'aeTakeComposerDialog' }));
       ideas.append(el('p', 'Ideas para empezar', 'cam-ns-ideas-label'), list);
       box.append(ideas);
@@ -316,7 +317,7 @@
     const scale = el('p', null, 'cam-ns-take-scale');
     const bars = el('span', null, 'cam-ns-bars', { 'aria-hidden': 'true' });
     bars.append(el('span'), el('span'), el('span'));
-    scale.append(bars, el('span', 'Cuanto más atrevido, más vale si aciertas'));
+    scale.append(bars, el('span', 'Cuanto más atrevido, más se recuerda si aciertas'));
     box.append(field, scale);
     return box;
   }

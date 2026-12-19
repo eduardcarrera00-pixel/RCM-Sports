@@ -339,7 +339,7 @@
     field.append(el('span','«Gilberto Mora balón de oro 2030»','cam-ns-take-placeholder',{'aria-hidden':'true'}),pen);
     const scale=el('p',null,'cam-ns-take-scale'),bars=el('span',null,'cam-ns-bars',{'aria-hidden':'true'});
     bars.append(el('span'),el('span'),el('span'));
-    scale.append(bars,el('span','Cuanto más atrevido, más vale si aciertas'));
+    scale.append(bars,el('span','Cuanto más atrevido, más se recuerda si aciertas'));
     box.append(field,scale);
     return box;
   }
