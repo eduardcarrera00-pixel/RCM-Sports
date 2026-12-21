@@ -54,7 +54,7 @@ const BASE_URLS = [
 // nota del Manchester United salió con un balón de NFL.
 const ICON_REFS: Record<string, string[]> = {
   nfl: ["icono-podio.jpg", "icono-caida.jpg"],
-  futbol: ["icono-balon.jpg", "icono-caida.jpg"],
+  futbol: ["icono-balon-solo.jpg", "icono-caida.jpg"],
   general: ["icono-caida.jpg"],
 };
 const ICON_NAVY = "#021B43", ICON_GOLD = "#FABC55";
@@ -157,6 +157,8 @@ async function conectar(args: Json) {
 }
 
 // ── Preparar el paquete con Claude ────────────────────────────────────────
+// Qué objeto va con cada idea: sin esto el modelo dibuja calendarios con una cruz.
+const SCENE_GUIDE = "ideas for «escena»: winning or a favorite = trophy, laurel wreath, crown or podium; crisis, losing or relegation = downward zigzag arrow, fallen crown, cracked column or descending steps; improving = upward arrow or ascending steps; tough schedule = calendar page with a ball on it (no crosses or plus signs); transfer = suitcase or signed contract; injury = bandage; refereeing = whistle and card; debate = two speech bubbles; rivalry = two crossed swords; record = stopwatch or star. Add the ball of the sport.";
 const PACKAGE_TOOL = {
   name: "paquete",
   description: "Devuelve la publicación lista para revisar: nota de la web, frases del carrusel y textos de redes.",
@@ -194,7 +196,7 @@ const PACKAGE_TOOL = {
       },
       puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: las ideas clave del texto del administrador para el carrusel, una por foto, en el orden de la nota (cuántas: lo dicen las reglas; nunca más de 6). Máx. 120 caracteres cada una." },
       pregunta: { type: "string", description: "Pregunta de cierre para la última foto, máx. 80 caracteres." },
-      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a fallen crown beside a cracked column and a downward zigzag arrow», «a whistle and a referee card»). En fútbol escribe siempre «soccer ball», nunca «football»; en NFL y colegial, «American football». Una sola idea, 2 o 3 objetos como máximo. Sin corazones, personas reconocibles, nombres, logos ni texto." },
+      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a fallen crown beside a cracked column and a downward zigzag arrow», «a whistle and a referee card»). En fútbol escribe siempre «soccer ball», nunca «football»; en NFL y colegial, «American football». Una sola idea, 2 o 3 objetos como máximo (" + SCENE_GUIDE + "). Sin corazones, personas reconocibles, nombres, logos ni texto." },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
       instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 3–6 hashtags. Máx. 1200 caracteres." },
       tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 3–5 hashtags. Máx. 600 caracteres." },
@@ -800,6 +802,7 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
       `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":[${Array.from({ length: ideasFor(String(ctx.texto ?? "")) }, (_, i) => `"idea ${i + 1}"`).join(",")}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: one single idea for a flat symbolic icon, 2 or 3 simple objects at most (soccer: write «soccer ball», never «football»; NFL: «American football»), no hearts, people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
     );
   }
+  lines.push(`Para el icono, ${SCENE_GUIDE}`);
   lines.push("«falta» va vacío salvo que falte algo imprescindible. Dentro de los textos escribe los saltos de línea como \\n.");
   // 13 dic, prueba real: con el estilo arriba, Mistral lo seguía en la nota y a medias en
   // las redes (el cierre fijo salía en Instagram y no en TikTok). Al final pesa más.
@@ -927,7 +930,7 @@ function iconPrompt(escena: string, conBase: boolean, sport: IconSport = "genera
       ? "The reference images are icons from the CAM Sports Instagram. Draw a new icon in exactly the same style, not the same objects:"
       : "An icon for the CAM Sports Instagram:",
     `flat vector pictogram with only two colors, warm golden yellow (${ICON_GOLD}) shapes on a plain solid deep navy (${ICON_NAVY}) background.`,
-    "Bold, simple, chunky silhouettes; no outlines, no gradients, no shadows, no texture, no 3D.",
+    "Every shape is either full golden yellow or navy, never a third tone. Bold, simple, chunky silhouettes; no outlines, no gradients, no shadows, no texture, no 3D.",
     `The subject, one compact group, complete and centered with generous navy margins: ${sportScene(escena, sport)}.`,
     BALL_RULE[sport],
     "No words, letters, logos, team colors or recognizable people.",

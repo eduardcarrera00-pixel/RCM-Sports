@@ -177,12 +177,15 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 
 - **Por deporte (21 dic)**: una opinión del Manchester United salió con un balón de americano
   (la única referencia con balón era la de NFL y «football» es ambiguo en inglés). Ahora la
-  referencia va por deporte (`icono-balon.jpg` en fútbol), la escena se corrige
+  referencia va por deporte (`icono-balon-solo.jpg` en fútbol), la escena se corrige
   (`sportScene`) y el prompt dice qué balón es (`BALL_RULE`).
 - **Medidas fijas (21 dic)**: la página pasa el icono a los dos colores de la casa (`#021B43`
   y `#FABC55`), quita motas y lo centra al 78 % del cuadro (`normalizeIcon`). Si llega
   cortado por el borde o casi vacío, pide otro una vez; si tampoco sale (o no hay cupo), va
   un icono de la casa del mismo deporte (`HOUSE_ICON`).
+- **Qué dibujar (21 dic)**: `SCENE_GUIDE` une cada idea con sus objetos (crisis = flecha que
+  baja, escalones…). El corte entre los dos colores va donde hay menos píxeles, para que un
+  tono intermedio no quede a manchas.
 - **El deporte lo dice el texto (21 dic)**: `readSport` puntúa las palabras del texto y corrige
   al modelo cuando no hay dudas (deporte, sección y balón). Cambiar «Deporte» o «Sección»
   vuelve a dibujar el icono; al volver y preparar otra nota no se queda el icono anterior.

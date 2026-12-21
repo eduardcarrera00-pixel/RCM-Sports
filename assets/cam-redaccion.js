@@ -1632,10 +1632,18 @@ function normalizeIcon(img) {
   acc = 0;
   for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= S * S * .03) { high = v; break; } }
   if (high - low < 40) return null; // sin dibujo claro
+  // Solo dos colores: el corte va donde hay menos píxeles, para que un tono intermedio
+  // (una cruz más oscura dentro del dorado) quede entero de un lado y no a manchas.
+  let cut2 = .5, least = Infinity;
+  for (let q = .3; q <= .72; q += .02) {
+    let around = 0;
+    for (let v = Math.round(low + (high - low) * (q - .05)); v <= low + (high - low) * (q + .05); v++) around += hist[Math.max(0, Math.min(255, v))];
+    if (around < least * .98) { least = around; cut2 = q; }
+  }
   const on = new Uint8Array(S * S);
   let count = 0;
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-    const t = Math.max(0, Math.min(1, ((warm(i) - low) / (high - low) - .4) / .2));
+    const t = Math.max(0, Math.min(1, ((warm(i) - low) / (high - low) - cut2 + .06) / .12));
     for (let k = 0; k < 3; k++) d[i + k] = Math.round(ICON.gold[k]);
     d[i + 3] = Math.round(t * 255);
     if (t > .5) { on[p] = 1; count++; }

@@ -532,6 +532,16 @@ def test_art_sport():
         page.click('#rdArtBar >> text=Otro icono')
         page.wait_for_selector('#rdArtBar >> text=Icono de la casa', timeout=15000)
         assert len(drawn()) == 5 and page.evaluate('window.camRedaccion._state().art.house === true')
+        # Un tono intermedio con ruido queda entero de un color, sin manchas (21 dic, real).
+        bad['icon'] = 'data:image/png;base64,' + page.evaluate("""(() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+          x.fillStyle = '#021B43'; x.fillRect(0, 0, 512, 512); x.fillStyle = '#FABC55'; x.fillRect(120, 120, 272, 272);
+          const im = x.getImageData(200, 200, 112, 112); for (let i = 0; i < im.data.length; i += 4) { const n = Math.sin(i * 12.9898) * 9; im.data[i] = 172 + n; im.data[i + 1] = 135 + n; im.data[i + 2] = 72 + n; } x.putImageData(im, 200, 200);
+          return c.toDataURL().split(',')[1]; })()""")
+        page.click('#rdArtBar >> text=Otro icono')
+        page.wait_for_function("window.camRedaccion._state().artStatus === 'ready' && !window.camRedaccion._state().art.house")
+        mid = page.evaluate("""() => { const d = window.camRedaccion._state().art.icon.getContext('2d').getImageData(312, 312, 400, 400).data; let n = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] > 40 && d[i] < 215) n++; return n / (d.length / 4); }""")
+        assert mid < .02, mid
         # Sin cupo: se avisa y también va el de la casa.
         bad['fail'] = True
         page.click('#rdArtBar >> text=Otro icono')
