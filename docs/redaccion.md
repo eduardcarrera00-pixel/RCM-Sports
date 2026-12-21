@@ -181,7 +181,11 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
   (`sportScene`) y el prompt dice qué balón es (`BALL_RULE`).
 - **Medidas fijas (21 dic)**: la página pasa el icono a los dos colores de la casa (`#021B43`
   y `#FABC55`), quita motas y lo centra al 78 % del cuadro (`normalizeIcon`). Si llega
-  cortado por el borde o casi vacío, pide otro una vez.
+  cortado por el borde o casi vacío, pide otro una vez; si tampoco sale (o no hay cupo), va
+  un icono de la casa del mismo deporte (`HOUSE_ICON`).
+- **El deporte lo dice el texto (21 dic)**: `readSport` puntúa las palabras del texto y corrige
+  al modelo cuando no hay dudas (deporte, sección y balón). Cambiar «Deporte» o «Sección»
+  vuelve a dibujar el icono; al volver y preparar otra nota no se queda el icono anterior.
 
 ## Redactar como nota o dejarla como se escribió (12 dic)
 - En la página: «El texto de la nota» → **Que la redacte como nota** (por defecto; la

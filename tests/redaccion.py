@@ -27,6 +27,8 @@ la función cam-redaccion se responde aquí. Cubre:
   · (13 dic) estilo de escritura: el de CAM Sports (quién lo cambió) y el propio; se
     guarda solo lo que cambió, vaciar lo quita, un error no cierra la ventana y, si no
     se pudo leer, no deja escribir encima;
+  · (21 dic) el deporte lo dice el texto, el icono es de su nota y de su deporte y, si la
+    IA no dibuja nada bueno, va uno de la casa;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -480,6 +482,72 @@ def test_illustration():
         page.click('text=Preparar publicación')
         page.wait_for_selector('#rdArtBar >> text=Conecta Cloudflare (gratis)')
         assert not page.errors, page.errors
+
+
+UNITED = ('El inicio de la era de Pochettino en el Manchester United ha sido agridulce. El United es último en la Premier League con 11 puntos en 16 partidos.\n\n'
+          'Del 27 de diciembre al 10 de febrero enfrentarán 12 partidos en 45 días: Chelsea en FA Cup, Bayern Múnich y Villarreal en Champions, y Liverpool en Old Trafford.\n\n'
+          'El equipo comete errores graves en defensa y no tiene gol. El descenso sí es una posibilidad real para el United.')
+
+
+def test_art_sport():
+    """21 dic: una nota del Manchester United salió con un balón de americano. El deporte lo
+    decide el texto si no deja dudas; el icono es de su nota y de su deporte."""
+    def package(sport, kind='opinion', **extra):
+        return {'kind': kind, 'sport': sport, 'title': 'Una nota de prueba', 'summary': 'Resumen.', 'escena': 'a calendar with a football',
+                'body': [{'tipo': 'parrafo', 'texto': 'Uno de los párrafos de la nota.'}], 'puntos': ['Primera idea de la nota.', 'Segunda idea de la nota.'], **extra}
+    said, bad = {'sport': 'nfl'}, {'icon': None, 'fail': False}
+    def fn(body):
+        if body.get('accion') == 'preparar':
+            return 200, {'ok': True, 'modelo': 'x', 'paquete': package(**said)}
+        if body.get('accion') == 'ilustrar' and bad['fail']:
+            return 429, {'ok': False, 'error': 'Se acabó el cupo gratis de hoy en Cloudflare.'}
+        if body.get('accion') == 'ilustrar' and bad['icon']:
+            return 200, {'ok': True, 'icono': bad['icon'], 'escena': 'x'}
+        return art_function()(body)
+    ready = "#rdArtBar >> text=Otro icono"
+    with page_for(setup(claude=True, imagenes=True), function=fn) as page:
+        page.wait_for_selector('#rdText')
+        drawn = lambda: [c['sport'] for c in page.calls if c.get('accion') == 'ilustrar']
+        def prepare(text):
+            page.fill('#rdText', text); page.click('text=Preparar publicación'); page.wait_for_selector(ready, timeout=15000)
+        # El modelo dice NFL y el texto es del United: fútbol.
+        prepare(UNITED)
+        assert page.evaluate('window.camRedaccion._state().pkg.sport') == 'futbol' and drawn() == ['futbol'], drawn()
+        # Volver y preparar otra nota: el icono se dibuja otra vez, no se queda el anterior.
+        page.evaluate('window.__icon = window.camRedaccion._state().art.icon')
+        page.click('.rd-bar >> text=Volver'); page.wait_for_selector('#rdText')
+        said['sport'] = 'futbol'  # y ahora al revés: una de los Bears que el modelo cree fútbol
+        prepare(BEARS)
+        assert page.evaluate('window.camRedaccion._state().pkg.sport') == 'nfl' and drawn() == ['futbol', 'nfl'], drawn()
+        assert page.evaluate('window.__icon !== window.camRedaccion._state().art.icon')
+        # El admin cambia el deporte: se dibuja otro. NFL → Colegial es el mismo balón.
+        page.select_option('.rd-field:has(label:text-is("Deporte")) select', 'colegial')
+        page.wait_for_timeout(300)
+        assert drawn() == ['futbol', 'nfl'], drawn()
+        page.select_option('.rd-field:has(label:text-is("Deporte")) select', 'futbol')
+        page.wait_for_function("window.camRedaccion._state().artSport === 'futbol' && window.camRedaccion._state().artStatus === 'ready'")
+        assert drawn() == ['futbol', 'nfl', 'futbol'], drawn()
+        # Dos dibujos vacíos seguidos: va el de la casa, y se puede publicar.
+        bad['icon'] = 'data:image/png;base64,' + page.evaluate("(() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#021B43'; x.fillRect(0, 0, 256, 256); return c.toDataURL().split(',')[1]; })()")
+        page.click('#rdArtBar >> text=Otro icono')
+        page.wait_for_selector('#rdArtBar >> text=Icono de la casa', timeout=15000)
+        assert len(drawn()) == 5 and page.evaluate('window.camRedaccion._state().art.house === true')
+        # Sin cupo: se avisa y también va el de la casa.
+        bad['fail'] = True
+        page.click('#rdArtBar >> text=Otro icono')
+        page.wait_for_selector('#rdArtBar >> text=va uno de la casa', timeout=15000)
+        page.click('.rd-bar >> text=Publicar'); page.wait_for_selector('.rd-done', timeout=20000)
+        p = page.evaluate('window.__fake.published')
+        assert p['sport'] == 'futbol' and len(p['images']['twitter']) == 1 and p['cover_url'].endswith('/web.jpg'), p
+        assert not page.errors, page.errors
+        # El lector de deportes, con textos de los de verdad.
+        for text, sport in [('Cruz Azul ha sido el equipo más constante de los últimos años en la Liga MX', 'futbol'),
+                            ('Al equipo de la NFL que mejor le puede caer el primer sembrado es a los Chicago Bears', 'nfl'),
+                            ('El futbol americano colegial tiene nuevo dueño: Ohio State', 'colegial'),
+                            ('Alcaraz ganó el US Open con su mejor tenis', 'tenis'), ('Pogacar gana otra vez el Tour de Francia', 'ciclismo'),
+                            ('Los Lakers de Doncic mandan en la NBA', 'basquet'), ('Como equipo, nadie los gana', '')]:
+            got = page.evaluate('t => window.camRedaccion._readSport(t)', text)
+            assert got['sport'] == sport and got['sure'] == bool(sport), (text, got)
 
 
 MARCO = 'c7baa0e0-2922-4983-84c3-c05335d96354'

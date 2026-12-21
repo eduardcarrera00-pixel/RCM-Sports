@@ -1127,12 +1127,57 @@ function guidedKind(text, tipo) {
   if (/\b(opinion|creo que|pienso que|para mi|en mi opinion)\b/.test(n)) return {kind: 'opinion'};
   return {kind: 'noticia'};
 }
-function guessSport(text) {
-  const n = norm(text);
-  const football = /\b(champions|liga mx|laliga|premier|gol|goles|barca|real madrid|psg|bayern|futbol|america|chivas|liguilla)\b/.test(n);
-  const nfl = /\b(nfl|touchdown|quarterback|qb|super bowl|yardas)\b/.test(n) || state.teams.nfl.some(t => n.includes(' ' + norm(t.name).split(' ').at(-1) + ' '));
-  return football && !nfl ? 'futbol' : 'nfl';
+/* De qué deporte habla el texto (21 dic). El modelo a veces se equivoca (una opinión de los
+ * Bears salió como fútbol) y de eso dependen la sección y el balón del icono. Cada palabra
+ * cuenta una vez; las que no dejan duda valen 2. */
+const SPORT_WORDS = {
+  futbol: [['premier league', 2], ['liga mx', 2], ['laliga', 2], ['la liga', 1], ['serie a', 1], ['bundesliga', 2], ['champions', 1], ['europa league', 2], ['libertadores', 2], ['concacaf', 2],
+    ['fa cup', 2], ['carabao', 2], ['mundial', 1], ['liguilla', 2], ['futbol', 1], ['gol', 1], ['goles', 1], ['golazo', 1], ['portero', 1], ['porteria', 1], ['delantero', 1], ['mediocampista', 1], ['mediocampo', 1],
+    ['lateral', 1], ['penal', 1], ['penalti', 1], ['tiro libre', 1], ['fuera de lugar', 1], ['balon de oro', 2], ['descenso', 1], ['premier', 1], ['empates', 1], ['clasico', 1],
+    ['barca', 2], ['barcelona', 1], ['real madrid', 2], ['psg', 2], ['bayern', 2], ['juventus', 2], ['milan', 1], ['chelsea', 2], ['tottenham', 2], ['newcastle', 1], ['brighton', 1], ['old trafford', 2],
+    ['chivas', 2], ['cruz azul', 2], ['pumas', 1], ['tigres', 1], ['rayados', 2], ['toluca', 1], ['pachuca', 1], ['club america', 2], ['messi', 2], ['mbappe', 2], ['vinicius', 1], ['haaland', 2], ['lamine', 2], ['cristiano', 1]],
+  gridiron: [['touchdown', 2], ['touchdowns', 2], ['quarterback', 2], ['mariscal de campo', 2], ['qb', 2], ['wide receiver', 2], ['running back', 2], ['linea ofensiva', 2], ['yardas', 1], ['intercepcion', 1], ['intercepciones', 1],
+    ['futbol americano', 2], ['down', 1], ['snap', 1], ['sack', 1], ['sacks', 1], ['field goal', 2], ['draft', 1]],
+  nfl: [['nfl', 2], ['super bowl', 2], ['nfc', 2], ['afc', 2], ['soldier field', 2], ['lambeau', 2], ['mahomes', 2], ['josh allen', 2], ['lamar jackson', 2], ['caleb williams', 2], ['burrow', 1], ['pro bowl', 2]],
+  colegial: [['colegial', 2], ['ncaa', 2], ['college football', 2], ['heisman', 2], ['big ten', 2], ['big 12', 2], ['cfp', 2], ['alabama', 1], ['ohio state', 2], ['notre dame', 2], ['longhorns', 2], ['michigan', 1], ['clemson', 2], ['rose bowl', 2]],
+  tenis: [['tenis', 2], ['tenista', 2], ['atp', 2], ['wta', 2], ['grand slam', 1], ['wimbledon', 2], ['roland garros', 2], ['us open', 1], ['australian open', 2], ['alcaraz', 2], ['sinner', 2], ['djokovic', 2], ['nadal', 2], ['federer', 2], ['sabalenka', 2], ['swiatek', 2], ['raqueta', 1]],
+  ciclismo: [['ciclismo', 2], ['ciclista', 2], ['tour de francia', 2], ['giro de italia', 2], ['vuelta a espana', 2], ['pogacar', 2], ['vingegaard', 2], ['peloton', 2], ['maillot', 2], ['contrarreloj', 1], ['isaac del toro', 2]],
+  basquet: [['nba', 2], ['basquetbol', 2], ['baloncesto', 2], ['basquet', 2], ['lakers', 2], ['celtics', 2], ['warriors', 2], ['knicks', 2], ['lebron', 2], ['curry', 1], ['jokic', 2], ['doncic', 2], ['wembanyama', 2], ['canasta', 1], ['triples', 1]]
+};
+// Clubes cuyo nombre también es una palabra corriente («como»), fuera.
+const CLUB_WORDS_OUT = new Set(['como', 'lens', 'inter', 'viking', 'porto', 'lille']);
+function sportScores(text) {
+  let n = ' ' + norm(text) + ' ';
+  const score = {};
+  const count = (sport, words) => { for (const [w, v] of words) if (n.includes(' ' + w + ' ')) score[sport] = (score[sport] || 0) + v; };
+  count('gridiron', SPORT_WORDS.gridiron);
+  n = n.replaceAll(' futbol americano ', ' '); // que no cuente también como fútbol
+  for (const k of ['futbol', 'nfl', 'colegial', 'tenis', 'ciclismo', 'basquet']) count(k, SPORT_WORDS[k]);
+  count('nfl', state.teams.nfl.map(t => [norm(t.name).split(' ').at(-1), 2]));
+  const known = new Set(SPORT_WORDS.futbol.map(([w]) => w));
+  count('futbol', state.teams.champions.map(t => norm(t.name)).filter(w => w && !CLUB_WORDS_OUT.has(w) && !known.has(w)).map(w => [w, 2]));
+  return score;
 }
+// {sport, sure}: el deporte que dice el texto y si lo dice sin dudas.
+function readSport(text) {
+  const s = sportScores(text), v = k => s[k] || 0;
+  const list = [['futbol', v('futbol')], [v('colegial') > v('nfl') ? 'colegial' : 'nfl', v('gridiron') + v('nfl') + v('colegial')],
+    ['tenis', v('tenis')], ['ciclismo', v('ciclismo')], ['basquet', v('basquet')]].sort((a, b) => b[1] - a[1]);
+  const [sport, best] = list[0];
+  return {sport: best ? sport : '', sure: best >= 2 && best >= list[1][1] * 2};
+}
+const sameBall = (a, b) => a === b || [a, b].every(x => x === 'nfl' || x === 'colegial');
+// El del modelo, salvo que el texto diga otro sin dudas.
+function pickSport(model, text) {
+  const read = readSport(text);
+  if (model && (!read.sure || sameBall(model, read.sport))) return model;
+  return read.sport || model || 'nfl';
+}
+function guessSport(text) {
+  const sport = readSport(text).sport;
+  return OPINION_SPORTS.some(([v]) => v === sport) ? sport : 'nfl';
+}
+const SPORT_CATEGORY = {futbol: 'Fútbol', nfl: 'NFL', colegial: 'Fútbol Americano Colegial', tenis: 'Tenis', ciclismo: 'Ciclismo', basquet: 'Básquetbol'};
 function edition(text) {
   const m = norm(text).match(/\b(semana|jornada|week|matchday)\s+(\d{1,2})\b/);
   if (!m) return '';
@@ -1310,7 +1355,7 @@ function normalize(raw) {
   } else {
     pkg.title = oneLine(raw.title, NO_MAX);
     if (pkg.title.length < 5) pkg.missing.push('Falta el título.');
-    pkg.kicker = oneLine(raw.kicker, 40) || (kind === 'opinion' ? 'Opinión' : (raw.category || (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL')));
+    pkg.kicker = oneLine(raw.kicker, 40) || (kind === 'opinion' ? 'Opinión' : ''); // la sección de una noticia, abajo
     pkg.summary = oneLine(raw.summary, NO_MAX);
     pkg.body = (Array.isArray(raw.body) ? raw.body : []).map(b => ({tipo: b.tipo === 'subtitulo' ? 'subtitulo' : 'parrafo', texto: clean(b.texto, NO_MAX)})).filter(b => b.texto);
     if (!pkg.body.length) pkg.missing.push('Falta el texto de la nota.');
@@ -1323,8 +1368,19 @@ function normalize(raw) {
     // frases de la nota hasta las que pide el largo del texto.
     pkg.puntos = withKeyIdeas(ideas.length >= 2 ? ideas : [], pkg.body, ideasFor(state.texto));
     pkg.pregunta = oneLine(raw.pregunta, NO_MAX) || (kind === 'opinion' ? '¿Estás de acuerdo?' : '¿Tú qué opinas?');
-    if (kind === 'opinion') pkg.sport = OPINION_SPORTS.some(([v]) => v === raw.sport) ? raw.sport : guessSport(state.texto);
-    else pkg.category = CATEGORIES.includes(raw.category) ? raw.category : (guessSport(state.texto) === 'futbol' ? 'Fútbol' : 'NFL');
+    const said = state.texto + '\n' + pkg.title;
+    if (kind === 'opinion') {
+      const model = OPINION_SPORTS.some(([v]) => v === raw.sport) ? raw.sport : '';
+      const sport = pickSport(model, said);
+      pkg.sport = OPINION_SPORTS.some(([v]) => v === sport) ? sport : (model || 'nfl');
+      pkg.artSport = sport; // de básquetbol no hay Opiniones: al menos que el icono no lleve otro balón
+    } else {
+      const model = Object.keys(SPORT_CATEGORY).find(k => SPORT_CATEGORY[k] === raw.category) || '';
+      // «Picks» es una sección, no un deporte: se respeta.
+      pkg.category = raw.category === 'Picks' ? 'Picks' : SPORT_CATEGORY[pickSport(model, said)];
+      if (pkg.category === 'Picks') pkg.artSport = readSport(said).sport;
+      if (!pkg.kicker) pkg.kicker = pkg.category;
+    }
     if (!pkg.summary) pkg.summary = sentences(pkg.body.find(b => b.tipo === 'parrafo')?.texto || '')[0] || '';
   }
   pkg.escena = oneLine(raw.escena, 400);
@@ -1435,6 +1491,9 @@ function parseBodyText(text) {
 function xCount(text) { return text.replace('{enlace}', 'x'.repeat(23)).length; }
 async function showPreview() {
   const pkg = state.pkg;
+  // El icono es de esta nota: al volver y preparar otro texto no se queda el anterior.
+  const artKey = [pkg.kind, artSport(pkg), state.texto].join('|');
+  if (state.artKey !== artKey) { state.artKey = artKey; state.artRun = (state.artRun || 0) + 1; state.art = null; state.artStatus = 'idle'; state.artError = ''; state.useArt = true; }
   state.thumbs = {post: [], tiktok: []};
   const redes = state.estado?.redes || {};
   const socialOn = Boolean(redes.activas && redes.clave_buffer);
@@ -1447,8 +1506,8 @@ async function showPreview() {
     field('Título', bind(h('input', {value: pkg.title}), v => { pkg.title = v; })),
     pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; }), 'Así sale en la portada del carrusel y en el ranking de la web.') : null,
     field('Entradilla', bind(h('textarea', {rows: 2}), v => { pkg.summary = v; }), null),
-    pkg.kind === 'noticia' ? field('Sección', h('select', {onchange: ev => { pkg.category = ev.target.value; }}, CATEGORIES.map(c => h('option', {value: c, selected: c === pkg.category}, c)))) : null,
-    pkg.kind === 'opinion' ? field('Deporte', h('select', {onchange: ev => { pkg.sport = ev.target.value; }}, OPINION_SPORTS.map(([v, l]) => h('option', {value: v, selected: v === pkg.sport}, l)))) : null,
+    pkg.kind === 'noticia' ? field('Sección', h('select', {onchange: ev => { pkg.category = ev.target.value; sportChanged(pkg); }}, CATEGORIES.map(c => h('option', {value: c, selected: c === pkg.category}, c)))) : null,
+    pkg.kind === 'opinion' ? field('Deporte', h('select', {onchange: ev => { pkg.sport = ev.target.value; sportChanged(pkg); }}, OPINION_SPORTS.map(([v, l]) => h('option', {value: v, selected: v === pkg.sport}, l)))) : null,
     pkg.kind === 'power_rankings'
       ? field('Entrada (opcional)', bind(h('textarea', {rows: 3}), v => { pkg.intro = v; }, false))
       : h('details', {class: 'rd-body-details'}, h('summary', null, 'Texto completo de la nota'),
@@ -1547,7 +1606,7 @@ function paintArtBar() {
   else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Dibujando el icono… (unos segundos)')];
   else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo dibujar el icono.'), ' ', button('Reintentar', generateArt)];
   else if (state.art) content = [
-    h('span', null, state.useArt ? 'Icono de CAM Sports en la portada.' : 'Sin icono.'), ' ',
+    h('span', null, !state.useArt ? 'Sin icono.' : state.art.house ? 'Icono de la casa en la portada: el dibujo no salió bien.' : 'Icono de CAM Sports en la portada.'), ' ',
     state.useArt ? button('Otro icono', generateArt) : null,
     button(state.useArt ? 'Quitarlo' : 'Ponerlo', () => { state.useArt = !state.useArt; paintArtBar(); renderSlides(); })];
   else content = [button('Dibujar icono', generateArt)];
@@ -1617,35 +1676,59 @@ function normalizeIcon(img) {
   return {icon, good: !cut && share > .04 && share < .6};
 }
 // El deporte de la publicación, para que el balón sea el suyo.
-const ART_SPORT = {'Fútbol': 'futbol', 'NFL': 'nfl', 'Fútbol Americano Colegial': 'colegial', 'Tenis': 'tenis', 'Ciclismo': 'ciclismo'};
-const artSport = pkg => (pkg.kind === 'noticia' ? ART_SPORT[pkg.category] || 'general' : pkg.sport || 'general');
+const artSport = pkg => pkg.artSport || (pkg.kind === 'noticia' ? Object.keys(SPORT_CATEGORY).find(k => SPORT_CATEGORY[k] === pkg.category) : pkg.sport) || 'general';
+// El admin corrige el deporte: el icono se vuelve a dibujar con su balón.
+function sportChanged(pkg) {
+  const before = state.artSport;
+  pkg.artSport = '';
+  if (!state.photo && state.estado?.imagenes && state.useArt && before && !sameBall(before, artSport(pkg))) generateArt();
+}
+// Si la IA no responde o no dibuja nada que sirva, un icono de la casa del mismo deporte.
+const HOUSE_ICON = {futbol: 'icono-balon.jpg', champions: 'icono-balon.jpg', nfl: 'icono-podio.jpg', colegial: 'icono-podio.jpg'};
+function loadImage(src) {
+  return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('El icono llegó dañado. Prueba otro.')); img.src = src; });
+}
+async function houseIcon(sport) {
+  const file = HOUSE_ICON[sport];
+  if (!file) return null;
+  const art = await loadImage('../assets/redaccion-base/' + file).then(normalizeIcon).catch(() => null);
+  return art ? {icon: art.icon, bg: ICON_BG, house: true} : null;
+}
 async function generateArt() {
   const pkg = state.pkg;
   if (!pkg || state.artStatus === 'loading') return;
   state.artStatus = 'loading'; state.artError = ''; paintArtBar();
+  const sport = artSport(pkg), run = state.artRun = (state.artRun || 0) + 1;
   try {
-    const draw = () => callFunction({accion: 'ilustrar', escena: pkg.escena, sport: artSport(pkg), kind: pkg.kind, title: pkg.title});
-    let out = await draw();
-    const load = src => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('El icono llegó dañado. Prueba otro.')); img.src = src; });
-    if (out.icono) {
-      let art = normalizeIcon(await load(out.icono));
-      // Salió cortado o vacío: se pide otro una sola vez y se queda el mejor.
-      if (!art?.good) {
-        const again = await draw().then(o => o.icono ? load(o.icono) : null).then(i => i && normalizeIcon(i)).catch(() => null);
-        if (again?.good || !art) art = again || art;
+    const draw = async () => {
+      const out = await callFunction({accion: 'ilustrar', escena: pkg.escena, sport, kind: pkg.kind, title: pkg.title});
+      if (!pkg.escena && out.escena) pkg.escena = out.escena;
+      return out.icono ? normalizeIcon(await loadImage(out.icono)) : null;
+    };
+    let art = await draw();
+    // Salió cortado, vacío o lleno: se pide otro una sola vez; si tampoco, el de la casa.
+    if (!art?.good) {
+      const again = await draw().catch(() => null);
+      if (again?.good) art = again;
+      else {
+        const house = await houseIcon(sport);
+        if (house) art = house;
+        else if (!art) throw Error('El icono no salió bien. Prueba con «Otro icono».');
       }
-      if (!art) throw Error('El icono no salió bien. Prueba con «Otro icono».');
-      state.art = {icon: art.icon, bg: ICON_BG};
-    } else {
-      const [wide, tall] = await Promise.all([load(out.wide), load(out.tall)]);
-      state.art = {wide, tall};
     }
+    if (run !== state.artRun) return; // ya se dibuja el de otra nota
+    state.art = {icon: art.icon, bg: ICON_BG, house: Boolean(art.house)};
     state.useArt = true; state.artStatus = 'ready';
-    if (!pkg.escena && out.escena) pkg.escena = out.escena;
   } catch (e) {
-    state.artStatus = 'error'; state.artError = friendly(e, 'No se pudo dibujar el icono.');
+    const house = await houseIcon(sport);
+    if (run !== state.artRun) return;
+    if (house) { state.art = house; state.useArt = true; }
+    state.artStatus = 'error'; state.artError = friendly(e, 'No se pudo dibujar el icono.') + (house ? ' Mientras, va uno de la casa.' : '');
     if (e.status === 409) refreshEstado().catch(() => {});
   }
+  state.artSport = sport;
+  // Cambió el deporte mientras se dibujaba: otro, con el balón bueno.
+  if (!sameBall(sport, artSport(pkg))) return generateArt();
   paintArtBar(); renderSlides();
 }
 /* Guardar las fotos del carrusel (17 dic): «Guardar imágenes» desde la hoja de
@@ -1958,6 +2041,6 @@ function closeDialog() { const d = $('#rdDialog'); if (d.open && d.close) d.clos
 $('#rdConnectionsButton')?.addEventListener('click', openConnections);
 $('#rdDialog')?.addEventListener('click', ev => { if (ev.target === ev.currentTarget) closeDialog(); });
 
-window.camRedaccion = Object.freeze({_state: () => state, _guided: guided, _normalize: normalize, _articleHtml: articleHtml, refresh: boot});
+window.camRedaccion = Object.freeze({_state: () => state, _guided: guided, _readSport: readSport, _pickSport: pickSport, _normalize: normalize, _articleHtml: articleHtml, refresh: boot});
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

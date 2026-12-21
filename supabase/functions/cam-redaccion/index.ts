@@ -194,7 +194,7 @@ const PACKAGE_TOOL = {
       },
       puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: las ideas clave del texto del administrador para el carrusel, una por foto, en el orden de la nota (cuántas: lo dicen las reglas; nunca más de 6). Máx. 120 caracteres cada una." },
       pregunta: { type: "string", description: "Pregunta de cierre para la última foto, máx. 80 caracteres." },
-      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a fallen crown beside a cracked column and a downward zigzag arrow», «a whistle and a referee card»). En fútbol escribe siempre «soccer ball», nunca «football»; en NFL y colegial, «American football». Una sola idea, 2 o 3 objetos como máximo. Sin personas reconocibles, nombres, logos ni texto." },
+      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a fallen crown beside a cracked column and a downward zigzag arrow», «a whistle and a referee card»). En fútbol escribe siempre «soccer ball», nunca «football»; en NFL y colegial, «American football». Una sola idea, 2 o 3 objetos como máximo. Sin corazones, personas reconocibles, nombres, logos ni texto." },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
       instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 3–6 hashtags. Máx. 1200 caracteres." },
       tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 3–5 hashtags. Máx. 600 caracteres." },
@@ -788,7 +788,7 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
         : `Equipos de la NFL (id = nombre): ${ctx.nfl_teams}\nRanking vigente (${ctx.nfl_edition}): ${ctx.nfl_ranking}`,
       "",
       "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
-      `{"kind":"power_rankings","sport":"${champions ? "champions" : "nfl"}","edition":"${champions ? "Jornada 6" : "Semana 14"}, o vacío","kicker":"Power Rankings ${champions ? "Champions" : "NFL"}","title":"titular","summary":"1 o 2 frases, máximo 220 caracteres","intro":"párrafo breve de entrada, o vacío","teams":[{"id":"id exacto","nombre":"nombre exacto de la lista","frase":"una frase para la foto, máximo 110 caracteres","texto":"párrafo de la nota sobre ese equipo, con lo que dijo el administrador"}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: one single idea for a flat symbolic icon, 2 or 3 simple objects at most (soccer: write «soccer ball», never «football»; NFL: «American football»), no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+      `{"kind":"power_rankings","sport":"${champions ? "champions" : "nfl"}","edition":"${champions ? "Jornada 6" : "Semana 14"}, o vacío","kicker":"Power Rankings ${champions ? "Champions" : "NFL"}","title":"titular","summary":"1 o 2 frases, máximo 220 caracteres","intro":"párrafo breve de entrada, o vacío","teams":[{"id":"id exacto","nombre":"nombre exacto de la lista","frase":"una frase para la foto, máximo 110 caracteres","texto":"párrafo de la nota sobre ese equipo, con lo que dijo el administrador"}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: one single idea for a flat symbolic icon, 2 or 3 simple objects at most (soccer: write «soccer ball», never «football»; NFL: «American football»), no hearts, people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
     );
   } else {
     lines.push(
@@ -797,7 +797,7 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
       ideasRule(String(ctx.texto ?? "")),
       "",
       "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
-      `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":[${Array.from({ length: ideasFor(String(ctx.texto ?? "")) }, (_, i) => `"idea ${i + 1}"`).join(",")}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: one single idea for a flat symbolic icon, 2 or 3 simple objects at most (soccer: write «soccer ball», never «football»; NFL: «American football»), no people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+      `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":[${Array.from({ length: ideasFor(String(ctx.texto ?? "")) }, (_, i) => `"idea ${i + 1}"`).join(",")}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: one single idea for a flat symbolic icon, 2 or 3 simple objects at most (soccer: write «soccer ball», never «football»; NFL: «American football»), no hearts, people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
     );
   }
   lines.push("«falta» va vacío salvo que falte algo imprescindible. Dentro de los textos escribe los saltos de línea como \\n.");
@@ -907,9 +907,13 @@ function sportScene(escena: string, sport: IconSport): string {
     return escena
       .replace(/\b(?:american\s+)?football(?=\s+(?:balls?|pitch|field|stadium|goals?|goalposts?|boots?|cleats?|shirts?|jerseys?|net|match|players?|scar(?:f|ves)|club|badge|trophy)\b)/gi, "soccer")
       .replace(/\b(?:american\s+)?football(s?)\b/gi, "soccer ball$1")
+      .replace(/\bsoccer ball helmets?\b/gi, "soccer boot")
       .replace(/\ban soccer/gi, "a soccer");
   }
-  if (sport === "nfl") return escena.replace(/(?<!american\s+)\bfootball/gi, "American football").replace(/\ba American/gi, "an American");
+  if (sport === "nfl") {
+    return escena.replace(/\bsoccer(?:\s+balls?)?\b/gi, "American football")
+      .replace(/(?<!american\s+)\bfootball/gi, "American football").replace(/\ba American/gi, "an American");
+  }
   return escena;
 }
 const BALL_RULE: Record<IconSport, string> = {

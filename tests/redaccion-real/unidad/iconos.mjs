@@ -12,3 +12,5 @@ eq('champions', iconSport('champions'), 'futbol');
 eq('colegial', iconSport('colegial'), 'nfl');
 eq('tenis', iconSport('tenis'), 'general');
 eq('prompt de fútbol', /round soccer ball/.test(iconPrompt('a football', true, 'futbol')) && !/American/.test(iconPrompt('a football', true, 'futbol')), true);
+eq('nfl: soccer ball', sportScene('a soccer ball beside a trophy', 'nfl'), 'an American football beside a trophy');
+eq('fútbol: casco', sportScene('a football helmet and a football', 'futbol'), 'a soccer boot and a soccer ball');
