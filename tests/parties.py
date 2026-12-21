@@ -279,16 +279,16 @@ def scenario_create_and_ranking(dark, width, tag):
         # Perfil propio · pestaña «Mi Party»: parties de quiniela arriba y, al
         # final, los de Picks y Takes («Otros parties»). Takes y Picks ya no los llevan.
         page.evaluate("window.openAeProfile()")
-        page.wait_for_selector('#camProfileOverview .cam-ov-card', timeout=8000)
-        assert 'MI GRUPO' in page.inner_text('#aeProfileTabs').upper()  # pestaña renombrada el 11 nov
+        page.wait_for_selector('#camProfileOverview .cam-fj-modes', timeout=8000)
+        assert 'GRUPO' in page.inner_text('#aeProfileTabs').upper()  # pestaña renombrada el 11 nov
         page.click('#aeProfileTabTakes')
         page.wait_for_timeout(300)
-        assert not visible(page, '#camProfileParties'), 'Takes sin bloque de parties'
+        assert not visible(page, '#camProfileParties'), 'Takes sin bloque de grupos'
         page.click('#aeProfileTabParty')
         page.wait_for_selector('#camProfileParties .cam-pp-block', timeout=8000)
         txt = page.inner_text('#camProfileParties')
-        assert txt.startswith('Tus parties de quiniela') and 'Los Compas 🏈' in txt and '1.º de 2 · esta semana' in txt, txt
-        assert 'Otros parties' in txt and 'Los del barrio ⚽' in txt and 'Takes de la oficina' in txt and '1.º de 3' in txt, txt
+        assert txt.startswith('Tus grupos de quiniela') and 'Los Compas 🏈' in txt and '1.º de 2 · esta semana' in txt, txt
+        assert 'Otros grupos' in txt and 'Los del barrio ⚽' in txt and 'Takes de la oficina' in txt and '1.º de 3' in txt, txt
         assert len(calls(page, 'cam_profile_party')) == 1 and len(calls(page, 'cam_party_mine')) == 0, 'una sola llamada al abrir la pestaña'
         page.evaluate("document.querySelector('#camProfileParties .cam-pp-others').scrollIntoView({block:'center'})")
         page.wait_for_timeout(250)
@@ -296,7 +296,7 @@ def scenario_create_and_ranking(dark, width, tag):
         shot(page, f'{tag}-perfil-propio')
 
         # Crear party desde el perfil (Quiniela ya elegida; se cambia a Picks).
-        page.click('#camProfileParties >> text=Crear otra')
+        page.click('#camProfileParties >> text=Crear otro')
         page.wait_for_selector('#camPartyName', state='visible')
         assert page.locator('#camParty [data-value="quiniela"]').get_attribute('aria-pressed') == 'true'
         page.click('#camParty [data-value="picks"]')
@@ -374,7 +374,7 @@ def scenario_create_and_ranking(dark, width, tag):
         page.wait_for_selector('#cpDialog[open]')
         page.evaluate("document.getElementById('cpDialog').close()")
         page.wait_for_timeout(200)
-        assert visible(page, '#camParty[open]'), 'el party sigue abierto debajo'
+        assert visible(page, '#camParty[open]'), 'el grupo sigue abierto debajo'
         check_clean(page, tag + ' tras abrir un Pick')
     finally:
         close(page)
@@ -409,7 +409,7 @@ def scenario_takes_and_creator(dark, width, tag):
         page.click('#camPartyMenu')
         page.wait_for_selector('#camParty .cam-party-sheet')
         menu = page.inner_text('#camParty .cam-party-sheet')
-        for label in ('Mostrar en mi perfil', 'Renombrar', 'Cambiar código', 'Miembros', 'Salir del party', 'Borrar party'):
+        for label in ('Mostrar en mi perfil', 'Renombrar', 'Cambiar código', 'Miembros', 'Salir del grupo', 'Borrar grupo'):
             assert label in menu, (label, menu)
         check_clean(page, tag + ' menú')
         shot(page, f'{tag}-menu-creador')
@@ -436,10 +436,10 @@ def scenario_takes_and_creator(dark, width, tag):
 
         # Borrar el party (vuelve a «Mis parties»).
         page.click('#camPartyMenu')
-        page.click('#camParty .cam-party-sheet >> text=Borrar party')
+        page.click('#camParty .cam-party-sheet >> text=Borrar grupo')
         page.click('#camParty .cam-party-sheet .cam-party-btn.is-danger >> text="Borrar"')
         page.wait_for_function("document.getElementById('camPartyTitle')?.textContent === 'Mis grupos'")
-        page.wait_for_function("document.querySelector('#camParty .cam-party-list')?.textContent === 'Aún no estás en ningún party de Takes.'")
+        page.wait_for_function("document.querySelector('#camParty .cam-party-list')?.textContent === 'Aún no estás en ningún grupo de Takes.'")
         assert page.evaluate("window.__fake.parties.length") == 2
 
         # Como miembro (no creador): salir del party de Picks.
@@ -448,8 +448,8 @@ def scenario_takes_and_creator(dark, width, tag):
         page.wait_for_selector('#camPartyBoard .cam-party-row')
         page.click('#camPartyMenu')
         menu = page.inner_text('#camParty .cam-party-sheet')
-        assert 'Renombrar' not in menu and 'Borrar party' not in menu and 'Salir del party' in menu, menu
-        page.click('#camParty .cam-party-sheet >> text=Salir del party')
+        assert 'Renombrar' not in menu and 'Borrar grupo' not in menu and 'Salir del grupo' in menu, menu
+        page.click('#camParty .cam-party-sheet >> text=Salir del grupo')
         page.click('#camParty .cam-party-sheet .cam-party-btn.is-danger >> text="Salir"')
         page.wait_for_function("document.getElementById('camPartyTitle')?.textContent === 'Mis grupos'")
         assert page.evaluate("window.__fake.parties[0].members.length") == 2
@@ -493,15 +493,14 @@ def scenario_invite(dark, width, tag):
         page.click('#camPartyJoin')
         page.wait_for_selector('#userAuthModal:not(.hidden)')
         assert not page.evaluate("document.getElementById('camParty').open")
-        page.click('#aeAuthMiniOk')
         assert 'volverás a la invitación' in page.inner_text('#aeAuthPublishHint')
         page.fill('#userAuthUsername', 'dani')
         page.fill('#userAuthPassword', 'secreto123')
         page.click('#authSubmit')
         # Dani ya era miembro: al volver, la invitación ofrece abrir el party.
-        page.wait_for_selector('#camParty .cam-party-btn >> text="Abrir party"', timeout=8000)
+        page.wait_for_selector('#camParty .cam-party-btn >> text="Abrir grupo"', timeout=8000)
         assert page.inner_text('#camPartyTitle') == 'Los del barrio ⚽'
-        page.click('#camParty .cam-party-btn >> text="Abrir party"')
+        page.click('#camParty .cam-party-btn >> text="Abrir grupo"')
         page.wait_for_selector('#camPartyBoard .cam-party-row')
         assert 'party' not in page.url
     finally:
@@ -522,7 +521,6 @@ def scenario_invite_login_new_member(dark, width, tag):
         page.wait_for_selector('#camPartyJoin', state='visible', timeout=8000)
         page.click('#camPartyJoin')
         page.wait_for_selector('#userAuthModal:not(.hidden)')
-        page.click('#aeAuthMiniOk')
         page.fill('#userAuthUsername', 'carla')
         page.fill('#userAuthPassword', 'secreto123')
         page.click('#authSubmit')
@@ -543,8 +541,8 @@ def scenario_public_profile(dark, width, tag):
         page.evaluate(f"window.openAePublicProfile({USERS['ana']!r}, true, 'party')")
         page.wait_for_selector('#camProfileParties .cam-party-card', timeout=8000)
         txt = page.inner_text('#camProfileParties')
-        assert txt.startswith('Parties') and 'Los Compas 🏈' in txt and 'Los del barrio ⚽' in txt and '1.º de 3' in txt, txt
-        assert 'Crear party' not in txt and '¿Juegas la quiniela? Arma tu party ›' in txt
+        assert txt.startswith('Grupos') and 'Los Compas 🏈' in txt and 'Los del barrio ⚽' in txt and '1.º de 3' in txt, txt
+        assert 'Crear grupo' not in txt and '¿Juegas la quiniela? Arma tu grupo ›' in txt
         page.evaluate("document.getElementById('camProfileParties').scrollIntoView({block:'center'})")
         page.wait_for_timeout(250)
         check_clean(page, tag + ' perfil público')
@@ -569,7 +567,7 @@ def scenario_public_profile(dark, width, tag):
         page.evaluate(f"window.openAePublicProfile({USERS['ana']!r}, true, 'party')")
         page.wait_for_selector('#camProfileParties .cam-party-card', timeout=8000)
         txt = page.inner_text('#camProfileParties')
-        assert 'Los del barrio' not in txt, 'el party oculto no sale'
+        assert 'Los del barrio' not in txt, 'el grupo oculto no sale'
         assert 'Takes de la oficina' in txt, txt
         check_clean(page, tag + ' perfil público tras ocultar')
     finally:
@@ -590,21 +588,12 @@ def scenario_entries(dark, width, tag):
         page.wait_for_selector('#camParty .cam-party-card')
         assert page.locator('#camParty .cam-party-seg-btn[aria-pressed=true]').inner_text() == 'Picks'
         page.evaluate("document.getElementById('camParty').close()")
-        for category in ('Fútbol', 'NFL'):
-            page.evaluate(f"filterByCategory({category!r})")
-            page.wait_for_timeout(1500)
-            # En el teléfono está en la pestaña Clasificación.
-            page.evaluate("document.getElementById('camPartyEntryTakes').scrollIntoView({block:'center'})")
-            assert visible(page, '#camPartyEntryTakes'), category
-            page.wait_for_timeout(300)
-            check_clean(page, tag + ' acceso Takes ' + category)
-            if category == 'Fútbol':
-                shot(page, f'{tag}-acceso-takes')
-        page.click('#camPartyEntryTakes button')
+        # Desde el 15 dic 2026 no hay clasificación de Takes (ni su acceso): se abre «Mis grupos» de Takes.
+        page.evaluate("window.camParties.openHub('takes','nfl')")
         page.wait_for_selector('#camParty .cam-party-card')
         assert page.locator('#camParty .cam-party-seg-btn[aria-pressed=true]').inner_text() == 'Takes'
         # Crear desde ahí propone Takes · NFL.
-        page.click('#camParty >> text=Crear party')
+        page.click('#camParty >> text=Crear grupo')
         assert page.locator('#camParty [data-value="takes"]').get_attribute('aria-pressed') == 'true'
         assert page.locator('#camParty [data-value="nfl"]').get_attribute('aria-pressed') == 'true'
         assert not page.errors, page.errors
@@ -620,7 +609,7 @@ def scenario_quiniela(dark, width, tag):
         page.wait_for_selector('#camParty .cam-party-card')
         segs = page.eval_on_selector_all('#camParty .cam-party-seg-btn', 'ns => ns.map(n => n.textContent)')
         assert segs == ['Quiniela', 'Picks', 'Takes'], segs
-        page.click('#camParty >> text=Crear party')
+        page.click('#camParty >> text=Crear grupo')
         page.wait_for_selector('#camPartyName', state='visible')
         assert page.locator('#camParty [data-value="quiniela"]').get_attribute('aria-pressed') == 'true'
         assert page.locator('#camParty [data-value="nfl"]').get_attribute('aria-pressed') == 'true'
@@ -697,7 +686,7 @@ def scenario_admin(dark, width, tag):
           code: 'MDR234', owner_id: window.__fake.U.carla, members: [{user_id: window.__fake.U.carla, joined_at: new Date().toISOString(), show: true}]})""")
         page.wait_for_function("typeof currentAdmin !== 'undefined' && Boolean(currentAdmin)")
         page.evaluate("window.camParties.openHub('picks','all')")
-        page.click('#camParty .cam-party-link >> text="Moderar todos los parties"')
+        page.click('#camParty .cam-party-link >> text="Moderar todos los grupos"')
         page.wait_for_function("document.querySelectorAll('#camParty .cam-party-card').length === 4")
         check_clean(page, tag + ' moderación')
         page.click('#camParty .cam-party-card >> text="Nombre a moderar"')
@@ -705,10 +694,10 @@ def scenario_admin(dark, width, tag):
         assert page.locator('#camPartyInvite').count() == 0, 'quien no es miembro no invita'
         page.click('#camPartyMenu')
         menu = page.inner_text('#camParty .cam-party-sheet')
-        assert 'Borrar party (moderación)' in menu and 'Salir del party' not in menu and 'Renombrar' not in menu, menu
-        page.click('#camParty .cam-party-sheet >> text="Borrar party (moderación)"')
+        assert 'Borrar grupo (moderación)' in menu and 'Salir del grupo' not in menu and 'Renombrar' not in menu, menu
+        page.click('#camParty .cam-party-sheet >> text="Borrar grupo (moderación)"')
         page.click('#camParty .cam-party-sheet .cam-party-btn.is-danger >> text="Borrar"')
-        page.wait_for_function("document.getElementById('camPartyTitle')?.textContent === 'Todos los parties'")
+        page.wait_for_function("document.getElementById('camPartyTitle')?.textContent === 'Todos los grupos'")
         page.wait_for_function("document.querySelectorAll('#camParty .cam-party-card').length === 3")
         assert not page.errors, page.errors
     finally:

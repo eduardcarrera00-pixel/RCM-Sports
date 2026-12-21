@@ -245,7 +245,7 @@ def party(dark):
         st = wait_image(page, 1080, 1920)
         calls = page.evaluate("() => window.__fake.calls.filter(c => c.rpc === 'cam_party_week_board').map(c => c.args)")
         assert [c['p_offset'] for c in calls] == [0, -1] and all(c['p_board'] == 'nfl' for c in calls), f'{where}: llamadas {calls}'
-        assert st['title'] == 'Comparte tu party' and [v[0] for v in st['views']] == ['La semana', 'Clasificación'], st
+        assert st['title'] == 'Comparte tu grupo' and [v[0] for v in st['views']] == ['La semana', 'Clasificación'], st
         sel = {s[0]: s for s in st['selects']}
         assert sel['Competición'][2] == ['NFL', 'Liga MX', 'LaLiga', 'Premier', 'Champions'] and sel['Semana'][1] == '-1', f'{where}: {st["selects"]}'
         checked = [m for m in st['members'] if m[1]]
@@ -274,15 +274,15 @@ def party(dark):
         page.wait_for_function("() => document.querySelector('#camStandingsShareDialog .cam-pick-share-download').download.includes('clasificacion')", timeout=15000)
         st = wait_image(page, 1080, 1920)
         assert st['file'] == 'cam-sports-party-clasificacion-week-historia.png' and st['members'] == [], st
-        assert 'Clasificación de la party Los del domingo' in st['img'][2], st['img']
+        assert 'Clasificación del grupo Los del domingo' in st['img'][2], st['img']
         shot(page, where + '-clasificacion')
         page.keyboard.press('Escape')
         page.wait_for_function("() => !document.getElementById('camStandingsShareDialog').open")
-        assert page.evaluate("() => document.getElementById('camParty').open"), f'{where}: Escape cerró también el party'
+        assert page.evaluate("() => document.getElementById('camParty').open"), f'{where}: Escape cerró también el grupo'
         # Un party de Picks no tiene «Compartir».
         page.evaluate("() => window.camParties.openParty('a1b2c3d4-0000-4000-8000-000000000002')")
         page.wait_for_function("() => document.querySelector('#camParty .cam-party-title')?.textContent === 'Mis Picks'", timeout=15000)
-        assert page.evaluate("() => !document.getElementById('camPartyShare')"), f'{where}: party de Picks con Compartir'
+        assert page.evaluate("() => !document.getElementById('camPartyShare')"), f'{where}: grupo de Picks con Compartir'
         assert not page.errors, f'{where}: {page.errors}'
 
 

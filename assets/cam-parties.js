@@ -55,6 +55,8 @@ function icon(name, cls) {
   return s;
 }
 const client = () => { try { return typeof db !== 'undefined' && db ? db : null; } catch { return null; } };
+// La base de datos aún dice «party» en sus avisos; la web dice siempre «grupo».
+const asGroup = m => String(m || '').replace(/\bparties\b/g, 'grupos').replace(/\bparty\b/g, 'grupo');
 async function rpc(name, args = {}) {
   const c = client();
   if (!c) throw Error('No se pudo conectar con CAM SPORTS.');
@@ -72,13 +74,13 @@ const isAdmin = () => { try { return typeof currentAdmin !== 'undefined' && Bool
 function message(e) {
   const m = String(e?.message || e || '').replace(/^Error:\s*/, '').trim();
   if (!m || /failed to fetch|networkerror|load failed|sin red/i.test(m)) return 'No se pudo conectar. Inténtalo de nuevo.';
-  return m;
+  return asGroup(m);
 }
 const chars = s => [...String(s || '')].length; // como char_length() de la base: emojis incluidos
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim();
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const sportLabel = p => p?.sport && p.sport !== 'all' ? SPORTS[p.sport] : 'Todos los deportes';
-const kindLabel = p => KINDS[p?.kind] || 'Party';
+const kindLabel = p => KINDS[p?.kind] || 'Grupo';
 const membersText = n => { n = Math.max(0, Number(n) || 0); return n === 1 ? '1 miembro' : n + ' miembros'; };
 const placeText = (pos, total) => pos ? pos + '.º de ' + (total || pos) : '—';
 const initial = name => (String(name || 'A').replace(/^@+/, '').trim().charAt(0) || 'A').toLocaleUpperCase('es');
@@ -259,7 +261,7 @@ async function openHub(kind, sport) {
   if (KINDS[kind]) S.context.kind = kind;
   S.context.sport = SPORTS[sport] ? sport : 'all';
   if (!await currentUser()) {
-    requireLogin(() => openHub(kind, sport), 'Para ver tus parties, inicia sesión o crea una cuenta. Después volverás aquí.');
+    requireLogin(() => openHub(kind, sport), 'Para ver tus grupos, inicia sesión o crea una cuenta. Después volverás aquí.');
     return;
   }
   renderHub();
@@ -268,21 +270,21 @@ async function openHub(kind, sport) {
 }
 function renderHub() {
   S.view = 'hub';
-  const seg = el('div', null, 'cam-party-seg', {role: 'group', 'aria-label': 'Tipo de party'});
+  const seg = el('div', null, 'cam-party-seg', {role: 'group', 'aria-label': 'Tipo de grupo'});
   for (const [k, label] of Object.entries(KINDS)) {
     seg.append(button(label, 'cam-party-seg-btn', () => { S.context.kind = k; renderHub(); }, {'aria-pressed': String(S.context.kind === k)}));
   }
   const list = el('div', null, 'cam-party-list', {'aria-live': 'polite'});
   S.hubList = list;
-  const create = button('Crear party', 'cam-party-btn is-primary', () => openCreate());
+  const create = button('Crear grupo', 'cam-party-btn is-primary', () => openCreate());
   create.prepend(icon('plus'));
   const join = button('Unirme con código', 'cam-party-btn', () => openJoin());
   join.prepend(icon('ticket'));
   const actions = el('div', null, 'cam-party-actions');
   actions.append(create, join);
   const body = [seg, list];
-  if (isAdmin()) body.push(button('Moderar todos los parties', 'cam-party-link', () => openAdmin()));
-  mount(frame({kicker: 'CAM SPORTS · PARTIES', title: 'Mis grupos', body, foot: actions}));
+  if (isAdmin()) body.push(button('Moderar todos los grupos', 'cam-party-link', () => openAdmin()));
+  mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: 'Mis grupos', body, foot: actions}));
   fillMine();
 }
 function fillMine() {
@@ -291,7 +293,7 @@ function fillMine() {
   list.replaceChildren();
   if (!S.mine) { list.append(line(S.mineError || 'Cargando…')); return; }
   const items = S.mine.filter(p => p.kind === S.context.kind);
-  if (!items.length) { list.append(line('Aún no estás en ningún party de ' + KINDS[S.context.kind] + '.')); return; }
+  if (!items.length) { list.append(line('Aún no estás en ningún grupo de ' + KINDS[S.context.kind] + '.')); return; }
   for (const p of items) list.append(partyCard(p, () => openParty(p.id, 'hub')));
 }
 function partyCard(p, onOpen, extra) {
@@ -365,13 +367,13 @@ function openCreate(kind, sport) {
   sportChoice.node.append(leagues);
   kindChoice.node.addEventListener('click', () => queueMicrotask(syncLeagues));
   syncLeagues();
-  const submit = el('button', 'Crear party', 'cam-party-btn is-primary is-wide', {type: 'submit'});
+  const submit = el('button', 'Crear grupo', 'cam-party-btn is-primary is-wide', {type: 'submit'});
   form.append(field, kindChoice.node, sportChoice.node, status, submit);
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const value = cleanName(name.value), n = chars(value);
     if (n < 3 || n > 40) { showError(status, 'El nombre debe tener entre 3 y 40 caracteres.'); name.focus(); return; }
-    if (!await currentUser()) { requireLogin(() => openCreate(kindChoice.value(), sportChoice.value()), 'Para crear un party, inicia sesión o crea una cuenta.'); return; }
+    if (!await currentUser()) { requireLogin(() => openCreate(kindChoice.value(), sportChoice.value()), 'Para crear un grupo, inicia sesión o crea una cuenta.'); return; }
     submit.disabled = true; showError(status, '');
     try {
       const r = await rpc('cam_party_create', {p_name: value, p_kind: kindChoice.value(), p_sport: sportChoice.value()});
@@ -383,7 +385,7 @@ function openCreate(kind, sport) {
       submit.disabled = false;
     }
   });
-  mount(frame({kicker: 'CAM SPORTS · PARTIES', title: 'Crear party', back: backToHub, body: form}), '#camPartyName');
+  mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: 'Crear grupo', back: backToHub, body: form}), '#camPartyName');
 }
 
 /* ---------- unirse con código ---------- */
@@ -404,7 +406,7 @@ function openJoin() {
     if (!CODE_RE.test(code)) { showError(status, 'El código tiene 6 letras y números.'); input.focus(); return; }
     openInvite(code, {from: 'join'});
   });
-  mount(frame({kicker: 'CAM SPORTS · PARTIES', title: 'Unirme con código', back: backToHub, body: form}), '#camPartyCode');
+  mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: 'Unirme con código', back: backToHub, body: form}), '#camPartyCode');
 }
 
 /* ---------- invitación ---------- */
@@ -434,12 +436,12 @@ function renderInvite() {
   else if (!d) body.push(line('Cargando invitación…'));
   else if (!ok) body.push(line('Este enlace ya no es válido.'));
   else {
-    const chips = el('ul', null, 'cam-party-chips', {'aria-label': 'Datos del party'});
-    for (const text of [KINDS[d.kind] || 'Party', sportLabel(d), membersText(d.member_count)]) chips.append(el('li', text, 'cam-party-chip'));
+    const chips = el('ul', null, 'cam-party-chips', {'aria-label': 'Datos del grupo'});
+    for (const text of [KINDS[d.kind] || 'Grupo', sportLabel(d), membersText(d.member_count)]) chips.append(el('li', text, 'cam-party-chip'));
     body.push(chips, status);
     const actions = el('div', null, 'cam-party-actions is-stacked');
-    if (d.is_member && d.id) actions.append(button('Abrir party', 'cam-party-btn is-primary is-wide', () => { clearPending(); clearInviteParam(); openParty(d.id, null); }));
-    else if (d.is_full) actions.append(button('Party completo', 'cam-party-btn is-wide', null, {disabled: true}));
+    if (d.is_member && d.id) actions.append(button('Abrir grupo', 'cam-party-btn is-primary is-wide', () => { clearPending(); clearInviteParam(); openParty(d.id, null); }));
+    else if (d.is_full) actions.append(button('Grupo completo', 'cam-party-btn is-wide', null, {disabled: true}));
     else {
       const join = button('Unirme', 'cam-party-btn is-primary is-wide', () => joinInvite(join, status));
       join.id = 'camPartyJoin';
@@ -451,14 +453,14 @@ function renderInvite() {
   const back = inv.from === 'join' ? () => openJoin() : null;
   const lead = el('span', null, 'cam-party-emblem');
   lead.append(icon('users'));
-  mount(frame({kicker: ok ? 'Te invitaron a' : 'Invitación · CAM SPORTS', title: ok ? d.name : 'Party', back, lead, body, foot, cls: 'is-invite'}));
+  mount(frame({kicker: ok ? 'Te invitaron a' : 'Invitación · CAM SPORTS', title: ok ? d.name : 'Grupo', back, lead, body, foot, cls: 'is-invite'}));
 }
 async function joinInvite(btn, status) {
   const inv = S.invite;
   if (!inv?.data) return;
   if (!await currentUser()) {
     savePending(inv.code);
-    requireLogin(() => openInvite(inv.code, {from: inv.from}), 'Para unirte al party, inicia sesión o crea una cuenta. Después volverás a la invitación.');
+    requireLogin(() => openInvite(inv.code, {from: inv.from}), 'Para unirte al grupo, inicia sesión o crea una cuenta. Después volverás a la invitación.');
     return;
   }
   btn.disabled = true; showError(status, '');
@@ -514,11 +516,11 @@ function renderParty() {
   S.view = 'party';
   const back = partyBack();
   if (S.error || !S.data) {
-    mount(frame({kicker: 'CAM SPORTS · PARTIES', title: S.error ? 'Party no disponible' : 'Party', back, body: line(S.error || 'Cargando…')}));
+    mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: S.error ? 'Grupo no disponible' : 'Grupo', back, body: line(S.error || 'Cargando…')}));
     return;
   }
   const p = S.data.party;
-  const menu = button('', 'cam-party-iconbtn', e => openMenu(e.currentTarget), {'aria-label': 'Opciones del party', 'aria-haspopup': 'dialog', id: 'camPartyMenu'});
+  const menu = button('', 'cam-party-iconbtn', e => openMenu(e.currentTarget), {'aria-label': 'Opciones del grupo', 'aria-haspopup': 'dialog', id: 'camPartyMenu'});
   menu.append(icon('dots', 'is-dots'));
   const row = el('div', null, 'cam-party-headrow');
   row.append(el('span', membersText(p.member_count), 'cam-party-members'));
@@ -535,7 +537,7 @@ function renderParty() {
     actions.append(invite);
     row.append(actions);
   }
-  const tabs = el('div', null, 'cam-party-tabs', {role: 'tablist', 'aria-label': 'Secciones del party'});
+  const tabs = el('div', null, 'cam-party-tabs', {role: 'tablist', 'aria-label': 'Secciones del grupo'});
   const tabRanking = button('Clasificación', 'cam-party-tab', () => setTab('ranking'), {role: 'tab', id: 'camPartyTabRanking', 'aria-controls': 'camPartyBoard'});
   const tabActivity = button('Actividad', 'cam-party-tab', () => setTab('activity'), {role: 'tab', id: 'camPartyTabActivity', 'aria-controls': 'camPartyFeed'});
   tabs.append(tabRanking, tabActivity);
@@ -547,12 +549,12 @@ function renderParty() {
   });
   const board = el('section', null, 'cam-party-panel', {id: 'camPartyBoard', role: 'tabpanel', 'aria-labelledby': 'camPartyTabRanking'});
   const feed = el('section', null, 'cam-party-panel', {id: 'camPartyFeed', role: 'tabpanel', 'aria-labelledby': 'camPartyTabActivity'});
-  const kicker = 'Party · ' + kindLabel(p) + (p.sport && p.sport !== 'all' ? ' · ' + SPORTS[p.sport] : '');
+  const kicker = 'Grupo · ' + kindLabel(p) + (p.sport && p.sport !== 'all' ? ' · ' + SPORTS[p.sport] : '');
   mount(frame({kicker, title: p.name, back, menu, after: row, tabs, body: [board, feed], cls: 'is-party'}));
   setTab(S.tab, false);
 }
 /* Compartir (3 dic 2026): cam-standings-share.js se descarga al tocar el botón. */
-const SHARE_SRC = new URL('cam-standings-share.js?v=20261203-compartir-2', document.currentScript?.src || new URL('assets/', location.href)).href;
+const SHARE_SRC = new URL('cam-standings-share.js?v=20261221-grupo-1', document.currentScript?.src || new URL('assets/', location.href)).href;
 let shareLoading = null;
 function loadShare() {
   if (window.CamStandingsShare) return Promise.resolve(window.CamStandingsShare);
@@ -631,7 +633,7 @@ function boardRow(r, kind) {
   const n = Number(r.points) || 0;
   pts.append(el('strong', formatPoints(n, kind, kind === 'picks'), n < 0 ? 'is-negative' : ''), el('small', 'pts'));
   li.append(pts);
-  li.append(button('', 'cam-party-row-open', () => showMember(r.user_id), {'aria-label': 'Ver actividad de @' + name + ' en este party'}));
+  li.append(button('', 'cam-party-row-open', () => showMember(r.user_id), {'aria-label': 'Ver actividad de @' + name + ' en este grupo'}));
   return li;
 }
 function showMember(userId) {
@@ -667,7 +669,7 @@ function renderFeed() {
   else if (!a.loaded || a.loading) list.append(line('Cargando…'));
   else list.append(line(a.filter === 'pending' ? (quiniela ? 'Ningún partido en juego.' : 'No hay nada pendiente.')
     : a.filter === 'resolved' ? 'Aún no hay nada resuelto.'
-    : quiniela ? 'Todavía no ha empezado ningún partido.' : 'Todavía no hay ' + kindLabel(S.data.party) + ' en este party.'));
+    : quiniela ? 'Todavía no ha empezado ningún partido.' : 'Todavía no hay ' + kindLabel(S.data.party) + ' en este grupo.'));
   const nodes = [filters, list];
   if (a.items.length && a.more) {
     const more = button(a.loading ? 'Cargando…' : 'Ver más', 'cam-party-btn is-wide', () => loadActivity(true), {disabled: a.loading});
@@ -842,15 +844,15 @@ function openMenu(anchor) {
     }, false)));
     items.push(item('Miembros', () => openMembers()));
   }
-  if (p.is_member) items.push(item('Salir del party', () => confirmSheet('Salir del party', p.is_owner && p.member_count > 1
-    ? 'El party pasará al miembro más antiguo. Si vuelves, empiezas de cero.'
-    : p.member_count > 1 ? 'Si vuelves, empiezas de cero.' : 'Eres el único miembro: el party se borrará.',
+  if (p.is_member) items.push(item('Salir del grupo', () => confirmSheet('Salir del grupo', p.is_owner && p.member_count > 1
+    ? 'El grupo pasará al miembro más antiguo. Si vuelves, empiezas de cero.'
+    : p.member_count > 1 ? 'Si vuelves, empiezas de cero.' : 'Eres el único miembro: el grupo se borrará.',
     'Salir', async () => {
       await rpc('cam_party_leave', {p_party: p.id});
       changed();
       afterRemoval();
     }), 'is-danger'));
-  if (p.is_owner || p.is_admin) items.push(item(p.is_owner ? 'Borrar party' : 'Borrar party (moderación)', () => confirmSheet('Borrar party', '«' + p.name + '» se borrará para todos. No se puede deshacer.', 'Borrar', async () => {
+  if (p.is_owner || p.is_admin) items.push(item(p.is_owner ? 'Borrar grupo' : 'Borrar grupo (moderación)', () => confirmSheet('Borrar grupo', '«' + p.name + '» se borrará para todos. No se puede deshacer.', 'Borrar', async () => {
     await rpc('cam_party_delete', {p_party: p.id});
     changed();
     afterRemoval();
@@ -902,7 +904,7 @@ function openMembers() {
     const li = el('li', null, 'cam-party-member');
     li.append(face(name, r.user_id, 'cam-party-avatar is-small'), el('span', '@' + name, 'cam-party-member-name'));
     if (r.user_id === p.owner_id) li.append(el('span', 'Creador', 'cam-party-owner'));
-    else li.append(button('Expulsar', 'cam-party-btn is-small is-danger', () => confirmSheet('Expulsar', '¿Sacar a @' + name + ' del party?', 'Expulsar', async () => {
+    else li.append(button('Expulsar', 'cam-party-btn is-small is-danger', () => confirmSheet('Expulsar', '¿Sacar a @' + name + ' del grupo?', 'Expulsar', async () => {
       await rpc('cam_party_kick', {p_party: p.id, p_user: r.user_id});
       changed();
       closeSheet(false);
@@ -918,12 +920,12 @@ async function openAdmin() {
   S.view = 'admin';
   const list = el('div', null, 'cam-party-list', {'aria-live': 'polite'});
   list.append(line('Cargando…'));
-  mount(frame({kicker: 'Solo administradores', title: 'Todos los parties', back: backToHub, body: list}));
+  mount(frame({kicker: 'Solo administradores', title: 'Todos los grupos', back: backToHub, body: list}));
   try {
     const rows = await rpc('cam_party_admin_list');
     if (S.view !== 'admin' || !list.isConnected) return;
     list.replaceChildren();
-    if (!rows?.length) { list.append(line('No hay parties.')); return; }
+    if (!rows?.length) { list.append(line('No hay grupos.')); return; }
     for (const p of rows) list.append(partyCard({...p, position: null}, () => openParty(p.id, 'admin'), kindLabel(p) + ' · @' + p.owner_name));
   } catch (e) { if (list.isConnected) list.replaceChildren(line(message(e))); }
 }

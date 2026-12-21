@@ -20,7 +20,7 @@
     if(standingsRequest)return standingsRequest;
     standingsRequest=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
-      script.src=new URL('cam-quiniela-standings.js?v=20261203-compartir-1',base).href;
+      script.src=new URL('cam-quiniela-standings.js?v=20261221-grupo-1',base).href;
       script.onload=resolve;
       script.onerror=()=>{script.remove();reject(Error('No se pudo cargar la clasificación.'));};
       document.head.append(script);

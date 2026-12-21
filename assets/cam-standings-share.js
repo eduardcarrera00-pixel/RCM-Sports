@@ -636,8 +636,8 @@ function partyRankingCard(party, rows, period) {
   return {
     title: 'Quiniela' + sport,
     pill: 'Clasificación · ' + label,
-    party: 'Party «' + clean(party.name, 40) + '»',
-    tagline: 'Arma tu party y compite en CAM Sports',
+    party: 'Grupo «' + clean(party.name, 40) + '»',
+    tagline: 'Arma tu grupo y compite en CAM Sports',
     body: tableBody(rows.slice(0, 10).map(r => ({position: num(r.position), name: r.username,
       record: record(r.correct, Math.max(0, num(r.attempts) - num(r.correct))), points: fmt(r.points), me: !!r.is_me}))),
     maxScale: 1.1
@@ -684,7 +684,7 @@ function weekCard(data, chosen, size, crestOf) {
   return {
     title: 'Quiniela ' + (COMPETITIONS[data.board] || 'Fútbol'),
     pill: (allFinal ? 'Resultados · ' : !anyFinal ? 'Pronósticos · ' : 'En juego · ') + label,
-    party: 'Party «' + clean(data.party?.name, 40) + '»',
+    party: 'Grupo «' + clean(data.party?.name, 40) + '»',
     tagline: 'Participa con tus amigos y compite en CAM Sports',
     body: weekBody({games, columns, boxes, sport}),
     maxScale: 1
@@ -1036,9 +1036,9 @@ function openParty(src) {
   }
   const rankRows = period => (ranking[period] || []).filter(r => r && r.user_id);
   const ui = openDialog({
-    title: 'Comparte tu party',
-    intro: 'La semana de tu party como la de los admins, o su clasificación. De tus amigos solo sale lo que eligieron cuando su partido ya empezó.',
-    views: [['week', 'La semana', 'Partidos y elecciones'], ['ranking', 'Clasificación', 'De la party']],
+    title: 'Comparte tu grupo',
+    intro: 'La semana de tu grupo como la de los admins, o su clasificación. De tus amigos solo sale lo que eligieron cuando su partido ya empezó.',
+    views: [['week', 'La semana', 'Partidos y elecciones'], ['ranking', 'Clasificación', 'Del grupo']],
     view: 'week',
     controls: (view, box, refresh) => {
       refreshNow = refresh;
@@ -1067,15 +1067,15 @@ function openParty(src) {
     card: async (view, size) => {
       if (view === 'ranking') { const rows = rankRows(st.period); return rows.length ? partyRankingCard(party, rows, st.period) : null; }
       try { return await weekModel(size); }
-      catch { throw Error('No se pudo cargar la semana de la party. Inténtalo de nuevo en un momento o comparte la clasificación.'); }
+      catch { throw Error('No se pudo cargar la semana del grupo. Inténtalo de nuevo en un momento o comparte la clasificación.'); }
     },
     empty: view => view === 'ranking' ? 'Todavía no hay clasificación en este periodo.' : 'Esta semana todavía no tiene partidos en esta competición.',
     file: view => 'cam-sports-party-' + (view === 'ranking' ? 'clasificacion-' + st.period : 'semana-' + st.board),
-    alt: view => view === 'ranking' ? 'Clasificación de la party ' + clean(party.name, 40) : 'La semana de la party ' + clean(party.name, 40) + ' en la Quiniela ' + (COMPETITIONS[st.board] || ''),
+    alt: view => view === 'ranking' ? 'Clasificación del grupo ' + clean(party.name, 40) : 'La semana del grupo ' + clean(party.name, 40) + ' en la Quiniela ' + (COMPETITIONS[st.board] || ''),
     caption: view => {
-      if (view === 'ranking') return 'Clasificación de la party «' + clean(party.name, 40) + '» en la Quiniela de CAM SPORTS\n\n' +
+      if (view === 'ranking') return 'Clasificación del grupo «' + clean(party.name, 40) + '» en la Quiniela de CAM SPORTS\n\n' +
         rankRows(st.period).slice(0, 10).map(r => r.position + '. @' + handle(r.username) + ' · ' + fmt(r.points) + ' pts').join('\n') + '\n\n' + link();
-      return 'La semana de la Quiniela ' + (COMPETITIONS[st.board] || '') + ' en la party «' + clean(party.name, 40) + '» · CAM SPORTS\n\n¿Quién gana esta semana?\n' + link();
+      return 'La semana de la Quiniela ' + (COMPETITIONS[st.board] || '') + ' en el grupo «' + clean(party.name, 40) + '» · CAM SPORTS\n\n¿Quién gana esta semana?\n' + link();
     },
     link
   }, src.opener);
