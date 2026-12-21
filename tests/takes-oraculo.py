@@ -4,7 +4,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
 Comprueba, a 390 px (noche y día) y 1366 px:
   · la barra: Inicio · NFL · Fútbol · Picks · Takes (Actualidad ya no aparece);
   · ?s=takes y el antiguo ?s=opiniones abren Takes, y solo se ve la sección;
-  · «¿Va a pasar?»: responder llama a ae_vote_free_take y enseña el porcentaje;
+  · «¿Qué crees que solo tú crees?» (antes «¿Va a pasar?»): responder llama a ae_vote_free_take y enseña el porcentaje;
     la tarjeta dice con quién vas y ofrece «Comentar» (cuadro en la tarjeta,
     ae_post_take_reply) o «Siguiente Take» (21 dic 2026); «Siguiente» pasa a otro Take;
   · las fichas NFL / Otros filtran; veredicto, Laureles, Columnas caídas y
@@ -83,7 +83,9 @@ def phone(dark):
         print(f'[390 {tag}] barra:', s['dock'])
         check(s['dock'] == ['Todos', 'NFL', 'Fútbol', 'Picks', 'Takes'], f'barra del teléfono {tag}: {s["dock"]}')
         page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Takes"]')
-        page.wait_for_timeout(700)
+        check(page.evaluate("document.documentElement.classList.contains('cam-booting') && getComputedStyle(document.getElementById('camPageLoader')).display !== 'none'"), f'al tocar Takes sale la pantalla de carga de CAM SPORTS ({tag})')
+        page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
+        page.wait_for_timeout(200)
         s = page.evaluate(STATE)
         check(s['cat'] == 'Takes' and 's=takes' in s['url'], f'Takes abre ?s=takes ({s["url"]})')
         check(s['page'] and not s['others'], f'solo se ve la sección Takes {tag}: {s["others"]}')
@@ -91,7 +93,10 @@ def phone(dark):
         check(s['overflow'] <= 0, f'desbordamiento horizontal {tag}: {s["overflow"]}')
         text = page.inner_text('#camTakesPage')
         # 21 dic 2026: Laureles y Columnas caídas son filas de tarjetas con marcador (tests/takes-vitrina.py).
-        for want in ['¿Va a pasar?', 'La mayoría acertó', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', '2–4', 'Real Madrid']:
+        check('Oráculo' not in text and 'Un Take a la vez' not in text, f'sin «El Oráculo · Takes» ni el texto viejo ({tag})')
+        progress = page.evaluate("(() => { const p = document.querySelector('#camTakesPage .cam-tk-progress'); return [...p.querySelectorAll('*')].filter(n => n.children.length === 0 && n.textContent.trim() && n.getBoundingClientRect().width > 1).map(n => n.textContent); })()")
+        check(not progress, f'sobre el mazo no hay texto a la vista ({progress})')
+        for want in ['¿Qué crees que solo tú crees?', 'Crea tu Take. Una vez publicado, quedará para la historia.', 'La mayoría acertó', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', '2–4', 'Real Madrid']:
             check(want in text, f'falta «{want}» ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'takes-390-{tag}.png'), full_page=True)
         first = s['title']
@@ -151,7 +156,7 @@ def admin_fold():
         page.wait_for_timeout(600)
         page.evaluate("() => { currentAdmin = {id: 'u-me'}; window.camTakesOraculo.reload(); }")
         page.wait_for_timeout(500)
-        card = '#camTakesPage .cam-tk-card'
+        card = '#camTakesPage .cam-tk-card.is-top'
         check(page.is_visible(card + ' .cam-tk-admin-toggle'), 'admin: el mazo enseña «Admin · Sellar»')
         check(not page.query_selector(card + ' .cam-tk-admin'), 'admin: el mazo no enseña los controles plegados')
         check(page.query_selector('#camTakesPage .cam-tk-wait .cam-tk-admin') is not None, 'admin: «Esperan tu veredicto» sigue con sus controles')

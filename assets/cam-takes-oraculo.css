@@ -47,7 +47,7 @@ html body #mainContent #camTakesPage .cam-tk-sr { position: absolute !important;
 /* Cabecera */
 html body #mainContent #camTakesPage .cam-tk-head { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; text-align: center !important; padding-top: 10px !important; }
 html body #mainContent #camTakesPage .cam-tk-kicker { font: 600 11px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .22em !important; text-transform: uppercase !important; color: var(--tk-bronze) !important; }
-html body #mainContent #camTakesPage .cam-tk-title { font: italic 600 36px/1.1 "Playfair Display", Georgia, serif !important; color: var(--tk-ink) !important; letter-spacing: 0 !important; }
+html body #mainContent #camTakesPage .cam-tk-title { max-width: 340px !important; font: italic 600 34px/1.12 "Playfair Display", Georgia, serif !important; color: var(--tk-ink) !important; letter-spacing: 0 !important; }
 html body #mainContent #camTakesPage .cam-tk-sub { max-width: 320px !important; font: 400 14px/1.5 Inter, system-ui, sans-serif !important; color: var(--tk-muted) !important; }
 html body #mainContent #camTakesPage .cam-tk-publish { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 44px !important; margin-top: 6px !important; padding: 0 20px !important; border: 1px solid var(--tk-gold) !important; border-radius: 22px !important; background: transparent !important; color: var(--tk-gold) !important; font: 600 14px/1 Inter, system-ui, sans-serif !important; }
 html body #mainContent #camTakesPage .cam-tk-chips { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 8px !important; margin-top: 12px !important; }
@@ -56,7 +56,7 @@ html body #mainContent #camTakesPage .cam-tk-chip[aria-pressed="true"] { border-
 
 /* El mazo */
 html body #mainContent #camTakesPage .cam-tk-deck { display: flex !important; flex-direction: column !important; gap: 12px !important; }
-html body #mainContent #camTakesPage .cam-tk-progress { display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 12px !important; }
+html body #mainContent #camTakesPage .cam-tk-progress { display: flex !important; justify-content: center !important; align-items: center !important; gap: 12px !important; }
 html body #mainContent #camTakesPage .cam-tk-progress-text { font: 600 12px/1.3 Inter, system-ui, sans-serif !important; color: var(--tk-gold) !important; }
 html body #mainContent #camTakesPage .cam-tk-dots { display: flex !important; gap: 4px !important; }
 html body #mainContent #camTakesPage .cam-tk-dot { width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--tk-chip-bd) !important; }
@@ -168,7 +168,7 @@ html body #mainContent #camTakesPage .cam-tk-admin-close { height: 36px !importa
 
 @media (min-width: 761px) {
   html body #mainContent #camTakesPage { padding-top: 18px !important; }
-  html body #mainContent #camTakesPage .cam-tk-title { font-size: 44px !important; }
+  html body #mainContent #camTakesPage .cam-tk-title { max-width: 620px !important; font-size: 44px !important; }
 }
 
 /* El mazo como en Tinder (21 dic 2026). Derecha «Va a pasar», izquierda «No va a pasar».

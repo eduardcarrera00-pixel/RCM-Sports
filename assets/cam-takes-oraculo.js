@@ -33,7 +33,12 @@
    detrás): la ficha sale volando y la siguiente sube a su sitio, sin repintar la página.
    Debajo queda «Tu voto» (resultado y «Comentar», que abre la conversación). En la ficha,
    «Añade por qué» deja escribir antes de votar: se publica junto con el voto. Cada ficha
-   lleva arriba el partido con los escudos (cam-takes-vitrina.js). */
+   lleva arriba el partido con los escudos (cam-takes-vitrina.js).
+
+   21 dic 2026 (pedido de Eduard, «limpiar el texto»): sin «El Oráculo · Takes»; el título es
+   «¿Qué crees que solo tú crees?» y debajo «Crea tu Take. Una vez publicado, quedará para la
+   historia.». Sobre el mazo solo los puntos (sin «Te faltan N por decidir»). Al entrar en Takes
+   sale la pantalla de carga de CAM SPORTS, como en las demás secciones. */
 (() => {
   'use strict';
   const root = document.getElementById('camTakesPage');
@@ -117,6 +122,8 @@
     if (!force && state.loaded && Date.now() - state.last < 60000) return;
     state.loading = true;
     if (!state.loaded) render();
+    // Al entrar en Takes la pantalla de carga de CAM SPORTS espera a los Takes (cam-mobile-sections.js).
+    const entered = window.camPageLoader?.begin?.();
     try {
       const [feed, verdicts, auth] = await Promise.all([
         c.rpc('ae_public_take_feed', { p_sport: 'all' }),
@@ -133,6 +140,7 @@
     } finally {
       state.loading = false;
       render();
+      entered?.();
     }
     if (state.loaded) countReplies();
   }
@@ -904,7 +912,8 @@
     const order = [];
     for (let k = 0; k < Math.min(3, n); k++) order.push(deck[(state.index + k) % n]);
     const head = make('div', 'cam-tk-progress');
-    head.append(make('span', 'cam-tk-progress-text', pending
+    // Sin texto a la vista (21 dic 2026): solo los puntos; la cuenta queda para los lectores de pantalla.
+    head.append(make('span', 'cam-tk-sr', pending
       ? (pending === 1 ? 'Te falta 1 por decidir' : 'Te faltan ' + pending + ' por decidir')
       : state.review ? 'Repasando tus votos' : (deck.length === 1 ? 'Ya votaste el único' : 'Ya votaste los ' + deck.length)));
     const dots = make('span', 'cam-tk-dots');
@@ -1026,10 +1035,9 @@
   // ---------- Pintar ----------
   function header() {
     const head = make('header', 'cam-tk-head');
-    head.append(make('p', 'cam-tk-kicker', 'El Oráculo · Takes'));
-    const h = make('h1', 'cam-tk-title', '¿Va a pasar?');
+    const h = make('h1', 'cam-tk-title', '¿Qué crees que solo tú crees?');
     h.id = 'camTakesTitle';
-    head.append(h, make('p', 'cam-tk-sub', 'Un Take a la vez. Tu respuesta cuenta como apoyar o cuestionar.'));
+    head.append(h, make('p', 'cam-tk-sub', 'Crea tu Take. Una vez publicado, quedará para la historia.'));
     const b = make('button', 'cam-tk-publish');
     b.type = 'button';
     b.append(icon(PLUS, 16), make('span', null, 'Publicar mi Take'));

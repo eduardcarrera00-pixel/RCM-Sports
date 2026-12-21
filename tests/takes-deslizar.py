@@ -105,7 +105,8 @@ STATE = """() => { const top = document.querySelector('#camTakesPage .cam-tk-car
 def open_takes(page):
     page.wait_for_timeout(500)
     page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Takes"]')
-    page.wait_for_timeout(800)
+    page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
+    page.wait_for_timeout(300)
     page.evaluate("document.querySelector('#camTakesPage .cam-tk-deck').scrollIntoView({ block: 'start' }); scrollBy(0, -60)")
     page.wait_for_timeout(300)
     page.evaluate("""window.__opened = []; window.aeTakeReplies = { open: (t, o) => window.__opened.push([t.id, o || {}]) };
@@ -200,7 +201,7 @@ def phone(dark):
         page.click('#camTakesPage .cam-tk-card.is-top .cam-tk-choice.is-yes')
         page.wait_for_timeout(520)
         st = page.evaluate(STATE)
-        check(calls(page, 'ae_vote_free_take')[-1]['p_value'] == 1 and st['end'] and 'Ya votaste los 3' in page.inner_text('#camTakesPage .cam-tk-progress'), f'fin del mazo ({st["end"]}, {page.inner_text("#camTakesPage .cam-tk-progress")})')
+        check(calls(page, 'ae_vote_free_take')[-1]['p_value'] == 1 and st['end'] and 'Ya votaste los 3' in page.text_content('#camTakesPage .cam-tk-progress'), f'fin del mazo ({st["end"]}, {page.text_content("#camTakesPage .cam-tk-progress")})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-5-fin.png'))
         page.click('#camTakesPage .cam-tk-card.is-end .cam-tk-comment-btn')
         page.wait_for_timeout(250)

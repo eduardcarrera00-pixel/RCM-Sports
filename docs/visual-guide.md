@@ -741,3 +741,9 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 - Debajo del mazo, «Tu voto»: lo que dijiste, con quién vas, el % y «Comentar» (abre la conversación con el cuadro listo) o «Ver» si ya opinaste.
 - Al acabar: «Ya dijiste lo tuyo» con «Ver mis votos» (repasa las fichas votadas, con resultado y comentario) y «Publicar mi Take».
 - Prueba: `python3 -B tests/takes-deslizar.py`.
+
+## Takes · texto limpio y pantalla de carga · 21 dic 2026
+
+- Sin «El Oráculo · Takes». Título: «¿Qué crees que solo tú crees?»; debajo: «Crea tu Take. Una vez publicado, quedará para la historia.» (luego «Publicar mi Take» y las fichas Todo · NFL · Fútbol · Otros).
+- Sobre el mazo solo los puntos, centrados; «Te faltan N por decidir» queda solo para lectores de pantalla.
+- Al tocar Takes sale la pantalla de carga de CAM SPORTS, como en Inicio, NFL, Fútbol y Picks (`cam-mobile-sections.js`), y espera a que lleguen los Takes (`camPageLoader.begin` en `cam-takes-oraculo.js`).

@@ -89,7 +89,8 @@ CARD = """sel => { const c = document.querySelector(sel); if (!c) return null; r
 def open_takes(page):
     page.wait_for_timeout(500)
     page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Takes"]')
-    page.wait_for_timeout(900)
+    page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
+    page.wait_for_timeout(300)
 
 
 def phone(dark):
@@ -185,7 +186,8 @@ def desktop():
     with fp.full_page(fake_js=FAKE, dark=True, width=1366, height=900, scale=1) as page:
         page.wait_for_timeout(500)
         page.click('body > header nav.ae-sport-nav > button[data-category="Takes"]')
-        page.wait_for_timeout(900)
+        page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
+        page.wait_for_timeout(300)
         check(page.is_visible('#camTakesPage .cam-tkv-row.is-hit'), 'ordenador: filas visibles')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, 'ordenador: desbordamiento')
         page.click('#camTakesPage .cam-tkv-entry-go')
