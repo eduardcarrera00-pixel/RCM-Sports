@@ -13,9 +13,9 @@ const src = readFileSync(new URL('../../supabase/functions/cam-redaccion/index.t
 const dir = mkdtempSync(join(tmpdir(), 'cam-redaccion-'));
 const file = join(dir, 'fn.ts');
 writeFileSync(file, src.replace(/^Deno\.serve\(/m, 'const __serve = (') +
-  '\nexport { looseJson, tidyPackage, tidyTags, cfReply, freePrompt, prepararGratis, mejorar, Problem, inventos, quitarInventos, fixTeams, teamList, norm, trimUnsaid, trimBody, maxWords, fixTeamTexts, namesIn, styleBlock, stylePhrases, cleanStyle, estiloDe, closingsOf, withClosing, applyClosings, ideasFor, ideasRule, tidyIdeas, systemPrompt };\n');
+  '\nexport { looseJson, tidyPackage, tidyTags, cfReply, freePrompt, prepararGratis, mejorar, Problem, inventos, quitarInventos, fixTeams, teamList, norm, trimUnsaid, trimBody, maxWords, fixTeamTexts, namesIn, styleBlock, stylePhrases, cleanStyle, estiloDe, closingsOf, withClosing, applyClosings, ideasFor, ideasRule, tidyIdeas, systemPrompt, sportScene, iconSport, iconPrompt };\n');
 let fallos = 0;
-for (const name of ['parse', 'flow', 'mejorar', 'inventos', 'estilo']) {
+for (const name of ['parse', 'flow', 'mejorar', 'inventos', 'estilo', 'iconos']) {
   const r = spawnSync(process.execPath, ['--experimental-transform-types', '--no-warnings', new URL(`./unidad/${name}.mjs`, import.meta.url).pathname],
     { env: { ...process.env, CAM_FN: 'file://' + file }, encoding: 'utf8' });
   const out = (r.stdout || '') + (r.stderr || '');

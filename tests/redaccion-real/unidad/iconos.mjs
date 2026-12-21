@@ -1,0 +1,14 @@
+// El balón del icono es el del deporte de la publicación (21 dic 2026).
+globalThis.Deno = { env: { get: () => '' } };
+const { sportScene, iconSport, iconPrompt } = await import(process.env.CAM_FN);
+const eq = (name, a, b) => console.log(a === b ? `ok ${name}` : `FALLA ${name}: ${a} ≠ ${b}`);
+eq('fútbol: football suelto', sportScene('a calendar with a football and a broken heart', 'futbol'), 'a calendar with a soccer ball and a broken heart');
+eq('fútbol: american football', sportScene('an American football on a podium', 'futbol'), 'a soccer ball on a podium');
+eq('fútbol: pitch', sportScene('a football pitch and a football ball', 'futbol'), 'a soccer pitch and a soccer ball');
+eq('fútbol: soccer ball igual', sportScene('a soccer ball', 'futbol'), 'a soccer ball');
+eq('nfl: football', sportScene('a football and a helmet', 'nfl'), 'an American football and a helmet');
+eq('nfl: american football igual', sportScene('an American football', 'nfl'), 'an American football');
+eq('champions', iconSport('champions'), 'futbol');
+eq('colegial', iconSport('colegial'), 'nfl');
+eq('tenis', iconSport('tenis'), 'general');
+eq('prompt de fútbol', /round soccer ball/.test(iconPrompt('a football', true, 'futbol')) && !/American/.test(iconPrompt('a football', true, 'futbol')), true);
