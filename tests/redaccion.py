@@ -443,10 +443,15 @@ def test_illustration():
         page.wait_for_selector('#rdArtBar >> text=Icono de CAM Sports en la portada', timeout=15000)
         ilu = [c for c in page.calls if c.get('accion') == 'ilustrar']
         assert len(ilu) == 1 and ilu[0]['sport'] == 'nfl' and ilu[0]['kind'] == 'opinion', ilu
-        assert page.evaluate('Boolean(window.camRedaccion._state().art?.icon?.naturalWidth)')
+        assert page.evaluate('Boolean(window.camRedaccion._state().art?.icon?.width)')
         bg = page.evaluate('window.camRedaccion._state().art.bg')
-        r, g, b = [int(x) for x in bg[4:-1].split(',')]
-        assert r < 30 and g < 50 and 40 < b < 100, bg  # azul marino del icono
+        assert bg.replace(' ', '') == 'rgb(2,27,67)', bg  # el azul de la casa, siempre el mismo
+        box = page.evaluate("""() => { const cv = window.camRedaccion._state().art.icon, d = cv.getContext('2d').getImageData(0, 0, 1024, 1024).data;
+          let l = 1024, r = 0, t = 1024, b = 0;
+          for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) if (d[(y * 1024 + x) * 4] > 130) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+          return [l, r, t, b]; }""")
+        assert abs(max(box[1] - box[0], box[3] - box[2]) - 1024 * .78) < 8, box  # 78 % del cuadro
+        assert abs(box[0] + box[1] - 1023) < 8 and abs(box[2] + box[3] - 1023) < 8, box  # centrado
         page.wait_for_function("document.querySelector('#rdCoverImg').src.startsWith('blob:') && document.querySelectorAll('#rdStrip img').length === 5")
         page.wait_for_timeout(1200)
         no_overflow(page, 'icono 390')

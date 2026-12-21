@@ -1553,25 +1553,89 @@ function paintArtBar() {
   else content = [button('Dibujar icono', generateArt)];
   bar.replaceChildren(...content.filter(Boolean));
 }
-// Color de fondo del icono (su esquina), para que no se note el borde.
-function iconBackground(img, fallback) {
-  try {
-    const c = document.createElement('canvas'); c.width = c.height = 4;
-    const x = c.getContext('2d'); x.drawImage(img, 0, 0, 8, 8, 0, 0, 4, 4);
-    const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
-    return 'rgb(' + r + ',' + g + ',' + b + ')';
-  } catch { return fallback || '#021B43'; }
+/* Las medidas del icono, siempre las mismas (21 dic): lo que llega del modelo cambia de
+ * azul, de dorado y de tamaño, y a veces queda descentrado. Aquí se pasa a los dos
+ * colores de la casa, se quitan motas y se centra ocupando el 78 % del cuadro. */
+const ICON = {navy: [2, 27, 67], gold: [250, 188, 85], size: 1024, fill: .78};
+const ICON_BG = 'rgb(' + ICON.navy.join(',') + ')';
+function normalizeIcon(img) {
+  const S = ICON.size, make = () => { const cv = document.createElement('canvas'); cv.width = cv.height = S; return cv; };
+  const src = make(), x = src.getContext('2d', {willReadFrequently: true});
+  const side = Math.min(img.width, img.height);
+  x.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+  const data = x.getImageData(0, 0, S, S), d = data.data;
+  // Dorado − azul: el fondo queda en negativo y el dibujo en positivo, sea cual sea el tono.
+  const warm = i => (d[i] + d[i + 1]) / 2 - d[i + 2] * .35;
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < d.length; i += 4) hist[Math.max(0, Math.min(255, Math.round(warm(i))))]++;
+  let low = 0, high = 255, acc = 0;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= S * S * .2) { low = v; break; } }
+  acc = 0;
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= S * S * .03) { high = v; break; } }
+  if (high - low < 40) return null; // sin dibujo claro
+  const on = new Uint8Array(S * S);
+  let count = 0;
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const t = Math.max(0, Math.min(1, ((warm(i) - low) / (high - low) - .4) / .2));
+    for (let k = 0; k < 3; k++) d[i + k] = Math.round(ICON.gold[k]);
+    d[i + 3] = Math.round(t * 255);
+    if (t > .5) { on[p] = 1; count++; }
+  }
+  // Motas sueltas fuera, y la caja de lo que queda.
+  const stack = new Int32Array(S * S), min = S * S * .0004;
+  let l = S, r = 0, t = S, b = 0;
+  for (let p = 0; p < on.length; p++) {
+    if (on[p] !== 1) continue;
+    let n = 0, head = 0, pl = S, pr = 0, pt = S, pb = 0;
+    stack[n++] = p; on[p] = 2;
+    while (head < n) {
+      const q = stack[head++], qx = q % S, qy = (q - qx) / S;
+      if (qx < pl) pl = qx; if (qx > pr) pr = qx; if (qy < pt) pt = qy; if (qy > pb) pb = qy;
+      if (qx > 0 && on[q - 1] === 1) { on[q - 1] = 2; stack[n++] = q - 1; }
+      if (qx < S - 1 && on[q + 1] === 1) { on[q + 1] = 2; stack[n++] = q + 1; }
+      if (qy > 0 && on[q - S] === 1) { on[q - S] = 2; stack[n++] = q - S; }
+      if (qy < S - 1 && on[q + S] === 1) { on[q + S] = 2; stack[n++] = q + S; }
+    }
+    if (n < min) {
+      for (let k = 0; k < n; k++) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = stack[k] % S + dx, ny = Math.floor(stack[k] / S) + dy;
+        if (nx >= 0 && nx < S && ny >= 0 && ny < S && on[ny * S + nx] === 0 || nx === stack[k] % S && ny === Math.floor(stack[k] / S)) d[(ny * S + nx) * 4 + 3] = 0;
+      }
+      count -= n; continue;
+    }
+    if (pl < l) l = pl; if (pr > r) r = pr; if (pt < t) t = pt; if (pb > b) b = pb;
+  }
+  if (r <= l || b <= t) return null;
+  x.putImageData(data, 0, 0);
+  const w = r - l + 1, hh = b - t + 1, k = S * ICON.fill / Math.max(w, hh);
+  const icon = make(), o = icon.getContext('2d');
+  o.fillStyle = ICON_BG; o.fillRect(0, 0, S, S);
+  o.imageSmoothingQuality = 'high';
+  o.drawImage(src, l, t, w, hh, (S - w * k) / 2, (S - hh * k) / 2, w * k, hh * k);
+  // Cortado por el borde, casi vacío o casi lleno: no sirve de portada.
+  const edge = 3, cut = l < edge || t < edge || r > S - 1 - edge || b > S - 1 - edge, share = count / (S * S);
+  return {icon, good: !cut && share > .04 && share < .6};
 }
+// El deporte de la publicación, para que el balón sea el suyo.
+const ART_SPORT = {'Fútbol': 'futbol', 'NFL': 'nfl', 'Fútbol Americano Colegial': 'colegial', 'Tenis': 'tenis', 'Ciclismo': 'ciclismo'};
+const artSport = pkg => (pkg.kind === 'noticia' ? ART_SPORT[pkg.category] || 'general' : pkg.sport || 'general');
 async function generateArt() {
   const pkg = state.pkg;
   if (!pkg || state.artStatus === 'loading') return;
   state.artStatus = 'loading'; state.artError = ''; paintArtBar();
   try {
-    const out = await callFunction({accion: 'ilustrar', escena: pkg.escena, sport: pkg.kind === 'power_rankings' ? pkg.sport : (pkg.sport || (pkg.category === 'Fútbol' ? 'futbol' : 'nfl')), kind: pkg.kind, title: pkg.title});
+    const draw = () => callFunction({accion: 'ilustrar', escena: pkg.escena, sport: artSport(pkg), kind: pkg.kind, title: pkg.title});
+    let out = await draw();
     const load = src => new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('El icono llegó dañado. Prueba otro.')); img.src = src; });
     if (out.icono) {
-      const icon = await load(out.icono);
-      state.art = {icon, bg: iconBackground(icon, out.fondo)};
+      let art = normalizeIcon(await load(out.icono));
+      // Salió cortado o vacío: se pide otro una sola vez y se queda el mejor.
+      if (!art?.good) {
+        const again = await draw().then(o => o.icono ? load(o.icono) : null).then(i => i && normalizeIcon(i)).catch(() => null);
+        if (again?.good || !art) art = again || art;
+      }
+      if (!art) throw Error('El icono no salió bien. Prueba con «Otro icono».');
+      state.art = {icon: art.icon, bg: ICON_BG};
     } else {
       const [wide, tall] = await Promise.all([load(out.wide), load(out.tall)]);
       state.art = {wide, tall};

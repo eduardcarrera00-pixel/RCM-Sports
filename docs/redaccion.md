@@ -175,6 +175,14 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
   icono arriba; portada web/X: el icono centrado sobre su azul. En rankings el icono va solo
   en el cierre (la portada es el podio).
 
+- **Por deporte (21 dic)**: una opinión del Manchester United salió con un balón de americano
+  (la única referencia con balón era la de NFL y «football» es ambiguo en inglés). Ahora la
+  referencia va por deporte (`icono-balon.jpg` en fútbol), la escena se corrige
+  (`sportScene`) y el prompt dice qué balón es (`BALL_RULE`).
+- **Medidas fijas (21 dic)**: la página pasa el icono a los dos colores de la casa (`#021B43`
+  y `#FABC55`), quita motas y lo centra al 78 % del cuadro (`normalizeIcon`). Si llega
+  cortado por el borde o casi vacío, pide otro una vez.
+
 ## Redactar como nota o dejarla como se escribió (12 dic)
 - En la página: «El texto de la nota» → **Que la redacte como nota** (por defecto; la
   escribe con estilo periodístico de CAM Sports, con la opinión y los datos del admin) o
