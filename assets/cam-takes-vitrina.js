@@ -174,6 +174,8 @@
       img.addEventListener('load', () => box.classList.add('has-logo'));
       img.addEventListener('error', () => img.remove());
       img.src = team.logo;
+      // Ya en caché (al pasar de ficha o repintar): escudo al momento, sin parpadeo de la abreviatura.
+      if (img.complete && img.naturalWidth) box.classList.add('has-logo');
       box.append(img);
     }
     return box;
@@ -817,7 +819,19 @@
     if (!ensureTeams(render)) { /* al llegar los escudos se vuelve a pintar */ }
   }
 
+  // Cabeza de la ficha del mazo «¿Va a pasar?» (21 dic 2026): los dos escudos con «VS» y la fecha,
+  // o el icono del deporte con la competición. Los colores los pone la ficha (cam-takes-oraculo.css).
+  function deckHead(t, ctx) {
+    lastCtx = ctx;
+    ensureTeams(ctx.rerender);
+    const p = plaque(t, 'open', ctx);
+    p.classList.add('is-deck');
+    if (!p.querySelector('.cam-tkv-solo')) p.prepend(make('span', 'cam-tkv-deck-kicker', ctx.league(t)));
+    return p;
+  }
+
   window.camTakesVitrina = Object.freeze({
+    deckHead, shortTitle,
     rows: ctx => { lastCtx = ctx; return rows(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },
     hemeroteca: ctx => { lastCtx = ctx; return hemeroteca(ctx); },

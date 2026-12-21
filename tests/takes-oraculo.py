@@ -61,8 +61,8 @@ STATE = """() => ({
   cat: currentCategory, url: location.search,
   page: !!document.getElementById('camTakesPage') && document.getElementById('camTakesPage').getClientRects().length > 0,
   others: [...document.querySelectorAll('#mainContent > :not(#camTakesPage):not(#camDeskRail)')].filter(n => n.getClientRects().length > 0).map(n => n.id || n.className).slice(0, 5),
-  title: document.querySelector('#camTakesPage .cam-tk-card-title')?.textContent || null,
-  leagues: [...document.querySelectorAll('#camTakesPage .cam-tk-league')].map(n => n.textContent),
+  title: document.querySelector('#camTakesPage .cam-tk-card.is-top .cam-tk-card-title')?.textContent || null,
+  leagues: [...document.querySelectorAll('#camTakesPage .cam-tk-stack :is(.cam-tk-league, .cam-tkv-deck-kicker, .cam-tkv-solo-league)')].map(n => n.textContent),
   overflow: document.documentElement.scrollWidth - innerWidth,
   dock: [...document.querySelectorAll('body > nav.cam-mobile-bottom-nav > button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.category || b.id),
   header: [...document.querySelectorAll('body > header nav.ae-sport-nav > button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.category || b.id)
@@ -95,33 +95,33 @@ def phone(dark):
             check(want in text, f'falta «{want}» ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'takes-390-{tag}.png'), full_page=True)
         first = s['title']
-        page.click('#camTakesPage .cam-tk-choice.is-yes')
-        page.wait_for_timeout(300)
+        # 21 dic 2026 (mazo fluido): votar hace volar la ficha; debajo queda «Tu voto» con «Comentar».
+        page.evaluate("window.__opened = []; window.aeTakeReplies = { open: (t, o) => window.__opened.push([t.id, o || {}]) }")
+        page.click('#camTakesPage .cam-tk-card.is-top .cam-tk-choice.is-yes')
+        page.wait_for_timeout(900)
         calls = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_vote_free_take').map(c => c.args)")
         check(calls and calls[-1]['p_value'] == 1, f'responder «Va a pasar» vota +1 ({calls})')
-        reveal = page.inner_text('#camTakesPage .cam-tk-reveal')
-        check('Vas con la mayoría' in reveal and 'también cree que va a pasar' in reveal, f'tras responder dice con quién vas ({reveal!r})')
-        check(page.is_visible('#camTakesPage .cam-tk-comment-btn') and page.is_visible('#camTakesPage .cam-tk-next'), 'tras responder: Comentar y Siguiente')
-        check('3' in page.inner_text('#camTakesPage .cam-tk-comment-btn'), 'Comentar enseña cuántos comentarios hay')
-        box = page.evaluate("(() => { const r = document.querySelector('#camTakesPage .cam-tk-after').getBoundingClientRect(); const d = document.querySelector('body > nav.cam-mobile-bottom-nav').getBoundingClientRect(); return [r.bottom, d.top]; })()")
-        check(box[0] <= box[1] + 1, f'Comentar y Siguiente quedan sobre la barra de abajo ({box})')
-        if SHOTS: page.locator('#camTakesPage .cam-tk-card').screenshot(path=str(SHOTS / f'takes-390-respuesta-{tag}.png'))
-        page.click('#camTakesPage .cam-tk-comment-btn')
-        page.wait_for_timeout(200)
-        check(page.evaluate("document.activeElement && document.activeElement.id === 'camTkComment'"), 'Comentar abre el cuadro con el cursor dentro')
-        check(page.get_attribute('#camTkComment', 'placeholder') == 'Va a pasar porque…', 'el cuadro sigue tu respuesta')
-        page.fill('#camTkComment', 'Lo veo: el Tottenham llega sin defensa.')
-        if SHOTS: page.locator('#camTakesPage .cam-tk-card').screenshot(path=str(SHOTS / f'takes-390-comentar-{tag}.png'))
-        page.click('#camTakesPage .cam-tk-compose-send')
-        page.wait_for_timeout(300)
+        receipt = page.inner_text('#camTakesPage .cam-tk-receipt')
+        check('Vas con la mayoría' in receipt and 'Liverpool' in receipt, f'tras responder dice con quién vas ({receipt!r})')
+        check(page.evaluate(STATE)['title'] != first, 'la siguiente ficha pasa arriba')
+        check('3' in page.inner_text('#camTakesPage .cam-tk-receipt-btn'), 'Comentar enseña cuántos comentarios hay')
+        box = page.evaluate("(() => { const r = document.querySelector('#camTakesPage .cam-tk-receipt').getBoundingClientRect(); const d = document.querySelector('body > nav.cam-mobile-bottom-nav').getBoundingClientRect(); return [r.bottom, d.top]; })()")
+        check(box[0] <= box[1] + 1, f'«Tu voto» queda sobre la barra de abajo ({box})')
+        if SHOTS: page.locator('#camTakesPage .cam-tk-deck').screenshot(path=str(SHOTS / f'takes-390-respuesta-{tag}.png'))
+        page.click('#camTakesPage .cam-tk-receipt-btn')
+        opened = page.evaluate('window.__opened')
+        check(opened and opened[-1][1] == {'focusComposer': True}, f'Comentar abre la conversación con el cuadro listo ({opened})')
+        # Opinar antes de votar: se publica con el voto.
+        page.click('#camTakesPage .cam-tk-card.is-top .cam-tk-opinion-open')
+        page.wait_for_timeout(150)
+        check(page.evaluate("document.activeElement && document.activeElement.id === 'camTkOpinion'"), 'Añade por qué abre el cuadro con el cursor dentro')
+        page.fill('#camTkOpinion', 'Lo veo: llegan sin defensa.')
+        if SHOTS: page.locator('#camTakesPage .cam-tk-card.is-top').screenshot(path=str(SHOTS / f'takes-390-comentar-{tag}.png'))
+        page.click('#camTakesPage .cam-tk-card.is-top .cam-tk-choice.is-no')
+        page.wait_for_timeout(900)
         rcalls = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_take_reply').map(c => c.args)")
-        check(rcalls and rcalls[-1]['p_body'] == 'Lo veo: el Tottenham llega sin defensa.' and rcalls[-1]['p_parent_id'] is None, f'Publicar llama a ae_post_take_reply ({rcalls})')
-        after = page.inner_text('#camTakesPage .cam-tk-reveal')
-        check('ya está en la conversación' in after and '4' in page.inner_text('#camTakesPage .cam-tk-comment-btn'), f'tras publicar: aviso y 4 comentarios ({after!r})')
-        if SHOTS: page.locator('#camTakesPage .cam-tk-card').screenshot(path=str(SHOTS / f'takes-390-publicado-{tag}.png'))
-        page.click('#camTakesPage .cam-tk-next')
-        page.wait_for_timeout(200)
-        check(page.evaluate(STATE)['title'] != first, 'Siguiente cambia de Take')
+        check(rcalls and rcalls[-1]['p_body'] == 'Lo veo: llegan sin defensa.' and rcalls[-1]['p_parent_id'] is None, f'la opinión se publica con el voto ({rcalls})')
+        check('ya está en la conversación' in page.inner_text('#camTakesPage .cam-tk-receipt'), 'tras publicar: aviso en «Tu voto»')
         page.click('#camTakesPage .cam-tk-chip:has-text("NFL")')
         page.wait_for_timeout(200)
         s = page.evaluate(STATE)

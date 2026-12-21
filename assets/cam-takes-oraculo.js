@@ -26,7 +26,14 @@
    21 dic 2026 (pedido de Eduard, «como en Tinder»): la ficha del mazo se desliza. A la
    derecha = «Va a pasar», a la izquierda = «No va a pasar» (con un sello que aparece al
    arrastrar); soltarla pasado el punto vota y la ficha muestra el resultado con
-   «Comentar» y «Siguiente Take ›». Los botones siguen para quien no quiera deslizar. */
+   «Comentar» y «Siguiente Take ›». Los botones siguen para quien no quiera deslizar.
+
+   21 dic 2026 (pedido de Eduard, «que sea fluido» y «que puedan comentar antes»): mazo de
+   verdad, con las dos fichas siguientes asomando detrás. El voto es inmediato (se guarda por
+   detrás): la ficha sale volando y la siguiente sube a su sitio, sin repintar la página.
+   Debajo queda «Tu voto» (resultado y «Comentar», que abre la conversación). En la ficha,
+   «Añade por qué» deja escribir antes de votar: se publica junto con el voto. Cada ficha
+   lleva arriba el partido con los escudos (cam-takes-vitrina.js). */
 (() => {
   'use strict';
   const root = document.getElementById('camTakesPage');
@@ -65,7 +72,8 @@
   const NO_DATE_DAYS = 14;
 
   const state = { sport: 'todo', takes: [], verdicts: new Map(), me: null, index: 0, answered: null, loaded: false, loading: false, error: false, last: 0,
-    replies: new Map(), drafts: new Map(), compose: null, reveal: null, focusAfter: null, sealOpen: null, view: 'takes' };
+    replies: new Map(), drafts: new Map(), compose: null, focusAfter: null, sealOpen: null, view: 'takes',
+    opinion: null, lastVote: null, receiptNew: false, review: false, busy: false, dragging: false, flew: false, pendingRender: false };
 
   const sportOf = t => t.sport === 'nfl' ? 'nfl' : t.sport === 'football' ? 'futbol' : 'otros';
   const league = t => {
@@ -152,105 +160,255 @@
     if (!user && typeof openUserAuthModal === 'function') openUserAuthModal();
     return user;
   }
-  async function answer(t, value, button, viaKeyboard) {
-    const user = await signedIn();
-    if (!user) return false;
-    if (user.id === t.author_id) return false;
-    button.disabled = true;
-    try {
-      const r = await client().rpc('ae_vote_free_take', { p_take_id: t.id, p_value: value });
-      if (r.error) throw r.error;
-      const before = Number(t.my_vote) || 0, after = Number(r.data) || 0;
-      if (before === 1) t.upvotes = Math.max(0, Number(t.upvotes) - 1);
-      if (before === -1) t.downvotes = Math.max(0, Number(t.downvotes) - 1);
-      if (after === 1) t.upvotes = Number(t.upvotes) + 1;
-      if (after === -1) t.downvotes = Number(t.downvotes) + 1;
-      t.my_vote = after;
-      state.answered = { id: String(t.id), value: after || value, fresh: before === 0 };
-      state.compose = null; state.reveal = String(t.id); state.showAfter = true;
-      if (viaKeyboard) state.focusAfter = '.cam-tk-comment-btn';
-      render();
-      document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'oraculo', takeId: t.id } }));
-      return true;
-    } catch (e) {
-      window.alert(e?.message || 'No se pudo guardar tu respuesta.');
-      button.disabled = false;
-      return false;
+  // ---------- El mazo como en Tinder (21 dic 2026, 2.ª vuelta: «que sea fluido») ----------
+  // Una ficha arriba y las dos siguientes asomando detrás. Deslizar (o tocar un botón) vota al
+  // momento: la ficha sale volando, la de atrás sube a su sitio y el voto se guarda por detrás
+  // (si falla, el Take vuelve arriba). Debajo del mazo queda «Tu voto» con el resultado y
+  // «Comentar». Antes de votar se puede escribir por qué (opcional): se publica con el voto.
+  const votedTake = t => (Number(t.my_vote) || 0) !== 0;
+  const reduceMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const SWIPE_SHARE = 0.28;           // fracción del ancho de la ficha para votar
+  const SWIPE_FLICK = 0.5;            // px/ms de un gesto rápido (y al menos 40 px)
+  const SLOP = 8;                     // px antes de saber si el dedo va de lado o hacia abajo
+  const UNDER = [{ y: 12, s: 0.95, o: 1 }, { y: 24, s: 0.9, o: 1 }];
+  const SWIPED_KEY = 'cam_takes_swiped_v1', HINT_KEY = 'cam_takes_swipe_hint_v1';
+
+  // La sesión sale de lo guardado en el navegador (sin ir al servidor): votar no espera.
+  function quickUser() {
+    const c = client();
+    if (!c?.auth) return Promise.resolve(null);
+    const ask = c.auth.getSession
+      ? c.auth.getSession().then(r => r?.data?.session?.user || null)
+      : c.auth.getUser().then(r => r?.data?.user || null);
+    return Promise.resolve(ask).catch(() => null);
+  }
+  const askLogin = () => { if (typeof openUserAuthModal === 'function') openUserAuthModal(); };
+
+  // Las fichas de atrás: p = 0 en su sitio; p = 1 ya en el sitio de la que tienen delante.
+  function lift(card, p, ms) {
+    const stack = card?.parentElement;
+    if (!stack) return;
+    const k = Math.max(0, Math.min(1, p));
+    stack.querySelectorAll(':scope > .cam-tk-card.is-under').forEach(u => {
+      const i = Number(u.dataset.depth) - 1;
+      const a = UNDER[i], b = i ? UNDER[i - 1] : { y: 0, s: 1, o: 1 };
+      if (!a) return;
+      u.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2,.8,.2,1), opacity ' + ms + 'ms ease' : 'none';
+      u.style.transform = 'translate3d(0,' + (a.y + (b.y - a.y) * k).toFixed(1) + 'px,0) scale(' + (a.s + (b.s - a.s) * k).toFixed(4) + ')';
+      u.style.opacity = (a.o + (b.o - a.o) * k).toFixed(3);
+    });
+  }
+  // La ficha de arriba se va. dir 1 = derecha, -1 = izquierda, 0 = hacia arriba (Saltar, Siguiente).
+  function throwCard(card, dir, o = {}) {
+    state.busy = true;
+    return new Promise(resolve => {
+      if (!card || !card.isConnected || reduceMotion()) { resolve(); return; }
+      let ms;
+      if (dir) {
+        const w = card.offsetWidth || 340;
+        const far = window.innerWidth / 2 + w * 1.1;
+        const speed = Math.max(Math.abs(o.v || 0), 1.6);
+        ms = Math.round(Math.max(170, Math.min(300, (far - Math.abs(o.x || 0)) / speed)));
+        card.style.transition = 'transform ' + ms + 'ms cubic-bezier(.3,.6,.45,1)';
+        card.style.transform = 'translate3d(' + (dir * far).toFixed(0) + 'px,' + ((o.y || 0) + 36).toFixed(0) + 'px,0) rotate(' + (dir * (o.tilt || 1) * 24) + 'deg)';
+      } else {
+        ms = 240;
+        card.style.transition = 'transform ' + ms + 'ms cubic-bezier(.4,0,.2,1), opacity ' + ms + 'ms ease';
+        card.style.transform = 'translate3d(0,-30px,0) scale(.97)';
+        card.style.opacity = '0';
+      }
+      lift(card, 1, ms + 40);
+      setTimeout(resolve, ms + 50);
+    });
+  }
+  // No llegó: vuelve a su sitio con un pequeño rebote.
+  function settleCard(card) {
+    if (!card?.isConnected) return;
+    card.style.transition = reduceMotion() ? 'none' : 'transform 420ms cubic-bezier(.3,1.35,.5,1)';
+    card.style.transform = 'translate3d(0,0,0) rotate(0deg)';
+    card.querySelectorAll(':scope > .cam-tk-swipe-stamp').forEach(s => { s.style.opacity = '0'; s.classList.remove('is-past'); });
+    lift(card, 0, 360);
+    clearTimeout(card._settle);
+    card._settle = setTimeout(() => {
+      if (card.classList.contains('is-dragging')) return;
+      card.style.transition = ''; card.style.transform = '';
+      card.parentElement?.querySelectorAll(':scope > .cam-tk-card.is-under').forEach(u => { u.style.transition = ''; u.style.transform = ''; u.style.opacity = ''; });
+      if (state.pendingRender && !state.busy && !state.dragging) { state.pendingRender = false; render(); }
+    }, 440);
+  }
+  function afterThrow(keyboard) {
+    state.busy = false;
+    state.flew = true;
+    if (state.pendingRender) { state.pendingRender = false; render(); } else renderDeck();
+    state.flew = false;
+    if (keyboard) root.querySelector('.cam-tk-card.is-top .cam-tk-card-title')?.focus({ preventScroll: true });
+    // Que «Tu voto» quede a la vista (no bajo la barra de abajo) la primera vez que aparece.
+    const r = root.querySelector('.cam-tk-receipt.is-new');
+    if (r) {
+      const nav = document.querySelector('body > nav.cam-mobile-bottom-nav');
+      const bottom = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().top : window.innerHeight;
+      if (r.getBoundingClientRect().bottom > bottom - 8) r.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
     }
   }
 
-  // ---------- Deslizar la ficha (como Tinder) ----------
-  // Derecha = «Va a pasar», izquierda = «No va a pasar». Solo gestos claramente de lado:
-  // si el dedo va más hacia arriba o abajo, la página se desplaza como siempre.
-  const SWIPE_SHARE = 0.3;            // fracción del ancho de la ficha para votar
-  const SWIPE_FLICK = 0.55;           // px/ms de un gesto rápido (y al menos 40 px)
-  const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const SWIPED_KEY = 'cam_takes_swiped_v1', HINT_KEY = 'cam_takes_swipe_hint_v1';
-  function swipeable(card, t, noButton, yesButton) {
+  // Votar con la ficha de arriba (deslizando o con su botón). false si no se pudo (sin sesión…).
+  async function vote(t, value, card, o = {}) {
+    if (state.busy) return false;
+    const user = await (o.user || quickUser());
+    if (!user) { askLogin(); return false; }
+    if (user.id === t.author_id || state.busy) return false;
+    if (!state.me) state.me = user.id;
+    const id = String(t.id);
+    const text = (state.drafts.get(id) || '').trim();
+    const comment = text.length >= 2 ? text : '';
+    if (comment) state.drafts.delete(id);
+    if (state.opinion === id) state.opinion = null;
+    t.my_vote = value;
+    if (value === 1) t.upvotes = (Number(t.upvotes) || 0) + 1; else t.downvotes = (Number(t.downvotes) || 0) + 1;
+    const lv = { t, value, comment, commentState: comment ? 'sending' : null, voteState: 'saving' };
+    state.lastVote = lv; state.receiptNew = true; state.compose = null; state.sealOpen = null;
+    if (o.swiped) { try { localStorage.setItem(SWIPED_KEY, '1'); } catch {} }
+    const stamp = card?.querySelector(':scope > .cam-tk-swipe-stamp.' + (value === 1 ? 'is-yes' : 'is-no'));
+    if (stamp) { stamp.style.opacity = '1'; stamp.classList.add('is-past'); }
+    const flying = throwCard(card, value, o);
+    saveVote(lv);
+    await flying;
+    afterThrow(o.keyboard);
+    return true;
+  }
+  async function saveVote(lv) {
+    const t = lv.t, id = String(t.id);
+    const undo = v => { if (v === 1) t.upvotes = Math.max(0, Number(t.upvotes) - 1); if (v === -1) t.downvotes = Math.max(0, Number(t.downvotes) - 1); };
+    try {
+      const r = await client().rpc('ae_vote_free_take', { p_take_id: t.id, p_value: lv.value });
+      if (r.error) throw r.error;
+      const after = Number(r.data);
+      if (Number.isFinite(after) && after !== lv.value) {   // manda lo que guardó la base de datos
+        undo(lv.value);
+        if (after === 1) t.upvotes = Number(t.upvotes) + 1;
+        if (after === -1) t.downvotes = Number(t.downvotes) + 1;
+        t.my_vote = after;
+      }
+      lv.voteState = 'ok';
+      document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'oraculo', takeId: t.id } }));
+    } catch (e) {
+      undo(lv.value);
+      t.my_vote = 0;
+      lv.voteState = 'error';
+      if (lv.comment) { state.drafts.set(id, lv.comment); lv.commentState = null; }
+      // El Take vuelve arriba del mazo para intentarlo otra vez.
+      state.review = false;
+      const at = computeDeck().filter(x => !votedTake(x)).findIndex(x => String(x.id) === id);
+      if (at >= 0) state.index = at;
+      if (!state.busy) renderDeck();
+      return;
+    }
+    if (lv.comment) {
+      try {
+        const r = await client().rpc('ae_post_take_reply', { p_take_id: t.id, p_body: lv.comment, p_parent_id: null });
+        if (r.error) throw r.error;
+        state.replies.set(id, (state.replies.get(id) || 0) + 1);
+        lv.commentState = 'ok';
+      } catch {
+        lv.commentState = 'error';
+        state.drafts.set(id, lv.comment);
+      }
+    }
+    refreshReceipt();
+  }
+  // Saltar (o «Siguiente Take» en una ficha ya votada): la ficha se aparta hacia arriba.
+  async function skipTop(keyboard, dir = 0, o = {}) {
+    if (state.busy) return false;
+    const n = cycleLength(computeDeck());
+    if (n <= 1) return false;
+    await throwCard(root.querySelector('.cam-tk-stack > .cam-tk-card.is-top'), dir, o);
+    state.index = (state.index + 1) % n;
+    state.compose = null; state.sealOpen = null;
+    afterThrow(keyboard);
+    return true;
+  }
+
+  // Arrastrar la ficha. Solo gestos claramente de lado: si el dedo va más hacia abajo,
+  // la página se desplaza como siempre. La ficha sigue al dedo en cada fotograma.
+  function swipeable(card, onPass, stamps) {
     card.classList.add('is-swipe');
     card.setAttribute('data-cam-no-swipe', '');   // no cambia de apartado (cam-section-swipe.js)
-    const stampYes = make('span', 'cam-tk-swipe-stamp is-yes', 'Va a pasar');
-    const stampNo = make('span', 'cam-tk-swipe-stamp is-no', 'No va a pasar');
-    stampYes.setAttribute('aria-hidden', 'true'); stampNo.setAttribute('aria-hidden', 'true');
-    card.append(stampYes, stampNo);
-    let start = null, dx = 0, dragging = false, moved = false, busy = false;
-    const paint = x => {
-      const k = Math.min(1, Math.abs(x) / Math.max(1, card.offsetWidth * SWIPE_SHARE));
-      card.style.transform = reduceMotion() ? '' : 'translateX(' + x + 'px) rotate(' + (x / 22).toFixed(2) + 'deg)';
-      stampYes.style.opacity = x > 0 ? k.toFixed(2) : '0';
-      stampNo.style.opacity = x < 0 ? k.toFixed(2) : '0';
-      card.classList.toggle('is-past', k >= 1);
-    };
-    const settle = () => {
-      card.classList.add('is-settling');
-      paint(0);
-      setTimeout(() => { card.classList.remove('is-settling', 'is-past'); if (!dragging) card.style.transform = ''; }, 260);
+    let yes = null, no = null;
+    if (stamps) {
+      yes = make('span', 'cam-tk-swipe-stamp is-yes', 'Va a pasar');
+      no = make('span', 'cam-tk-swipe-stamp is-no', 'No va a pasar');
+      yes.setAttribute('aria-hidden', 'true'); no.setAttribute('aria-hidden', 'true');
+      card.append(yes, no);
+    }
+    let g = null, moved = false, raf = 0;
+    const paint = () => {
+      raf = 0;
+      if (!g) return;
+      const p = Math.min(1, Math.abs(g.dx) / g.limit);
+      card.style.transform = 'translate3d(' + g.dx.toFixed(1) + 'px,' + (g.dy * 0.2).toFixed(1) + 'px,0) rotate(' + (g.dx / g.w * 12 * g.tilt).toFixed(2) + 'deg)';
+      if (stamps) {
+        yes.style.opacity = g.dx > 0 ? p.toFixed(2) : '0';
+        no.style.opacity = g.dx < 0 ? p.toFixed(2) : '0';
+      }
+      const past = p >= 1;
+      if (past !== g.past) {
+        g.past = past;
+        yes?.classList.toggle('is-past', past && g.dx > 0);
+        no?.classList.toggle('is-past', past && g.dx < 0);
+        if (past && stamps) { try { navigator.vibrate?.(8); } catch {} }
+      }
+      lift(card, Math.abs(g.dx) / (g.w * 0.9), 0);
     };
     card.addEventListener('pointerdown', e => {
-      if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      if (e.target.closest('textarea, input, select, a, .cam-tk-admin')) return;
-      start = { x: e.clientX, y: e.clientY, at: performance.now(), id: e.pointerId };
-      dx = 0; dragging = false; moved = false;
+      if (state.busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.target.closest('textarea, input, select, a, .cam-tk-admin, .cam-tk-admin-toggle')) return;
+      const r = card.getBoundingClientRect();
+      g = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, w: r.width, limit: r.width * SWIPE_SHARE,
+        tilt: e.clientY - r.top < r.height / 2 ? 1 : -1, drag: false, past: false, track: [[performance.now(), e.clientX]], user: stamps ? quickUser() : null };
+      moved = false;
     });
     card.addEventListener('pointermove', e => {
-      if (!start || e.pointerId !== start.id) return;
-      const mx = e.clientX - start.x, my = e.clientY - start.y;
-      if (!dragging) {
-        if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-        if (Math.abs(my) >= Math.abs(mx)) { start = null; return; }
-        dragging = true; moved = true;
+      if (!g || e.pointerId !== g.id) return;
+      const mx = e.clientX - g.x, my = e.clientY - g.y;
+      if (!g.drag) {
+        if (Math.abs(mx) < SLOP && Math.abs(my) < SLOP) return;
+        if (Math.abs(my) > Math.abs(mx)) { g = null; return; }
+        g.drag = true; moved = true; state.dragging = true;
+        g.x += Math.sign(mx) * SLOP;               // sin salto: la ficha arranca desde aquí
         try { card.setPointerCapture(e.pointerId); } catch {}
+        clearTimeout(card._settle);
+        card.classList.remove('is-hinting');
         card.classList.add('is-dragging');
+        card.style.transition = 'none';
       }
-      dx = mx;
-      paint(dx);
-      e.preventDefault();
+      g.dx = e.clientX - g.x; g.dy = my;
+      const now = performance.now();
+      g.track.push([now, e.clientX]);
+      while (g.track.length > 2 && now - g.track[0][0] > 90) g.track.shift();
+      if (!raf) raf = requestAnimationFrame(paint);
+      if (e.cancelable) e.preventDefault();
     });
     const finish = async e => {
-      if (!start || e.pointerId !== start.id) return;
-      const speed = Math.abs(dx) / Math.max(1, performance.now() - start.at);
-      start = null;
+      if (!g || e.pointerId !== g.id) return;
+      const gest = g; g = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
       card.classList.remove('is-dragging');
-      if (!dragging) return;
-      dragging = false;
-      const pass = e.type === 'pointerup' && (Math.abs(dx) >= card.offsetWidth * SWIPE_SHARE || (speed >= SWIPE_FLICK && Math.abs(dx) >= 40));
-      if (!pass) { settle(); return; }
-      const value = dx > 0 ? 1 : -1;
-      busy = true;
-      try { localStorage.setItem(SWIPED_KEY, '1'); } catch {}
-      // La ficha se va un poco hacia ese lado con el sello puesto mientras se guarda el voto.
-      card.classList.add('is-settling');
-      card.style.transform = reduceMotion() ? '' : 'translateX(' + value * Math.round(card.offsetWidth * 0.42) + 'px) rotate(' + value * 7 + 'deg)';
-      (value === 1 ? stampYes : stampNo).style.opacity = '1';
-      const ok = await answer(t, value, value === 1 ? yesButton : noButton, false);
-      if (!ok && card.isConnected) { busy = false; settle(); }
+      if (!gest.drag) return;
+      state.dragging = false;
+      const first = gest.track[0], last = gest.track[gest.track.length - 1];
+      const v = (last[1] - first[1]) / Math.max(1, last[0] - first[0]);   // px/ms, con signo
+      const dir = Math.sign(gest.dx);
+      const pass = e.type === 'pointerup' && dir !== 0 && (Math.abs(gest.dx) >= gest.limit || (Math.abs(v) >= SWIPE_FLICK && Math.sign(v) === dir && Math.abs(gest.dx) >= 40));
+      if (!pass) { settleCard(card); return; }
+      const ok = await onPass(dir, { x: gest.dx, y: gest.dy * 0.2, v, tilt: gest.tilt, user: gest.user, swiped: true });
+      if (!ok) settleCard(card);
     };
     card.addEventListener('pointerup', finish);
     card.addEventListener('pointercancel', finish);
     // Si hubo arrastre, el toque no abre el Take ni pulsa un botón.
     card.addEventListener('click', e => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); } }, true);
   }
-  // Una vez al día en pantallas táctiles, hasta que la persona deslice: la ficha amaga a cada lado.
+  // Una vez al día en pantallas táctiles, hasta que la persona desliza: la ficha amaga a cada lado.
   let hintTimer = 0;
   function swipeHint(card) {
     clearTimeout(hintTimer);
@@ -262,7 +420,7 @@
       if (localStorage.getItem(HINT_KEY) === today) return;
     } catch { return; }
     hintTimer = setTimeout(() => {
-      if (!card.isConnected || root.hidden || card.classList.contains('is-dragging')) return;
+      if (!card.isConnected || root.hidden || state.busy || state.dragging) return;
       const r = card.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
       try { localStorage.setItem(HINT_KEY, today); } catch {}
@@ -329,7 +487,7 @@
       render();
     }
   }
-  const openTake = t => window.aeTakeReplies?.open?.(t);
+  const openTake = (t, options) => window.aeTakeReplies?.open?.(t, options || {});
 
   // ---------- La Hemeroteca (vista dentro de Takes) ----------
   // Abrirla añade un paso al botón Atrás del teléfono (misma dirección, marca en history.state).
@@ -373,7 +531,7 @@
       inSport, status, verdictOf, votes, decides, league, openTake,
       seal: (t, outcome, input, button) => seal(t, outcome, input, button),
       reload: () => load(true), rerender: () => render(), publish,
-      setSport: key => { state.sport = key; state.index = 0; state.answered = null; state.compose = null; state.sealOpen = null; render(); },
+      setSport: key => { state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null; render(); },
       openHemeroteca, closeHemeroteca
     };
   }
@@ -392,8 +550,8 @@
     track.append(fill);
     return track;
   }
-  function titleButton(t, cls) {
-    const b = make('button', cls, t.title || 'Ver Take');
+  function titleButton(t, cls, text) {
+    const b = make('button', cls, text || t.title || 'Ver Take');
     b.type = 'button';
     b.setAttribute('aria-label', 'Abrir Take y conversación: ' + (t.title || 'Take'));
     b.addEventListener('click', () => openTake(t));
@@ -440,24 +598,29 @@
     return row;
   }
 
-  // Después de responder: «Comentar» o «Siguiente Take». Comentar abre el cuadro aquí mismo.
-  function afterVote(t, deck, answered, mine, yes) {
+  // Con quién vas: titular y frase (la ficha ya votada y «Tu voto»).
+  function sideLine(t, yes) {
+    const pct = pctOf(t);
+    const { up, down } = votes(t);
+    const share = pct == null ? 100 : yes ? pct : 100 - pct;
+    const side = yes ? 'que va a pasar.' : 'que no va a pasar.';
+    if (up + down <= 1) return ['Abres el debate.', 'Eres el primero en responder. Cuenta por qué lo ves así.'];
+    if (share === 50) return ['La afición está partida.', 'Mitad y mitad. Tu razón puede inclinar la balanza.'];
+    if (share > 50) return ['Vas con la mayoría.', 'El ' + share + ' % también cree ' + side];
+    return ['Vas contra la corriente.', 'Solo el ' + share + ' % piensa como tú. Si aciertas, entras en los Laureles.'];
+  }
+  const shortTitleOf = t => window.camTakesVitrina?.shortTitle?.(t) || t.title || 'Take';
+
+  // Ficha ya votada (al repasar): resultado, «Comentar» (cuadro aquí mismo) y «Siguiente Take».
+  function afterVote(t, n, yes) {
     const id = String(t.id);
     const count = state.replies.get(id) || 0;
     const c = state.compose && state.compose.id === id ? state.compose : null;
     const box = make('div', 'cam-tk-after');
-    const goNext = () => {
-      // Un Take recién respondido pasa al final del mazo: el siguiente ocupa su sitio.
-      const slides = answered && state.answered.fresh;
-      state.answered = null; state.compose = null; state.sealOpen = null;
-      state.index = slides ? state.index : state.index + 1;
-      render();
-      root.querySelector('.cam-tk-card-title')?.focus({ preventScroll: true });
-    };
     const next = make('button', 'cam-tk-next', 'Siguiente Take ›');
     next.type = 'button';
-    next.addEventListener('click', goNext);
-    const hasNext = deck.length > 1;
+    next.addEventListener('click', e => skipTop(e.detail === 0));
+    const hasNext = n > 1;
 
     if (c && !c.done) {
       const form = make('div', 'cam-tk-compose');
@@ -465,7 +628,7 @@
       const field = make('textarea', 'cam-tk-compose-field');
       field.id = 'camTkComment'; label.htmlFor = field.id;
       field.rows = 3; field.maxLength = 900;
-      field.placeholder = mine ? 'Responde a la afición…' : yes ? 'Va a pasar porque…' : 'No va a pasar porque…';
+      field.placeholder = yes ? 'Va a pasar porque…' : 'No va a pasar porque…';
       field.value = state.drafts.get(id) || '';
       field.addEventListener('input', () => {
         state.drafts.set(id, field.value);
@@ -477,7 +640,7 @@
       const send = make('button', 'cam-tk-compose-send', c.posting ? 'Publicando…' : 'Publicar');
       cancel.type = send.type = 'button';
       send.disabled = Boolean(c.posting);
-      cancel.addEventListener('click', () => { state.compose = null; state.focusAfter = '.cam-tk-comment-btn'; render(); });
+      cancel.addEventListener('click', () => { state.compose = null; state.focusAfter = '.cam-tk-card.is-top .cam-tk-comment-btn'; render(); });
       send.addEventListener('click', () => postComment(t, field, send));
       field.addEventListener('keydown', e => {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); postComment(t, field, send); }
@@ -499,11 +662,11 @@
     const done = c && c.done;
     const comment = make('button', 'cam-tk-comment-btn');
     comment.type = 'button';
-    comment.append(make('span', null, done || mine ? 'Comentarios' : 'Comentar'));
+    comment.append(make('span', null, done ? 'Comentarios' : 'Comentar'));
     if (count) comment.append(make('span', 'cam-tk-comment-count', count));
-    comment.setAttribute('aria-label', (done || mine ? 'Ver comentarios' : 'Comentar') + (count ? ' (' + count + ')' : ''));
+    comment.setAttribute('aria-label', (done ? 'Ver comentarios' : 'Comentar') + (count ? ' (' + count + ')' : ''));
     comment.addEventListener('click', () => {
-      if (done || mine) { openTake(t); return; }
+      if (done) { openTake(t); return; }
       state.compose = { id, posting: false, error: '' };
       state.focusAfter = '#camTkComment';
       render();
@@ -519,7 +682,206 @@
     return box;
   }
 
-  function deckCard(deck) {
+  // Opinar antes de votar (opcional): se publica en la conversación junto con el voto.
+  const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4';
+  function opinion(t, top) {
+    const id = String(t.id);
+    const box = make('div', 'cam-tk-opinion');
+    const draft = state.drafts.get(id) || '';
+    if (top && (state.opinion === id || draft)) {
+      const label = make('label', 'cam-tk-sr', 'Por qué lo ves así (opcional, se publica con tu voto)');
+      const field = make('textarea', 'cam-tk-opinion-field');
+      field.id = 'camTkOpinion'; label.htmlFor = field.id;
+      field.rows = 2; field.maxLength = 900;
+      field.placeholder = 'Cuenta por qué lo ves así…';
+      field.value = draft;
+      const grow = () => { field.style.height = 'auto'; field.style.height = Math.min(field.scrollHeight, 168) + 'px'; };
+      field.addEventListener('input', () => { state.drafts.set(id, field.value); grow(); });
+      field.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || field.value.trim()) return;
+        e.preventDefault();
+        state.opinion = null; state.drafts.delete(id);
+        const fresh = opinion(t, true);
+        box.replaceWith(fresh);
+        fresh.querySelector('button')?.focus();
+      });
+      requestAnimationFrame(grow);
+      box.append(label, field, make('p', 'cam-tk-opinion-note', 'Se publica en la conversación con tu voto.'));
+      return box;
+    }
+    const open = make('button', 'cam-tk-opinion-open');
+    open.type = 'button';
+    open.append(icon(PENCIL, 16), make('span', null, 'Añade por qué (opcional)'));
+    if (top) open.addEventListener('click', () => {
+      state.opinion = id;
+      const fresh = opinion(t, true);
+      box.replaceWith(fresh);
+      fresh.querySelector('textarea')?.focus();
+    });
+    box.append(open);
+    return box;
+  }
+
+  // Una ficha del mazo. depth 0 = la de arriba; 1 y 2 asoman detrás (sin poder tocarlas).
+  function face(t, n, depth) {
+    const top = depth === 0, voted = votedTake(t);
+    const card = make('article', 'cam-tk-card ' + (top ? 'is-top' : 'is-under') + (voted ? ' is-voted' : ''));
+    if (!top) {
+      card.dataset.depth = String(depth);
+      card.setAttribute('aria-hidden', 'true');
+      card.inert = true;
+    }
+    const v = vitrina();
+    const head = v?.deckHead ? v.deckHead(t, context()) : null;
+    if (head) card.append(head);
+    const body = make('div', 'cam-tk-card-body');
+    if (!head) {
+      const row = make('div', 'cam-tk-card-top');
+      row.append(make('span', 'cam-tk-league', league(t)));
+      const when = whenLabel(t);
+      if (when) row.append(make('span', 'cam-tk-when', when));
+      body.append(row);
+    }
+    const by = make('span', 'cam-tk-by');
+    by.append(make('span', 'cam-tk-avatar', (t.author || '?').charAt(0).toUpperCase()), make('span', null, '@' + (t.author || 'aficionado')));
+    body.append(by, titleButton(t, 'cam-tk-card-title', head ? shortTitleOf(t) : null));
+
+    if (voted) {
+      const yes = Number(t.my_vote) === 1;
+      const pct = pctOf(t);
+      const reveal = make('div', 'cam-tk-reveal');
+      const legend = make('div', 'cam-tk-reveal-legend');
+      legend.append(make('span', 'is-yes', 'Va a pasar ' + (pct ?? 0) + ' %'), make('span', 'is-no', (pct == null ? 0 : 100 - pct) + ' % No'));
+      const said = make('div', 'cam-tk-said');
+      const [headline, line] = sideLine(t, yes);
+      said.append(make('p', 'cam-tk-said-head', headline), make('p', 'cam-tk-reveal-text', line));
+      reveal.append(make('p', 'cam-tk-reveal-mine ' + (yes ? 'is-yes' : 'is-no'), 'Dijiste: ' + (yes ? 'Va a pasar' : 'No va a pasar')), legend, bar(pct, 'is-big'), said);
+      body.append(make('span', 'cam-tk-card-grow'), reveal);
+      reveal.append(afterVote(t, n, yes));
+    } else {
+      body.append(opinion(t, top), make('span', 'cam-tk-card-grow'));
+      const choices = make('div', 'cam-tk-choices');
+      const no = make('button', 'cam-tk-choice is-no', 'No va a pasar');
+      const yes = make('button', 'cam-tk-choice is-yes', 'Va a pasar');
+      no.type = yes.type = 'button';
+      if (top) {
+        no.addEventListener('click', e => vote(t, -1, card, { keyboard: e.detail === 0 }));
+        yes.addEventListener('click', e => vote(t, 1, card, { keyboard: e.detail === 0 }));
+      }
+      choices.append(no, yes);
+      const foot = make('div', 'cam-tk-card-foot');
+      const tip = make('p', 'cam-tk-swipe-tip');
+      tip.setAttribute('aria-hidden', 'true');
+      tip.append(make('span', 'is-no', '‹ No'), make('span', null, 'desliza la ficha'), make('span', 'is-yes', 'Sí ›'));
+      foot.append(tip);
+      if (n > 1) {
+        const skip = make('button', 'cam-tk-skip', 'Saltar');
+        skip.type = 'button';
+        if (top) skip.addEventListener('click', e => skipTop(e.detail === 0));
+        foot.append(skip);
+      }
+      body.append(choices, foot);
+    }
+    card.append(body);
+    if (top) {
+      const admin = adminSeal(t, false, true);
+      if (admin) body.append(admin);
+      if (voted) swipeable(card, (dir, o) => skipTop(false, dir, o), false);
+      else {
+        swipeable(card, (dir, o) => vote(t, dir, card, o), true);
+        swipeHint(card);
+      }
+    }
+    return card;
+  }
+
+  // Ya no queda nada por decidir.
+  function endCard(total) {
+    const card = make('article', 'cam-tk-card is-top is-end' + (state.flew ? ' is-arriving' : ''));
+    const body = make('div', 'cam-tk-card-body');
+    body.append(make('p', 'cam-tk-end-kicker', 'Al día'),
+      make('p', 'cam-tk-end-title', total === 1 ? 'Ya dijiste lo tuyo.' : 'Ya dijiste lo tuyo en los ' + total + '.'),
+      make('p', 'cam-tk-reveal-text', 'Cuando alguien publique un Take nuevo, aparecerá aquí. ¿Ves venir algo que nadie dice?'));
+    const row = make('div', 'cam-tk-after-row');
+    const again = make('button', 'cam-tk-comment-btn', 'Ver mis votos');
+    const pub = make('button', 'cam-tk-next', 'Publicar mi Take');
+    again.type = pub.type = 'button';
+    again.addEventListener('click', () => { state.review = true; state.index = 0; renderDeck(); root.querySelector('.cam-tk-card.is-top .cam-tk-card-title')?.focus({ preventScroll: true }); });
+    pub.addEventListener('click', publish);
+    row.append(again, pub);
+    body.append(make('span', 'cam-tk-card-grow'), row);
+    card.append(body);
+    return card;
+  }
+
+  // «Tu voto»: debajo del mazo, con el resultado y «Comentar» (abre la conversación).
+  const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+  const CROSS = 'M7 7l10 10M17 7L7 17';
+  function receipt() {
+    const lv = state.lastVote;
+    if (!lv) return null;
+    const t = lv.t, yes = lv.value === 1, id = String(t.id), failed = lv.voteState === 'error';
+    const box = make('section', 'cam-tk-receipt ' + (failed ? 'is-error' : yes ? 'is-yes' : 'is-no'));
+    if (state.receiptNew) { box.classList.add('is-new'); state.receiptNew = false; }
+    box.setAttribute('aria-label', 'Tu voto');
+    const mark = make('span', 'cam-tk-receipt-mark');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.append(icon(failed ? CROSS : yes ? CHECK : CROSS, 18));
+    const text = make('div', 'cam-tk-receipt-text');
+    const live = make('p', 'cam-tk-receipt-head');
+    live.setAttribute('role', 'status');
+    if (failed) {
+      live.textContent = 'No se guardó tu voto. El Take volvió arriba para que lo intentes otra vez.';
+      text.append(live);
+      box.append(mark, text);
+      return box;
+    }
+    live.append('Dijiste ', make('b', null, yes ? 'Va a pasar' : 'No va a pasar'), ' · ' + sideLine(t, yes)[0].replace(/\.$/, ''));
+    text.append(live, make('p', 'cam-tk-receipt-take', shortTitleOf(t)));
+    const pct = pctOf(t);
+    if (lv.commentState) {
+      const note = { sending: 'Publicando tu opinión…', ok: 'Tu opinión ya está en la conversación.', error: 'No se pudo publicar tu opinión. Te la guardamos para que lo intentes.' }[lv.commentState];
+      text.append(make('p', 'cam-tk-receipt-note' + (lv.commentState === 'error' ? ' is-error' : ''), note));
+    }
+    const row = make('div', 'cam-tk-receipt-row');
+    const meter = make('div', 'cam-tk-receipt-meter');
+    meter.append(bar(pct), make('span', 'cam-tk-receipt-pct', (pct ?? 0) + ' % sí'));
+    const posted = lv.commentState === 'ok';
+    const count = state.replies.get(id) || 0;
+    const btn = make('button', 'cam-tk-receipt-btn');
+    btn.type = 'button';
+    btn.append(make('span', null, posted ? 'Ver' : 'Comentar'));
+    if (count) btn.append(make('span', 'cam-tk-comment-count', count));
+    btn.setAttribute('aria-label', (posted ? 'Ver la conversación' : 'Comentar') + (count ? ' (' + count + ' comentarios)' : ''));
+    btn.addEventListener('click', () => {
+      openTake(t, posted ? {} : { focusComposer: true });
+      const draft = state.drafts.get(id);
+      if (!posted && draft) setTimeout(() => {
+        const f = document.getElementById('aeDiscussionText');
+        if (f && !f.value) { f.value = draft; f.dispatchEvent(new Event('input', { bubbles: true })); }
+      }, 80);
+    });
+    row.append(meter, btn);
+    text.append(row);
+    box.append(mark, text);
+    return box;
+  }
+  function refreshReceipt() {
+    if (state.busy) return;
+    const old = root.querySelector('.cam-tk-deck .cam-tk-receipt');
+    const fresh = receipt();
+    if (old && fresh) old.replaceWith(fresh);
+  }
+
+  // El mazo: los Takes por decidir (no los propios), primero los que aún no votaste.
+  function computeDeck() {
+    const time = t => decides(t)?.getTime() ?? Infinity;
+    return state.takes.filter(t => inSport(t) && status(t) === 'open' && !(state.me && t.author_id === state.me))
+      .sort((a, b) => (votedTake(a) - votedTake(b)) || (time(a) - time(b)) || (new Date(b.created_at) - new Date(a.created_at)));
+  }
+  // Cuántas fichas dan la vuelta: las que faltan por votar (o todas al repasar).
+  const cycleLength = deck => state.review ? deck.length : deck.filter(t => !votedTake(t)).length;
+  function deckSection(deck) {
     const wrap = make('section', 'cam-tk-deck');
     wrap.setAttribute('aria-label', 'Takes que se deciden pronto');
     if (!deck.length) {
@@ -531,82 +893,44 @@
       b.type = 'button'; b.addEventListener('click', publish);
       empty.append(b);
       wrap.append(empty);
+      const r = receipt();
+      if (r) wrap.append(r);
       return wrap;
     }
-    if (state.index >= deck.length) state.index = 0;
-    const t = deck[state.index];
+    const pending = deck.filter(t => !votedTake(t)).length;
+    if (!pending && !state.review) state.index = 0;
+    const n = cycleLength(deck);
+    if (state.index >= n) state.index = 0;
+    const order = [];
+    for (let k = 0; k < Math.min(3, n); k++) order.push(deck[(state.index + k) % n]);
     const head = make('div', 'cam-tk-progress');
-    head.append(make('span', 'cam-tk-progress-text', (state.index + 1) + ' de ' + deck.length + ' por decidir'));
+    head.append(make('span', 'cam-tk-progress-text', pending
+      ? (pending === 1 ? 'Te falta 1 por decidir' : 'Te faltan ' + pending + ' por decidir')
+      : state.review ? 'Repasando tus votos' : (deck.length === 1 ? 'Ya votaste el único' : 'Ya votaste los ' + deck.length)));
     const dots = make('span', 'cam-tk-dots');
     dots.setAttribute('aria-hidden', 'true');
-    deck.slice(0, 14).forEach((_, i) => dots.append(make('span', 'cam-tk-dot' + (i < state.index ? ' is-done' : i === state.index ? ' is-now' : ''))));
+    deck.slice(0, 14).forEach(t => dots.append(make('span', 'cam-tk-dot' + (order[0] === t ? ' is-now' : votedTake(t) ? ' is-done' : ''))));
     head.append(dots);
-    wrap.append(head);
-
-    const card = make('article', 'cam-tk-card');
-    const top = make('div', 'cam-tk-card-top');
-    top.append(make('span', 'cam-tk-league', league(t)));
-    const when = whenLabel(t);
-    if (when) top.append(make('span', 'cam-tk-when', when));
-    card.append(top, titleButton(t, 'cam-tk-card-title'));
-    const by = make('span', 'cam-tk-by');
-    by.append(make('span', 'cam-tk-avatar', (t.author || '?').charAt(0).toUpperCase()), make('span', null, '@' + (t.author || 'aficionado')));
-    card.append(by);
-
-    const mine = state.me && state.me === t.author_id;
-    const answered = state.answered && state.answered.id === String(t.id);
-    const already = (Number(t.my_vote) || 0) !== 0;
-    if (answered || mine || already) {
-      const pct = pctOf(t);
-      const { up, down } = votes(t);
-      const reveal = make('div', 'cam-tk-reveal');
-      const legend = make('div', 'cam-tk-reveal-legend');
-      legend.append(make('span', 'is-yes', 'Va a pasar ' + (pct ?? 0) + ' %'), make('span', 'is-no', (pct == null ? 0 : 100 - pct) + ' % No'));
-      reveal.append(legend, bar(pct, 'is-big'));
-      if (state.reveal === String(t.id)) { reveal.classList.add('is-new'); state.reveal = null; }
-      const said = make('div', 'cam-tk-said');
-      said.setAttribute('role', 'status');
-      const yes = !mine && (answered ? state.answered.value : Number(t.my_vote)) === 1;
-      const total = up + down;
-      let headline, line;
-      if (mine) {
-        headline = 'Es tu Take.';
-        line = total ? up + (up === 1 ? ' lo apoya y ' : ' lo apoyan y ') + down + (down === 1 ? ' lo cuestiona.' : ' lo cuestionan.') : 'Aún nadie ha votado.';
-      } else {
-        const share = pct == null ? 100 : yes ? pct : 100 - pct;
-        const side = yes ? 'que va a pasar.' : 'que no va a pasar.';
-        if (total <= 1) { headline = 'Abres el debate.'; line = 'Eres el primero en responder. Cuenta por qué lo ves así.'; }
-        else if (share === 50) { headline = 'La afición está partida.'; line = 'Mitad y mitad. Tu razón puede inclinar la balanza.'; }
-        else if (share > 50) { headline = 'Vas con la mayoría.'; line = 'El ' + share + ' % también cree ' + side; }
-        else { headline = 'Vas contra la corriente.'; line = 'Solo el ' + share + ' % piensa como tú. Si aciertas, entras en los Laureles.'; }
+    const stack = make('div', 'cam-tk-stack');
+    if (!n) stack.append(endCard(deck.length));
+    else {
+      for (let k = order.length - 1; k >= 1; k--) {
+        const under = face(order[k], n, k);
+        if (state.flew && k === order.length - 1) under.classList.add('is-entering');
+        stack.append(under);
       }
-      said.append(make('p', 'cam-tk-said-head', headline), make('p', 'cam-tk-reveal-text', line));
-      reveal.append(said);
-      reveal.append(afterVote(t, deck, answered, mine, yes));
-      card.append(reveal);
-    } else {
-      const choices = make('div', 'cam-tk-choices');
-      const no = make('button', 'cam-tk-choice is-no', 'No va a pasar');
-      const yes = make('button', 'cam-tk-choice is-yes', 'Va a pasar');
-      no.type = yes.type = 'button';
-      no.addEventListener('click', e => answer(t, -1, no, e.detail === 0));
-      yes.addEventListener('click', e => answer(t, 1, yes, e.detail === 0));
-      choices.append(no, yes);
-      card.append(choices);
-      const tip = make('p', 'cam-tk-swipe-tip');
-      tip.setAttribute('aria-hidden', 'true');
-      tip.append(make('span', 'is-no', '‹ No'), make('span', null, 'desliza la ficha'), make('span', 'is-yes', 'Sí ›'));
-      card.append(tip);
-      if (!mine) { swipeable(card, t, no, yes); swipeHint(card); }
-      const skip = make('button', 'cam-tk-skip', 'Saltar');
-      skip.type = 'button';
-      skip.addEventListener('click', () => { state.index = (state.index + 1) % deck.length; state.sealOpen = null; render(); });
-      if (deck.length > 1) card.append(skip);
+      stack.append(face(order[0], n, 0));
     }
-    const admin = adminSeal(t, false, true);
-    if (admin) card.append(admin);
-    wrap.append(card);
+    wrap.append(head, stack);
+    const r = receipt();
+    if (r) wrap.append(r);
     return wrap;
+  }
+  // Solo el mazo (al votar o saltar): el resto de la página no se toca.
+  function renderDeck() {
+    const old = root.querySelector(':scope > .cam-tk-deck');
+    if (!old || state.view !== 'takes' || !state.loaded) { render(); return; }
+    old.replaceWith(deckSection(computeDeck()));
   }
 
   function verdictBlock(sealed) {
@@ -720,7 +1044,7 @@
       c.setAttribute('aria-pressed', String(key === state.sport));
       c.addEventListener('click', () => {
         if (state.sport === key) return;
-        state.sport = key; state.index = 0; state.answered = null; state.compose = null; state.sealOpen = null;
+        state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null;
         render();
       });
       chips.append(c);
@@ -730,6 +1054,8 @@
   }
 
   function render() {
+    // Con una ficha en el aire o bajo el dedo no se repinta: se hace al terminar.
+    if (state.busy || state.dragging) { state.pendingRender = true; return; }
     if (state.view === 'hemeroteca' && state.loaded && vitrina()) {
       root.replaceChildren(...vitrina().hemeroteca(context()));
       root.setAttribute('aria-busy', 'false');
@@ -747,24 +1073,13 @@
     }
     const takes = state.takes.filter(inSport);
     const byStatus = s => takes.filter(t => status(t) === s);
-    const open = byStatus('open').filter(t => !(state.me && t.author_id === state.me) || (state.answered && state.answered.id === String(t.id)));
     const time = t => decides(t)?.getTime() ?? Infinity;
-    // Primero los que aún no respondiste; dentro, los que se deciden antes.
-    const answeredId = state.answered?.id;
-    const deck = open.slice().sort((a, b) => {
-      const va = (Number(a.my_vote) || 0) !== 0 && String(a.id) !== answeredId, vb = (Number(b.my_vote) || 0) !== 0 && String(b.id) !== answeredId;
-      return (va - vb) || (time(a) - time(b)) || (new Date(b.created_at) - new Date(a.created_at));
-    });
-    if (answeredId) {
-      const at = deck.findIndex(t => String(t.id) === answeredId);
-      if (at >= 0) state.index = at;
-    }
     const sealed = byStatus('sealed');
     const laurels = sealed.filter(t => verdictOf(t).outcome === 'hit').sort((a, b) => (pctOf(a) ?? 50) - (pctOf(b) ?? 50)).slice(0, 3);
     const fallen = sealed.filter(t => verdictOf(t).outcome === 'miss').sort((a, b) => (pctOf(b) ?? 50) - (pctOf(a) ?? 50)).slice(0, 3);
     const waiting = byStatus('waiting').sort((a, b) => time(b) - time(a)).slice(0, isAdmin() ? 12 : 3);
 
-    nodes.push(deckCard(deck), verdictBlock(sealed));
+    nodes.push(deckSection(computeDeck()), verdictBlock(sealed));
     const v = vitrina();
     const showcase = v ? v.rows(context()) : [sealedList('hit', laurels), sealedList('miss', fallen)];
     for (const block of [...showcase, waitingList(waiting), v ? v.entry(context()) : null]) if (block) nodes.push(block);
@@ -772,18 +1087,12 @@
     root.replaceChildren(...nodes);
     root.setAttribute('aria-busy', 'false');
     if (keep && /cam-tk-chip/.test(keep)) root.querySelector('.cam-tk-chip[aria-pressed="true"]')?.focus({ preventScroll: true });
-    const target = state.focusAfter || (keep && /cam-tk-compose-field/.test(keep) ? '#camTkComment' : null);
+    const target = state.focusAfter || (keep && /cam-tk-compose-field/.test(keep) ? '#camTkComment' : keep && /cam-tk-opinion-field/.test(keep) ? '#camTkOpinion' : null);
     state.focusAfter = null;
     const el = target && root.querySelector(target);
     if (el) {
       el.focus({ preventScroll: true });
       if (el.tagName === 'TEXTAREA') { const n = el.value.length; el.setSelectionRange(n, n); el.scrollIntoView({ block: 'nearest' }); }
-    }
-    // Recién respondido: que «Comentar» y «Siguiente» queden a la vista (no bajo la barra de abajo).
-    if (state.showAfter) {
-      state.showAfter = false;
-      const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      root.querySelector('.cam-tk-after')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
     }
   }
 
