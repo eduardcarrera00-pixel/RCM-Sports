@@ -169,7 +169,7 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 
 ## Iconos como las publicaciones (12 dic)
 - Lo que dibuja la IA es un **icono dorado plano sobre azul marino**, como los de Instagram
-  (referencias `assets/redaccion-base/icono-podio.jpg` e `icono-caida.jpg`, sacadas de la
+  (al principio con `icono-podio.jpg` e `icono-caida.jpg`, sacadas de la
   captura del Instagram que mandó Eduard). FLUX.2 [klein] 4B, 1024×1024, ≈115 neuronas.
 - Portada del carrusel (noticia/opinión): logo, el icono grande y el titular; cierre con el
   icono arriba; portada web/X: el icono centrado sobre su azul. En rankings el icono va solo
@@ -177,7 +177,7 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 
 - **Por deporte (21 dic)**: una opinión del Manchester United salió con un balón de americano
   (la única referencia con balón era la de NFL y «football» es ambiguo en inglés). Ahora la
-  referencia va por deporte (`icono-balon-solo.jpg` en fútbol), la escena se corrige
+  referencia va por deporte (`icono-balon-solo.jpg` en fútbol, `icono-nfl-solo.jpg`, `icono-tenis.jpg`…; un solo objeto, para que copie el estilo y no la escena), la escena se corrige
   (`sportScene`) y el prompt dice qué balón es (`BALL_RULE`).
 - **Medidas fijas (21 dic)**: la página pasa el icono a los dos colores de la casa (`#021B43`
   y `#FABC55`), quita motas y lo centra al 78 % del cuadro (`normalizeIcon`). Si llega

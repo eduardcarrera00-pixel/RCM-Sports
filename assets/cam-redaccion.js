@@ -1692,13 +1692,13 @@ function sportChanged(pkg) {
   if (!state.photo && state.estado?.imagenes && state.useArt && before && !sameBall(before, artSport(pkg))) generateArt();
 }
 // Si la IA no responde o no dibuja nada que sirva, un icono de la casa del mismo deporte.
-const HOUSE_ICON = {futbol: 'icono-balon.jpg', champions: 'icono-balon.jpg', nfl: 'icono-podio.jpg', colegial: 'icono-podio.jpg'};
+const HOUSE_ICON = {futbol: 'icono-balon.jpg', champions: 'icono-balon.jpg', nfl: 'icono-podio.jpg', colegial: 'icono-podio.jpg',
+  tenis: 'icono-tenis.jpg', ciclismo: 'icono-ciclismo.jpg', basquet: 'icono-basquet.jpg', general: 'icono-medalla.jpg'};
 function loadImage(src) {
   return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('El icono llegó dañado. Prueba otro.')); img.src = src; });
 }
 async function houseIcon(sport) {
-  const file = HOUSE_ICON[sport];
-  if (!file) return null;
+  const file = HOUSE_ICON[sport] || HOUSE_ICON.general;
   const art = await loadImage('../assets/redaccion-base/' + file).then(normalizeIcon).catch(() => null);
   return art ? {icon: art.icon, bg: ICON_BG, house: true} : null;
 }

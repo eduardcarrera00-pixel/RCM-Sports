@@ -50,12 +50,12 @@ const BASE_URLS = [
   "https://camsports.github.io/assets/redaccion-base/",
   "https://raw.githubusercontent.com/eduardcarrera00-pixel/RCM-Sports/main/assets/redaccion-base/",
 ];
-// Por deporte (21 dic): con el podio del balón de americano como referencia para todo, una
-// nota del Manchester United salió con un balón de NFL.
-const ICON_REFS: Record<string, string[]> = {
-  nfl: ["icono-podio.jpg", "icono-caida.jpg"],
-  futbol: ["icono-balon-solo.jpg", "icono-caida.jpg"],
-  general: ["icono-caida.jpg"],
+// Una por deporte y con un solo objeto (21 dic): con el podio y la «caída» del Instagram, el
+// modelo copiaba el balón de americano o la escena entera en vez de solo el estilo.
+type IconSport = "nfl" | "futbol" | "tenis" | "ciclismo" | "basquet" | "general";
+const ICON_REFS: Record<IconSport, string[]> = {
+  nfl: ["icono-nfl-solo.jpg"], futbol: ["icono-balon-solo.jpg"], tenis: ["icono-tenis.jpg"],
+  ciclismo: ["icono-ciclismo.jpg"], basquet: ["icono-basquet.jpg"], general: ["icono-medalla.jpg"],
 };
 const ICON_NAVY = "#021B43", ICON_GOLD = "#FABC55";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -158,7 +158,7 @@ async function conectar(args: Json) {
 
 // ── Preparar el paquete con Claude ────────────────────────────────────────
 // Qué objeto va con cada idea: sin esto el modelo dibuja calendarios con una cruz.
-const SCENE_GUIDE = "ideas for «escena»: winning or a favorite = trophy, laurel wreath, crown or podium; crisis, losing or relegation = downward zigzag arrow, fallen crown, cracked column or descending steps; improving = upward arrow or ascending steps; tough schedule = calendar page with a ball on it (no crosses or plus signs); transfer = suitcase or signed contract; injury = bandage; refereeing = whistle and card; debate = two speech bubbles; rivalry = two crossed swords; record = stopwatch or star. Add the ball of the sport.";
+const SCENE_GUIDE = "«escena» is the ball of the sport plus ONE symbol (only one, never several) for the main idea: winning or a favorite = a trophy, a laurel wreath, a crown or a podium; crisis or losing = a big downward zigzag arrow; relegation = descending steps; improving = an upward arrow; tough schedule = a calendar page (no crosses or plus signs); transfer = a suitcase; injury = a bandage; refereeing = a whistle; debate = two speech bubbles; rivalry = two crossed swords; record = a stopwatch. Say how they are placed, e.g. «a soccer ball rolling down descending steps», «an American football on top of a trophy»";
 const PACKAGE_TOOL = {
   name: "paquete",
   description: "Devuelve la publicación lista para revisar: nota de la web, frases del carrusel y textos de redes.",
@@ -196,7 +196,7 @@ const PACKAGE_TOOL = {
       },
       puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: las ideas clave del texto del administrador para el carrusel, una por foto, en el orden de la nota (cuántas: lo dicen las reglas; nunca más de 6). Máx. 120 caracteres cada una." },
       pregunta: { type: "string", description: "Pregunta de cierre para la última foto, máx. 80 caracteres." },
-      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a fallen crown beside a cracked column and a downward zigzag arrow», «a whistle and a referee card»). En fútbol escribe siempre «soccer ball», nunca «football»; en NFL y colegial, «American football». Una sola idea, 2 o 3 objetos como máximo (" + SCENE_GUIDE + "). Sin corazones, personas reconocibles, nombres, logos ni texto." },
+      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a soccer ball rolling down descending steps», «a whistle and a referee card»). En fútbol escribe siempre «soccer ball», nunca «football»; en NFL y colegial, «American football». Una sola idea, 2 o 3 objetos como máximo (" + SCENE_GUIDE + "). Sin corazones, personas reconocibles, nombres, logos ni texto." },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
       instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 3–6 hashtags. Máx. 1200 caracteres." },
       tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 3–5 hashtags. Máx. 600 caracteres." },
@@ -382,6 +382,9 @@ const SCENES: Record<string, string> = {
   nfl: "an American football on a winners' podium with light rays",
   futbol: "a soccer ball inside a laurel wreath with light rays",
   general: "a trophy inside a laurel wreath with light rays",
+  tenis: "a tennis ball inside a laurel wreath with light rays",
+  ciclismo: "a racing bicycle on a winners' podium",
+  basquet: "a basketball inside a laurel wreath with light rays",
 };
 // Cuenta de Cloudflare guardada como «accountId:token».
 async function cloudflare(): Promise<{ account: string; token: string } | null> {
@@ -577,6 +580,7 @@ const NUMEROS: Record<string, number> = {
 };
 const SIEMPRE = new Set(["cam", "sports", "nfl", "super", "bowl", "champions", "league", "liga", "liguilla", "playoffs", "playoff",
   "semana", "jornada", "power", "rankings", "ranking", "top", "instagram", "tiktok", "mvp", "draft", "aquiles"]);
+const CARDINALES = new Set(["tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "veinte", "treinta"].filter((w) => w in NUMEROS));
 function numbersIn(text: string): Set<string> {
   const out = new Set<string>();
   for (const m of text.matchAll(/\d+/g)) out.add(String(Number(m[0])));
@@ -596,6 +600,8 @@ function inventos(o: any, texto: string, allowNames: string[], ranking: boolean)
   const social: string[] = [o.x, o.instagram, o.tiktok].filter((v) => typeof v === "string").map((v) => v.replace(/#[\p{L}\p{N}_]+/gu, ""));
   for (const text of [...prose, ...social, String(o.title ?? "")]) {
     for (const m of text.matchAll(/\d+/g)) if (!said.has(String(Number(m[0])))) bad.add(m[0]);
+    // También en letras: «una vez en siete partidos» (eran ocho) pasaba sin que se notara.
+    for (const w of norm(text).split(/[^a-z0-9]+/)) if (CARDINALES.has(w) && !said.has(String(NUMEROS[w]))) bad.add(w);
   }
   // Nombres propios en medio de una frase (dos o más palabras con mayúscula seguidas, o
   // una sola si no está en el texto): valen si alguna de sus palabras la dijo el admin.
@@ -638,7 +644,8 @@ function namesIn(text: string): (string[] & { original: string })[] {
 // Último recurso: quita las frases que llevan algo inventado.
 function quitarInventos(o: any, bad: string[], texto: string) {
   if (!bad.length) return;
-  const hits = (s: string) => bad.some((b) => /^\d+$/.test(b) ? new RegExp(`(?<!\\d)${b}(?!\\d)`).test(s) : norm(s).includes(norm(b)));
+  const hits = (s: string) => bad.some((b) => /^\d+$/.test(b) ? new RegExp(`(?<!\\d)${b}(?!\\d)`).test(s)
+    : CARDINALES.has(b) ? norm(s).split(/[^a-z0-9]+/).includes(b) : norm(s).includes(norm(b)));
   const clean = (t: unknown) => typeof t !== "string" ? t : t.split(/\n/).map((line) => line.trim().startsWith("#") ? line
     : line.split(/(?<=[.!?…])\s+/).filter((x) => !hits(x)).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   for (const k of ["summary", "intro", "x", "instagram", "tiktok"]) if (typeof o[k] === "string") o[k] = clean(o[k]);
@@ -899,10 +906,10 @@ async function baseImage(name: string): Promise<Blob | null> {
   return null;
 }
 // El deporte del icono: el de la publicación, no lo que el modelo entienda por «football».
-type IconSport = "nfl" | "futbol" | "general";
 function iconSport(sport: unknown): IconSport {
   if (sport === "futbol" || sport === "champions") return "futbol";
   if (sport === "nfl" || sport === "colegial") return "nfl";
+  if (sport === "tenis" || sport === "ciclismo" || sport === "basquet") return sport;
   return "general";
 }
 function sportScene(escena: string, sport: IconSport): string {
@@ -922,16 +929,19 @@ function sportScene(escena: string, sport: IconSport): string {
 const BALL_RULE: Record<IconSport, string> = {
   futbol: "This is about soccer: any ball must be a round soccer ball with pentagon panels, never an oval ball with laces.",
   nfl: "This is about American football: any ball must be an oval American football with laces, never a round ball.",
+  tenis: "This is about tennis: any ball must be a tennis ball with two curved seams.",
+  ciclismo: "This is about road cycling: no balls; use a racing bicycle or a wheel.",
+  basquet: "This is about basketball: any ball must be a basketball.",
   general: "",
 };
 function iconPrompt(escena: string, conBase: boolean, sport: IconSport = "general"): string {
   return [
     conBase
-      ? "The reference images are icons from the CAM Sports Instagram. Draw a new icon in exactly the same style, not the same objects:"
+      ? "The reference image only shows the drawing style of the CAM Sports Instagram icons and what the sport's ball looks like. Draw a new, different icon in that style:"
       : "An icon for the CAM Sports Instagram:",
     `flat vector pictogram with only two colors, warm golden yellow (${ICON_GOLD}) shapes on a plain solid deep navy (${ICON_NAVY}) background.`,
     "Every shape is either full golden yellow or navy, never a third tone. Bold, simple, chunky silhouettes; no outlines, no gradients, no shadows, no texture, no 3D.",
-    `The subject, one compact group, complete and centered with generous navy margins: ${sportScene(escena, sport)}.`,
+    `The subject, one compact group of 2 or 3 objects that do not cover each other, complete and centered with generous navy margins: ${sportScene(escena, sport)}.`,
     BALL_RULE[sport],
     "No words, letters, logos, team colors or recognizable people.",
   ].filter(Boolean).join(" ");

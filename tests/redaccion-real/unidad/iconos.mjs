@@ -1,6 +1,6 @@
 // El balón del icono es el del deporte de la publicación (21 dic 2026).
 globalThis.Deno = { env: { get: () => '' } };
-const { sportScene, iconSport, iconPrompt, freePrompt } = await import(process.env.CAM_FN);
+const { sportScene, iconSport, iconPrompt, freePrompt, inventos, quitarInventos } = await import(process.env.CAM_FN);
 const eq = (name, a, b) => console.log(a === b ? `ok ${name}` : `FALLA ${name}: ${a} ≠ ${b}`);
 eq('fútbol: football suelto', sportScene('a calendar with a football and a broken heart', 'futbol'), 'a calendar with a soccer ball and a broken heart');
 eq('fútbol: american football', sportScene('an American football on a podium', 'futbol'), 'a soccer ball on a podium');
@@ -10,9 +10,17 @@ eq('nfl: football', sportScene('a football and a helmet', 'nfl'), 'an American f
 eq('nfl: american football igual', sportScene('an American football', 'nfl'), 'an American football');
 eq('champions', iconSport('champions'), 'futbol');
 eq('colegial', iconSport('colegial'), 'nfl');
-eq('tenis', iconSport('tenis'), 'general');
+eq('tenis', iconSport('tenis'), 'tenis');
+eq('otro', iconSport('ajedrez'), 'general');
 eq('prompt de fútbol', /round soccer ball/.test(iconPrompt('a football', true, 'futbol')) && !/American/.test(iconPrompt('a football', true, 'futbol')), true);
 eq('nfl: soccer ball', sportScene('a soccer ball beside a trophy', 'nfl'), 'an American football beside a trophy');
 eq('fútbol: casco', sportScene('a football helmet and a football', 'futbol'), 'a soccer boot and a soccer ball');
 const prompt = freePrompt({ texto: 'El United es último', nfl_teams: '', champions_clubs: '' }, false, false);
 eq('guía de escenas en el prompt', prompt.includes('descending steps') && prompt.includes('no crosses'), true);
+const dicho = 'El United lleva una victoria, dos empates y cinco derrotas. Son 11 puntos en 16 partidos.';
+const paquete = { title: 'x', summary: 'Pochettino ganó una vez en siete partidos. El United tiene 11 puntos.', body: [{ texto: 'Son cinco derrotas.' }], puntos: ['Solo una victoria en siete partidos', 'Cinco derrotas con el equipo'] };
+const mal = inventos(paquete, dicho, ['Pochettino'], false);
+eq('cifra inventada en letras', mal.join(), 'siete');
+quitarInventos(paquete, mal, dicho);
+eq('se quita del resumen', paquete.summary, 'El United tiene 11 puntos.');
+eq('y de las ideas', paquete.puntos.join('|'), 'Cinco derrotas con el equipo');
