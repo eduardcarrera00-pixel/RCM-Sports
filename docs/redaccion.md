@@ -186,6 +186,10 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 - **Qué dibujar (21 dic)**: `SCENE_GUIDE` une cada idea con sus objetos (crisis = flecha que
   baja, escalones…). El corte entre los dos colores va donde hay menos píxeles, para que un
   tono intermedio no quede a manchas.
+- **Lo que sube y lo que baja lo dibuja la página (21 dic)**: FLUX no respeta la dirección (a
+  una nota del descenso le puso una flecha hacia arriba). `trendOf` lo decide por el título, la
+  entradilla y la escena, y `trendIcon` dibuja escalones o flecha con el balón del deporte.
+  «Otro icono» pasa por escalones, flecha y uno de la IA sin dirección.
 - **El deporte lo dice el texto (21 dic)**: `readSport` puntúa las palabras del texto y corrige
   al modelo cuando no hay dudas (deporte, sección y balón). Cambiar «Deporte» o «Sección»
   vuelve a dibujar el icono; al volver y preparar otra nota no se queda el icono anterior.

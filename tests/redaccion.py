@@ -550,6 +550,14 @@ def test_art_sport():
         p = page.evaluate('window.__fake.published')
         assert p['sport'] == 'futbol' and len(p['images']['twitter']) == 1 and p['cover_url'].endswith('/web.jpg'), p
         assert not page.errors, page.errors
+        # Lo que baja y lo que sube: por el título y la entradilla antes que por la escena.
+        for title, scene, trend in [('El descenso sí es una posibilidad real para el United', 'a soccer ball with an upward arrow', 'baja'),
+                                    ('El United, último en la Premier League', '', 'baja'), ('El United se salva del descenso', '', ''),
+                                    ('Mahomes no está en declive: está solo', 'an American football beside a helmet', ''),
+                                    ('Chicago, a un paso del Super Bowl', 'an American football on top of a trophy', ''),
+                                    ('La remontada de Chivas', '', 'sube'), ('Los Jets mejoran', 'an upward arrow', 'sube')]:
+            got = page.evaluate("([t, e]) => window.camRedaccion._trendOf({kind: 'opinion', title: t, summary: '', escena: e})", [title, scene])
+            assert got == trend, (title, got)
         # El lector de deportes, con textos de los de verdad.
         for text, sport in [('Cruz Azul ha sido el equipo más constante de los últimos años en la Liga MX', 'futbol'),
                             ('Al equipo de la NFL que mejor le puede caer el primer sembrado es a los Chicago Bears', 'nfl'),
@@ -558,6 +566,31 @@ def test_art_sport():
                             ('Los Lakers de Doncic mandan en la NBA', 'basquet'), ('Como equipo, nadie los gana', '')]:
             got = page.evaluate('t => window.camRedaccion._readSport(t)', text)
             assert got['sport'] == sport and got['sure'] == bool(sport), (text, got)
+
+
+def test_trend_icons():
+    """21 dic: los iconos de «baja» y «sube» los dibuja la página, sin pedir nada a la IA."""
+    def fn(body):
+        if body.get('accion') == 'preparar':
+            return 200, {'ok': True, 'modelo': 'x', 'paquete': {'kind': 'opinion', 'sport': 'futbol', 'title': 'El descenso sí es una posibilidad real', 'summary': 'Último.',
+                'escena': 'a soccer ball and an upward arrow', 'body': [{'tipo': 'parrafo', 'texto': 'Uno de los párrafos.'}], 'puntos': ['Primera idea de la nota.', 'Segunda idea de la nota.']}}
+        return art_function()(body)
+    with page_for(setup(claude=True, imagenes=True), function=fn) as page:
+        page.wait_for_selector('#rdText')
+        page.fill('#rdText', UNITED); page.click('text=Preparar publicación')
+        page.wait_for_selector('#rdArtBar >> text=Otro icono', timeout=15000)
+        drawn = lambda: [c['escena'] for c in page.calls if c.get('accion') == 'ilustrar']
+        assert drawn() == [], drawn()
+        page.click('#rdArtBar >> text=Otro icono'); page.wait_for_selector('#rdArtBar >> text=Otro icono')
+        assert drawn() == [], drawn()
+        page.click('#rdArtBar >> text=Otro icono'); page.wait_for_function("window.camRedaccion._state().artTurn === 3 && window.camRedaccion._state().artStatus === 'ready'")
+        assert drawn() == ['a soccer ball beside a cracked stone column'], drawn()
+        icons = page.evaluate("""async () => { const out = {}; for (const s of ['futbol', 'nfl', 'tenis', 'ciclismo', 'basquet', 'general']) for (const t of ['baja', 'sube']) for (const f of ['escalones', 'flecha']) {
+          const a = await window.camRedaccion._trendIcon(t, f, s); out[[s, t, f].join('-')] = [a.good, a.icon.toDataURL('image/png')]; } return out; }""")
+        assert len(icons) == 24 and all(v[0] for v in icons.values()), [k for k, v in icons.items() if not v[0]]
+        if SHOTS:
+            for k, v in icons.items(): (SHOTS / f'icono-{k}.png').write_bytes(base64.b64decode(v[1].split(',')[1]))
+        assert not page.errors, page.errors
 
 
 MARCO = 'c7baa0e0-2922-4983-84c3-c05335d96354'
