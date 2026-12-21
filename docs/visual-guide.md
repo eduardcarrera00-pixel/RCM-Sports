@@ -1,5 +1,30 @@
 # AE SPORTS · Guía visual v1
 
+### Perfil · ficha de jugador · 21 dic 2026
+
+Pedido de Eduard: el perfil, ordenado como el de un videojuego. Sustituye a la
+cabecera con cápsulas, a la tarjeta «Rango:», a la lista «Primeros pasos» y a las
+fichas repetidas de Takes y Picks.
+
+- **Ficha:** fondo teñido del color del rango (`--fj-tint`), cerrar a la izquierda,
+  editar y avisos a la derecha (44 px). Escudo con la inicial, nombre del rango en
+  su color sobre el @usuario, los siete escudos en fila (los que faltan, en gris;
+  abre «Rangos») y tres cifras de su mejor quiniela. Las cifras en Playfair llevan
+  `lining-nums`: con las antiguas, «00» se leía «oo».
+- **Pestañas:** Resumen · Takes · Picks · Rangos · Grupo, solo texto y una línea.
+- **Resumen:** «Tu siguiente misión» (solo el paso que falta), «Tus modos» (una
+  línea por modalidad), «Mi liguilla» en temporada, «Medallas» (cuatro, siempre de
+  datos reales), «Campeones elegidos» plegado y, para admins, «Estadísticas de CAM
+  SPORTS». En un perfil ajeno, además, su mejor Take.
+- **Takes y Picks:** resumen de tres cifras, «Publicar» arriba y una sola lista con
+  orden a elegir. Nada sale repetido ni hay listas con desplazamiento propio; seis
+  y «Ver más». Un Pick es una fila que abre su ficha (compartir está allí).
+- **Rangos:** el rango en una línea, modalidades en filas y la escalera plegada.
+- Se dice siempre «grupo», nunca «party».
+
+Estilos: `assets/cam-perfil-ficha.css` (capa cam-display-clarity, clases
+`cam-fj-*`). Pruebas: `tests/profile-overview.py`, `tests/perfil-rangos.py`.
+
 ### Take histórico elegido por los admins · 15 dic 2026
 
 En NFL y Fútbol › Takes ya no hay clasificación de Takes (Top 10 Mensual /

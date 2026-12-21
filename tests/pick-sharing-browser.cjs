@@ -66,18 +66,18 @@ const server=http.createServer((req,res)=>{
  await page.goto('http://127.0.0.1:'+server.address().port+'/profile',{waitUntil:'load'});await page.evaluate(()=>openAeProfile('takes'));
  for(const width of [360,390,768,1366])for(const dark of [false,true]){
   await page.setViewportSize({width,height:880});await page.evaluate(d=>document.documentElement.classList.toggle('dark',d),dark);
-  const buttons=page.locator('#aeProfileDialog .ae-profile-take-actions .cam-pick-share-button');assert.equal(await buttons.count(),7,'Featured and recent Takes all have sharing');
+  const buttons=page.locator('#aeProfileDialog .cam-fj-take .cam-pick-share-button');assert.equal(await buttons.count(),4,'Every Take has sharing, once');
   assert.equal(await buttons.evaluateAll(items=>items.every(button=>{const b=button.getBoundingClientRect(),card=button.closest('article').getBoundingClientRect();return b.left>=card.left&&b.right<=card.right+1;})),true,'Profile share buttons fit at '+width);
   if(width===390)await page.screenshot({path:path.join(qa,'profile-takes-'+(dark?'night':'day')+'.png')});
  }
- await page.setViewportSize({width:390,height:880});await page.locator('#aeProfileTakeHighlights .cam-pick-share-button').first().click();await page.locator('.cam-pick-share-preview img').waitFor();
+ await page.setViewportSize({width:390,height:880});await page.locator('#aeProfileTakes .cam-pick-share-button').first().click();await page.locator('.cam-pick-share-preview img').waitFor();
  assert.equal(await page.evaluate(()=>openedTakes.length),0);assert.match(await page.locator('#camPickShareTitle').innerText(),/Comparte este Take/);assert.match(await page.locator('.cam-pick-share-caption-label textarea').inputValue(),/Take de @Lector/);
  const takeDownload=page.waitForEvent('download');await page.getByRole('link',{name:'Descargar imagen',exact:true}).click();await (await takeDownload).saveAs(path.join(qa,'take-card.png'));
  await page.locator('.cam-take-share-destination[data-size="tiktok"]').click();await page.waitForFunction(()=>document.querySelector('.cam-pick-share-preview img')?.alt.includes('(TikTok,'));await page.getByRole('button',{name:'Compartir imagen',exact:true}).click();assert.deepEqual(await page.evaluate(()=>({active:shares[0].active,take:shares[0].filename.includes('-take-'),tiktok:shares[0].filename.endsWith('-tiktok.png')})),{active:true,take:true,tiktok:true});
- await page.getByRole('button',{name:'Cerrar',exact:true}).click();assert.ok(await page.locator('#aeProfileTakeHighlights .cam-pick-share-button').first().evaluate(e=>document.activeElement===e));
+ await page.getByRole('button',{name:'Cerrar',exact:true}).click();assert.ok(await page.locator('#aeProfileTakes .cam-pick-share-button').first().evaluate(e=>document.activeElement===e));
  await page.locator('#aeProfileTakes .cam-pick-share-button').last().click();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
- await page.locator('#aeProfileTabPicks').click();await page.locator('#aeProfilePickHighlights .cam-pick-share-button').first().waitFor();assert.equal(await page.locator('#aeProfilePickHighlights .cam-pick-share-button').count(),1);await page.locator('#aeProfilePicks .cam-pick-share-button').click();assert.match(await page.locator('#camPickShareTitle').innerText(),/Comparte este Pick/);
- assert.deepEqual(errors,[]);console.log('PASS: real Pick/Take PNG, responsive day/night 360–1366px, native activation, cancellation/fallback, actual profile featured/recent sharing and weekly share. QA: '+qa);
+ await page.locator('#aeProfileTabPicks').click();/* 21 dic 2026: cada Pick es una fila que abre su ficha; compartir está en la ficha. */await page.evaluate(()=>{window.aeOpenPickDetail=id=>{window.openedPick=id;};});await page.locator('#aeProfilePicks .cam-fj-pick').click();assert.equal(await page.evaluate(()=>openedPick),'00000000-0000-0000-0000-000000000969');
+ assert.deepEqual(errors,[]);console.log('PASS: real Pick/Take PNG, responsive day/night 360–1366px, native activation, cancellation/fallback, actual profile Take sharing and weekly share. QA: '+qa);
  await context.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

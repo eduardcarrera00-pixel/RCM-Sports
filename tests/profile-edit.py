@@ -80,7 +80,7 @@ STATE = """() => {
   return {title: $('aeProfileTitle').textContent, sub: $('aeProfileUsername').textContent, avatar: $('camProfileAvatar').classList.contains('cam-rank-avatar') && $('camProfileAvatar').querySelector('.cam-rank-emblem') ? 'escudo' : $('camProfileAvatar').textContent,
     kicker: $('camProfileKicker').textContent, edit: !$('camProfileEditOpen').hidden,
     stats: document.querySelectorAll('#camProfileStats').length,
-    figures: [...document.querySelectorAll('#camProfileOverview .cam-ov-figures')].map(n => n.textContent),
+    figures: [...document.querySelectorAll('#camProfileOverview :is([data-mode=takes],[data-mode=picks]) .cam-fj-mode-detail')].map(n => n.textContent),
     selected: [...document.querySelectorAll('#aeProfileTabs button')].find(b => b.getAttribute('aria-selected') === 'true')?.id || null,
     tabs: [...document.querySelectorAll('#aeProfileTabs button')].map(b => b.textContent),
     check: $('camUsernameCheck').textContent, tone: $('camUsernameCheck').dataset.tone || '',
@@ -112,8 +112,8 @@ def run(width, dark):
         assert st['sub'] == 'Miembro desde octubre de 2026', f'{where}: miembro desde {st}'
         assert st['edit'] and st['kicker'].startswith('MI PERFIL'), f'{where}: botones propios {st}'
         assert st['stats'] == 0, f'{where}: sin fila de cifras {st}'
-        assert st['figures'] == ['3·63 % apoyo', '3·50 % acierto'], f'{where}: cifras en el resumen {st}'
-        assert st['tabs'] == ['Perfil', 'Takes', 'Picks', 'Rangos', 'Mi grupo'] and st['selected'] == 'aeProfileTabOverview', f'{where}: pestañas {st}'
+        assert st['figures'] == ['1 de 2 acertados', '63 % de apoyo · 65 votos'], f'{where}: cifras en el resumen {st}'
+        assert st['tabs'] == ['Resumen', 'Takes', 'Picks', 'Rangos', 'Grupo'] and st['selected'] == 'aeProfileTabOverview', f'{where}: pestañas {st}'
         assert st['overflow'] <= 1, f'{where}: desbordamiento {st}'
         if width < 700:
             box = page.evaluate("document.getElementById('aeProfileDialog').getBoundingClientRect().toJSON()")
@@ -123,7 +123,7 @@ def run(width, dark):
         page.click('#aeProfileTabPicks'); page.wait_for_timeout(400)
         assert page.evaluate("document.getElementById('aeProfileTabPicks').getAttribute('aria-selected')") == 'true', f'{where}: pestaña Picks'
         page.click('#aeProfileTabTakes'); page.wait_for_timeout(400)
-        assert page.locator('#aeProfileTakeHighlights .ae-profile-feature').count() >= 1, f'{where}: Takes cargados'
+        assert page.locator('#aeProfileTakes .cam-fj-take').count() >= 1, f'{where}: Takes cargados'
         page.click('#aeProfileTabOverview'); page.wait_for_timeout(300)
 
         # Editar perfil.
@@ -167,7 +167,7 @@ def run(width, dark):
         page.evaluate(f"openAePublicProfile('{OTHER}', false)"); page.wait_for_timeout(1200)
         st = page.evaluate(STATE)
         assert st['title'] == '@beto_crack' and not st['edit'] and st['kicker'].startswith('AFICIONADO'), f'{where}: público {st}'
-        assert st['tabs'] == ['Perfil', 'Takes', 'Picks', 'Rangos', 'Party'] and st['selected'] == 'aeProfileTabOverview', f'{where}: pestañas públicas {st}'
+        assert st['tabs'] == ['Resumen', 'Takes', 'Picks', 'Rangos', 'Grupo'] and st['selected'] == 'aeProfileTabOverview', f'{where}: pestañas públicas {st}'
         assert not page.locator('#aeProfileDialog [data-cam-welcome-again]').count(), f'{where}: cabecera sin botón de bienvenida'
         if SHOTS: page.screenshot(path=str(SHOTS / f'{where}-publico.png'))
         assert page.errors == [], f'{where}: errores {page.errors}'

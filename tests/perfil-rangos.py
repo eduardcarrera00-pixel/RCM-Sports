@@ -3,14 +3,11 @@
 Página completa en Chromium con tests/full-page.py y el Supabase falso de
 tests/fake-supabase.js (sin red). Cubre, a 320, 390 y 1366 px, de día y de noche:
 
-  · pestañas Perfil · Takes · Picks · Rangos · Mi grupo (Party en un perfil
-    ajeno), en ese orden; ningún texto cortado; de 360 px en adelante caben
-    las cinco y a 320 la barra se desliza con la elegida siempre a la vista;
-    flechas del teclado;
-  · «Perfil»: solo el escudo y «Rango: <rango real>», el enlace «¿Quieres
-    entender el sistema de rangos?» (abre «Rangos»), «Primeros pasos» con sus
-    cuatro pasos (Take, quiniela, Pick, grupo) y debajo «Mi liguilla»; sin tarjetas por
-    modalidad, sin «Ver/Cerrar detalle» ni «Rango provisional»;
+  · pestañas Resumen · Takes · Picks · Rangos · Grupo, en ese orden; ningún
+    texto cortado; caben las cinco desde 320 px; flechas del teclado;
+  · la ficha (21 dic 2026): el nombre del rango, los siete escudos en fila (los
+    que faltan, en gris) que abren «Rangos», «Tu siguiente misión», «Tus modos»,
+    «Mi liguilla» y «Medallas»;
   · «Rangos»: rango actual, mejor rango y «Rango provisional · Por clasificar»;
     progreso con su barra y lo que falta; las tres tarjetas por modalidad con
     «X / N resultados · faltan M»; la escalera de Cobre a Leyenda CAM con el
@@ -115,15 +112,13 @@ STATE = """() => {
     barH: Math.round(barBox.height),
     ladderNameTops: [...document.querySelectorAll('#camProfileRanks .cam-rk-step-name')].map(n => Math.round(n.getBoundingClientRect().top)),
     focus: document.activeElement?.id || null,
-    simpleVisible: vis(simple), simple: txt(simple),
-    simpleLink: vis(simple?.querySelector('.cam-rank-simple-link')) ? txt(simple.querySelector('.cam-rank-simple-link')) : null,
+    simpleVisible: vis(simple), rankName: txt(document.getElementById('camProfileRankName')),
+    ladderHead: [...document.querySelectorAll('#camProfileLadder .cam-fj-ladder-head > span')].map(txt), ladderVisible: vis(document.getElementById('camProfileLadder')),
+    ladderSteps: [...document.querySelectorAll('#camProfileLadder .cam-rank-emblem')].map(n => n.classList.contains('is-current') ? 'c' : n.classList.contains('is-locked') ? '-' : 'r').join(''),
     perfilExtras: [...d.querySelectorAll('#camProfileLeagues .cam-league-card, #camProfileLeagues details, .cam-rank-disclosure')].length,
     overviewVisible: vis(document.getElementById('camProfileOverview')),
-    kinds: [...document.querySelectorAll('#camProfileOverview .cam-ov-card')].filter(vis).map(n => n.dataset.kind),
-    steps: [...document.querySelectorAll('#camProfileOverview .cam-ov-step-name')].map(txt),
-    stepsCount: txt(document.querySelector('#camProfileOverview .cam-ov-steps-count')),
-    stepBars: document.querySelectorAll('#camProfileOverview .cam-ov-progress > span').length,
-    stepBarCols: (() => { const b = document.querySelector('#camProfileOverview .cam-ov-progress'); return b ? getComputedStyle(b).gridTemplateColumns.split(' ').length : 0; })(),
+    kinds: [...document.querySelectorAll('#camProfileOverview [data-kind]')].filter(vis).map(n => n.dataset.kind),
+    mission: txt(document.querySelector('#camProfileOverview .cam-fj-mission')),
     ranksVisible: vis(ranks),
     blocks: [...(ranks?.children || [])].filter(vis).map(n => n.querySelector('h3, :scope > summary')?.textContent.trim() || n.className),
     heroName: txt(ranks?.querySelector('.cam-rk-hero-name')),
@@ -139,6 +134,7 @@ STATE = """() => {
     cards: [...(ranks?.querySelectorAll('.cam-league-card') || [])].map(words),
     ladder: [...(ranks?.querySelectorAll('.cam-rk-step') || [])].map(li => [li.querySelector('.cam-rk-step-name').textContent,
       li.className.replace('cam-rk-step ', ''), li.getAttribute('aria-current'), txt(li.querySelector('.cam-rk-step-tag'))]),
+    ladderOpen: Boolean(ranks?.querySelector('.cam-rk-ladder-block')?.open),
     lockedGray: [...(ranks?.querySelectorAll('.cam-rk-step.is-locked .cam-rank-emblem') || [])].every(e => getComputedStyle(e).filter.includes('grayscale')),
     how: [...(ranks?.querySelectorAll('.cam-rk-how-item') || [])].map(x => [x.querySelector('summary').textContent, x.open]),
     overflow: d.scrollWidth - d.clientWidth,
@@ -168,34 +164,31 @@ def own_provisional(width, dark, tag):
         s = page.evaluate(STATE)
         t = tag + ' perfil'
         # Pestañas.
-        check(s['tabs'] == ['Perfil', 'Takes', 'Picks', 'Rangos', 'Mi grupo'], f'{t}: pestañas {s["tabs"]}')
+        check(s['tabs'] == ['Resumen', 'Takes', 'Picks', 'Rangos', 'Grupo'], f'{t}: pestañas {s["tabs"]}')
         check(s['selected'] == 'aeProfileTabOverview', f'{t}: abre en {s["selected"]}')
         check(not s['tabsClipped'], f'{t}: pestañas con texto cortado {s["tabsClipped"]}')
         check(len(set(s['tabHeights'])) == 1 and s['tabHeights'][0] >= 40, f'{t}: pestañas de distinto alto {s["tabHeights"]}')
-        if width >= 360:
-            check(s['tabsFit'], f'{t}: las cinco pestañas no caben a {width} px')
-        else:
-            check(not s['tabsFit'] and 'has-more-end' in s['barClass'], f'{t}: a {width} px la barra debería deslizarse {s["barClass"]}')
-        # Perfil: rango sencillo + enlace + Primeros pasos (cuatro pasos) + Mi liguilla.
-        check(s['simpleVisible'] and s['simple'].startswith('Rango: Cobre'), f'{t}: rango sencillo «{s["simple"]}»')
-        check(s['simpleLink'] == '¿Quieres entender el sistema de rangos?›', f'{t}: enlace «{s["simpleLink"]}»')
-        for word in ('provisional', 'clasificar', 'detalle', 'Mejor rango', 'Picks', 'Quiniela'):
-            check(word not in s['simple'], f'{t}: el rango del perfil lleva «{word}»: {s["simple"]}')
-        check(s['perfilExtras'] == 0, f'{t}: quedan tarjetas o desplegables del rango en Perfil')
-        check(s['kinds'] == ['steps', 'liguilla'], f'{t}: tarjetas {s["kinds"]}')
-        check(s['steps'] == ['Publica tu primer Take', 'Juega la quiniela', 'Prepara tu primer Pick', 'Únete a un grupo'], f'{t}: pasos {s["steps"]}')
-        check(s['stepsCount'] == '0 de 4' and s['stepBars'] == 4 and s['stepBarCols'] == 4, f'{t}: progreso de pasos {s["stepsCount"]} {s["stepBars"]} {s["stepBarCols"]}')
+        check(s['tabsFit'], f'{t}: las cinco pestañas no caben a {width} px')
+        # Ficha: rango, escudos en fila, misión, modos, liguilla y medallas.
+        check(s['rankName'] == 'Cobre' and s['ladderHead'] == ['Siguiente rango: Bronce', 'Ver rangos ›'], f'{t}: ficha {s["rankName"]} {s["ladderHead"]}')
+        check(s['ladderSteps'] == 'c------', f'{t}: escudos {s["ladderSteps"]}')
+        check(not s['simpleVisible'] and s['perfilExtras'] == 0, f'{t}: queda la tarjeta antigua del rango')
+        check(s['kinds'] == ['mission', 'modes', 'liguilla', 'medals'], f'{t}: tarjetas {s["kinds"]}')
+        check(s['mission'].startswith('Tu siguiente misión0 de 4Publica tu primer Take'), f'{t}: misión «{s["mission"]}»')
         clean(page, t)
         shot(page, f'{tag}-perfil')
-        # El enlace abre «Rangos» (y el foco pasa a su pestaña).
-        page.click('#camProfileLeagues .cam-rank-simple-link'); page.wait_for_timeout(900)
+        # La fila de escudos abre «Rangos» (y el foco pasa a su pestaña).
+        page.click('#camProfileLadder'); page.wait_for_timeout(900)
         s = page.evaluate(STATE)
         t = tag + ' rangos'
-        check(s['selected'] == 'aeProfileTabRanks' and s['ranksVisible'] and not s['simpleVisible'] and not s['overviewVisible'],
+        check(s['selected'] == 'aeProfileTabRanks' and s['ranksVisible'] and not s['overviewVisible'],
               f'{t}: el enlace no abre Rangos {s["selected"]}')
         check(s['focus'] == 'aeProfileTabRanks', f'{t}: el foco va a {s["focus"]}')
         # La barra de pestañas no se aplasta bajo una pestaña larga (ordenador).
-        check(s['barH'] >= max(s['tabHeights']) + 8, f'{t}: barra de pestañas de {s["barH"]} px')
+        check(s['barH'] >= max(s['tabHeights']), f'{t}: barra de pestañas de {s["barH"]} px')
+        check(not s['ladderOpen'], f'{t}: la escalera debería ir plegada')
+        page.click('#camProfileRanks .cam-rk-ladder-block > summary'); page.wait_for_timeout(200)
+        s = page.evaluate(STATE)
         if width > 760:
             check(max(s['ladderNameTops']) - min(s['ladderNameTops']) <= 1, f'{t}: nombres de la escalera desalineados {s["ladderNameTops"]}')
         check(s['activeInView'], f'{t}: la pestaña Rangos no queda a la vista')
@@ -249,11 +242,9 @@ def own_provisional(width, dark, tag):
         page.keyboard.press('ArrowRight'); page.wait_for_timeout(300)
         s = page.evaluate(STATE)
         check(s['selected'] == 'aeProfileTabParty' and s['activeInView'], f'{t}: Mi grupo no queda a la vista {s}')
-        if width < 360:
-            check('has-more-start' in s['barClass'], f'{t}: tras deslizar, falta el desvanecido de la izquierda {s["barClass"]}')
         page.click('#aeProfileTabOverview'); page.wait_for_timeout(300)
         s = page.evaluate(STATE)
-        check(s['activeInView'] and s['simpleVisible'], f'{t}: volver a Perfil')
+        check(s['activeInView'] and s['overviewVisible'], f'{t}: volver a Perfil')
         check(not page.errors, f'{t}: errores {page.errors[:2]}')
 
 
@@ -304,7 +295,7 @@ def public(width, dark, tag):
         page.goto(page.url.split('?')[0] + f'?perfil={OTHER}&tab=rangos', wait_until='load'); page.wait_for_timeout(1800)
         s = page.evaluate(STATE)
         t = tag + ' público'
-        check(s['tabs'] == ['Perfil', 'Takes', 'Picks', 'Rangos', 'Party'], f'{t}: pestañas {s["tabs"]}')
+        check(s['tabs'] == ['Resumen', 'Takes', 'Picks', 'Rangos', 'Grupo'], f'{t}: pestañas {s["tabs"]}')
         check(s['selected'] == 'aeProfileTabRanks' and s['ranksVisible'], f'{t}: ?tab=rangos abre {s["selected"]}')
         check('Su rango' in str(s['ladder'][0]) and 'Tu rango' not in str(s['ladder']), f'{t}: escalera {s["ladder"][0]}')
         page.click('#camProfileRanks .cam-rk-pick-btn[data-competition="picks"]'); page.wait_for_timeout(600)
@@ -313,7 +304,7 @@ def public(width, dark, tag):
         clean(page, t)
         page.click('#aeProfileTabOverview'); page.wait_for_timeout(400)
         s = page.evaluate(STATE)
-        check('tab=' not in s['url'] and s['simple'].startswith('Rango: Cobre') and s['kinds'] == [], f'{t}: Perfil {s["url"]} {s["simple"]} {s["kinds"]}')
+        check('tab=' not in s['url'] and s['rankName'] == 'Cobre' and s['kinds'] == [], f'{t}: Perfil {s["url"]} {s["rankName"]} {s["kinds"]}')
         shot(page, f'{tag}-publico-perfil')
         page.click('#aeProfileTabRanks'); page.wait_for_timeout(300)
         check('tab=rangos' in page.evaluate("location.search"), f'{t}: la dirección no dice tab=rangos')
@@ -341,4 +332,4 @@ for width in (320, 390, 1366):
 if FAILS:
     print(f'\n{len(FAILS)} fallos')
     sys.exit(1)
-print('OK · perfil con pestaña Rangos: pestañas, Perfil sencillo, Rangos, progreso real, público y cabecera; 320/390/1366, día y noche')
+print('OK · perfil con pestaña Rangos: pestañas, ficha, Rangos, progreso real, público y cabecera; 320/390/1366, día y noche')

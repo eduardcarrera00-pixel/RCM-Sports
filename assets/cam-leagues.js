@@ -133,6 +133,7 @@ function paintIdentity(){
   dialog.dataset.leagueRank=KEYS[level(top.rank)];
   paintProfileFaces(level(top.rank));
   $('camProfileRank')?.replaceChildren(emblem(top.rank),el('span',LEVELS[level(top.rank)]+' · '+top.label));
+  paintLadder(top);
   const earned=(profileData.awards||[]).filter(a=>a.active);
   $('camProfileAwards')?.replaceChildren(...earned.slice(0,3).map(a=>award(a)));
 }
@@ -142,20 +143,24 @@ function openRanksTab(){
   try{tab.focus({preventScroll:true});}catch{}
   try{$('aeProfileTabs')?.scrollIntoView({block:'nearest'});}catch{}
 }
-/* ---------- Pestaña «Perfil»: el rango, fijo y sencillo ---------- */
-function renderSimple(panel){
-  const top=topRank(profileData.ranks);
-  panel.replaceChildren();
-  if(!top){panel.hidden=true;return;}
-  const box=el('div',null,'cam-rank-simple');box.dataset.rank=KEYS[level(top.rank)];
-  const line=el('p',null,'cam-rank-simple-line');
-  const text=el('span','Rango: ','cam-rank-simple-text');text.append(el('strong',LEVELS[level(top.rank)],'cam-rank-simple-name'));
-  line.append(emblem(top.rank),text);
-  const link=btn('','cam-rank-simple-link',openRanksTab);
-  link.setAttribute('aria-controls','camProfileRanks');
-  link.append(el('span','¿Quieres entender el sistema de rangos?'),el('span','›','cam-rank-simple-chevron'));
-  link.lastChild.setAttribute('aria-hidden','true');
-  box.append(line,link);panel.append(box);
+/* ---------- Ficha de jugador (21 dic 2026): el nombre del rango sobre el
+   @usuario y los siete rangos en fila. La fila abre «Rangos». ---------- */
+function paintLadder(top,loading=false){
+  const name=$('camProfileRankName'),row=$('camProfileLadder');
+  const lv=top?level(top.rank):0;
+  if(name){name.textContent=top?LEVELS[lv]:'\u00a0';name.dataset.rank=top?KEYS[lv]:'';name.hidden=!top&&!loading;}
+  if(!row)return;
+  // Mientras llega el rango, la fila guarda su sitio (nada se mueve después).
+  row.hidden=!top&&!loading;row.disabled=!top;row.replaceChildren();
+  if(!top&&!loading)return;
+  const text=!top?'Cargando rango…':lv===6?'Rango máximo':'Siguiente rango: '+LEVELS[lv+1];
+  const head=el('span',null,'cam-fj-ladder-head');
+  head.append(el('span',text),el('span','Ver rangos ›','cam-fj-ladder-more'));
+  const steps=el('span',null,'cam-fj-ladder-steps');
+  LEVELS.forEach((_,i)=>{const e=emblem(i);e.classList.add(!top?'is-locked':i<lv?'is-reached':i===lv?'is-current':'is-locked');steps.append(e);});
+  row.append(head,steps);
+  row.setAttribute('aria-label',top?'Rango: '+LEVELS[lv]+'. '+text+'. Ver rangos':text);
+  if(!row.dataset.bound){row.dataset.bound='1';row.addEventListener('click',openRanksTab);}
 }
 /* ---------- Pestaña «Rangos» ---------- */
 function section(cls,title,id){
@@ -337,8 +342,8 @@ function ladderList(current=null,best=null){
 function ladderBlock(){
   const ranks=profileData.ranks,top=topRank(ranks),lv=level(top.rank);
   const best=Math.max(lv,...ranks.map(r=>level(r.best_rank)));
-  const s=section('cam-rk-ladder-block','Escalera de rangos','camRankLadderTitle');
-  s.append(ladderList(lv,best));return s;
+  const s=el('details',null,'cam-league-history cam-rk-history cam-rk-ladder-block');
+  s.append(el('summary','Escalera de rangos'),ladderList(lv,best));return s;
 }
 function historyBlock(){
   const log=el('details',null,'cam-league-history cam-rk-history');log.append(el('summary','Historial de rangos e insignias'));
@@ -404,23 +409,24 @@ function render(){
   if(!profileData)return;
   paintIdentity();
   const simple=$('camProfileLeagues');
-  if(simple){simple.hidden=profileTab!=='perfil';if(profileTab==='perfil')renderSimple(simple);}
+  // El rango vive en la cabecera; este hueco solo avisa mientras carga o si falla.
+  if(simple){simple.replaceChildren();simple.hidden=true;}
   const full=$('camProfileRanks');
   if(full&&profileTab==='rangos')renderRanks(full);
 }
 function loadingState(){
   const simple=$('camProfileLeagues');
-  if(simple){simple.hidden=profileTab!=='perfil';simple.replaceChildren(el('p','Cargando rango…','cam-league-status'));}
+  if(simple){simple.replaceChildren();simple.hidden=true;}
   $('camProfileRanks')?.replaceChildren(el('p','Cargando rangos…','cam-league-status'));
 }
 async function onProfile(event){
   const detail=event.detail||{};
-  if(!detail.userId){profileId=null;profileData=null;selected=null;++profileTicket;resetProfile();paintProfileFaces('none');return;}
+  if(!detail.userId){paintLadder(null);profileId=null;profileData=null;selected=null;++profileTicket;resetProfile();paintProfileFaces('none');return;}
   profileTab=detail.tab||'perfil';profileOwn=Boolean(detail.own);
   if(profileId===detail.userId&&profileData){render();return;}
   // Mientras llega, la pestaña abierta no se repinta con «Cargando» otra vez.
   if(profileId===detail.userId&&pending.has(detail.userId)){loadingState();return;}
-  const user=detail.userId,ticket=++profileTicket;profileId=user;profileData=null;selected=null;resetProfile();
+  const user=detail.userId,ticket=++profileTicket;paintLadder(null,true);profileId=user;profileData=null;selected=null;resetProfile();
   // El escudo sale ya si esa persona se vio antes en una lista; si no, neutro hasta que llega.
   const seen=identityCache.get(user);paintProfileFaces(seen?levelOf(seen):null);
   if(!$('camProfileLeagues'))return;
@@ -433,6 +439,7 @@ async function onProfile(event){
     if(user===headerUser)paintHeader(data);
   }catch{
     if(ticket!==profileTicket)return;
+    paintLadder(null);
     const retry=()=>{profileId=null;onProfile({detail:{...detail,tab:profileTab}});};
     const simple=$('camProfileLeagues');
     if(simple){simple.hidden=profileTab!=='perfil';simple.replaceChildren(el('p','No se pudo cargar el rango.','cam-league-status'),btn('Reintentar','cam-league-link',retry));}

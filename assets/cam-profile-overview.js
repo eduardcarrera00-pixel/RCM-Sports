@@ -11,6 +11,11 @@
    Picks (tienen su pestaña con «Publicar»). El rango y el enlace a «Rangos»
    van encima (cam-leagues.js). Por la tarde, «Primeros pasos» vuelve a sus
    cuatro pasos: Take, quiniela, Pick y grupo.
+   21 dic 2026 (pedido de Eduard: «como un perfil de videojuego»): ficha de
+   jugador. En orden: «Tu siguiente misión» (solo el paso que falta), «Tus
+   modos» (quinielas, grupo, Picks y Takes, una línea cada uno), «Medallas» y
+   «Campeones elegidos» (plegado). En un perfil ajeno, además, su mejor Take.
+   figures() da las tres cifras de la cabecera.
    Solo pinta: los datos llegan de ae-profile.js (cam_profile_overview y, una
    vez por perfil, campeones y prestigio). Sin llamadas, bucles ni
    temporizadores propios. */
@@ -36,7 +41,6 @@ const button = (text, cls, onClick, attrs) => {
 };
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const pct = (a, b) => (a + b) ? Math.round(a / (a + b) * 100) + ' %' : '';
-const place = (pos, of) => pos ? pos + '.º de ' + (of || pos) : '';
 function shortDate(value) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '';
@@ -66,23 +70,6 @@ const CHAMPION_STATE = {open: 'Abierta', pending: 'En juego', won: 'Acierto', lo
 function initials(team) {
   return /^otro\b/i.test(team || '') ? 'Otro' : String(team || '').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 }
-// Nombre corto de un equipo para una etiqueta: «Chiefs», «Barcelona».
-function shortTeam(c) {
-  const team = String(c?.team || '').trim();
-  if (!team || /^otro\b/i.test(team)) return '';
-  if (c.competition === 'nfl') return team.split(/\s+/).pop();
-  return team.replace(/^(FC|CF|AFC|SC|CA|Club)\s+/i, '').replace(/\s+(FC|CF|SC)$/i, '');
-}
-function odds(v) {
-  const n = Number(v);
-  return Number.isFinite(n) && n ? (n > 0 ? '+' : '') + n : '';
-}
-function pickPoints(v) {
-  const n = Number(v);
-  if (!Number.isFinite(n) || !n) return '';
-  return (n > 0 ? '+' : '−') + Math.abs(n).toFixed(2).replace('.', ',') + ' pts';
-}
-
 /* Ir a la quiniela de un deporte (?s=nfl&v=quiniela): cierra el perfil y
    abre la sección; en el teléfono, su pestaña Quiniela. */
 function goQuiniela(sport) {
@@ -145,10 +132,9 @@ function votes(up, down) {
 }
 function championList(champions, ctx) {
   const box = el('div', null, 'cam-ov-champs');
-  box.append(el('p', ctx.own ? 'Mis campeones' : 'Campeones elegidos', 'cam-ov-sublabel'));
   const list = el('ul', null, 'cam-ov-champ-list');
   const crests = [];
-  for (const c of champions.slice(0, 3)) {
+  for (const c of champions) {
     const state = CHAMPION_STATE[c.state] ? c.state : 'open';
     const li = el('li', null, 'cam-ov-champ is-' + state);
     const crest = el('span', null, 'cam-ov-crest', {'aria-hidden': 'true'});
@@ -202,75 +188,13 @@ function takesCard(data, ctx) {
     const text = excerpt(top);
     if (text) item.append(el('span', text, 'cam-ov-excerpt'));
     const meta = el('span', null, 'cam-ov-meta');
-    if (best) meta.append(el('span', '+' + num(top.points) + ' pts', 'cam-ov-medal'));
+    if (best) meta.append(el('span', 'Se cumplió', 'cam-ov-medal'));   // los Takes no llevan puntos (18 dic 2026)
     if (top.type !== 'champion') meta.append(votes(up, down));
     const day = shortDate(top.created_at);
     if (day) meta.append(el('span', day, 'cam-ov-date'));
     item.append(meta);
     card.append(item);
   }
-  return card;
-}
-
-function picksCard(data, ctx) {
-  const p = data.picks || {};
-  const top = p.top;
-  const count = num(p.count);
-  if (!top && !count) return null;
-  const hits = pct(num(p.won), num(p.lost));
-  const card = shell('picks', 'Picks', [String(count), hits && hits + ' acierto'], () => ctx.tab('picks'));
-  if (top) {
-    const best = top.kind === 'best';
-    const legs = Array.isArray(top.legs) ? top.legs : [];
-    const first = legs[0] || {};
-    const match = String(first.event || top.title || 'Pick').trim();
-    const extra = legs.length - 1;
-    const choice = typeof window.camPickChoiceText === 'function' ? window.camPickChoiceText(first.selection) : String(first.selection || '');
-    const item = button('', 'cam-ov-item', () => ctx.openPick(top.id), {'aria-label': (best ? 'Mejor Pick: ' : 'Último Pick: ') + match});
-    item.append(el('span', best ? 'Mejor Pick' : 'Último Pick', 'cam-ov-label'));
-    item.append(el('strong', match + (extra > 0 ? ' +' + extra : ''), 'cam-ov-title is-one'));
-    if (choice) item.append(el('span', choice, 'cam-ov-choice'));
-    const meta = el('span', null, 'cam-ov-meta');
-    const o = odds(top.american_odds);
-    if (o) meta.append(el('span', o, 'cam-ov-odds'));
-    const pts = top.outcome && top.outcome !== 'pending' ? pickPoints(top.result_points) : '';
-    if (pts) meta.append(el('span', pts, best ? 'cam-ov-medal' : 'cam-ov-pts'));
-    const day = shortDate(top.created_at);
-    if (day) meta.append(el('span', day, 'cam-ov-date'));
-    item.append(meta);
-    card.append(item);
-  }
-  return card;
-}
-
-function quinielaCard(data, ctx) {
-  const q = data.quiniela || {};
-  const lines = [];
-  for (const [key, label] of [['nfl', 'NFL'], ['football', 'Fútbol']]) {
-    const s = q[key];
-    if (s && s.position) lines.push([label, place(s.position, s.of), num(s.points) + ' pts']);
-  }
-  for (const p of Array.isArray(q.parties) ? q.parties : []) {
-    if (lines.length >= 3) break;
-    lines.push(['Party ' + p.name, place(p.position, p.member_count), '']);
-  }
-  if (!lines.length) return ctx.own && !ctx.stepsShown ? emptyCard('quiniela', 'Quiniela', 'Jugar la quiniela ›', () => ctx.play('nfl')) : null;
-  const hits = num(q.nfl?.hits) + num(q.football?.hits);
-  const resolved = num(q.nfl?.resolved) + num(q.football?.resolved);
-  // Lleva a «Mi grupo» (en el perfil propio, con «Mis jornadas» al final).
-  const open = () => ctx.tab('party');
-  const card = shell('quiniela', 'Quiniela', [resolved ? Math.round(hits / resolved * 100) + ' % acierto' : ''], open);
-  const body = button('', 'cam-ov-item cam-ov-lines', open, {'aria-label': 'Quiniela: ' + lines.map(l => l.filter(Boolean).join(', ')).join('. ')});
-  for (const [label, rank, pts] of lines) {
-    const row = el('span', null, 'cam-ov-line');
-    row.append(el('span', label, 'cam-ov-line-name'));
-    const right = el('span', null, 'cam-ov-line-rank');
-    right.append(el('b', rank));
-    if (pts) right.append(el('span', pts));
-    row.append(right);
-    body.append(row);
-  }
-  card.append(body);
   return card;
 }
 
@@ -335,105 +259,172 @@ function liguillaCard(data, ctx) {
   return card;
 }
 
-/* ---------- «Primeros pasos» (solo el perfil propio) ----------
-   11 nov 2026 (tarde): vuelven los cuatro pasos que invitan a jugar (Take,
-   quiniela, Pick y grupo), como el 4 nov. La liguilla tiene su tarjeta
-   «Mi liguilla» («Elige a tus 8 ›» / «Arma tu cuadro ›») debajo. */
+/* ---------- «Tu siguiente misión» (solo el perfil propio) ----------
+   Los cuatro pasos de siempre (Take, quiniela, Pick y grupo), de uno en uno:
+   sale el primero que falta y desaparece al completar los cuatro. */
 const STEPS = [
-  ['take', 'Publica tu primer Take', 'Da tu opinión y deja que la comunidad vote', ctx => ctx.newTake()],
-  ['quiniela', 'Juega la quiniela', 'Elige quién gana en la NFL o el fútbol', ctx => ctx.play('nfl')],
-  ['pick', 'Prepara tu primer Pick', 'Sube la captura de tu apuesta antes del partido', ctx => ctx.newPick()],
-  ['party', 'Únete a un grupo', 'Compite con tus amigos en su propia tabla', ctx => ctx.tab('party')]
+  ['take', 'Publica tu primer Take', 'Di qué va a pasar', 'Escribir', ctx => ctx.newTake()],
+  ['quiniela', 'Juega la quiniela', 'Elige quién gana en la NFL o el fútbol', 'Jugar', ctx => ctx.play('nfl')],
+  ['pick', 'Prepara tu primer Pick', 'Sube la captura de tu apuesta', 'Subir', ctx => ctx.newPick()],
+  ['party', 'Únete a un grupo', 'Compite con tus amigos', 'Unirme', ctx => ctx.tab('party')]
 ];
-function stepList() {
-  return STEPS;
-}
-function stepsCard(steps, ctx) {
-  const STEPS = stepList(steps);
+function missionCard(steps, ctx) {
   const done = STEPS.filter(([key]) => steps[key]).length;
-  const card = el('section', null, 'cam-ov-card cam-ov-steps', {'data-kind': 'steps', 'aria-label': 'Primeros pasos'});
-  const head = el('header', null, 'cam-ov-head');
-  const title = el('div', null, 'cam-ov-heading');
-  title.append(el('h3', 'Primeros pasos', 'cam-ov-name'));
-  head.append(title, el('p', done + ' de ' + STEPS.length, 'cam-ov-steps-count'));
-  card.append(head);
-  const bar = el('div', null, 'cam-ov-progress', {role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': STEPS.length, 'aria-valuenow': done, 'aria-label': done + ' de ' + STEPS.length + ' pasos hechos'});
-  bar.style.setProperty('--cam-steps', String(STEPS.length));
-  for (const [key] of STEPS) bar.append(el('span', null, steps[key] ? 'is-done' : ''));
-  card.append(bar);
-  const list = el('ol', null, 'cam-ov-step-list');
-  STEPS.forEach(([key, name, hint, act], i) => {
-    const li = el('li', null, 'cam-ov-step' + (steps[key] ? ' is-done' : ''));
-    const mark = el('span', steps[key] ? '✓' : String(i + 1), 'cam-ov-step-mark', {'aria-hidden': 'true'});
-    const copy = el('span', null, 'cam-ov-step-copy');
-    copy.append(el('span', name, 'cam-ov-step-name'), el('span', steps[key] ? 'Hecho' : hint, 'cam-ov-step-hint'));
-    if (steps[key]) {
-      li.append(mark, copy);
-    } else {
-      const b = button('', 'cam-ov-step-go', () => act(ctx), {'aria-label': name + '. ' + hint});
-      b.append(mark, copy, el('span', '›', 'cam-ov-step-chevron', {'aria-hidden': 'true'}));
-      li.append(b);
-    }
-    list.append(li);
-  });
-  card.append(list);
+  const [key, name, hint, action, act] = STEPS.find(([k]) => !steps[k]);
+  const card = el('section', null, 'cam-fj-mission', {'data-kind': 'mission', 'data-step': key, 'aria-label': 'Tu siguiente misión'});
+  const head = el('p', null, 'cam-fj-mission-head');
+  head.append(el('span', 'Tu siguiente misión'), el('span', done + ' de ' + STEPS.length, 'cam-fj-mission-count'));
+  const bar = el('div', null, 'cam-fj-mission-bar', {role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': STEPS.length, 'aria-valuenow': done, 'aria-label': done + ' de ' + STEPS.length + ' pasos hechos'});
+  STEPS.forEach((_, i) => bar.append(el('span', null, i < done ? 'is-done' : '')));
+  const body = el('div', null, 'cam-fj-mission-body');
+  const copy = el('div', null, 'cam-fj-mission-copy');
+  copy.append(el('h3', name, 'cam-fj-mission-name'), el('p', hint, 'cam-fj-mission-hint'));
+  body.append(copy, button(action, 'cam-fj-mission-go', () => act(ctx), {'aria-label': action + ': ' + name}));
+  card.append(head, bar, body);
   return card;
 }
 
-/* ---------- etiquetas de la cabecera: lo que destaca de cada uno ---------- */
-function highlights(data, extras) {
-  if (!data) return [];
-  const out = [];
-  const q = data.quiniela || {};
-  const ranks = [['nfl', 'NFL'], ['football', 'Fútbol']]
-    .map(([key, label]) => ({label, pos: num(q[key]?.position)}))
-    .filter(r => r.pos > 0)
-    .sort((a, b) => a.pos - b.pos);
-  if (ranks.length) out.push({text: ranks[0].pos + '.º en la Quiniela ' + ranks[0].label, strong: ranks[0].pos <= 3, icon: ranks[0].pos <= 3 ? 'trophy' : ''});
-  // 18 dic 2026: los Takes no tienen puntos por ahora; el perfil de riesgo no se muestra.
-  const prestige = null && extras?.prestige;
-  if (prestige && num(prestige.resolved) > 0 && prestige.risk_label) {
-    const legends = num(prestige.legendary_count);
-    out.push({text: prestige.risk_label + (legends ? ' · ' + legends + (legends === 1 ? ' legendario' : ' legendarios') : '')});
+/* ---------- «Tus modos»: una línea por modalidad ---------- */
+const ICONS = {
+  nfl: '<path d="M4 20C3 11 11 3 20 4c1 9-7 17-16 16z"/><path d="m9 15 6-6m-4.500 2.500 2 2m0-4 2 2"/>',
+  football: '<circle cx="12" cy="12" r="9"/><path d="m12 8 3.800 2.800-1.400 4.400H9.600l-1.400-4.400zM12 3v5m8.500 1.500-4.700 1.300M17.500 19l-3.100-3.800M6.500 19l3.100-3.800M3.500 9.500l4.700 1.300"/>',
+  group: '<path d="M15.500 19v-1.300a3.400 3.400 0 0 0-3.400-3.400H7.400A3.400 3.400 0 0 0 4 17.700V19"/><circle cx="9.750" cy="8" r="3.250"/><path d="M20 19v-1.200a3.300 3.300 0 0 0-2.500-3.200M15 4.900a3.250 3.250 0 0 1 0 6.200"/>',
+  picks: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  takes: '<path d="M4 5h16v11h-9l-4.500 4V16H4z"/><path d="M8 9h8m-8 3h5"/>',
+  cup: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5v1a3 3 0 0 0 3 3m8-4h3v1a3 3 0 0 1-3 3m-4 3v4m-3 3h6"/>',
+  hit: '<circle cx="12" cy="12" r="8.500"/><path d="m8.300 12.200 2.600 2.600 4.900-5.400"/>',
+  crown: '<path d="M5.500 18 4 8l4.500 3.500L12 5l3.500 6.500L20 8l-1.500 10z"/>'
+};
+function icon(name, cls) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  svg.setAttribute('class', cls); svg.innerHTML = ICONS[name];
+  return svg;
+}
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+function modeRow(key, iconName, name, detail, value, onClick, tone) {
+  const row = button('', 'cam-fj-mode', onClick, {'data-mode': key});
+  const copy = el('span', null, 'cam-fj-mode-copy');
+  copy.append(el('span', name, 'cam-fj-mode-name'), el('span', detail, 'cam-fj-mode-detail'));
+  row.append(icon(iconName, 'cam-fj-mode-icon'), copy, el('span', value, 'cam-fj-mode-value' + (tone ? ' is-' + tone : '')));
+  row.setAttribute('aria-label', name + '. ' + detail + '. ' + value.replace(' ›', ''));
+  return row;
+}
+function modesCard(data, ctx) {
+  const q = data.quiniela || {}, p = data.picks || {}, t = data.takes || {};
+  const rows = [];
+  for (const [key, name] of [['nfl', 'Quiniela NFL'], ['football', 'Quiniela Fútbol']]) {
+    const s = q[key];
+    // En el propio y en el ajeno, los resultados viven en «Grupo».
+    if (s && num(s.position)) rows.push(modeRow(key, key, name, num(s.hits) + ' de ' + num(s.resolved) + ' aciertos · ' + num(s.points) + ' pts', s.position + '.º', () => ctx.tab('party'), num(s.position) <= 3 ? 'top' : ''));
+    else if (ctx.own) rows.push(modeRow(key, key, name, 'Sin jugar todavía', 'Jugar ›', () => ctx.play(key), 'go'));
   }
-  const p = data.picks || {};
-  const decided = num(p.won) + num(p.lost);
-  if (decided >= 3) out.push({text: Math.round(num(p.won) / decided * 100) + ' % de acierto en Picks'});
-  const t = data.takes || {};
-  if (num(t.up) + num(t.down) >= 5) out.push({text: Math.round(num(t.up) / (num(t.up) + num(t.down)) * 100) + ' % de apoyo en Takes'});
-  return out.slice(0, 3);
+  const group = (Array.isArray(q.parties) ? q.parties : []).filter(g => num(g.position)).sort((a, b) => a.position - b.position)[0];
+  if (group) rows.push(modeRow('group', 'group', group.name || 'Grupo', 'Grupo de ' + plural(num(group.member_count), 'persona', 'personas'), group.position + '.º', () => ctx.tab('party'), num(group.position) <= 3 ? 'top' : ''));
+  const count = num(p.count), won = num(p.won), decided = won + num(p.lost);
+  if (count) rows.push(modeRow('picks', 'picks', 'Picks', decided ? won + ' de ' + plural(decided, 'acertado', 'acertados') : 'Esperando resultado', String(count), () => ctx.tab('picks')));
+  else if (ctx.own) rows.push(modeRow('picks', 'picks', 'Picks', 'Ningún Pick todavía', 'Subir ›', () => ctx.newPick(), 'go'));
+  const takes = num(t.count), votesCount = num(t.up) + num(t.down);
+  if (takes) rows.push(modeRow('takes', 'takes', 'Takes', votesCount ? pct(num(t.up), num(t.down)) + ' de apoyo · ' + plural(votesCount, 'voto', 'votos') : 'Sin votos todavía', String(takes), () => ctx.tab('takes')));
+  else if (ctx.own) rows.push(modeRow('takes', 'takes', 'Takes', 'Ningún Take todavía', 'Escribir ›', () => ctx.newTake(), 'go'));
+  if (!rows.length) return null;
+  const card = el('section', null, 'cam-fj-section', {'data-kind': 'modes', 'aria-label': ctx.own ? 'Tus modos' : 'Sus modos'});
+  const list = el('div', null, 'cam-fj-modes');
+  list.append(...rows);
+  card.append(el('h3', ctx.own ? 'Tus modos' : 'Sus modos', 'cam-fj-title'), list);
+  return card;
+}
+
+/* ---------- Medallas: cuatro logros que salen de los datos reales ---------- */
+function medals(data, extras) {
+  const q = data.quiniela || {};
+  const best = [['nfl', 'NFL'], ['football', 'Fútbol']].map(([k, label]) => ({label, pos: num(q[k]?.position)}))
+    .filter(x => x.pos > 0 && x.pos <= 3).sort((a, b) => a.pos - b.pos)[0];
+  return [
+    {icon: 'cup', earned: Boolean(best), name: !best ? 'Podio en la quiniela' : best.pos === 1 ? 'Líder ' + best.label : 'Podio ' + best.label},
+    {icon: 'hit', earned: num(data.picks?.won) > 0, name: 'Primer Pick acertado'},
+    // El resumen marca «best» solo en un Take que se cumplió.
+    {icon: 'takes', earned: data.takes?.top?.kind === 'best', name: 'Un Take cumplido'},
+    {icon: 'crown', earned: (extras?.champions || []).some(c => c.state === 'won'), name: 'Campeón acertado'}
+  ];
+}
+function medalsCard(data, ctx) {
+  const all = medals(data, ctx.extras), earned = all.filter(m => m.earned);
+  if (!ctx.own && !earned.length) return null;
+  const card = el('section', null, 'cam-fj-section', {'data-kind': 'medals', 'aria-label': 'Medallas'});
+  const head = el('div', null, 'cam-fj-head');
+  head.append(el('h3', 'Medallas', 'cam-fj-title'), el('span', earned.length + ' de ' + all.length, 'cam-fj-count'));
+  const list = el('ul', null, 'cam-fj-medals');
+  for (const m of all) {
+    const li = el('li', null, 'cam-fj-medal' + (m.earned ? ' is-earned' : ''));
+    const disc = el('span', null, 'cam-fj-medal-disc');
+    disc.append(icon(m.icon, 'cam-fj-medal-icon'));
+    li.append(disc, el('span', m.name, 'cam-fj-medal-name'));
+    li.setAttribute('aria-label', m.name + (m.earned ? ': conseguida' : ': por conseguir'));
+    list.append(li);
+  }
+  card.append(head, list);
+  return card;
+}
+
+function championsCard(ctx) {
+  const champions = ctx.extras?.champions || [];
+  if (!champions.length) return null;
+  const live = champions.filter(c => c.state === 'open' || c.state === 'pending').length, won = champions.filter(c => c.state === 'won').length;
+  const card = el('details', null, 'cam-fj-more', {'data-kind': 'champions'});
+  const summary = el('summary', null, 'cam-fj-more-head');
+  summary.append(el('span', 'Campeones elegidos'),
+    el('span', [won ? plural(won, 'acierto', 'aciertos') : '', live ? live + ' en juego' : ''].filter(Boolean).join(' · ') || plural(champions.length, 'elegido', 'elegidos'), 'cam-fj-row-side'));
+  // Los escudos se piden solo al abrirlo.
+  card.addEventListener('toggle', () => { if (card.open && card.children.length === 1) card.append(championList(champions, ctx)); });
+  card.append(summary);
+  return card;
+}
+
+/* ---------- las tres cifras de la cabecera: su mejor quiniela o, sin
+   quiniela, lo que tenga en Picks y Takes. Sin datos, no salen. ---------- */
+function figures(data) {
+  if (!data) return [];
+  const q = data.quiniela || {};
+  const best = [['nfl', 'NFL'], ['football', 'Fútbol']].map(([k, label]) => ({label, ...(q[k] || {})}))
+    .filter(x => num(x.position) > 0).sort((a, b) => a.position - b.position)[0];
+  if (best) {
+    const out = [{value: best.position + '.º', label: 'Quiniela ' + best.label, strong: best.position <= 3}];
+    if (num(best.resolved)) out.push({value: Math.round(num(best.hits) / num(best.resolved) * 100) + ' %', label: 'Acierto ' + best.label});
+    out.push({value: String(num(best.points)), label: 'Puntos ' + best.label});
+    return out;
+  }
+  const out = [], p = data.picks || {}, t = data.takes || {};
+  if (num(t.count)) out.push({value: String(num(t.count)), label: num(t.count) === 1 ? 'Take' : 'Takes'});
+  if (num(p.count)) out.push({value: String(num(p.count)), label: num(p.count) === 1 ? 'Pick' : 'Picks'});
+  const decided = num(p.won) + num(p.lost), votesCount = num(t.up) + num(t.down);
+  if (decided >= 3) out.push({value: Math.round(num(p.won) / decided * 100) + ' %', label: 'Acierto en Picks'});
+  else if (votesCount >= 5) out.push({value: Math.round(num(t.up) / votesCount * 100) + ' %', label: 'Apoyo en Takes'});
+  return out;
 }
 
 function render(target, data, ctx) {
   if (!target) return;
-  target.replaceChildren();
   if (!data) {
-    target.append(el('p', ctx.error || 'Cargando…', 'cam-ov-status', {role: 'status'}));
+    target.replaceChildren(el('p', ctx.error || 'Cargando…', 'cam-ov-status', {role: 'status'}));
     return;
   }
-  const steps = ctx.own && ctx.steps && !ctx.steps.complete ? ctx.steps : null;
-  const stepsShown = Boolean(steps && stepList(steps).some(([key]) => !steps[key]));
-  const c = {...ctx, stepsShown};
-  const takes = takesCard(data, c), picks = picksCard(data, c), quiniela = quinielaCard(data, c), liguilla = liguillaCard(data, c);
-  // En un perfil ajeno, la quiniela va primero si va en el podio.
-  const q = data.quiniela || {};
-  const podium = [q.nfl, q.football].some(s => num(s?.position) > 0 && num(s.position) <= 3);
-  const ordered = !ctx.own && podium ? [quiniela, liguilla, takes, picks] : [liguilla, takes, picks, quiniela];
-  const cards = ordered.filter(Boolean);
-  if (stepsShown) {
-    const grid = el('div', null, 'cam-ov-grid');
-    grid.append(stepsCard(steps, c), ...cards);
-    target.replaceChildren(grid);
-    return;
-  }
+  // Un repintado (llega un dato más) no cierra los campeones ya abiertos.
+  const wasOpen = Boolean(target.querySelector('.cam-fj-more[open]')) && target.dataset.user === String(data.user_id || '');
+  target.dataset.user = String(data.user_id || '');
+  // Mientras se cuenta lo que falta (checking), no se enseña una misión que luego cambiaría.
+  const steps = ctx.own && ctx.steps && !ctx.steps.complete && !ctx.steps.checking ? ctx.steps : null;
+  const mission = steps && STEPS.some(([key]) => !steps[key]) ? missionCard(steps, ctx) : null;
+  const cards = [mission, modesCard(data, ctx), liguillaCard(data, ctx), ctx.own ? null : takesCard(data, ctx), medalsCard(data, ctx), championsCard(ctx)].filter(Boolean);
   if (!cards.length) {
-    target.append(el('p', '@' + String(ctx.name || data.username || 'aficionado').replace(/^@+/, '') + ' todavía no ha participado', 'cam-ov-status'));
+    target.replaceChildren(el('p', '@' + String(ctx.name || data.username || 'aficionado').replace(/^@+/, '') + ' todavía no ha participado', 'cam-ov-status'));
     return;
   }
-  const grid = el('div', null, 'cam-ov-grid');
+  const grid = el('div', null, 'cam-fj-grid');
   grid.append(...cards);
-  target.append(grid);
+  target.replaceChildren(grid);
+  if (wasOpen) { const more = target.querySelector('.cam-fj-more'); if (more) more.open = true; }
 }
 
-window.CamProfileOverview = Object.freeze({render, goQuiniela, goLiguilla, highlights});
+window.CamProfileOverview = Object.freeze({render, goQuiniela, goLiguilla, figures});
 })();

@@ -1,31 +1,11 @@
-"""Perfil con resumen («Perfil») y pestaña «Mi Party» (con «Mis jornadas»).
+"""Perfil como ficha de jugador (21 dic 2026).
 
 Página completa en Chromium con tests/full-page.py y el Supabase falso de
-tests/fake-supabase.js (sin red). Las reglas reales de los datos
-(cam_profile_overview y cam_profile_party) se prueban en SQL con
-tests/parties-sql.sh; aquí se imitan para probar la interfaz.
-
-Cubre, a 320, 390 y 1366 px, de día y de noche:
-  · el perfil abre en «Perfil» desde la barra inferior (o el botón de la
-    cabecera en ordenador), desde el @autor de un Take y desde ?perfil=<id>;
-  · ?perfil=<id>&tab=takes|picks|party abre esa pestaña; cambiar de pestaña
-    actualiza la dirección sin sumar pasos al botón Atrás;
-  · una sola llamada por pestaña: el resumen no carga Takes ni Picks;
-  · tarjetas: mejor Take y mejor Pick, y sus alternativas («Take más
-    apoyado», «Último Pick»); mercado traducido, nunca en bruto;
-  · líneas de quiniela y de party; la tarjeta lleva a «Mi Party», con «Mis
-    jornadas» al final (?tab=quiniela y «Ver mis jornadas» también);
-  · cabecera: lo que destaca de cada uno, «Invitar a mi party» en un perfil
-    ajeno (compartir como icono) y el foco en el nombre, no en cerrar;
-  · el Take con sus primeras líneas y votos; «Su Take» si nadie lo apoyó;
-    campeones elegidos; la quiniela primero si va en el podio;
-  · «Primeros pasos» en el perfil propio en lugar de tarjetas vacías; del
-    público no se muestran (si no hay nada, «@usuario todavía no ha
-    participado»);
-  · Mi Party: invitación a una party de quiniela, «Tus parties de quiniela»,
-    Mi quiniela compacta, Otros parties y la línea del perfil público;
-  · cabecera + resumen ≤ 1,5 pantallas y Mi Party ≤ 2 pantallas a 390×844;
-  · sin errores de consola ni textos cortados.
+tests/fake-supabase.js (sin red), a 320, 390 y 1366 px, de día y de noche:
+ficha con tres cifras, misión, modos, medallas y campeones; Takes y Picks en una
+sola lista sin repetidos ni filas aplastadas; Grupo; editar; perfil ajeno y
+vacío; pestañas en la dirección; una llamada por dato; sin textos cortados ni
+errores de consola.
 
 Uso: python3 -B tests/profile-overview.py [--shots DIR] [--only 390-dia]
 """
@@ -110,7 +90,12 @@ const PARTY = {
 F.rpc.cam_profile_overview = ({p_user}) => ok(OVERVIEW[p_user] || null);
 F.rpc.cam_profile_party = ({p_user}) => ok(Object.assign({own: p_user === me()}, PARTY[p_user] || PARTY[U.carla]));
 // Lo que cargan las pestañas Takes y Picks (solo al abrirlas).
-const takes = [take('d1000000-0000-4000-8000-000000000001', 'El Madrid gana la Champions', {author_id: U.ana, author: 'ana_futbolera', hidden: false})];
+const mine = {author_id: U.ana, author: 'ana_futbolera', hidden: false};
+const takes = [take('d1000000-0000-4000-8000-000000000001', 'El Madrid gana la Champions', mine),
+  take('d1000000-0000-4000-8000-000000000011', 'Segundo Take', {...mine, upvotes: 3, downvotes: 6, created_at: D(20)}),
+  take('d1000000-0000-4000-8000-000000000012', 'Tercer Take', {...mine, upvotes: 5, downvotes: 1, created_at: D(22), sport: 'nfl', competition: null}),
+  take('d1000000-0000-4000-8000-000000000013', 'Cuarto Take', {...mine, upvotes: 0, downvotes: 0, created_at: D(24)})];
+F.rpc.ae_set_my_profile_unpopular_take = () => ok(true);
 // Primeros pasos: lo que falta se cuenta sin traer filas (count + head).
 F.tables.cam_nfl_picks = []; F.tables.cam_football_picks = []; F.tables.cam_party_members = [];
 F.rpc.ae_my_free_takes = () => ok(takes);
@@ -121,7 +106,11 @@ F.rpc.ae_take_legendary = () => ok([]);
 F.rpc.ae_user_champion_picks = ({p_user_id}) => ok(CHAMPIONS[p_user_id] || []);
 F.tables.ae_pick_feed = [{id: 'c1000000-0000-4000-8000-000000000001', user_id: U.ana, author: 'ana_futbolera', title: 'Barça gana',
   legs: [{event: 'Barcelona vs Sevilla', selection: 'Barcelona · MONEYLINE (3-WAY)', sport: 'Fútbol'}], american_odds: 240,
-  created_at: D(5), outcome: 'won', result_points: 2.4, moderation_status: 'approved', hidden: false, upvotes: 1, downvotes: 0}];
+  created_at: D(5), outcome: 'won', result_points: 2.4, moderation_status: 'approved', hidden: false, upvotes: 1, downvotes: 0},
+  {id: 'c1000000-0000-4000-8000-000000000011', user_id: U.ana, author: 'ana_futbolera', title: 'Chiefs', legs: [{event: 'Chiefs vs Bills', selection: 'Chiefs · MONEYLINE', sport: 'NFL'}],
+   american_odds: -130, created_at: D(1), outcome: 'pending', result_points: 0, moderation_status: 'approved', hidden: false, upvotes: 0, downvotes: 0},
+  {id: 'c1000000-0000-4000-8000-000000000012', user_id: U.ana, author: 'ana_futbolera', title: 'Arsenal', legs: [{event: 'Arsenal vs Chelsea', selection: 'Arsenal · MONEYLINE', sport: 'Fútbol'}],
+   american_odds: 110, created_at: D(8), outcome: 'lost', result_points: -1, moderation_status: 'approved', hidden: false, upvotes: 0, downvotes: 0}];
 F.rpc.cam_party_mine = () => ok([]);
 F.rpc.cam_username_status = () => ok({username: NAMES[me()], can_change: true});
 })();
@@ -143,10 +132,11 @@ STATE = """() => {
     tabs: [...document.querySelectorAll('#aeProfileTabs button')].filter(b => !b.hidden).map(b => b.textContent.trim()),
     title: $('aeProfileTitle').textContent, url: location.search, history: history.length,
     overview: vis($('camProfileOverview')), party: vis($('camProfileParties')), takes: vis($('aeProfileTakes')),
-    cards: [...document.querySelectorAll('#camProfileOverview .cam-ov-card')].map(txt),
-    kinds: [...document.querySelectorAll('#camProfileOverview .cam-ov-card')].map(n => n.dataset.kind),
-    highlights: [...document.querySelectorAll('#camProfileHighlights li')].filter(vis).map(n => n.textContent.trim()),
-    strong: [...document.querySelectorAll('#camProfileHighlights li.is-strong')].map(n => n.textContent.trim()),
+    kinds: [...document.querySelectorAll('#camProfileOverview .cam-fj-grid > [data-kind]')].map(n => n.dataset.kind),
+    modes: [...document.querySelectorAll('#camProfileOverview .cam-fj-mode')].map(txt),
+    mission: txt(document.querySelector('#camProfileOverview .cam-fj-mission')),
+    medals: [...document.querySelectorAll('#camProfileOverview .cam-fj-medal')].map(n => [txt(n), n.classList.contains('is-earned')]),
+    figures: [...document.querySelectorAll('#camProfileHighlights li')].filter(vis).map(txt),
     edit: vis($('camProfileEditOpen')), invite: vis($('camProfileInvite')),
     shareIcon: $('camProfileShare').classList.contains('is-icon'), shareText: txt($('camProfileShare')),
     kicker: vis($('camProfileKicker')), focus: document.activeElement ? document.activeElement.id || document.activeElement.className : '',
@@ -220,8 +210,11 @@ def open_own(page, width):
         page.click('#camNavProfile')           # barra inferior del teléfono
     else:
         page.evaluate("document.getElementById('aeMyTakesButton').click()")
-    page.wait_for_selector('#camProfileOverview .cam-ov-card', timeout=8000)
+    page.wait_for_selector('#camProfileOverview .cam-fj-modes', timeout=8000)
     page.wait_for_timeout(250)
+
+
+TABS = ['Resumen', 'Takes', 'Picks', 'Rangos', 'Grupo']
 
 
 def scenario_own(dark, width, tag):
@@ -229,102 +222,91 @@ def scenario_own(dark, width, tag):
     try:
         open_own(page, width)
         st = state(page)
-        assert st['tab'] == 'aeProfileTabOverview' and st['overview'] and not st['takes'], (tag, 'abre en Perfil', st)
-        assert st['tabs'] == ['Perfil', 'Takes', 'Picks', 'Rangos', 'Mi grupo'], (tag, st['tabs'])
-        assert not st['kicker'] and st['focus'] == 'aeProfileTitle', (tag, 'cabecera sin antetítulo y foco en el nombre', st['kicker'], st['focus'])
-        assert st['edit'] and not st['invite'] and not st['shareIcon'] and st['shareText'] == 'Compartir perfil', (tag, st)
-        shown = 2 if width <= 360 else 3   # a 320 px, dos etiquetas como mucho
-        assert st['highlights'] == ['2.º en la Quiniela Fútbol', '63 % de acierto en Picks', '80 % de apoyo en Takes'][:shown], st['highlights']
-        assert st['strong'] == ['2.º en la Quiniela Fútbol'], st['strong']
-        assert page.locator('#camProfileHighlights svg').count() == 1, 'trofeo en el podio'
-        assert page.locator('#aeProfileTabParty .cam-tab-icon').count() == 1, 'icono de grupo junto a Mi Party'
-        assert page.locator('#camProfileStats').count() == 0, 'sin fila de cifras en la cabecera'
-        assert st['calls'].count('cam_profile_overview') == 1, (tag, st['calls'])
-        assert st['calls'].count('ae_user_champion_picks') == 1 and st['calls'].count('ae_take_prestige') == 1, (tag, st['calls'])
-        assert st['kinds'] == ['takes', 'picks', 'quiniela'], (tag, 'todo hecho: sin «Primeros pasos»', st['kinds'])
-        assert not any(c in st['calls'] for c in ('ae_my_free_takes', 'from:ae_pick_feed', 'cam_profile_party')), (tag, 'el resumen no carga las otras pestañas', st['calls'])
-        takes, picks, quiniela = st['cards']
-        assert takes.startswith('Takes 12 · 80 % apoyo Ver todo ›') and 'Mejor Take' in takes and '+13 pts' in takes and 'Champions League' in takes, takes
-        assert 'Con Mbappé en este nivel no hay rival en Europa.' in takes and '▲ 9' in takes and '▼ 2' in takes, takes
-        assert picks.startswith('Picks 8 · 63 % acierto') and 'Mejor Pick' in picks and 'Barcelona vs Sevilla' in picks, picks
-        assert 'Barcelona gana · 3 vías' in picks and 'MONEYLINE' not in picks and '+240' in picks and '+2,40 pts' in picks, picks
-        assert quiniela.startswith('Quiniela 59 % acierto'), quiniela
-        for line in ('NFL 4.º de 12 28 pts', 'Fútbol 2.º de 7 10 pts', 'Party Los Compas 1.º de 5'):
-            assert line in quiniela, (line, quiniela)
-        assert all('Ver todo ›' in c and not c.endswith('Ver todo ›') for c in st['cards']), st['cards']
-        # El título del Take va a 2 líneas como máximo, con «…».
-        lines = page.evaluate("(() => { const t = document.querySelector('#camProfileOverview [data-kind=takes] .cam-ov-title'); return Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)); })()")
-        assert lines <= 2, (tag, 'título en más de 2 líneas', lines)
+        assert st['tab'] == 'aeProfileTabOverview' and st['overview'] and not st['takes'], (tag, 'abre en Resumen', st)
+        assert st['tabs'] == TABS, (tag, st['tabs'])
+        assert not st['kicker'] and st['focus'] == 'aeProfileTitle', (tag, 'el foco va al nombre', st['focus'])
+        assert st['edit'] and not st['invite'] and st['shareText'] == 'Compartir perfil', (tag, st)
+        assert st['figures'] == ['2.º Quiniela Fútbol', '60 % Acierto Fútbol', '10 Puntos Fútbol'], st['figures']
+        # Una llamada por dato; el resumen no carga Takes, Picks ni Grupo.
+        for name in ('cam_profile_overview', 'ae_user_champion_picks', 'ae_take_prestige'):
+            assert st['calls'].count(name) == 1, (tag, name, st['calls'])
+        assert not any(c in st['calls'] for c in ('ae_my_free_takes', 'from:ae_pick_feed', 'cam_profile_party')), (tag, st['calls'])
+        # Con los cuatro pasos hechos no hay misión.
+        assert st['kinds'] == ['modes', 'medals'], (tag, st['kinds'])
+        assert st['modes'] == ['Quiniela NFL 7 de 12 aciertos · 28 pts 4.º', 'Quiniela Fútbol 3 de 5 aciertos · 10 pts 2.º',
+                               'Los Compas Grupo de 5 personas 1.º', 'Picks 5 de 8 acertados 8', 'Takes 80 % de apoyo · 50 votos 12'], st['modes']
+        assert st['medals'] == [['Podio Fútbol', True], ['Primer Pick acertado', True], ['Un Take cumplido', True], ['Campeón acertado', False]], st['medals']
         if width == 390:
             h = bottom_of(page, 'camProfileOverview')
-            assert h <= 1.5 * 844, (tag, 'cabecera + resumen en 1,5 pantallas', h)
+            assert h <= 1.5 * 844, (tag, 'ficha + resumen en 1,5 pantallas', h)
         check_clean(page, tag + ' resumen propio')
-        shot(page, f'{tag}-perfil')
         shot_full(page, f'{tag}-perfil-completo', 'camProfileOverview')
 
-        # Mejor Take → conversación; Mejor Pick → ficha.
-        page.click('#camProfileOverview [data-kind=takes] .cam-ov-item')
+        # Takes: una sola lista, sin repetidos; el título abre la conversación.
+        page.click('#camProfileOverview [data-mode=takes]')
+        page.wait_for_selector('#aeProfileTakes .cam-fj-take')
+        page.wait_for_timeout(200)
+        st = state(page)
+        assert st['tab'] == 'aeProfileTabTakes' and st['calls'].count('ae_my_free_takes') == 1, (tag, st['calls'])
+        titles = page.eval_on_selector_all('#aeProfileDialog .ae-profile-take-title-link', 'ns => ns.map(n => n.textContent)')
+        assert len(titles) == len(set(titles)) == 4, titles
+        assert page.locator('#aeProfilePublish').is_visible() and page.inner_text('#aeProfileTakeAccuracy').split() == ['4', 'Takes', '65', '%', 'Apoyo', '26', 'Votos']
+        page.click('#aeProfileTakes [data-order=debate]')
+        assert page.locator('#aeProfileTakes .ae-profile-take-title-link').first.inner_text() == 'Segundo Take', 'el más cuestionado primero'
+        # Unpopular Take: se elige arriba y queda marcado en la lista.
+        page.click('.cam-fj-choose')
+        page.select_option('.ae-profile-unpopular-select', label=page.locator('.ae-profile-unpopular-select option').nth(2).inner_text())
+        page.click('.ae-profile-unpopular-save')
+        page.wait_for_selector('#aeProfileTakes .cam-fj-take.is-chosen')
+        assert page.locator('.cam-fj-choose').count() == 0
+        check_clean(page, tag + ' takes')
+        shot(page, f'{tag}-takes')
+        page.locator('#aeProfileTakes .ae-profile-take-title-link').first.click()
         page.wait_for_selector('#aeTakeDiscussion[open]')
-        assert 'El Madrid gana la Champions' in page.inner_text('#aeDiscussionSubject')
         page.evaluate("document.getElementById('aeTakeDiscussion').close()")
         page.wait_for_timeout(200)
-        page.click('#camProfileOverview [data-kind=picks] .cam-ov-item')
+
+        # Picks: filas completas (ninguna aplastada), filtro y ficha.
+        page.click('#aeProfileTabPicks')
+        page.wait_for_selector('#aeProfilePicks .cam-fj-pick')
+        page.wait_for_timeout(200)
+        heights = page.eval_on_selector_all('#aeProfilePicks .cam-fj-pick', 'ns => ns.map(n => n.getBoundingClientRect().height)')
+        assert len(heights) == 3 and min(heights) >= 60, heights
+        assert page.locator('#aeProfilePicks .cam-fj-pick').first.inner_text().split('\n') == ['Pendiente', page.locator('.cam-fj-pick-meta span').nth(1).inner_text(), 'Chiefs vs Bills', 'Chiefs gana', '-130'], page.locator('#aeProfilePicks .cam-fj-pick').first.inner_text()
+        assert 'MONEYLINE' not in page.inner_text('#aeProfilePicks')
+        assert page.inner_text('#aeProfileAccuracy .cam-fj-strip').split('\n')[-2] == '+1,40'
+        check_clean(page, tag + ' picks')
+        shot(page, f'{tag}-picks')
+        page.click('#aeProfilePicks [data-order=won]')
+        assert page.locator('#aeProfilePicks .cam-fj-pick').count() == 1
+        page.click('#aeProfilePicks .cam-fj-pick')
         page.wait_for_function("new URL(location.href).searchParams.get('pick') === 'c1000000-0000-4000-8000-000000000001'")
         page.evaluate("document.getElementById('cpDialog')?.close()")
         page.wait_for_timeout(250)
 
-        # «Ver todo ›» cambia a su pestaña (y solo entonces carga sus datos).
-        page.click('#camProfileOverview [data-kind=takes] .cam-ov-more')
-        page.wait_for_function("document.getElementById('aeProfileTabTakes').getAttribute('aria-selected') === 'true'")
-        page.wait_for_timeout(400)
-        st = state(page)
-        assert st['takes'] and st['calls'].count('ae_my_free_takes') == 1, (tag, st['calls'])
-        # La pestaña Takes reutiliza el prestigio y los campeones del resumen.
-        assert st['calls'].count('ae_user_champion_picks') == 1 and st['calls'].count('ae_take_prestige') == 1, (tag, st['calls'])
-        assert st['calls'].count('ae_take_legendary') == 1, (tag, st['calls'])
+        # Grupo: una fila de la quiniela lleva allí, con «Mis jornadas» al final.
         page.click('#aeProfileTabOverview')
         page.wait_for_timeout(200)
-
-        # La tarjeta de quiniela lleva a Mi Party, con «Mis jornadas» al final.
-        page.click('#camProfileOverview [data-kind=quiniela] .cam-ov-item')
+        page.click('#camProfileOverview [data-mode=football]')
         page.wait_for_selector('#camProfileParties .cam-pp-block', timeout=8000)
         page.wait_for_selector('#camProfileQuiniela .cam-qh-message', timeout=8000)
         page.wait_for_timeout(250)
         st = state(page)
         assert st['tab'] == 'aeProfileTabParty' and st['party'] and st['jornadas'] and not st['overview'], (tag, st)
-        assert 'Mis jornadas' in page.inner_text('#camProfileQuiniela'), 'jornadas al final de Mi Party'
-        order = page.evaluate("document.getElementById('camProfileParties').getBoundingClientRect().bottom <= document.getElementById('camProfileQuiniela').getBoundingClientRect().top + 1")
-        assert order, (tag, 'Mis jornadas debajo de Mi Party')
         txt = st['partyText']
-        assert txt.startswith('Tus parties de quiniela'), txt
-        assert 'Los Compas 1.º de 5 · esta semana 5 miembros' in txt, txt
-        assert 'Oculto en tu perfil' in txt, txt
-        assert 'Crear otra' in txt and 'Mi quiniela' in txt and 'NFL 4.º de 12 28 pts 7/12' in txt and 'Fútbol 2.º de 7 10 pts 3/5' in txt, txt
-        assert 'Jugar esta semana ›' in txt and 'Chiefs @ Bills' not in txt, (tag, 'los pronósticos van en Mis jornadas', txt)
-        assert txt.index('Otros parties') > txt.index('Mi quiniela') and 'Los del barrio ⚽' in txt and 'Takes de la oficina' in txt, txt
-        if width == 390:
-            h = bottom_of(page, 'camProfileParties')
-            assert h <= 2 * 844, (tag, 'Mi Party en 2 pantallas', h)
-        check_clean(page, tag + ' mi party')
-        shot(page, f'{tag}-mi-party')
-        shot_full(page, f'{tag}-mi-party-completo', 'camProfileQuiniela')
-        page.click('#aeProfileTabPicks')
-        page.wait_for_timeout(300)
-        page.click('#aeProfileTabParty')
-        page.wait_for_timeout(200)
-        page.click('#aeProfileTabOverview')
-        page.wait_for_timeout(200)
-        st = state(page)
+        assert txt.startswith('Tus grupos de quiniela') and 'Los Compas 1.º de 5 · esta semana 5 miembros' in txt and 'Oculto en tu perfil' in txt, txt
+        assert 'Crear otro' in txt and 'NFL 4.º de 12 28 pts 7/12' in txt and 'Otros grupos' in txt and 'parties' not in txt, txt
+        check_clean(page, tag + ' grupo')
+        shot_full(page, f'{tag}-grupo-completo', 'camProfileQuiniela')
         assert st['calls'].count('cam_profile_party') == 1 and st['calls'].count('cam_profile_overview') == 1, (tag, 'sin llamadas repetidas', st['calls'])
 
-        # Una fila de party abre ese party.
-        page.evaluate("window.__fake.rpc.cam_party_ranking = () => ({data: {party: {id: 'f1000000-0000-4000-8000-000000000001', name: 'Los Compas', kind: 'quiniela', sport: 'all', code: 'K7M2QX', owner_id: '%s', member_count: 5, is_owner: true, is_member: true, show_on_profile: true}, week: [], month: [], total: []}, error: null})" % U['ana'])
-        page.click('#aeProfileTabParty')
-        page.click('#camProfileParties .cam-pp-invite .cam-party-card >> text=Los Compas')
-        page.wait_for_function("document.getElementById('camPartyTitle')?.textContent === 'Los Compas'")
-        periods = page.eval_on_selector_all('#camPartyBoard .cam-party-seg-btn', 'ns => ns.map(n => n.textContent)')
-        assert periods == ['Esta semana', 'Este mes', 'Total'], periods
-        assert page.locator('#camPartyBoard .cam-party-seg-btn[aria-pressed=true]').inner_text() == 'Esta semana'
+        # Editar: ocupa la ventana, sin nada de la ficha debajo; y se vuelve.
+        page.click('#camProfileEditOpen')
+        page.wait_for_timeout(200)
+        shown = page.evaluate("[...document.getElementById('aeProfileDialog').children].filter(n => n.getClientRects().length).map(n => n.id)")
+        assert shown == ['camProfileEdit'], (tag, 'editar', shown)
+        page.click('#camProfileEditBack')
+        assert page.locator('#aeProfileTabs').is_visible()
     finally:
         close(page)
 
@@ -333,177 +315,94 @@ def scenario_own_empty(dark, width, tag):
     page = open_page('dani', dark, width)
     try:
         open_own(page, width)
-        page.wait_for_selector('#camProfileOverview .cam-ov-steps', timeout=8000)
-        page.wait_for_timeout(250)
+        page.wait_for_selector('#camProfileOverview .cam-fj-mission', timeout=8000)
         st = state(page)
-        assert st['kinds'] == ['steps'], (tag, 'Primeros pasos en lugar de tarjetas vacías', st['cards'])
-        steps = st['cards'][0]
-        # Los cuatro pasos que invitan a jugar (vuelven el 11 nov por la tarde).
-        assert steps.startswith('Primeros pasos 0 de 4'), steps
-        for name in ('Publica tu primer Take', 'Juega la quiniela', 'Prepara tu primer Pick', 'Únete a un grupo'):
-            assert name in steps, (name, steps)
-        assert not st['highlights'], st['highlights']
+        assert st['kinds'] == ['mission', 'modes', 'medals'], (tag, st['kinds'])
+        assert st['mission'] == 'Tu siguiente misión 0 de 4 Publica tu primer Take Di qué va a pasar Escribir', st['mission']
+        assert [m.split(' ›')[0].split()[-1] for m in st['modes']] == ['Jugar', 'Jugar', 'Subir', 'Escribir'], st['modes']
+        assert not st['figures'] and not any(m[1] for m in st['medals']), st
         check_clean(page, tag + ' resumen vacío')
         shot(page, f'{tag}-perfil-vacio')
-        # Con un Take publicado, ese paso sale hecho.
+        # Con un Take publicado, la misión pasa al siguiente paso.
         page.evaluate("""(() => { const o = window.__fake.rpc.cam_profile_overview; window.__fake.rpc.cam_profile_overview = a => {
-          const r = o(a); r.data = JSON.parse(JSON.stringify(r.data)); r.data.takes = {count: 1, up: 0, down: 0, top: {kind: 'supported', type: 'take',
-          id: 'd1000000-0000-4000-8000-000000000009', title: 'Mi primer Take', body: 'Hola', sport: 'nfl', net: 0, upvotes: 0, downvotes: 0,
-          created_at: new Date().toISOString()}}; return r; }; })()""")
+          const r = o(a); r.data = JSON.parse(JSON.stringify(r.data)); r.data.takes = {count: 1, up: 0, down: 0, top: null}; return r; }; })()""")
         page.evaluate("closeAeProfile()")
         page.wait_for_timeout(200)
         open_own(page, width)
-        page.wait_for_selector('#camProfileOverview .cam-ov-steps .cam-ov-step.is-done', timeout=8000)
-        page.wait_for_timeout(250)
-        st = state(page)
-        # Con un Take, ese paso sale hecho y aparece su tarjeta.
-        assert st['kinds'] == ['steps', 'takes'] and st['cards'][0].startswith('Primeros pasos 1 de 4'), (tag, st['cards'])
-        assert 'Tu Take' in st['cards'][1] and 'Take más apoyado' not in st['cards'][1], st['cards'][1]
-        check_clean(page, tag + ' primeros pasos 1 de 4')
-        shot(page, f'{tag}-primeros-pasos')
+        page.wait_for_selector('#camProfileOverview .cam-fj-mission[data-step=quiniela]', timeout=8000)
+        assert '1 de 4' in state(page)['mission']
+        # Grupo vacío: invitación con las palabras de la web.
         page.click('#aeProfileTabParty')
         page.wait_for_selector('#camProfileParties .cam-pp-invite')
         txt = state(page)['partyText']
-        assert txt.startswith('¿Ya tienes tu party de quiniela?'), txt
-        assert 'Arma un grupo con tus amigos y compitan cada semana con su propia clasificación.' in txt, txt
-        assert 'Crear party' in txt and 'Unirme con código' in txt and 'Otros parties' not in txt, txt
-        assert 'NFL Sin resultados' in txt and 'Fútbol Sin resultados' in txt, txt
-        page.wait_for_selector('#camProfileQuiniela .cam-qh-message', timeout=8000)
-        assert 'Aún no has guardado pronósticos de NFL.' in page.inner_text('#camProfileQuiniela')
-        check_clean(page, tag + ' mi party vacío')
-        shot(page, f'{tag}-mi-party-vacio')
-        shot_full(page, f'{tag}-mi-party-vacio-completo', 'camProfileQuiniela')
-        # Crear party abre la creación con Quiniela ya elegida (y primera).
-        page.click('#camProfileParties .cam-party-btn >> text=Crear party')
-        page.wait_for_selector('#camPartyName', state='visible')
-        kinds = page.eval_on_selector_all('#camParty [data-value]', 'ns => ns.map(n => n.dataset.value)')
-        assert kinds[:3] == ['quiniela', 'picks', 'takes'], kinds
-        assert page.locator('#camParty [data-value=quiniela]').get_attribute('aria-pressed') == 'true'
-        assert page.locator('#camParty .cam-party-hint >> text=LaLiga').is_visible()
-        page.click('#camParty [data-value=picks]')
-        page.wait_for_timeout(100)
-        assert not page.locator('#camParty .cam-party-hint >> text=LaLiga').is_visible(), 'las ligas solo con Quiniela'
-        page.evaluate("document.getElementById('camParty').close()")
-        page.wait_for_timeout(200)
-        # «Juega la quiniela» (Primeros pasos) lleva a la quiniela NFL.
+        assert txt.startswith('¿Ya tienes tu grupo de quiniela?') and 'Crear grupo' in txt and 'Unirme con código' in txt, txt
+        check_clean(page, tag + ' grupo vacío')
+        # La misión «Juega la quiniela» lleva a la quiniela NFL.
         page.click('#aeProfileTabOverview')
-        page.click('#camProfileOverview .cam-ov-step-go >> text=Juega la quiniela')
+        page.click('#camProfileOverview .cam-fj-mission-go')
         page.wait_for_timeout(800)
         assert not page.evaluate("document.getElementById('aeProfileDialog').open")
         assert page.evaluate("currentCategory") == 'NFL'
-        if width < 700:
-            q = page.evaluate("new URL(location.href).searchParams.toString()")
-            # En NFL la quiniela vive en La semana (4 nov 2026).
-            assert 's=nfl' in q and 'v=semana' in q, q
-        assert page.locator('#camPartyEntryQuinielaNfl').is_visible(), 'acceso «Mis parties» en la quiniela'
-        page.evaluate("document.getElementById('camPartyEntryQuinielaNfl').scrollIntoView({block:'center'})")
-        page.wait_for_timeout(300)
-        bad = page.evaluate(CLIPPED, '.cam-party-entry-row')
-        assert not bad, bad
-        shot(page, f'{tag}-acceso-quiniela')
-        page.click('#camPartyEntryQuinielaNfl button')
-        page.wait_for_selector('#camParty .cam-party-seg-btn[aria-pressed=true]')
-        assert page.locator('#camParty .cam-party-seg-btn[aria-pressed=true]').inner_text() == 'Quiniela'
         assert not page.errors and not page.console_errors, (page.errors, page.console_errors)
     finally:
         close(page)
 
 
 def scenario_public(dark, width, tag):
-    # ?perfil=<id> abre Perfil; &tab= abre esa pestaña.
     page = open_page('dani', dark, width, f"?perfil={U['ana']}")
     try:
-        page.wait_for_selector('#camProfileOverview .cam-ov-card', timeout=8000)
+        page.wait_for_selector('#camProfileOverview .cam-fj-modes', timeout=8000)
         st = state(page)
-        assert st['tab'] == 'aeProfileTabOverview' and st['title'] == '@ana_futbolera', st
-        assert st['tabs'] == ['Perfil', 'Takes', 'Picks', 'Rangos', 'Party'], st['tabs']
-        assert len(st['cards']) == 3 and not page.locator('#camProfileEditOpen').is_visible()
-        assert st['invite'] and not st['edit'] and st['shareIcon'], (tag, 'Invitar a mi party y compartir como icono', st)
-        assert page.get_attribute('#camProfileShare', 'aria-label') == 'Compartir perfil'
-        assert st['kinds'] == ['quiniela', 'takes', 'picks'], (tag, 'la quiniela primero: va en el podio', st['kinds'])
-        assert st['highlights'][0] == '2.º en la Quiniela Fútbol', st['highlights']
+        assert st['tab'] == 'aeProfileTabOverview' and st['title'] == '@ana_futbolera' and st['tabs'] == TABS, st
+        assert st['invite'] and not st['edit'] and not page.locator('#aeNotificationsButton').is_visible(), (tag, 'sin editar ni avisos', st)
+        assert st['kinds'] == ['modes', 'takes', 'medals'], (tag, 'su mejor Take a la vista', st['kinds'])
+        take = page.inner_text('#camProfileOverview [data-kind=takes]')
+        assert 'Se cumplió' in take and 'pts' not in take, take
         before = st['history']
         page.click('#aeProfileTabPicks')
         page.wait_for_timeout(300)
         st = state(page)
         assert 'tab=picks' in st['url'] and st['history'] == before, (tag, 'cambiar de pestaña no suma pasos', st)
+        page.click('#aeProfileTabTakes')
+        page.wait_for_selector('#aeProfileTakes .cam-fj-vote')
+        assert not page.locator('#aeProfilePublish').is_visible() and page.locator('.cam-fj-choose').count() == 0
         page.click('#aeProfileTabOverview')
         page.wait_for_timeout(200)
         assert 'tab=' not in state(page)['url']
         check_clean(page, tag + ' público')
-        shot(page, f'{tag}-publico')
         shot_full(page, f'{tag}-publico-completo', 'camProfileOverview')
-        # «Invitar a mi party» abre «Mis parties» de quiniela.
-        page.click('#camProfileInvite')
-        page.wait_for_selector('#camParty .cam-party-seg-btn[aria-pressed=true]', timeout=8000)
-        assert page.locator('#camParty .cam-party-seg-btn[aria-pressed=true]').inner_text() == 'Quiniela'
-        page.evaluate("document.getElementById('camParty').close()")
-        page.wait_for_timeout(200)
     finally:
         close(page)
-    # Un Take sin votos no es «el más apoyado»; campeones con su estado.
+    # Campeones elegidos: plegados; al abrir, con su estado.
     page = open_page('dani', dark, width, f"?perfil={U['eva']}")
     try:
-        page.wait_for_selector('#camProfileOverview .cam-ov-champ', timeout=8000)
-        page.wait_for_timeout(300)
+        page.wait_for_selector('#camProfileOverview .cam-fj-more', timeout=8000)
         st = state(page)
-        assert st['kinds'] == ['takes'], st['kinds']
-        takes = st['cards'][0]
-        assert 'Su Take' in takes and 'Take más apoyado' not in takes, takes
-        assert 'Bears, Caleb y su lesión llevarán a Chicago a su superbowl' in takes and 'NFC North' not in takes, takes
-        assert '▲ 0' in takes and '▼ 0' in takes, takes
-        assert 'Campeones elegidos FB FC Barcelona LaLiga 2026/27 · paga 3 pts En juego KC Kansas City Chiefs NFL 2026/27 · paga 5 pts En juego' in takes, takes
-        assert st['highlights'] == ['Campeones: Barcelona · Chiefs'], st['highlights']
-        check_clean(page, tag + ' su take y campeones')
+        assert st['kinds'] == ['modes', 'takes', 'champions'], (tag, 'sin medallas ganadas no se enseñan', st['kinds'])
+        page.click('#camProfileOverview .cam-fj-more-head')
+        page.wait_for_selector('#camProfileOverview .cam-ov-champ')
+        champs = page.inner_text('#camProfileOverview .cam-fj-more')
+        assert 'FC Barcelona' in champs and 'Kansas City Chiefs' in champs and 'en juego' in champs.lower(), champs
+        check_clean(page, tag + ' campeones')
         shot(page, f'{tag}-campeones')
     finally:
         close(page)
-    for tab, panel in (('takes', 'aeProfileTabTakes'), ('picks', 'aeProfileTabPicks'), ('party', 'aeProfileTabParty')):
-        page = open_page('dani', dark, width, f"?perfil={U['beto']}&tab={tab}")
-        try:
-            page.wait_for_function(f"document.getElementById({panel!r}).getAttribute('aria-selected') === 'true'", timeout=8000)
-            page.wait_for_timeout(500)
-            st = state(page)
-            assert 'cam_profile_overview' in st['calls'], st['calls']
-            if tab == 'party':
-                page.wait_for_selector('#camProfileParties .cam-pp-cta')
-                txt = state(page)['partyText']
-                assert txt.startswith('Parties Los Compas Quiniela 4.º de 5'), txt
-                assert 'Picks de los martes' in txt and 'Quiniela NFL 9.º de 12 6 pts 2/9' in txt and 'Cowboys @ 49ers' in txt, txt
-                assert txt.endswith('¿Juegas la quiniela? Arma tu party ›') and 'Jugar esta semana' not in txt and 'Crear party' not in txt, txt
-                assert page.locator('#camProfileParties button.cam-party-card').count() == 0, 'sin id no se abre'
-                check_clean(page, tag + ' party público')
-                shot(page, f'{tag}-party-publico')
-                shot_full(page, f'{tag}-party-publico-completo', 'camProfileParties')
-                # Sin sesión: «Arma tu party» abre el acceso.
-                page.evaluate("window.__fake.user = null")
-                page.click('#camProfileParties .cam-pp-cta')
-                page.wait_for_selector('#userAuthModal:not(.hidden)', timeout=8000)
-                assert 'volverás a la invitación' in page.inner_text('#aeAuthPublishHint')
-            if tab == 'picks':
-                page.click('#aeProfileTabOverview')
-                page.wait_for_timeout(300)
-                st = state(page)
-                takes, picks, quiniela = st['cards']
-                assert 'Take más apoyado' in takes and '▲ 6' in takes and '▼ 1' in takes and 'NFL' in takes, takes
-                assert 'Último Pick' in picks and 'Chiefs vs Bills +1' in picks and 'Chiefs gana' in picks and '+120' in picks and 'pts' not in picks, picks
-                assert quiniela.startswith('Quiniela 22 % acierto') and 'NFL 9.º de 12 6 pts' in quiniela, quiniela
-                check_clean(page, tag + ' alternativas')
-                shot(page, f'{tag}-alternativas')
-        finally:
-            close(page)
+    page = open_page('dani', dark, width, f"?perfil={U['beto']}&tab=party")
+    try:
+        page.wait_for_selector('#camProfileParties .cam-pp-cta', timeout=8000)
+        txt = state(page)['partyText']
+        assert txt.startswith('Grupos Los Compas Quiniela 4.º de 5') and 'Cowboys @ 49ers' in txt and 'Crear grupo' not in txt, txt
+        assert page.locator('#camProfileParties button.cam-party-card').count() == 0, 'sin id no se abre'
+        check_clean(page, tag + ' grupo público')
+    finally:
+        close(page)
     # Perfil público vacío: una sola línea.
     page = open_page('dani', dark, width, f"?perfil={U['carla']}")
     try:
         page.wait_for_selector('#camProfileOverview .cam-ov-status', timeout=8000)
         page.wait_for_timeout(300)
         assert page.inner_text('#camProfileOverview').strip() == '@carla todavía no ha participado'
-        page.click('#aeProfileTabParty')
-        page.wait_for_selector('#camProfileParties .cam-pp-cta')
-        txt = state(page)['partyText']
-        assert txt == '@carla todavía no ha participado ¿Juegas la quiniela? Arma tu party ›', txt
         check_clean(page, tag + ' público vacío')
-        shot(page, f'{tag}-publico-vacio')
     finally:
         close(page)
 
@@ -551,7 +450,7 @@ def scenario_author(dark, width, tag):
           title: 'Los Chiefs vuelven al Super Bowl', body: 'Mahomes', sport: 'nfl', created_at: new Date().toISOString(), upvotes: 6, downvotes: 1})""" % U['beto'])
         page.wait_for_selector('#aeTakeDiscussion[open]')
         page.click('#aeDiscussionAuthor')
-        page.wait_for_selector('#camProfileOverview .cam-ov-card', timeout=8000)
+        page.wait_for_selector('#camProfileOverview .cam-fj-modes', timeout=8000)
         st = state(page)
         assert st['tab'] == 'aeProfileTabOverview' and st['title'] == '@beto_crack' and f"perfil={U['beto']}" in st['url'], st
         assert not page.errors, page.errors

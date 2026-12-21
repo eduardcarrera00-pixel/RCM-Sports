@@ -117,7 +117,7 @@ FACE = """() => {
   const vis = n => Boolean(n && n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden');
   const box = n => { const r = n.getBoundingClientRect(); return {l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height}; };
   const a = document.getElementById('camProfileAvatar'), names = document.querySelector('#aeProfileDialog .cam-profile-names');
-  const em = a.querySelector('.cam-rank-emblem'), name = a.querySelector('.cam-rank-avatar-name');
+  const em = a.querySelector('.cam-rank-emblem'), name = document.getElementById('camProfileRankName');
   const head = document.querySelector('#camHeaderRank .cam-rank-shield');
   return {
     cls: a.className, rank: a.dataset.rank, role: a.getAttribute('role'), hidden: a.getAttribute('aria-hidden'),
@@ -166,7 +166,8 @@ def profile_case(width, dark, levels, tag):
             check(not s['nameClipped'], f'{t}: nombre del rango cortado')
             sh, nm, av, names = s['shield'], s['nameBox'], s['avatar'], s['names']
             check(sh['h'] >= 54 and sh['w'] >= 46, f'{t}: escudo pequeño {sh["w"]:.0f}×{sh["h"]:.0f}')
-            check(nm['t'] >= sh['b'] - 1 and abs((nm['l'] + nm['r']) / 2 - (sh['l'] + sh['r']) / 2) <= 2, f'{t}: el nombre no va centrado debajo del escudo')
+            # Desde el 21 dic 2026 (ficha de jugador), el nombre del rango va sobre el @usuario.
+            check(nm['b'] <= page.evaluate("document.getElementById('aeProfileTitle').getBoundingClientRect().top") + 1, f'{t}: el nombre del rango no va sobre el @usuario')
             if width > 760:
                 check(names['t'] >= av['b'] - 1, f'{t}: el nombre de usuario se monta con el escudo')
             else:

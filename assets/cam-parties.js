@@ -1018,12 +1018,12 @@ function renderProfile() {
   const played = Boolean(q.nfl?.position || q.football?.position);
   const nodes = [];
   if (P.own) {
-    // 1 · Invitación (o «Tus parties de quiniela»).
-    const invite = block(quiniela.length ? 'Tus parties de quiniela' : '¿Ya tienes tu grupo de quiniela?', 'cam-pp-invite');
+    // 1 · Invitación (o «Tus grupos de quiniela»).
+    const invite = block(quiniela.length ? 'Tus grupos de quiniela' : '¿Ya tienes tu grupo de quiniela?', 'cam-pp-invite');
     if (quiniela.length) {
       const list = el('div', null, 'cam-party-profile-list');
       for (const p of quiniela) list.append(partyRow(p, true));
-      const other = button('Crear otra', 'cam-pp-link', () => openCreate('quiniela', 'all'));
+      const other = button('Crear otro', 'cam-pp-link', () => openCreate('quiniela', 'all'));
       other.prepend(icon('plus'));
       invite.append(list, other);
     } else {
@@ -1031,7 +1031,7 @@ function renderProfile() {
       invite.firstChild.append(icon('users'));
       invite.append(line('Arma un grupo con tus amigos y compitan cada semana con su propia clasificación.', 'cam-pp-text'));
       const actions = el('div', null, 'cam-party-actions');
-      const create = button('Crear party', 'cam-party-btn is-primary', () => openCreate('quiniela', 'all'));
+      const create = button('Crear grupo', 'cam-party-btn is-primary', () => openCreate('quiniela', 'all'));
       create.prepend(icon('plus'));
       const join = button('Unirme con código', 'cam-party-btn', () => { S.context.kind = 'quiniela'; openJoin(); });
       join.prepend(icon('ticket'));
@@ -1046,9 +1046,9 @@ function renderProfile() {
     const sport = d.last_sport === 'football' ? 'football' : 'nfl';
     mine.append(button('Jugar esta semana ›', 'cam-party-btn is-wide cam-pp-play', () => window.camGoQuiniela?.(sport)));
     nodes.push(mine);
-    // 3 · Otros parties.
+    // 3 · Otros grupos.
     if (others.length) {
-      const box = block('Otros parties', 'cam-pp-others');
+      const box = block('Otros grupos', 'cam-pp-others');
       const list = el('div', null, 'cam-party-profile-list');
       for (const p of others) list.append(partyRow(p, false));
       box.append(list);
@@ -1056,7 +1056,7 @@ function renderProfile() {
     }
   } else {
     if (parties.length) {
-      const box = block('Parties', 'cam-pp-others');
+      const box = block('Grupos', 'cam-pp-others');
       const list = el('div', null, 'cam-party-profile-list');
       for (const p of parties) list.append(partyRow(p, false));
       box.append(list);

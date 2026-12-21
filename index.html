@@ -3511,42 +3511,44 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
  <div class="ae-profile-top cam-profile-head">
   <span id="camProfileKicker" class="cam-profile-kicker">MI PERFIL · CAM SPORTS</span>
   <button type="button" class="ae-profile-close" onclick="closeAeProfile()" aria-label="Cerrar perfil"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+   <button type="button" id="camProfileEditOpen" class="cam-profile-action cam-profile-edit-icon" aria-label="Editar perfil" title="Editar perfil" hidden aria-controls="camProfileEdit"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 6.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg></button>
    <!-- Avisos dentro del perfil propio (9 nov 2026); se oculta con «Editar perfil» en un perfil ajeno. -->
    <button type="button" id="aeNotificationsButton" class="cam-profile-action cam-profile-bell" hidden
      aria-label="Notificaciones" aria-controls="aeNotificationsDialog" aria-haspopup="dialog"
      aria-expanded="false" title="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.3 9a6.7 6.7 0 0 1 13.4 0v5.1l2 3.2v1H3.3v-1l2-3.2Z"/><path d="M9.3 21a3 3 0 0 0 5.4 0"/></svg><span id="aeNotificationsBadge" class="ae-notifications-badge cam-profile-bell-badge" hidden></span></button>
-  <div class="cam-profile-identity"><b id="camProfileAvatar" class="cam-profile-avatar" aria-hidden="true">·</b><div class="cam-profile-names"><h2 id="aeProfileTitle" tabindex="-1" autofocus>Mi perfil</h2><p id="aeProfileUsername">Tu historial deportivo</p></div></div>
+  <div class="cam-profile-identity"><b id="camProfileAvatar" class="cam-profile-avatar" aria-hidden="true">·</b><div class="cam-profile-names"><p id="camProfileRankName" class="cam-fj-rank" hidden></p><h2 id="aeProfileTitle" tabindex="-1" autofocus>Mi perfil</h2><p id="aeProfileUsername">Tu historial deportivo</p></div></div>
+  <!-- Ficha de jugador (21 dic 2026): los siete rangos en fila (cam-leagues.js) y tres cifras. -->
+  <button type="button" id="camProfileLadder" class="cam-fj-ladder" aria-controls="camProfileRanks" hidden></button>
   <ul id="camProfileHighlights" class="cam-profile-highlights" aria-label="Lo que destaca" hidden></ul>
 
  </div>
  <p id="camProfileNotice" class="cam-profile-notice" role="status" aria-live="polite" hidden></p>
- <section id="camAnalyticsEntry" hidden aria-label="Herramientas de administración">
-  <button type="button" id="camAnalyticsOpen"><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Estadísticas de CAM SPORTS <span aria-hidden="true">↗</span></button>
- </section>
  <nav id="aeProfileTabs" class="ae-profile-tabs" role="tablist" aria-label="Secciones del perfil" hidden>
-   <button id="aeProfileTabOverview" type="button" role="tab" aria-selected="true" aria-controls="camProfileOverview" class="is-active"><span class="cam-tab-label">Perfil</span></button>
+   <button id="aeProfileTabOverview" type="button" role="tab" aria-selected="true" aria-controls="camProfileOverview" class="is-active"><span class="cam-tab-label">Resumen</span></button>
    <button id="aeProfileTabTakes" type="button" role="tab" aria-selected="false" tabindex="-1"><span class="cam-tab-label">Takes</span></button>
    <button id="aeProfileTabPicks" type="button" role="tab" aria-selected="false" tabindex="-1"><span class="cam-tab-label">Picks</span></button>
    <button id="aeProfileTabRanks" type="button" role="tab" aria-selected="false" aria-controls="camProfileRanks" tabindex="-1"><span class="cam-tab-label">Rangos</span></button>
-   <button id="aeProfileTabParty" type="button" role="tab" aria-selected="false" aria-controls="camProfileParties" tabindex="-1"><svg class="cam-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 19v-1.3a3.4 3.4 0 0 0-3.4-3.4H7.4A3.4 3.4 0 0 0 4 17.7V19"/><circle cx="9.75" cy="8" r="3.25"/><path d="M20 19v-1.2a3.3 3.3 0 0 0-2.5-3.2M15 4.9a3.25 3.25 0 0 1 0 6.2"/></svg><span class="cam-tab-label">Mi grupo</span></button>
+   <button id="aeProfileTabParty" type="button" role="tab" aria-selected="false" aria-controls="camProfileParties" tabindex="-1"><svg class="cam-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 19v-1.3a3.4 3.4 0 0 0-3.4-3.4H7.4A3.4 3.4 0 0 0 4 17.7V19"/><circle cx="9.75" cy="8" r="3.25"/><path d="M20 19v-1.2a3.3 3.3 0 0 0-2.5-3.2M15 4.9a3.25 3.25 0 0 1 0 6.2"/></svg><span class="cam-tab-label">Grupo</span></button>
  </nav>
  <div class="ae-profile-overview"><strong id="aeProfileCount">0 Takes</strong><p id="aeProfileOverviewText" hidden></p></div>
  <p id="aeProfileStatus" role="status" aria-live="polite"></p>
  <section id="camProfileOverview" class="cam-profile-overview" role="tabpanel" aria-labelledby="aeProfileTabOverview"></section>
+ <section id="aeProfileTakeAccuracy" class="ae-profile-accuracy" aria-label="Resumen de Takes" hidden></section>
+ <section id="aeProfileAccuracy" class="ae-profile-accuracy" aria-label="Resumen de Picks" hidden></section>
  <section id="aeProfileTakeHighlights" class="ae-profile-highlights" aria-label="Takes destacados" hidden></section>
  <div id="aeProfileTakes" class="ae-profile-takes"></div>
- <section id="aeProfileTakeAccuracy" class="ae-profile-accuracy" aria-label="Porcentaje de apoyo de los Takes" hidden></section>
  <section id="aeProfilePrestige" class="ae-profile-prestige" aria-label="Perfil de prestigio de Takes" hidden></section>
  <section id="aeProfilePickHighlights" class="ae-profile-pick-highlights" aria-label="Picks destacados" hidden></section>
  <div id="aeProfilePicks" class="ae-profile-picks" hidden></div>
- <section id="aeProfileAccuracy" class="ae-profile-accuracy" aria-label="Porcentaje de acierto" hidden></section>
  <!-- Pestaña «Rangos» (11 nov 2026): la pinta cam-leagues.js con cam_league_profile. -->
  <section id="camProfileRanks" class="cam-profile-ranks" role="tabpanel" aria-labelledby="aeProfileTabRanks" hidden></section>
  <section id="camProfileParties" class="cam-party-profile cam-profile-party" role="tabpanel" aria-labelledby="aeProfileTabParty" hidden></section>
  <section id="camProfileQuiniela" class="cam-profile-jornadas" aria-label="Mis jornadas" hidden></section>
+ <!-- Solo administradores: al final del Resumen propio. -->
+ <section id="camAnalyticsEntry" hidden aria-label="Herramientas de administración">
+  <button type="button" id="camAnalyticsOpen"><span>Estadísticas de CAM SPORTS</span> <span class="cam-fj-row-side">Admins ›</span></button>
+ </section>
   <div class="cam-profile-actions cam-profile-footer-actions">
-   <button type="button" id="camProfileEditOpen" class="cam-profile-action" hidden aria-controls="camProfileEdit"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 6.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg>Editar perfil</button>
-
    <button type="button" id="camProfileInvite" class="cam-profile-action" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 19v-1.3a3.4 3.4 0 0 0-3.4-3.4H7.4A3.4 3.4 0 0 0 4 17.7V19"/><circle cx="9.75" cy="8" r="3.25"/><path d="M20 19v-1.2a3.3 3.3 0 0 0-2.5-3.2M15 4.9a3.25 3.25 0 0 1 0 6.2"/></svg>Invitar a mi grupo</button>
    <button type="button" id="camProfileShare" class="cam-profile-action"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg><span class="cam-profile-action-label">Compartir perfil</span></button>
   </div>
@@ -5895,10 +5897,10 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 @media(max-width:480px){.cam-weekly-quick-result .cam-weekly-review-actions{display:flex}.cam-weekly-quick-result .cam-weekly-review-actions button{width:auto}}
 </style>
 <script src="assets/cam-weekly-results.js?v=20261025-admin-resolved-pick-1"></script>
-<script src="assets/cam-profile-overview.js?v=20261218-sin-puntos-1"></script>
+<script src="assets/cam-profile-overview.js?v=20261221-ficha-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261110-navigation-loading-1"></script>
-<script src="assets/ae-profile.js?v=20261218-sin-puntos-1"></script>
-<script src="assets/cam-leagues.js?v=20261214-agora-1"></script>
+<script src="assets/ae-profile.js?v=20261221-ficha-1"></script>
+<script src="assets/cam-leagues.js?v=20261221-ficha-1"></script>
 <style id="cam-nfl-quiniela-theme">
 /* ===========================================================================
    CAM SPORTS · La Quiniela NFL — lenguaje visual curvo, editorial y compacto.
@@ -6695,9 +6697,9 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261218-creible-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261221-ficha-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
-<script src="assets/cam-parties.js?v=20261203-compartir-1"></script>
+<script src="assets/cam-parties.js?v=20261221-ficha-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261218-historica-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261218-suma-quiniela-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
