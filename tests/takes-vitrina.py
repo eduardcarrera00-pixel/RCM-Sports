@@ -44,7 +44,8 @@ try { localStorage.setItem('cam_intro_seen_v1', JSON.stringify({bienvenida: '202
     T('nfl', 'nfl', 'fly_eagles', 'Pittsburgh ganará a Houston el ' + day(-12), 4, 6, 14),
     T('nfl', 'nfl', 'sf_49ers', 'George Kittle recibirá un pase de touchdown ante Chargers el ' + day(-1), 9, 2, 2),
     T('nfl', 'nfl', 'kingdom_chiefs', 'Los Chiefs ganarán el Super Bowl esta temporada', 4, 2, 3),
-    T('football', 'Fútbol', 'eduardcarrera00', 'Suárez está más cerca de Cristiano que Cristiano de Messi', 1, 1, 3)
+    T('football', 'Fútbol', 'eduardcarrera00', 'Suárez está más cerca de Cristiano que Cristiano de Messi', 1, 1, 3),
+    T('football', 'laliga', 'colchonero_sur', 'Joselu marcará de cabeza el ' + day(4), 3, 2, 1)
   ];
   F.takes = takes;
   F.tables.cam_football_teams = [
@@ -57,7 +58,7 @@ try { localStorage.setItem('cam_intro_seen_v1', JSON.stringify({bienvenida: '202
   F.rpc.ae_public_take_feed = () => ({ data: takes, error: null });
   const seal = (i, outcome, score) => ({ take_id: takes[i].id, outcome, score, decided_at: new Date().toISOString(), yes_votes: 0, no_votes: 0, my_verdict: null });
   F.rpc.ae_public_take_verdicts = () => ({ data: [seal(2, 'hit', 'Arsenal 2–4 Real Madrid'), seal(3, 'miss', 'Liverpool 0–0 Leeds'), seal(4, 'miss', 'Patriots 26–24 Bills'), seal(5, 'hit', 'Steelers 13–10 Texans')], error: null });
-  const counts = { [takes[0].id]: 3, [takes[1].id]: 2, [takes[2].id]: 2 };
+  const counts = { [takes[0].id]: 3, [takes[1].id]: 2, [takes[2].id]: 2, [takes[9].id]: 1 };
   F.rpc.ae_public_take_reply_counts = a => ({ data: (a.p_take_ids || []).map(id => ({ take_id: id, reply_count: counts[id] || 0 })), error: null });
   const talk0 = [
     { id: 'd1', parent_id: null, author_id: 'u-fly_eagles', author: 'fly_eagles', body: 'Viejo comentario.', created_at: new Date(Date.now() - 864e5).toISOString() },
@@ -119,6 +120,14 @@ def phone(dark):
         print(f'[390 {tag}] debate:', talk)
         check(talk and talk['crests'] == ['LIV', 'TOT'] and talk['take'] == 'Liverpool marcará al menos dos goles a Tottenham', f'debate: el partido y el Take arriba ({talk})')
         check(talk and talk['quote'] == '«Tottenham llega sin centrales: el segundo gol cae seguro.»' and '@greenbay_12' in talk['who'] and 'iba con No va a pasar' in talk['who'] and talk['cta'] == 'Responder ›', f'debate: el último comentario y con quién iba ({talk})')
+        # 21 dic 2026 (12:23): «Se está debatiendo» va al final de Takes, y un Take sin equipos
+        # enseña el deporte en un disco de 32 px (antes el icono ocupaba toda la tarjeta).
+        order = page.evaluate("[...document.querySelectorAll('#camTakesPage > *')].filter(n => n.matches('.cam-tkv-row, .cam-tkv-entry, .cam-tk-waiting')).map(n => n.className)")
+        print(f'[390 {tag}] orden:', order)
+        check(order and 'is-open' in order[-1] and any('cam-tkv-entry' in c for c in order[:-1]), f'«Se está debatiendo» al final, después de La Hemeroteca ({order})')
+        solo = page.evaluate("(() => { const i = document.querySelector('#camTakesPage .cam-tkv-row.is-open .cam-tkv-mini-icon'); if (!i) return null; const r = i.getBoundingClientRect(), c = i.closest('.cam-tkv-card').getBoundingClientRect(), t = i.closest('.cam-tkv-card').querySelector('.cam-tkv-talk-take').getBoundingClientRect(); return { w: r.width, h: r.height, card: c.height, take: t.width, radius: getComputedStyle(i).borderRadius }; })()")
+        print(f'[390 {tag}] sin equipos:', solo)
+        check(solo and solo['w'] == 32 and solo['h'] == 32 and solo['radius'] == '50%' and solo['take'] > 150 and solo['card'] < 320, f'icono pequeño y redondo junto al Take ({solo})')
         check('La mayoría acertó' in text and not page.query_selector('#camTakesPage .cam-tk-verdict'), 'el veredicto va dentro de La Hemeroteca')
         check(not page.query_selector('#camTakesPage .cam-tkv-more'), 'el público no ve «⋯»')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'desbordamiento {tag}')

@@ -1102,7 +1102,8 @@
     if (!vitrina()) nodes.push(verdictBlock(sealed));
     const v = vitrina();
     const showcase = v ? v.rows(context()) : [sealedList('hit', laurels), sealedList('miss', fallen)];
-    for (const block of [...showcase, waitingList(waiting), v ? v.entry(context()) : null]) if (block) nodes.push(block);
+    // Orden (21 dic 2026): Laureles → Columnas → Esperan → Hemeroteca → «Se está debatiendo» al final.
+    for (const block of [...showcase, waitingList(waiting), v ? v.entry(context()) : null, v?.debates ? v.debates(context()) : null]) if (block) nodes.push(block);
     const keep = document.activeElement && root.contains(document.activeElement) ? document.activeElement.className : null;
     root.replaceChildren(...nodes);
     root.setAttribute('aria-busy', 'false');

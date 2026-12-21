@@ -5,7 +5,7 @@
      fecha si aún se juega) con el sello estampado en la esquina; después el autor, el
      Take sin la fecha del título, dos líneas de su argumento, los votos en puntos (uno
      por persona; llenos = le creyeron) y «Leer y comentar ›». Lo de admin va en «⋯».
-   · Filas en carrusel con estandarte: Se está debatiendo, Laureles y Columnas caídas.
+   · Filas en carrusel con estandarte: Laureles y Columnas caídas; «Se está debatiendo» al final.
    · La Hemeroteca: todos los Takes con buscador, cuatro cifras que filtran (se
      cumplieron, no, en juego, falta veredicto), deporte, tipo de Take y orden; el
      Salón (laurel del mes y Takes históricos) y la lista por páginas.
@@ -526,15 +526,21 @@
     const fallen = sealed.filter(t => ctx.verdictOf(t).outcome === 'miss' && (pct(t) ?? 0) >= .5).sort((a, b) => (pct(b) ?? .5) - (pct(a) ?? .5)).slice(0, 6);
     const open = takes.filter(t => ctx.status(t) === 'open');
     countFor([...open, ...laurels, ...fallen], ctx);
+    return [
+      row('hit', 'Laureles', 'nadie le creyó y pasó', laurels, ctx),
+      row('miss', 'Columnas caídas', 'todos lo creían y no pasó', fallen, ctx)
+    ].filter(Boolean);
+  }
+  // «Se está debatiendo» va al final de la página de Takes (21 dic 2026, pedido de Eduard).
+  function debates(ctx) {
+    const takes = ctx.takes.filter(ctx.inSport);
+    const open = takes.filter(t => ctx.status(t) === 'open');
+    countFor(open, ctx);
     const time = t => ctx.decides(t)?.getTime() ?? Infinity;
     const debate = open.filter(t => (ctx.replies.get(String(t.id)) || 0) > 0)
       .sort((a, b) => (ctx.replies.get(String(b.id)) || 0) - (ctx.replies.get(String(a.id)) || 0) || time(a) - time(b)).slice(0, 4);
     loadTalks(debate, ctx);
-    return [
-      row('open', 'Se está debatiendo', 'los más comentados', debate, ctx),
-      row('hit', 'Laureles', 'nadie le creyó y pasó', laurels, ctx),
-      row('miss', 'Columnas caídas', 'todos lo creían y no pasó', fallen, ctx)
-    ].filter(Boolean);
+    return row('open', 'Se está debatiendo', 'los más comentados', debate, ctx);
   }
   function entry(ctx) {
     const takes = ctx.takes.filter(ctx.inSport);
@@ -932,6 +938,7 @@
   window.camTakesVitrina = Object.freeze({
     deckHead, shortTitle, miniMatch,
     rows: ctx => { lastCtx = ctx; return rows(ctx); },
+    debates: ctx => { lastCtx = ctx; return debates(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },
     hemeroteca: ctx => { lastCtx = ctx; return hemeroteca(ctx); },
     preset, decorate,
