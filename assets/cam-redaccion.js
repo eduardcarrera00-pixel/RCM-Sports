@@ -42,6 +42,7 @@ const NETWORKS = [['twitter', 'X', 'Portada + enlace'], ['instagram', 'Instagram
 const TYPES = [['', 'Lo decide la Redacción'], ['power_rankings_nfl', 'Power Rankings NFL'], ['power_rankings_champions', 'Power Rankings Champions'], ['noticia', 'Noticia'], ['opinion', 'Opinión']];
 
 const Slides = window.CamRedaccionSlides;
+const Icons = window.CamRedaccionIconos;
 const sb = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 /* ---------- utilidades ---------- */
@@ -194,7 +195,7 @@ function notice(text, kind = 'info') {
 
 /* ---------- sesión ---------- */
 async function boot() {
-  if (!sb || !Slides) { show(h('section', {class: 'rd-card rd-center'}, notice('No se pudo cargar la Redacción. Recarga la página.', 'error'))); return; }
+  if (!sb || !Slides || !Icons) { show(h('section', {class: 'rd-card rd-center'}, notice('No se pudo cargar la Redacción. Recarga la página.', 'error'))); return; }
   try {
     const {data, error} = await sb.auth.getUser();
     if (error || !data?.user) return showLogin();
@@ -1593,7 +1594,7 @@ async function showPreview() {
     pkg.respaldo ? notice(pkg.respaldo, 'info') : pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Cloudflare (gratis) conectado salen redactados.', 'info') : null,
     web, carousel, content, texts, where, status, bar);
   paintArtBar();
-  if (!state.photo && state.estado?.imagenes && !state.art && state.artStatus !== 'loading') generateArt();
+  if (!state.photo && !state.art && state.artStatus !== 'loading') generateArt();
   renderSlides();
 }
 function paintArtBar() {
@@ -1602,11 +1603,11 @@ function paintArtBar() {
   const button = (label, onclick, cls = 'rd-link') => h('button', {type: 'button', class: cls, onclick}, label);
   let content;
   if (state.photo) content = [h('span', null, 'De fondo va tu foto.')];
-  else if (!state.estado?.imagenes) content = [h('span', null, 'Sin icono. Conecta Cloudflare (gratis) para que cada publicación lleve su icono. '), button('Conexiones', openConnections)];
+  else if (state.pkg?.kind === 'power_rankings') content = [h('span', null, 'El ranking lleva los escudos de los equipos: no usa icono.')];
   else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Dibujando el icono… (unos segundos)')];
   else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo dibujar el icono.'), ' ', button('Reintentar', generateArt)];
   else if (state.art) content = [
-    h('span', null, !state.useArt ? 'Sin icono.' : state.art.house ? 'Icono de la casa en la portada: el dibujo no salió bien.' : 'Icono de CAM Sports en la portada.'), ' ',
+    h('span', null, !state.useArt ? 'Sin icono.' : state.art.ai ? 'Lo dibujó la IA: míralo bien antes de publicar.' : (state.art.note ? state.art.note + ' ' : '') + 'Icono de CAM Sports en la portada.'), ' ',
     state.useArt ? button('Otro icono', generateArt) : null,
     button(state.useArt ? 'Quitarlo' : 'Ponerlo', () => { state.useArt = !state.useArt; paintArtBar(); renderSlides(); })];
   else content = [button('Dibujar icono', generateArt)];
@@ -1680,8 +1681,13 @@ function normalizeIcon(img) {
   o.imageSmoothingQuality = 'high';
   o.drawImage(src, l, t, w, hh, (S - w * k) / 2, (S - hh * k) / 2, w * k, hh * k);
   // Cortado por el borde, casi vacío o casi lleno: no sirve de portada.
+  // Trazos finos (letras, líneas de un campo): se comen al encoger el dibujo 7 px.
+  let solid = 0;
+  const q = 7;
+  for (let y = q; y < S - q; y++) for (let xx = q; xx < S - q; xx++) { const p = y * S + xx; if (on[p] === 2 && on[p - q] === 2 && on[p + q] === 2 && on[p - q * S] === 2 && on[p + q * S] === 2) solid++; }
+  const thick = solid / Math.max(1, count);
   const edge = 3, cut = l < edge || t < edge || r > S - 1 - edge || b > S - 1 - edge, share = count / (S * S);
-  return {icon, good: !cut && share > .04 && share < .6};
+  return {icon, good: !cut && share > .04 && share < .6 && thick > .6, thick};
 }
 // El deporte de la publicación, para que el balón sea el suyo.
 const artSport = pkg => pkg.artSport || (pkg.kind === 'noticia' ? Object.keys(SPORT_CATEGORY).find(k => SPORT_CATEGORY[k] === pkg.category) : pkg.sport) || 'general';
@@ -1689,106 +1695,47 @@ const artSport = pkg => pkg.artSport || (pkg.kind === 'noticia' ? Object.keys(SP
 function sportChanged(pkg) {
   const before = state.artSport;
   pkg.artSport = '';
-  if (!state.photo && state.estado?.imagenes && state.useArt && before && !sameBall(before, artSport(pkg))) generateArt();
+  if (!state.photo && state.useArt && before && !sameBall(before, artSport(pkg))) { state.artTurn = Math.max(0, (state.artTurn || 1) - 1); generateArt(); }
 }
-// Si la IA no responde o no dibuja nada que sirva, un icono de la casa del mismo deporte.
-const HOUSE_ICON = {futbol: 'icono-balon.jpg', champions: 'icono-balon.jpg', nfl: 'icono-podio.jpg', colegial: 'icono-podio.jpg',
-  tenis: 'icono-tenis.jpg', ciclismo: 'icono-ciclismo.jpg', basquet: 'icono-basquet.jpg', general: 'icono-medalla.jpg'};
 function loadImage(src) {
   return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(Error('El icono llegó dañado. Prueba otro.')); img.src = src; });
 }
-async function houseIcon(sport) {
-  const file = HOUSE_ICON[sport] || HOUSE_ICON.general;
-  const art = await loadImage('../assets/redaccion-base/' + file).then(normalizeIcon).catch(() => null);
-  return art ? {icon: art.icon, bg: ICON_BG, house: true} : null;
-}
-/* Lo que sube y lo que baja lo dibuja la página (21 dic): el modelo gratis no respeta la
- * dirección y a una nota del descenso le puso una flecha hacia arriba. Escalones o flecha,
- * con el balón de su deporte, como el icono de «El descenso sí es una posibilidad real». */
-const BALL = {
-  futbol: ['icono-balon-solo.jpg', 'a soccer ball'], nfl: ['icono-nfl-solo.jpg', 'an American football'], tenis: ['icono-tenis.jpg', 'a tennis ball'],
-  ciclismo: ['icono-ciclismo.jpg', 'a racing bicycle'], basquet: ['icono-basquet.jpg', 'a basketball'], general: ['icono-medalla.jpg', 'a medal']
-};
-const ballKey = sport => sport === 'champions' ? 'futbol' : sport === 'colegial' ? 'nfl' : BALL[sport] ? sport : 'general';
-function trendOf(pkg) {
-  if (pkg.kind === 'power_rankings') return '';
-  const n = ' ' + norm(pkg.title + ' ' + pkg.summary) + ' ', scene = String(pkg.escena || '');
-  const saved = / (se salva|salvo|salvarse|evita|evito|evitar|escapa|adios) /.test(n);
-  if (!saved && / (descenso|descender|desciende|crisis|abismo|hunde|hundido|hundida|hundimiento|fracaso|derrumbe|desastre|en picada|toca fondo|tocar fondo|colista|decadencia|declive|ultimo en|ultimos en|ultimo de) /.test(n)
-    && !/ no (esta|estan|es) (en )?(crisis|declive|decadencia) /.test(n)) return 'baja';
-  if (/ (resurge|resurgir|resurgimiento|renace|renacer|despega|en ascenso|remontada) /.test(n)) return 'sube';
-  if (/\b(downwards?|descending|falling|sinking|dropping)\b/i.test(scene)) return 'baja';
-  if (/\b(upwards?|ascending|rising|climbing)\b/i.test(scene)) return 'sube';
-  return '';
-}
-async function trendIcon(trend, shape, sport) {
-  const ball = normalizeIcon(await loadImage('../assets/redaccion-base/' + BALL[ballKey(sport)][0]));
-  const S = ICON.size, k = S / 1000, cv = document.createElement('canvas');
-  cv.width = cv.height = S;
-  const c = cv.getContext('2d'), gold = 'rgb(' + ICON.gold.join(',') + ')';
-  c.fillStyle = ICON_BG; c.fillRect(0, 0, S, S);
-  c.scale(k, k); c.fillStyle = c.strokeStyle = gold;
-  const bar = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fill(); };
-  const arrow = (pts, head, width) => {
-    c.lineWidth = width; c.lineJoin = 'miter'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
-    c.beginPath(); head.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill();
-  };
-  const putBall = (x, y, r) => { const side = 2 * r / ICON.fill; c.save(); c.beginPath(); c.arc(x, y, r * 1.13, 0, Math.PI * 2); c.clip(); c.fillStyle = ICON_BG; c.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); c.drawImage(ball.icon, x - side / 2, y - side / 2, side, side); c.restore(); };
-  if (shape === 'escalones') {
-    const tops = trend === 'baja' ? [400, 520, 640, 760] : [760, 640, 520, 400];
-    tops.forEach((t, i) => { const x = 140 + i * 182; bar(x - 6, t, 176, 34, 17); bar(x, t + 50, 164, 800 - t, 12); });
-    putBall(778, tops[3] - 118, 104);
-    if (trend === 'baja') arrow([[170, 165], [325, 300], [425, 215], [585, 370]], [[660, 442], [505, 412], [632, 280]], 58);
-    else arrow([[150, 610], [300, 455], [395, 530], [540, 375]], [[615, 295], [590, 450], [460, 325]], 58);
-  } else if (trend === 'baja') {
-    arrow([[130, 170], [380, 420], [510, 290], [750, 640]], [[850, 790], [612, 712], [838, 556]], 96);
-    putBall(290, 690, 165);
-  } else {
-    arrow([[130, 830], [380, 580], [510, 710], [750, 360]], [[850, 210], [612, 288], [838, 444]], 96);
-    putBall(290, 310, 165);
-  }
-  return normalizeIcon(cv);
-}
+/* El icono de la nota lo dibuja la página (21 dic, cam-redaccion-iconos.js): la idea sale
+ * del título y la entradilla, con el balón de su deporte. El modelo gratis no es de fiar
+ * para la primera portada (balón de otro deporte, flechas al revés, letras inventadas):
+ * queda como un dibujo más al final de «Otro icono». */
 async function generateArt() {
   const pkg = state.pkg;
-  if (!pkg || state.artStatus === 'loading') return;
+  if (!pkg || pkg.kind === 'power_rankings' || state.artStatus === 'loading') return;
   state.artStatus = 'loading'; state.artError = ''; paintArtBar();
   const sport = artSport(pkg), run = state.artRun = (state.artRun || 0) + 1;
-  // «Otro icono» va pasando: escalones, flecha y uno de la IA sin dirección.
-  const trend = trendOf(pkg), turn = (state.artTurn = (state.artTurn || 0) + 1) - 1;
-  const shape = trend ? ['escalones', 'flecha', ''][turn % 3] : '';
-  const escena = !trend ? pkg.escena : BALL[ballKey(sport)][1] + (trend === 'baja' ? ' beside a cracked stone column' : ' inside a laurel wreath');
+  const {dibujos} = Icons.idea(pkg), list = state.estado?.imagenes ? [...dibujos, 'ia'] : dibujos;
+  const turn = (state.artTurn = (state.artTurn || 0) + 1) - 1, pick = list[turn % list.length];
+  const house = async name => normalizeIcon(await Icons.dibujar(name, sport));
+  let art = null, note = '';
   try {
-    const draw = async () => {
-      if (shape) return trendIcon(trend, shape, sport);
-      const out = await callFunction({accion: 'ilustrar', escena, sport, kind: pkg.kind, title: pkg.title});
-      if (!pkg.escena && out.escena) pkg.escena = out.escena;
-      return out.icono ? normalizeIcon(await loadImage(out.icono)) : null;
-    };
-    let art = await draw();
-    // Salió cortado, vacío o lleno: se pide otro una sola vez; si tampoco, el de la casa.
-    if (!art?.good) {
-      const again = await draw().catch(() => null);
-      if (again?.good) art = again;
-      else {
-        const house = await houseIcon(sport);
-        if (house) art = house;
-        else if (!art) throw Error('El icono no salió bien. Prueba con «Otro icono».');
+    if (pick === 'ia') {
+      try {
+        const out = await callFunction({accion: 'ilustrar', escena: pkg.escena, sport, kind: pkg.kind, title: pkg.title});
+        art = out.icono ? normalizeIcon(await loadImage(out.icono)) : null;
+        if (art?.good) art.ai = true;
+        else { art = null; note = 'La IA no dibujó nada que sirva.'; }
+      } catch (e) {
+        note = friendly(e, 'La IA no respondió.');
+        if (e.status === 409) refreshEstado().catch(() => {});
       }
     }
+    if (!art) art = await house(pick === 'ia' ? dibujos[0] : pick);
     if (run !== state.artRun) return; // ya se dibuja el de otra nota
-    state.art = {icon: art.icon, bg: ICON_BG, house: Boolean(art.house)};
+    state.art = {icon: art.icon, bg: ICON_BG, ai: Boolean(art.ai), name: art.ai ? 'ia' : pick === 'ia' ? dibujos[0] : pick, note};
     state.useArt = true; state.artStatus = 'ready';
   } catch (e) {
-    const house = await houseIcon(sport);
     if (run !== state.artRun) return;
-    if (house) { state.art = house; state.useArt = true; }
-    state.artStatus = 'error'; state.artError = friendly(e, 'No se pudo dibujar el icono.') + (house ? ' Mientras, va uno de la casa.' : '');
-    if (e.status === 409) refreshEstado().catch(() => {});
+    state.artStatus = 'error'; state.artError = friendly(e, 'No se pudo dibujar el icono.');
   }
   state.artSport = sport;
   // Cambió el deporte mientras se dibujaba: otro, con el balón bueno.
-  if (!sameBall(sport, artSport(pkg))) return generateArt();
+  if (!sameBall(sport, artSport(pkg))) { state.artTurn = turn; return generateArt(); }
   paintArtBar(); renderSlides();
 }
 /* Guardar las fotos del carrusel (17 dic): «Guardar imágenes» desde la hoja de
@@ -2101,6 +2048,6 @@ function closeDialog() { const d = $('#rdDialog'); if (d.open && d.close) d.clos
 $('#rdConnectionsButton')?.addEventListener('click', openConnections);
 $('#rdDialog')?.addEventListener('click', ev => { if (ev.target === ev.currentTarget) closeDialog(); });
 
-window.camRedaccion = Object.freeze({_state: () => state, _guided: guided, _readSport: readSport, _pickSport: pickSport, _trendOf: trendOf, _trendIcon: trendIcon, _normalize: normalize, _articleHtml: articleHtml, refresh: boot});
+window.camRedaccion = Object.freeze({_state: () => state, _guided: guided, _readSport: readSport, _pickSport: pickSport, _normalizeIcon: normalizeIcon, _normalize: normalize, _articleHtml: articleHtml, refresh: boot});
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

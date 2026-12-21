@@ -167,32 +167,24 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
   «Otra versión» o «Dejar el mío»; después, «Deshacer». Usa Claude si está, si no los modelos
   (gratis). No cambia lo que se piensa ni inventa datos; en X conserva `{enlace}`.
 
-## Iconos como las publicaciones (12 dic)
-- Lo que dibuja la IA es un **icono dorado plano sobre azul marino**, como los de Instagram
-  (al principio con `icono-podio.jpg` e `icono-caida.jpg`, sacadas de la
-  captura del Instagram que mandó Eduard). FLUX.2 [klein] 4B, 1024×1024, ≈115 neuronas.
-- Portada del carrusel (noticia/opinión): logo, el icono grande y el titular; cierre con el
-  icono arriba; portada web/X: el icono centrado sobre su azul. En rankings el icono va solo
-  en el cierre (la portada es el podio).
-
-- **Por deporte (21 dic)**: una opinión del Manchester United salió con un balón de americano
-  (la única referencia con balón era la de NFL y «football» es ambiguo en inglés). Ahora la
-  referencia va por deporte (`icono-balon-solo.jpg` en fútbol, `icono-nfl-solo.jpg`, `icono-tenis.jpg`…; un solo objeto, para que copie el estilo y no la escena), la escena se corrige
-  (`sportScene`) y el prompt dice qué balón es (`BALL_RULE`).
-- **Medidas fijas (21 dic)**: la página pasa el icono a los dos colores de la casa (`#021B43`
-  y `#FABC55`), quita motas y lo centra al 78 % del cuadro (`normalizeIcon`). Si llega
-  cortado por el borde o casi vacío, pide otro una vez; si tampoco sale (o no hay cupo), va
-  un icono de la casa del mismo deporte (`HOUSE_ICON`).
-- **Qué dibujar (21 dic)**: `SCENE_GUIDE` une cada idea con sus objetos (crisis = flecha que
-  baja, escalones…). El corte entre los dos colores va donde hay menos píxeles, para que un
-  tono intermedio no quede a manchas.
-- **Lo que sube y lo que baja lo dibuja la página (21 dic)**: FLUX no respeta la dirección (a
-  una nota del descenso le puso una flecha hacia arriba). `trendOf` lo decide por el título, la
-  entradilla y la escena, y `trendIcon` dibuja escalones o flecha con el balón del deporte.
-  «Otro icono» pasa por escalones, flecha y uno de la IA sin dirección.
-- **El deporte lo dice el texto (21 dic)**: `readSport` puntúa las palabras del texto y corrige
-  al modelo cuando no hay dudas (deporte, sección y balón). Cambiar «Deporte» o «Sección»
-  vuelve a dibujar el icono; al volver y preparar otra nota no se queda el icono anterior.
+## Iconos de las portadas (21 dic)
+- **Los dibuja la página** (`assets/cam-redaccion-iconos.js`): 18 dibujos (trofeo, corona, laurel,
+  podio, escalones que bajan o suben, calendario, maleta, venda, silbato…) con el balón de
+  cada deporte, en `#021B43` y `#FABC55`. No gastan cupo y salen siempre igual de bien.
+- **La idea** (`idea(pkg)`) sale del título, luego de la escena del modelo y de la entradilla.
+  Lo que baja manda: a una nota del descenso no le puede salir una flecha hacia arriba.
+- **El deporte lo dice el texto**: `readSport` puntúa las palabras y corrige al modelo cuando no
+  hay dudas (deporte, sección y balón). Cambiar «Deporte» o «Sección» vuelve a dibujarlo; al
+  volver y preparar otra nota no se queda el icono anterior.
+- **La IA es el último de «Otro icono»** (FLUX.2 [klein] 4B, un ejemplo de estilo por deporte en
+  `assets/redaccion-base/`, ≈115 neuronas). Probado de verdad el 21 dic: puso un balón de
+  americano al United, una flecha al revés y las letras «AMERICAN FOOBAL». `normalizeIcon` lo
+  pasa a los dos colores, lo centra al 78 % y lo descarta si está cortado, vacío o hecho de
+  trazos finos; entonces va uno de la página y se avisa.
+- Portada del carrusel: logo, icono grande y titular; cierre con el icono; web/X: el icono
+  centrado. Los rankings no llevan icono.
+- Para añadir un dibujo: una función en `DRAW` (cuadro de 1000 × 1000) y su nombre en `FAMILY`.
+- **Cifras en letras**: `inventos` también quita las que no dijo el admin («siete partidos»).
 
 ## Redactar como nota o dejarla como se escribió (12 dic)
 - En la página: «El texto de la nota» → **Que la redacte como nota** (por defecto; la
