@@ -32,8 +32,8 @@
    verdad, con las dos fichas siguientes asomando detrás. El voto es inmediato (se guarda por
    detrás): la ficha sale volando y la siguiente sube a su sitio, sin repintar la página.
    Debajo queda «Tu voto» (resultado y «Comentar», que abre la conversación). En la ficha,
-   «Añade por qué» deja escribir antes de votar: se publica junto con el voto. Cada ficha
-   lleva arriba el partido con los escudos (cam-takes-vitrina.js).
+   «Añade tu razón» deja escribir antes de votar. La ficha tiene forma de entrada de
+   estadio y conserva el partido junto a las comillas (cam-takes-vitrina.js).
 
    21 dic 2026 (pedido de Eduard, «limpiar el texto»): sin «El Oráculo · Takes»; el título es
    «¿Qué crees que solo tú crees?» y debajo «Crea tu Take. Una vez publicado, quedará para la
@@ -691,7 +691,8 @@
   }
 
   // Opinar antes de votar (opcional): se publica en la conversación junto con el voto.
-  const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4';
+  const PENCIL = 'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4';
+  const CHEVRON = 'M9 5l7 7-7 7';
   function opinion(t, top) {
     const id = String(t.id);
     const box = make('div', 'cam-tk-opinion');
@@ -719,7 +720,9 @@
     }
     const open = make('button', 'cam-tk-opinion-open');
     open.type = 'button';
-    open.append(icon(PENCIL, 16), make('span', null, 'Añade por qué (opcional)'));
+    const label = make('span', null, 'Añade tu razón ');
+    label.append(make('span', 'cam-tk-optional', '(opcional)'));
+    open.append(icon(PENCIL, 18), label, icon(CHEVRON, 18));
     if (top) open.addEventListener('click', () => {
       state.opinion = id;
       const fresh = opinion(t, true);
@@ -728,6 +731,21 @@
     });
     box.append(open);
     return box;
+  }
+
+  const SPORT_ICON = {
+    nfl: 'M4 20C0 16 6 3 17 3Q21 3 21 7C21 17 8 24 4 20ZM8 16l8-8M8.5 12.5l3 3M11 10l3 3M13.5 7.5l3 3',
+    futbol: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7l5 3-2 6H9l-2-6zM12 7V2M17 10l4-1M15 16l3 4M9 16l-3 4M7 10 3 9',
+    otros: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3q0 6 5 6M17 6h4q0 6-5 6M12 14v6M8 20h8'
+  };
+  function ticketHeader(t) {
+    const row = make('div', 'cam-tk-card-top');
+    const by = make('span', 'cam-tk-by');
+    by.append(make('span', 'cam-tk-avatar', (t.author || '?').charAt(0).toUpperCase()), make('span', null, '@' + (t.author || 'aficionado')));
+    const sport = make('span', 'cam-tk-league');
+    sport.append(icon(SPORT_ICON[sportOf(t)], 23), make('span', null, league(t)));
+    row.append(by, sport);
+    return row;
   }
 
   // Una ficha del mazo. depth 0 = la de arriba; 1 y 2 asoman detrás (sin poder tocarlas).
@@ -739,20 +757,21 @@
       card.setAttribute('aria-hidden', 'true');
       card.inert = true;
     }
+    card.classList.add('is-ticket');
+    card.dataset.sport = sportOf(t);
+    const quote = make('div', 'cam-tk-quote');
+    const line = make('div', 'cam-tk-quote-line');
+    const mark = make('span', 'cam-tk-quote-mark', '“');
+    mark.setAttribute('aria-hidden', 'true');
+    line.append(mark);
     const v = vitrina();
-    const head = v?.deckHead ? v.deckHead(t, context()) : null;
-    if (head) card.append(head);
+    const match = v?.deckMatch?.(t, context());
+    if (match) line.append(match);
+    quote.append(line, titleButton(t, 'cam-tk-card-title', v?.deckMatch ? shortTitleOf(t) : null));
+    const cut = make('div', 'cam-tk-perforation');
+    cut.setAttribute('aria-hidden', 'true');
+    card.append(ticketHeader(t), quote, cut);
     const body = make('div', 'cam-tk-card-body');
-    if (!head) {
-      const row = make('div', 'cam-tk-card-top');
-      row.append(make('span', 'cam-tk-league', league(t)));
-      const when = whenLabel(t);
-      if (when) row.append(make('span', 'cam-tk-when', when));
-      body.append(row);
-    }
-    const by = make('span', 'cam-tk-by');
-    by.append(make('span', 'cam-tk-avatar', (t.author || '?').charAt(0).toUpperCase()), make('span', null, '@' + (t.author || 'aficionado')));
-    body.append(by, titleButton(t, 'cam-tk-card-title', head ? shortTitleOf(t) : null));
 
     if (voted) {
       const yes = Number(t.my_vote) === 1;
@@ -764,13 +783,15 @@
       const [headline, line] = sideLine(t, yes);
       said.append(make('p', 'cam-tk-said-head', headline), make('p', 'cam-tk-reveal-text', line));
       reveal.append(make('p', 'cam-tk-reveal-mine ' + (yes ? 'is-yes' : 'is-no'), 'Dijiste: ' + (yes ? 'Va a pasar' : 'No va a pasar')), legend, bar(pct, 'is-big'), said);
-      body.append(make('span', 'cam-tk-card-grow'), reveal);
+      body.append(reveal);
       reveal.append(afterVote(t, n, yes));
     } else {
-      body.append(opinion(t, top), make('span', 'cam-tk-card-grow'));
+      body.append(opinion(t, top));
       const choices = make('div', 'cam-tk-choices');
       const no = make('button', 'cam-tk-choice is-no', 'No va a pasar');
       const yes = make('button', 'cam-tk-choice is-yes', 'Va a pasar');
+      no.prepend(icon('M5 5l14 14M19 5 5 19', 20));
+      yes.prepend(icon('M3 12l6 6L21 5', 22));
       no.type = yes.type = 'button';
       if (top) {
         no.addEventListener('click', e => vote(t, -1, card, { keyboard: e.detail === 0 }));
@@ -780,10 +801,11 @@
       const foot = make('div', 'cam-tk-card-foot');
       const tip = make('p', 'cam-tk-swipe-tip');
       tip.setAttribute('aria-hidden', 'true');
-      tip.append(make('span', 'is-no', '‹ No'), make('span', null, 'desliza la ficha'), make('span', 'is-yes', 'Sí ›'));
+      tip.append(icon('M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5', 22), 'Desliza para votar');
       foot.append(tip);
       if (n > 1) {
         const skip = make('button', 'cam-tk-skip', 'Saltar');
+        skip.append(icon(CHEVRON, 18));
         skip.type = 'button';
         if (top) skip.addEventListener('click', e => skipTop(e.detail === 0));
         foot.append(skip);

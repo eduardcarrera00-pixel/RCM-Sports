@@ -1,5 +1,5 @@
 /* CAM SPORTS · Sección Takes «El Oráculo» (18 dic 2026). Ver assets/cam-takes-oraculo.js.
-   Noche: tarjeta crema sobre azul. Día: la tarjeta pasa a azul noche (como «La cita»).
+   Entradas del mazo: papel crema y franja de cancha en los dos temas.
    Con la sección abierta solo se ve ella dentro de #mainContent (y el carril de atajos
    del ordenador). */
 
@@ -67,17 +67,116 @@ html body #mainContent #camTakesPage .cam-tk-card { position: relative !importan
 html:not(.dark) body #mainContent #camTakesPage .cam-tk-card { box-shadow: 0 22px 40px -26px rgba(11, 34, 51, .55) !important; }
 html body #mainContent #camTakesPage .cam-tk-card-body { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; gap: 14px !important; padding: 18px 20px 14px !important; }
 html body #mainContent #camTakesPage .cam-tk-card-grow { flex: 1 1 0 !important; min-height: 0 !important; margin-top: -14px !important; }
-html body #mainContent #camTakesPage .cam-tk-card-top { display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 10px !important; }
-html body #mainContent #camTakesPage .cam-tk-league { font: 700 11px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--tk-paper-kicker) !important; }
-html body #mainContent #camTakesPage .cam-tk-when { flex-shrink: 0 !important; height: 24px !important; padding: 0 10px !important; border: 1px solid color-mix(in srgb, var(--tk-paper-kicker) 40%, transparent) !important; border-radius: 12px !important; color: var(--tk-paper-kicker) !important; font: 600 12px/22px Inter, system-ui, sans-serif !important; }
-html body #mainContent #camTakesPage .cam-tk-card-title { display: block !important; width: 100% !important; padding: 0 !important; border: 0 !important; background: none !important; text-align: left !important; color: var(--tk-paper-ink) !important; font: italic 600 23px/1.28 "Playfair Display", Georgia, serif !important; box-shadow: none !important; }
-html body #mainContent #camTakesPage .cam-tk-by { display: flex !important; align-items: center !important; gap: 8px !important; font: 600 14px/1.2 Inter, system-ui, sans-serif !important; color: var(--tk-paper-ink) !important; }
-html body #mainContent #camTakesPage .cam-tk-avatar { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 28px !important; height: 28px !important; border-radius: 50% !important; background: var(--tk-paper-kicker) !important; color: var(--tk-paper) !important; font: 600 12px/1 Inter, system-ui, sans-serif !important; }
-html body #mainContent #camTakesPage .cam-tk-choices { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; padding-top: 4px !important; }
-html body #mainContent #camTakesPage .cam-tk-choice { height: 54px !important; border-radius: 27px !important; font: 600 15px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
-html body #mainContent #camTakesPage .cam-tk-choice.is-no { border: 1.5px solid var(--tk-no-bd) !important; background: transparent !important; color: var(--tk-no-ink) !important; }
-html body #mainContent #camTakesPage .cam-tk-choice.is-yes { border: 0 !important; background: var(--tk-yes-bg) !important; color: var(--tk-yes-ink) !important; }
-html body #mainContent #camTakesPage .cam-tk-skip { flex-shrink: 0 !important; height: 36px !important; padding: 0 12px !important; border: 0 !important; background: none !important; color: var(--tk-paper-muted) !important; font: 600 13px/1 Inter, system-ui, sans-serif !important; text-decoration: underline !important; text-underline-offset: 3px !important; box-shadow: none !important; }
+
+/* La entrada del estadio mantiene el papel claro en ambos temas. El final del mazo
+   conserva su diseño, y solo la zona de la predicción crece al igualar las alturas. */
+html body #mainContent #camTakesPage .cam-tk-card.is-ticket {
+  --tk-paper: #fff4e5; --tk-paper-ink: #081f34; --tk-paper-muted: #506073; --tk-paper-kicker: #0a3268;
+  --tk-yes-bg: #073b83; --tk-yes-ink: #fff; --tk-no-ink: #94301f; --tk-no-bd: #a63823;
+  --tk-green-strong: #216745; --tk-gold: #996615;
+  --tk-art: url("cam-ticket-trophy.svg");
+  --tk-inset: clamp(14px, 4.8vw, 26px);
+  background: transparent !important;
+}
+html body #mainContent #camTakesPage .is-ticket[data-sport="nfl"] { --tk-art: url("cam-ticket-helmet.svg"); }
+html body #mainContent #camTakesPage .is-ticket[data-sport="futbol"] { --tk-art: url("cam-ticket-ball.svg"); }
+html body #mainContent #camTakesPage .cam-tk-card-top {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 58px; padding: 10px var(--tk-inset);
+  color: #fff9f1; border-bottom: 2px solid #dcab41;
+  background: linear-gradient(112deg, #083960, #0b4777 56%, #052c4c);
+}
+html body #mainContent #camTakesPage .cam-tk-card-top::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: repeating-linear-gradient(115deg, #acd9ff26 0 1px, transparent 1px 12px);
+}
+html body #mainContent #camTakesPage [data-sport="nfl"] > .cam-tk-card-top::before {
+  background: repeating-linear-gradient(90deg, #bce2ff55 0 1.5px, transparent 1.5px 4%) bottom / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, #bce2ff35 0 1.5px, transparent 1.5px 20%) center;
+  transform: perspective(180px) rotateX(24deg) scale(1.1);
+}
+html body #mainContent #camTakesPage [data-sport="futbol"] > .cam-tk-card-top::before {
+  background: radial-gradient(circle at center, #a4ddff40 0 2px, transparent 2px 23px, #a4ddff40 23px 24px, transparent 24px),
+    linear-gradient(90deg, transparent 49.8%, #a4ddff40 49.8% 50.2%, transparent 50.2%),
+    repeating-linear-gradient(90deg, #ffffff09 0 10%, transparent 10% 20%);
+  transform: skewX(-12deg);
+}
+html body #mainContent #camTakesPage :is(.cam-tk-by, .cam-tk-league) {
+  display: flex !important; align-items: center; gap: 8px; min-width: 0;
+  overflow-wrap: anywhere; color: inherit !important; font: 700 15px/1.2 Inter, system-ui, sans-serif !important;
+}
+html body #mainContent #camTakesPage .cam-tk-league {
+  max-width: 47%; flex-shrink: 0; gap: 6px; text-align: right;
+  font: 700 15px/1.2 Georgia, serif !important; letter-spacing: .025em;
+}
+html body #mainContent #camTakesPage .cam-tk-league svg { flex: none; transform: rotate(5deg); }
+html body #mainContent #camTakesPage .cam-tk-avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 31px; height: 31px; border-radius: 50%; background: var(--tk-paper); color: #082e50;
+  font: 700 14px/1 Inter, system-ui, sans-serif;
+}
+
+html body #mainContent #camTakesPage .cam-tk-quote {
+  position: relative; isolation: isolate; flex: 1 0 auto; display: flex; flex-direction: column; gap: 7px;
+  background: var(--tk-paper); padding: 10px var(--tk-inset) 22px; min-height: 158px;
+}
+html body #mainContent #camTakesPage .cam-tk-quote::before {
+  content: ""; pointer-events: none; position: absolute; inset: 0 0 0 auto; z-index: -1;
+  width: min(36%, 152px); opacity: .38;
+  background: var(--tk-art) right bottom / 100% auto no-repeat;
+  mask-image: linear-gradient(to top, #000 12px, #000a 65px, #0002 120px);
+}
+html body #mainContent #camTakesPage .cam-tk-quote-line {
+  display: flex; align-items: center; gap: 10px; color: #b98223; min-height: 24px;
+}
+html body #mainContent #camTakesPage .cam-tk-quote-line::after {
+  content: ""; flex: 1; height: 1px; background: currentColor; opacity: .8;
+}
+html body #mainContent #camTakesPage .cam-tk-quote-mark { height: 22px; font: bold 50px/.91 Georgia, serif !important; }
+html body #mainContent #camTakesPage .cam-tk-match {
+  display: flex; align-items: center; order: 1; gap: 5px; color: var(--tk-paper-muted);
+  font: 700 11px/1.2 Inter, system-ui, sans-serif;
+}
+html body #mainContent #camTakesPage .cam-tk-when { font-weight: 600; margin-left: 3px; }
+html body #mainContent #camTakesPage .cam-tk-card-title {
+  display: block !important; width: 100% !important; padding: 0 !important; border: 0 !important;
+  background: none !important; text-align: left !important; color: var(--tk-paper-ink) !important;
+  font: italic 700 clamp(21px, 6.45vw, 31px)/1.19 "Libre Baskerville", Georgia, serif !important;
+  text-shadow: 0 0 3px var(--tk-paper), 0 0 6px var(--tk-paper);
+  letter-spacing: -.015em; text-wrap: pretty; overflow-wrap: anywhere; box-shadow: none !important;
+}
+html body #mainContent #camTakesPage .cam-tk-perforation {
+  flex: none; height: 16px; display: flex; align-items: center;
+  background: radial-gradient(circle at left, transparent 7px, var(--tk-paper) 8px) left / 51% 100% no-repeat,
+    radial-gradient(circle at right, transparent 7px, var(--tk-paper) 8px) right / 51% 100% no-repeat;
+}
+html body #mainContent #camTakesPage .cam-tk-perforation::after {
+  content: ""; flex: 1; margin: 0 12px; height: 1.5px;
+  background: repeating-linear-gradient(90deg, #bb892f 0 6px, transparent 6px 10px);
+}
+html body #mainContent #camTakesPage .is-ticket .cam-tk-card-body {
+  flex: none !important; background: var(--tk-paper); gap: 7px !important; padding: 0 calc(var(--tk-inset) - 4px) 9px !important;
+}
+html body #mainContent #camTakesPage .cam-tk-choices {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important;
+}
+html body #mainContent #camTakesPage .cam-tk-choice {
+  display: flex !important; align-items: center; justify-content: center; gap: 6px;
+  min-height: 48px; padding: 8px 4px !important; border: 0 !important; color: #fff !important;
+  font: 700 clamp(12px, 3.65vw, 16px)/1.2 Inter, system-ui, sans-serif !important;
+  box-shadow: none !important;
+}
+html body #mainContent #camTakesPage .cam-tk-choice svg { flex: none; stroke-width: 3; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-no { background: linear-gradient(110deg, #ae3824, #98240f) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-yes { background: linear-gradient(110deg, #052c68, #08438d) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice:active { filter: brightness(.85); }
+html body #mainContent #camTakesPage .cam-tk-skip {
+  display: inline-flex; align-items: center; flex: none; gap: 3px; min-height: 44px; padding: 0 4px 0 10px !important;
+  border: 0 !important; background: none !important; color: var(--tk-paper-ink) !important;
+  font: 700 15px/1 Georgia, serif !important; box-shadow: none !important;
+}
+
 html body #mainContent #camTakesPage .cam-tk-reveal { display: flex !important; flex-direction: column !important; gap: 8px !important; }
 html body #mainContent #camTakesPage .cam-tk-reveal-legend { display: flex !important; justify-content: space-between !important; font: 600 13px/1.2 Inter, system-ui, sans-serif !important; }
 html body #mainContent #camTakesPage .cam-tk-card .cam-tk-reveal-legend .is-yes { color: var(--tk-green-strong) !important; }
@@ -189,28 +288,29 @@ html body #mainContent #camTakesPage .cam-tk-card.is-arriving { animation: cam-t
 html body #mainContent #camTakesPage .cam-tk-card.is-swipe { touch-action: pan-y !important; -webkit-user-select: none !important; user-select: none !important; cursor: grab !important; transform-origin: 50% 110% !important; }
 html body #mainContent #camTakesPage .cam-tk-card.is-dragging { cursor: grabbing !important; will-change: transform; }
 
-/* Cabeza: el partido con los escudos (cam-takes-vitrina.js), en los colores de la ficha */
-html body #mainContent #camTakesPage .cam-tk-card > .cam-tkv-plaque.is-deck { min-height: 0 !important; padding: 32px 16px 14px !important; }
-html body #mainContent #camTakesPage .cam-tk-card > .cam-tkv-plaque.is-deck .cam-tkv-mark { display: none !important; }
-html body #mainContent #camTakesPage .cam-tk-card > .cam-tkv-plaque.is-deck .cam-tkv-solo { padding: 0 4px !important; }
-html body #mainContent #camTakesPage .cam-tkv-deck-kicker { position: absolute !important; top: 11px !important; left: 0 !important; right: 0 !important; z-index: 1 !important; text-align: center !important; font: 700 10.5px/1 Cinzel, Georgia, serif !important; letter-spacing: .22em !important; text-transform: uppercase !important; color: var(--tk-paper-kicker) !important; }
-
 /* Opinar antes de votar */
 html body #mainContent #camTakesPage .cam-tk-opinion { display: flex !important; flex-direction: column !important; gap: 6px !important; }
-html body #mainContent #camTakesPage .cam-tk-opinion-open { display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; width: 100% !important; height: 42px !important; padding: 0 14px !important; border: 1px dashed color-mix(in srgb, var(--tk-paper-ink) 34%, transparent) !important; border-radius: 21px !important; background: transparent !important; color: var(--tk-paper-muted) !important; font: 600 13.5px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
-html body #mainContent #camTakesPage .cam-tk-opinion-open svg { flex-shrink: 0 !important; }
-html body #mainContent #camTakesPage .cam-tk-opinion-field { box-sizing: border-box !important; display: block !important; width: 100% !important; min-height: 66px !important; max-height: 168px !important; padding: 10px 14px !important; border: 1px solid color-mix(in srgb, var(--tk-paper-ink) 28%, transparent) !important; border-radius: 16px !important; background: color-mix(in srgb, var(--tk-paper-ink) 4%, var(--tk-paper)) !important; color: var(--tk-paper-ink) !important; font: 400 15px/1.45 Inter, system-ui, sans-serif !important; resize: none !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tk-opinion-open {
+  display: flex !important; align-items: center; gap: 9px; width: 100%; min-height: 44px;
+  padding: 0 6px !important; border: 0 !important; background: transparent !important;
+  color: var(--tk-paper-ink) !important; text-align: left; font: 700 14px/1.25 Inter, system-ui, sans-serif !important;
+  box-shadow: none !important;
+}
+html body #mainContent #camTakesPage .cam-tk-opinion-open svg { flex-shrink: 0; }
+html body #mainContent #camTakesPage .cam-tk-opinion-open svg:last-child { margin-left: auto; }
+html body #mainContent #camTakesPage .cam-tk-optional { color: var(--tk-paper-muted); font-weight: 400; }
+html body #mainContent #camTakesPage .cam-tk-opinion-field { box-sizing: border-box !important; display: block !important; width: 100% !important; min-height: 66px !important; max-height: 168px !important; padding: 10px 14px !important; border: 1px solid color-mix(in srgb, var(--tk-paper-ink) 28%, transparent) !important; border-radius: 16px !important; background: color-mix(in srgb, var(--tk-paper-ink) 4%, var(--tk-paper)) !important; color: var(--tk-paper-ink) !important; font: 400 16px/1.45 Inter, system-ui, sans-serif !important; resize: none !important; box-shadow: none !important; }
 html body #mainContent #camTakesPage .cam-tk-opinion-field::placeholder { color: var(--tk-paper-muted) !important; opacity: .85 !important; }
 html body #mainContent #camTakesPage .cam-tk-opinion-field:focus { outline: 2px solid var(--tk-paper-kicker) !important; outline-offset: 1px !important; }
 html body #mainContent #camTakesPage .cam-tk-opinion-note { font: 500 12px/1.3 Inter, system-ui, sans-serif !important; color: var(--tk-paper-muted) !important; }
 
-/* Pie de la ficha: pista de deslizar (pantallas táctiles) y Saltar */
-html body #mainContent #camTakesPage .cam-tk-card-foot { display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important; min-height: 36px !important; margin-top: -4px !important; }
-html body #mainContent #camTakesPage .cam-tk-swipe-tip { display: none !important; flex: 1 1 auto !important; margin: 0 !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; font: 600 12px/1.2 Inter, system-ui, sans-serif !important; color: var(--tk-paper-muted) !important; }
-html body #mainContent #camTakesPage .cam-tk-swipe-tip .is-no { color: var(--tk-no-ink) !important; }
-html body #mainContent #camTakesPage .cam-tk-swipe-tip .is-yes { color: var(--tk-yes-bg) !important; }
-@media (hover: none) and (pointer: coarse) {
-  html body #mainContent #camTakesPage .cam-tk-swipe-tip { display: flex !important; }
+/* Pie de la ficha */
+html body #mainContent #camTakesPage .cam-tk-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -4px;
+}
+html body #mainContent #camTakesPage .cam-tk-swipe-tip {
+  display: flex !important; align-items: center; gap: 7px; margin: 0 !important; padding-left: 4px !important;
+  font: 700 14px/1.2 Georgia, serif !important; color: var(--tk-paper-muted) !important;
 }
 
 /* Los sellos que asoman al arrastrar */
@@ -272,7 +372,12 @@ html body #mainContent #camTakesPage .cam-tk-receipt-btn .cam-tk-comment-count {
 @layer cam-rounded-editorial {
   html body #mainContent #camTakesPage .cam-tk-card .cam-tk-swipe-stamp { border-radius: 10px !important; }
   html body #mainContent #camTakesPage .cam-tk-stack > .cam-tk-card { border-radius: 28px !important; }
-  html body #mainContent #camTakesPage .cam-tk-card > .cam-tkv-plaque.is-deck { border-radius: 0 !important; }
+  html body #mainContent #camTakesPage .cam-tk-card.is-ticket { border-radius: 22px !important; }
+  html body #mainContent #camTakesPage .is-ticket > :is(.cam-tk-card-top, .cam-tk-quote, .cam-tk-perforation, .cam-tk-card-body),
+  html body #mainContent #camTakesPage .is-ticket .cam-tk-card-title { border-radius: 0 !important; }
+  html body #mainContent #camTakesPage .is-ticket :is(.cam-tk-choice, .cam-tk-opinion-open, .cam-tk-opinion-field) { font-family: Inter, system-ui, sans-serif !important; }
+  html body #mainContent #camTakesPage .is-ticket .cam-tk-avatar { border-radius: 50% !important; }
+  html body #mainContent #camTakesPage .is-ticket .cam-tk-choice { border-radius: 13px !important; }
   html body #mainContent #camTakesPage .cam-tk-receipt { border-radius: 22px !important; }
   html body #mainContent #camTakesPage .cam-tk-receipt-mark { border-radius: 50% !important; }
   html body #mainContent #camTakesPage .cam-tk-opinion-field { border-radius: 16px !important; }

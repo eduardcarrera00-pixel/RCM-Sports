@@ -729,15 +729,15 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 - En el mazo «¿Va a pasar?» la ficha se arrastra como en Tinder: a la derecha vota «Va a pasar», a la izquierda «No va a pasar». Pasa con un 30 % del ancho o con un gesto rápido; si no, vuelve a su sitio. En vertical la página baja con normalidad y no cambia de sección (`data-cam-no-swipe`).
 - Mientras se arrastra asoma el sello del lado (verde «Va a pasar», rojo «No va a pasar»). Los botones siguen ahí para quien no quiera deslizar.
 - Después de votar queda lo de siempre: el resultado, «Comentar» (el cuadro empieza con «Va a pasar porque…» o «No va a pasar porque…») y «Siguiente Take ›».
-- En pantallas táctiles, una pista «‹ No · desliza la ficha · Sí ›» y un amago una vez al día hasta que la persona desliza por primera vez. Sin amago con movimiento reducido.
+- Al pie, «Desliza para votar» y «Saltar» si hay otra ficha. En pantallas táctiles, un amago una vez al día hasta que la persona desliza por primera vez. Sin amago con movimiento reducido.
 - Prueba: `python3 -B tests/takes-deslizar.py`.
 
 ## Mazo de Takes fluido y opinar antes de votar · 21 dic 2026 (2.ª vuelta)
 
 - Mazo de verdad: la ficha de arriba y las dos siguientes asomando detrás (mismo alto, `inert`). Al arrastrar, la de atrás crece; al votar, la ficha sale volando con la velocidad del dedo y la de atrás ocupa su sitio. Si no llega, vuelve con un pequeño rebote.
 - El voto es inmediato: la sesión se lee del navegador (`getSession`) y `ae_vote_free_take` se guarda por detrás. Si falla, el Take vuelve arriba y «Tu voto» lo dice. Al votar solo se repinta el mazo, nunca la página entera; con una ficha en el aire o bajo el dedo, cualquier repintado espera a que termine.
-- Cada ficha lleva arriba el partido (escudos, «VS» y la fecha) con los colores de la ficha (`camTakesVitrina.deckHead`); el título va sin la fecha.
-- «Añade por qué (opcional)» abre un cuadro antes de votar; el texto se publica en la conversación con el voto (`ae_post_take_reply`).
+- La ficha del mazo tiene forma de entrada de estadio en ambos temas. La franja azul reúne el autor y la liga. En el papel crema, las comillas doradas comparten línea con los escudos, «VS» y la fecha cuando corresponda (`camTakesVitrina.deckMatch`). La predicción va en cursiva. El grabado cambia entre casco de NFL, balón de fútbol y trofeo para otros deportes.
+- Debajo de la línea perforada, «Añade tu razón (opcional)» abre un cuadro antes de votar. El texto se publica en la conversación con el voto (`ae_post_take_reply`).
 - Debajo del mazo, «Tu voto»: lo que dijiste, con quién vas, el % y «Comentar» (abre la conversación con el cuadro listo) o «Ver» si ya opinaste.
 - Al acabar: «Ya dijiste lo tuyo» con «Ver mis votos» (repasa las fichas votadas, con resultado y comentario) y «Publicar mi Take».
 - Prueba: `python3 -B tests/takes-deslizar.py`.

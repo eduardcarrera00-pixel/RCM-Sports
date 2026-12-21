@@ -921,22 +921,31 @@
     if (!ensureTeams(render)) { /* al llegar los escudos se vuelve a pintar */ }
   }
 
-  // Cabeza de la ficha del mazo «¿Va a pasar?» (21 dic 2026): los dos escudos con «VS» y la fecha,
-  // o el icono del deporte con la competición. Los colores los pone la ficha (cam-takes-oraculo.css).
-  function deckHead(t, ctx) {
+  // En la entrada del mazo, el partido comparte la línea de las comillas.
+  function deckMatch(t, ctx) {
     lastCtx = ctx;
     ensureTeams(ctx.rerender);
-    const p = plaque(t, 'open', ctx);
-    p.classList.add('is-deck');
-    if (!p.querySelector('.cam-tkv-solo')) p.prepend(make('span', 'cam-tkv-deck-kicker', ctx.league(t)));
-    return p;
+    const { home, away, hs, as } = matchup(t, ctx.verdictOf(t));
+    const d = ctx.decides(t);
+    if (!home && !d) return null;
+    const row = make('span', 'cam-tk-match');
+    const badge = team => {
+      const mark = crest(team, 29, 'is-mini');
+      mark.setAttribute('role', 'img');
+      mark.setAttribute('aria-label', team.full || team.name);
+      return mark;
+    };
+    if (home) row.append(badge(home));
+    if (away) row.append(make('span', null, hs == null ? 'VS' : hs + '–' + as), badge(away));
+    if (d) row.append(make('span', 'cam-tk-when', DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]));
+    return row;
   }
 
   // Tras un voto o un comentario nuevo, «Se está debatiendo» vuelve a leer lo último que se dijo.
   document.addEventListener('ae:takes-updated', () => talks.clear());
 
   window.camTakesVitrina = Object.freeze({
-    deckHead, shortTitle, miniMatch,
+    deckMatch, shortTitle, miniMatch,
     rows: ctx => { lastCtx = ctx; return rows(ctx); },
     debates: ctx => { lastCtx = ctx; return debates(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },

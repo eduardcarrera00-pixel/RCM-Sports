@@ -9,7 +9,7 @@ del navegador (tests/full-page.py, touch=True) a 390 px:
   · arrastre corto, de vuelta o en vertical: no vota y la ficha vuelve (la página sí baja);
   · deslizar vota al instante: la ficha sale volando, la de atrás pasa arriba sin repintar la
     página y debajo queda «Tu voto» con el resultado y «Comentar» (abre la conversación);
-  · «Añade por qué» antes de votar: el texto se publica con el voto (ae_post_take_reply);
+  · «Añade tu razón» antes de votar: el texto se publica con el voto (ae_post_take_reply);
   · con el botón también vuela; al terminar, «Ya dijiste lo tuyo» y «Repasar mis votos»;
   · sin sesión: pide entrar y la ficha vuelve; si el voto falla, el Take vuelve arriba;
   · sin tareas largas durante el gesto; no cambia de sección; sin errores ni desbordamiento.
@@ -133,6 +133,17 @@ def phone(dark):
         check(len(st['under']) == 2 and all(u[1] == 'true' and u[2] for u in st['under']), f'dos fichas detrás, ocultas al lector y sin tocar ({st["under"]})')
         check(all(abs(u[3] - st['topH']) <= 2 for u in st['under']), f'las tres fichas miden lo mismo ({st["topH"]}, {st["under"]})')
         check(st['crests'] == ['LIV', 'TOT'] and 'Liverpool marcará al menos dos goles a Tottenham' == first, f'el partido arriba y el título sin la fecha ({st["crests"]}, {first})')
+        ticket = page.locator('#camTakesPage .cam-tk-card.is-top')
+        check(ticket.evaluate("""card => {
+          const head = card.querySelector('.cam-tk-card-top');
+          const title = card.querySelector('.cam-tk-card-title');
+          const cut = card.querySelector('.cam-tk-perforation');
+          const choices = [...card.querySelectorAll('.cam-tk-choice')];
+          return head?.querySelector('.cam-tk-by') && head.querySelector('.cam-tk-league')
+            && card.querySelector('.cam-tk-match .cam-tk-when') && getComputedStyle(title).fontStyle === 'italic'
+            && cut?.getBoundingClientRect().top >= title.getBoundingClientRect().bottom
+            && choices.length === 2 && choices.every(b => b.querySelector('svg') && b.clientWidth >= b.scrollWidth && b.clientHeight >= 44);
+        }"""), f'entrada con autor, liga, fecha, título en cursiva y dos botones legibles ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-1-quieto.png'))
 
         # A mitad del arrastre: la ficha acompaña, asoma «Va a pasar» y la de atrás crece.
@@ -183,7 +194,7 @@ def phone(dark):
         to_deck(page)
         page.click('#camTakesPage .cam-tk-card.is-top .cam-tk-opinion-open')
         page.wait_for_timeout(150)
-        check(page.evaluate("document.activeElement && document.activeElement.id === 'camTkOpinion'"), 'Añade por qué abre el cuadro con el cursor dentro')
+        check(page.evaluate("document.activeElement && document.activeElement.id === 'camTkOpinion'"), 'Añade tu razón abre el cuadro con el cursor dentro')
         page.keyboard.type('Chelsea no defiende nada.')
         page.evaluate('document.activeElement.blur()')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-4-opinion.png'))
