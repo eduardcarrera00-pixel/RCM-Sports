@@ -723,3 +723,11 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 - Si lo escrito suena a apuesta (una cifra exacta de puntos, goles o yardas, «momio», «hándicap», «+150»…), sale bajo el título el aviso `.cam-tc-pickhint` con «Subirlo como Pick». No bloquea: se puede publicar igual. Ojo: `.cam-tc-hint` ya es la nota del dictado.
 - La semana NFL ya no propone «ganan por 10 o más» ni «remontan en el último cuarto», sino ideas con opinión. La escala dice «más se recuerda si aciertas» (los Takes no dan puntos por ahora).
 - Prueba: `tests/take-composer-creible.py`.
+
+## Deslizar la ficha de Takes · 21 dic 2026
+
+- En el mazo «¿Va a pasar?» la ficha se arrastra como en Tinder: a la derecha vota «Va a pasar», a la izquierda «No va a pasar». Pasa con un 30 % del ancho o con un gesto rápido; si no, vuelve a su sitio. En vertical la página baja con normalidad y no cambia de sección (`data-cam-no-swipe`).
+- Mientras se arrastra asoma el sello del lado (verde «Va a pasar», rojo «No va a pasar»). Los botones siguen ahí para quien no quiera deslizar.
+- Después de votar queda lo de siempre: el resultado, «Comentar» (el cuadro empieza con «Va a pasar porque…» o «No va a pasar porque…») y «Siguiente Take ›».
+- En pantallas táctiles, una pista «‹ No · desliza la ficha · Sí ›» y un amago una vez al día hasta que la persona desliza por primera vez. Sin amago con movimiento reducido.
+- Prueba: `python3 -B tests/takes-deslizar.py`.

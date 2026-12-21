@@ -166,3 +166,37 @@ html body #mainContent #camTakesPage .cam-tk-admin-close { height: 36px !importa
   html body #mainContent #camTakesPage { padding-top: 18px !important; }
   html body #mainContent #camTakesPage .cam-tk-title { font-size: 44px !important; }
 }
+
+/* Deslizar la ficha como en Tinder (21 dic 2026): derecha «Va a pasar», izquierda «No va a pasar». */
+html body #mainContent #camTakesPage .cam-tk-card.is-swipe { touch-action: pan-y !important; -webkit-user-select: none !important; user-select: none !important; cursor: grab !important; transform-origin: 50% 120% !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-dragging { cursor: grabbing !important; transition: none !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-settling { transition: transform 240ms cubic-bezier(.2, .8, .2, 1) !important; }
+html body #mainContent #camTakesPage .cam-tk-swipe-stamp { position: absolute !important; top: 54px !important; z-index: 3 !important; opacity: 0; pointer-events: none !important; padding: 6px 12px !important; border: 3px solid currentColor !important; border-radius: 10px !important; background: color-mix(in srgb, var(--tk-paper) 88%, transparent) !important; font: 700 16px/1.1 Cinzel, Georgia, serif !important; letter-spacing: .14em !important; text-transform: uppercase !important; white-space: nowrap !important; transition: opacity 120ms linear !important; }
+html body #mainContent #camTakesPage .cam-tk-swipe-stamp.is-yes { left: 18px !important; transform: rotate(-12deg) !important; color: var(--tk-yes-bg) !important; }
+html body #mainContent #camTakesPage .cam-tk-swipe-stamp.is-no { right: 18px !important; transform: rotate(12deg) !important; color: var(--tk-no-bd) !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-past .cam-tk-swipe-stamp { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent) !important; }
+html body #mainContent #camTakesPage .cam-tk-swipe-tip { display: none !important; margin: -4px 0 0 !important; justify-content: space-between !important; align-items: center !important; gap: 8px !important; font: 600 12px/1.2 Inter, system-ui, sans-serif !important; color: var(--tk-paper-muted) !important; }
+html body #mainContent #camTakesPage .cam-tk-swipe-tip .is-no { color: var(--tk-no-ink) !important; }
+html body #mainContent #camTakesPage .cam-tk-swipe-tip .is-yes { color: var(--tk-yes-bg) !important; }
+@media (hover: none) and (pointer: coarse) {
+  html body #mainContent #camTakesPage .cam-tk-swipe-tip { display: flex !important; }
+}
+/* Amago una vez al día hasta que la persona desliza: un poco a la derecha, un poco a la izquierda. */
+@keyframes cam-tk-swipe-hint {
+  0%, 100% { transform: none; }
+  22% { transform: translateX(34px) rotate(1.6deg); }
+  44% { transform: none; }
+  66% { transform: translateX(-34px) rotate(-1.6deg); }
+  86% { transform: none; }
+}
+@keyframes cam-tk-swipe-hint-yes { 0%, 44%, 100% { opacity: 0; } 22% { opacity: .55; } }
+@keyframes cam-tk-swipe-hint-no { 0%, 44%, 86%, 100% { opacity: 0; } 66% { opacity: .55; } }
+html body #mainContent #camTakesPage .cam-tk-card.is-hinting { animation: cam-tk-swipe-hint 1.6s ease-in-out 1 !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-hinting .cam-tk-swipe-stamp.is-yes { animation: cam-tk-swipe-hint-yes 1.6s ease-in-out 1 !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-hinting .cam-tk-swipe-stamp.is-no { animation: cam-tk-swipe-hint-no 1.6s ease-in-out 1 !important; }
+@media (prefers-reduced-motion: reduce) {
+  html body #mainContent #camTakesPage .cam-tk-card.is-hinting, html body #mainContent #camTakesPage .cam-tk-card.is-hinting .cam-tk-swipe-stamp { animation: none !important; }
+}
+@layer cam-rounded-editorial {
+  html body #mainContent #camTakesPage .cam-tk-card .cam-tk-swipe-stamp { border-radius: 10px !important; }
+}

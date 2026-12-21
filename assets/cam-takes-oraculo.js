@@ -21,7 +21,12 @@
    21 dic 2026 (pedido de Eduard, «más visual»): Laureles y Columnas caídas pasan a filas
    en carrusel con tarjetas de partido (escudos, marcador, sello), se añade «Se está
    debatiendo» y la entrada a «La Hemeroteca» (todos los Takes con buscador y filtros).
-   Todo eso vive en assets/cam-takes-vitrina.js; aquí solo se le pasa el contexto. */
+   Todo eso vive en assets/cam-takes-vitrina.js; aquí solo se le pasa el contexto.
+
+   21 dic 2026 (pedido de Eduard, «como en Tinder»): la ficha del mazo se desliza. A la
+   derecha = «Va a pasar», a la izquierda = «No va a pasar» (con un sello que aparece al
+   arrastrar); soltarla pasado el punto vota y la ficha muestra el resultado con
+   «Comentar» y «Siguiente Take ›». Los botones siguen para quien no quiera deslizar. */
 (() => {
   'use strict';
   const root = document.getElementById('camTakesPage');
@@ -149,8 +154,8 @@
   }
   async function answer(t, value, button, viaKeyboard) {
     const user = await signedIn();
-    if (!user) return;
-    if (user.id === t.author_id) return;
+    if (!user) return false;
+    if (user.id === t.author_id) return false;
     button.disabled = true;
     try {
       const r = await client().rpc('ae_vote_free_take', { p_take_id: t.id, p_value: value });
@@ -166,10 +171,104 @@
       if (viaKeyboard) state.focusAfter = '.cam-tk-comment-btn';
       render();
       document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'oraculo', takeId: t.id } }));
+      return true;
     } catch (e) {
       window.alert(e?.message || 'No se pudo guardar tu respuesta.');
       button.disabled = false;
+      return false;
     }
+  }
+
+  // ---------- Deslizar la ficha (como Tinder) ----------
+  // Derecha = «Va a pasar», izquierda = «No va a pasar». Solo gestos claramente de lado:
+  // si el dedo va más hacia arriba o abajo, la página se desplaza como siempre.
+  const SWIPE_SHARE = 0.3;            // fracción del ancho de la ficha para votar
+  const SWIPE_FLICK = 0.55;           // px/ms de un gesto rápido (y al menos 40 px)
+  const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const SWIPED_KEY = 'cam_takes_swiped_v1', HINT_KEY = 'cam_takes_swipe_hint_v1';
+  function swipeable(card, t, noButton, yesButton) {
+    card.classList.add('is-swipe');
+    card.setAttribute('data-cam-no-swipe', '');   // no cambia de apartado (cam-section-swipe.js)
+    const stampYes = make('span', 'cam-tk-swipe-stamp is-yes', 'Va a pasar');
+    const stampNo = make('span', 'cam-tk-swipe-stamp is-no', 'No va a pasar');
+    stampYes.setAttribute('aria-hidden', 'true'); stampNo.setAttribute('aria-hidden', 'true');
+    card.append(stampYes, stampNo);
+    let start = null, dx = 0, dragging = false, moved = false, busy = false;
+    const paint = x => {
+      const k = Math.min(1, Math.abs(x) / Math.max(1, card.offsetWidth * SWIPE_SHARE));
+      card.style.transform = reduceMotion() ? '' : 'translateX(' + x + 'px) rotate(' + (x / 22).toFixed(2) + 'deg)';
+      stampYes.style.opacity = x > 0 ? k.toFixed(2) : '0';
+      stampNo.style.opacity = x < 0 ? k.toFixed(2) : '0';
+      card.classList.toggle('is-past', k >= 1);
+    };
+    const settle = () => {
+      card.classList.add('is-settling');
+      paint(0);
+      setTimeout(() => { card.classList.remove('is-settling', 'is-past'); if (!dragging) card.style.transform = ''; }, 260);
+    };
+    card.addEventListener('pointerdown', e => {
+      if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.target.closest('textarea, input, select, a, .cam-tk-admin')) return;
+      start = { x: e.clientX, y: e.clientY, at: performance.now(), id: e.pointerId };
+      dx = 0; dragging = false; moved = false;
+    });
+    card.addEventListener('pointermove', e => {
+      if (!start || e.pointerId !== start.id) return;
+      const mx = e.clientX - start.x, my = e.clientY - start.y;
+      if (!dragging) {
+        if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+        if (Math.abs(my) >= Math.abs(mx)) { start = null; return; }
+        dragging = true; moved = true;
+        try { card.setPointerCapture(e.pointerId); } catch {}
+        card.classList.add('is-dragging');
+      }
+      dx = mx;
+      paint(dx);
+      e.preventDefault();
+    });
+    const finish = async e => {
+      if (!start || e.pointerId !== start.id) return;
+      const speed = Math.abs(dx) / Math.max(1, performance.now() - start.at);
+      start = null;
+      card.classList.remove('is-dragging');
+      if (!dragging) return;
+      dragging = false;
+      const pass = e.type === 'pointerup' && (Math.abs(dx) >= card.offsetWidth * SWIPE_SHARE || (speed >= SWIPE_FLICK && Math.abs(dx) >= 40));
+      if (!pass) { settle(); return; }
+      const value = dx > 0 ? 1 : -1;
+      busy = true;
+      try { localStorage.setItem(SWIPED_KEY, '1'); } catch {}
+      // La ficha se va un poco hacia ese lado con el sello puesto mientras se guarda el voto.
+      card.classList.add('is-settling');
+      card.style.transform = reduceMotion() ? '' : 'translateX(' + value * Math.round(card.offsetWidth * 0.42) + 'px) rotate(' + value * 7 + 'deg)';
+      (value === 1 ? stampYes : stampNo).style.opacity = '1';
+      const ok = await answer(t, value, value === 1 ? yesButton : noButton, false);
+      if (!ok && card.isConnected) { busy = false; settle(); }
+    };
+    card.addEventListener('pointerup', finish);
+    card.addEventListener('pointercancel', finish);
+    // Si hubo arrastre, el toque no abre el Take ni pulsa un botón.
+    card.addEventListener('click', e => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  }
+  // Una vez al día en pantallas táctiles, hasta que la persona deslice: la ficha amaga a cada lado.
+  let hintTimer = 0;
+  function swipeHint(card) {
+    clearTimeout(hintTimer);
+    if (reduceMotion() || !window.matchMedia?.('(hover: none) and (pointer: coarse)').matches) return;
+    let today = '';
+    try {
+      if (localStorage.getItem(SWIPED_KEY) === '1') return;
+      today = new Date().toDateString();
+      if (localStorage.getItem(HINT_KEY) === today) return;
+    } catch { return; }
+    hintTimer = setTimeout(() => {
+      if (!card.isConnected || root.hidden || card.classList.contains('is-dragging')) return;
+      const r = card.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      try { localStorage.setItem(HINT_KEY, today); } catch {}
+      card.classList.add('is-hinting');
+      setTimeout(() => card.classList.remove('is-hinting'), 1700);
+    }, 1400);
   }
   async function voteVerdict(t, value, button) {
     const user = await signedIn();
@@ -494,6 +593,11 @@
       yes.addEventListener('click', e => answer(t, 1, yes, e.detail === 0));
       choices.append(no, yes);
       card.append(choices);
+      const tip = make('p', 'cam-tk-swipe-tip');
+      tip.setAttribute('aria-hidden', 'true');
+      tip.append(make('span', 'is-no', '‹ No'), make('span', null, 'desliza la ficha'), make('span', 'is-yes', 'Sí ›'));
+      card.append(tip);
+      if (!mine) { swipeable(card, t, no, yes); swipeHint(card); }
       const skip = make('button', 'cam-tk-skip', 'Saltar');
       skip.type = 'button';
       skip.addEventListener('click', () => { state.index = (state.index + 1) % deck.length; state.sealOpen = null; render(); });
