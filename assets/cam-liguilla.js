@@ -278,8 +278,10 @@
     const wrap=el('div',null,'cam-lg-bracket');
     const mine8=Array.isArray(state.mine?.qualifiers)?state.mine.qualifiers.map(String):null;
     const hits=mine8?el('span','Acertaste '+mine8.filter(id=>!!seedOf(id)).length+' de 8','cam-lg-step-when cam-lg-q8-hits'):'Cerrado';
-    wrap.append(eventHero(open?2:3,{name:L().name,
-      when:[hits,open?'Ahora':'Cerrado',open?'Desde el '+shortDay(L().closes_at):'Ahora'],
+    // Con campeón, los tres pasos quedan hechos (antes seguía diciendo «Ahora»).
+    const over=series('final')[0]?.status==='decided';
+    wrap.append(eventHero(open?2:over?4:3,{name:L().name,
+      when:[hits,open?'Ahora':'Cerrado',open?'Desde el '+shortDay(L().closes_at):over?'Terminada':'Ahora'],
       closes:open?longClock(L().closes_at):null,closesWhat:'al empezar los cuartos'}));
     const head=el('header',null,'cam-lg-head');
     const sh=el('div',null,'cam-lg-sec-head');sh.append(el('h4',open?'Arma tu cuadro':'Tu cuadro','cam-lg-sec-title'));head.append(sh);
