@@ -81,6 +81,29 @@ html body #mainContent #camTakesPage .cam-tk-card .cam-tk-reveal-legend .is-no {
 html body #mainContent #camTakesPage .cam-tk-reveal-text { font: 500 14px/1.45 Inter, system-ui, sans-serif !important; color: var(--tk-paper-muted) !important; }
 html body #mainContent #camTakesPage .cam-tk-next { height: 50px !important; margin-top: 4px !important; border: 0 !important; border-radius: 25px !important; background: var(--tk-yes-bg) !important; color: var(--tk-yes-ink) !important; font: 600 15px/1 Inter, system-ui, sans-serif !important; }
 
+/* Después de responder (21 dic 2026): la tarjeta dice algo y ofrece Comentar o Siguiente */
+html body #mainContent #camTakesPage .cam-tk-reveal.is-new { animation: cam-tk-rise .32s ease-out both !important; }
+@keyframes cam-tk-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+html body #mainContent #camTakesPage .cam-tk-said { display: flex !important; flex-direction: column !important; gap: 4px !important; padding-top: 6px !important; }
+html body #mainContent #camTakesPage .cam-tk-said-head { font: italic 600 21px/1.25 "Playfair Display", Georgia, serif !important; color: var(--tk-paper-ink) !important; }
+html body #mainContent #camTakesPage .cam-tk-after { display: flex !important; flex-direction: column !important; gap: 10px !important; padding-top: 6px !important; scroll-margin-bottom: 120px !important; }
+html body #mainContent #camTakesPage .cam-tk-after-row { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+html body #mainContent #camTakesPage .cam-tk-after-row.is-single { grid-template-columns: 1fr !important; }
+html body #mainContent #camTakesPage .cam-tk-after .cam-tk-next { width: 100% !important; margin: 0 !important; }
+html body #mainContent #camTakesPage .cam-tk-comment-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; height: 50px !important; padding: 0 12px !important; white-space: nowrap !important; border: 1.5px solid var(--tk-paper-kicker) !important; border-radius: 25px !important; background: transparent !important; color: var(--tk-paper-kicker) !important; font: 600 15px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tk-comment-count { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 22px !important; height: 22px !important; padding: 0 6px !important; border-radius: 11px !important; background: var(--tk-paper-kicker) !important; color: var(--tk-paper) !important; font: 700 12px/1 Inter, system-ui, sans-serif !important; }
+html body #mainContent #camTakesPage .cam-tk-compose { display: flex !important; flex-direction: column !important; gap: 8px !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-field { box-sizing: border-box !important; display: block !important; width: 100% !important; min-height: 92px !important; max-height: 220px !important; padding: 12px 14px !important; border: 1px solid color-mix(in srgb, var(--tk-paper-ink) 28%, transparent) !important; border-radius: 18px !important; background: color-mix(in srgb, var(--tk-paper-ink) 5%, transparent) !important; color: var(--tk-paper-ink) !important; font: 400 16px/1.45 Inter, system-ui, sans-serif !important; resize: none !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-field::placeholder { color: var(--tk-paper-muted) !important; opacity: .85 !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-field:focus { outline: 2px solid var(--tk-paper-kicker) !important; outline-offset: 1px !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-row { display: flex !important; justify-content: flex-end !important; align-items: center !important; gap: 6px !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-cancel { height: 44px !important; padding: 0 14px !important; border: 0 !important; background: none !important; color: var(--tk-paper-muted) !important; font: 600 14px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-send { height: 44px !important; padding: 0 22px !important; border: 0 !important; border-radius: 22px !important; background: var(--tk-yes-bg) !important; color: var(--tk-yes-ink) !important; font: 600 14px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-note { font: 500 13px/1.4 Inter, system-ui, sans-serif !important; color: var(--tk-green-strong) !important; }
+html body #mainContent #camTakesPage .cam-tk-compose-note.is-error { color: var(--tk-no-ink) !important; }
+html body #mainContent #camTakesPage .cam-tk-after .cam-tk-next.is-quiet { height: 40px !important; border: 0 !important; background: none !important; color: var(--tk-paper-muted) !important; font-size: 14px !important; text-decoration: underline !important; text-underline-offset: 3px !important; }
+@media (prefers-reduced-motion: reduce) { html body #mainContent #camTakesPage .cam-tk-reveal.is-new { animation: none !important; } }
+
 /* Barras */
 html body #mainContent #camTakesPage .cam-tk-bar { display: block !important; height: 6px !important; border-radius: 3px !important; overflow: hidden !important; background: rgba(240, 162, 131, .42) !important; }
 html body #mainContent #camTakesPage .cam-tk-bar.is-big { height: 10px !important; border-radius: 5px !important; background: var(--tk-teja-soft) !important; }

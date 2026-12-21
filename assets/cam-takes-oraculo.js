@@ -11,7 +11,12 @@
    y no). No es una puntuación.
 
    La fecha de cada Take se lee del título («… el 19 de diciembre»); sin fecha,
-   el Take se queda en el mazo dos semanas y no pide veredicto. */
+   el Take se queda en el mazo dos semanas y no pide veredicto.
+
+   21 dic 2026 (pedido de Eduard): al responder, la tarjeta dice algo según con
+   quién vas («Vas con la mayoría» / «Vas contra la corriente» / «Abres el debate»)
+   y da dos salidas: «Comentar» (cuadro dentro de la tarjeta, publica con
+   ae_post_take_reply) o «Siguiente Take». */
 (() => {
   'use strict';
   const root = document.getElementById('camTakesPage');
@@ -49,7 +54,8 @@
     ['champions', 'Champions'], ['champions league', 'Champions'], ['laliga', 'LaLiga'], ['futbol', 'Fútbol'], ['fútbol', 'Fútbol']]);
   const NO_DATE_DAYS = 14;
 
-  const state = { sport: 'todo', takes: [], verdicts: new Map(), me: null, index: 0, answered: null, loaded: false, loading: false, error: false, last: 0 };
+  const state = { sport: 'todo', takes: [], verdicts: new Map(), me: null, index: 0, answered: null, loaded: false, loading: false, error: false, last: 0,
+    replies: new Map(), drafts: new Map(), compose: null, reveal: null, focusAfter: null };
 
   const sportOf = t => t.sport === 'nfl' ? 'nfl' : t.sport === 'football' ? 'futbol' : 'otros';
   const league = t => {
@@ -110,6 +116,21 @@
       state.loading = false;
       render();
     }
+    if (state.loaded) countReplies();
+  }
+  // Cuántos comentarios tiene cada Take del mazo (para «Comentar · n»). No bloquea el mazo.
+  async function countReplies() {
+    const c = client();
+    if (!c || typeof window.camTakeReplyCounts !== 'function') return;
+    const ids = state.takes.filter(t => status(t) === 'open').map(t => t.id);
+    if (!ids.length) return;
+    try {
+      const r = await window.camTakeReplyCounts(c, ids);
+      if (!r || r.error || !r.data) return;
+      let changed = false;
+      for (const [id, n] of r.data) if (state.replies.get(id) !== n) { state.replies.set(id, n); changed = true; }
+      if (changed) render();
+    } catch { /* sin conteo: el botón sale sin número */ }
   }
 
   // ---------- Acciones ----------
@@ -121,7 +142,7 @@
     if (!user && typeof openUserAuthModal === 'function') openUserAuthModal();
     return user;
   }
-  async function answer(t, value, button) {
+  async function answer(t, value, button, viaKeyboard) {
     const user = await signedIn();
     if (!user) return;
     if (user.id === t.author_id) return;
@@ -136,6 +157,8 @@
       if (after === -1) t.downvotes = Number(t.downvotes) + 1;
       t.my_vote = after;
       state.answered = { id: String(t.id), value: after || value, fresh: before === 0 };
+      state.compose = null; state.reveal = String(t.id); state.showAfter = true;
+      if (viaKeyboard) state.focusAfter = '.cam-tk-comment-btn';
       render();
       document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'oraculo', takeId: t.id } }));
     } catch (e) {
@@ -175,6 +198,31 @@
     } catch (e) {
       window.alert(e?.message || 'No se pudo guardar el sello.');
       button.disabled = false;
+    }
+  }
+  async function postComment(t, field, button) {
+    const id = String(t.id);
+    const text = field.value.trim();
+    const c = state.compose;
+    if (!c || c.id !== id || c.posting) return;
+    if (text.length < 2) { c.error = 'Escribe al menos un par de palabras.'; render(); return; }
+    const user = await signedIn();
+    if (!user) return;
+    c.posting = true; c.error = '';
+    button.disabled = true; field.readOnly = true;
+    try {
+      const r = await client().rpc('ae_post_take_reply', { p_take_id: t.id, p_body: text, p_parent_id: null });
+      if (r.error) throw r.error;
+      state.drafts.delete(id);
+      state.replies.set(id, (state.replies.get(id) || 0) + 1);
+      state.compose = { id, done: true };
+      state.focusAfter = '.cam-tk-comment-btn';
+      render();
+      document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'oraculo', takeId: t.id } }));
+    } catch (e) {
+      c.posting = false;
+      c.error = 'No se pudo publicar. ' + (e?.message || '');
+      render();
     }
   }
   const openTake = t => window.aeTakeReplies?.open?.(t);
@@ -224,6 +272,85 @@
     return row;
   }
 
+  // Después de responder: «Comentar» o «Siguiente Take». Comentar abre el cuadro aquí mismo.
+  function afterVote(t, deck, answered, mine, yes) {
+    const id = String(t.id);
+    const count = state.replies.get(id) || 0;
+    const c = state.compose && state.compose.id === id ? state.compose : null;
+    const box = make('div', 'cam-tk-after');
+    const goNext = () => {
+      // Un Take recién respondido pasa al final del mazo: el siguiente ocupa su sitio.
+      const slides = answered && state.answered.fresh;
+      state.answered = null; state.compose = null;
+      state.index = slides ? state.index : state.index + 1;
+      render();
+      root.querySelector('.cam-tk-card-title')?.focus({ preventScroll: true });
+    };
+    const next = make('button', 'cam-tk-next', 'Siguiente Take ›');
+    next.type = 'button';
+    next.addEventListener('click', goNext);
+    const hasNext = deck.length > 1;
+
+    if (c && !c.done) {
+      const form = make('div', 'cam-tk-compose');
+      const label = make('label', 'cam-tk-sr', 'Tu comentario');
+      const field = make('textarea', 'cam-tk-compose-field');
+      field.id = 'camTkComment'; label.htmlFor = field.id;
+      field.rows = 3; field.maxLength = 900;
+      field.placeholder = mine ? 'Responde a la afición…' : yes ? 'Va a pasar porque…' : 'No va a pasar porque…';
+      field.value = state.drafts.get(id) || '';
+      field.addEventListener('input', () => {
+        state.drafts.set(id, field.value);
+        field.style.height = 'auto';
+        field.style.height = Math.min(field.scrollHeight, 220) + 'px';
+      });
+      const row = make('div', 'cam-tk-compose-row');
+      const cancel = make('button', 'cam-tk-compose-cancel', 'Cancelar');
+      const send = make('button', 'cam-tk-compose-send', c.posting ? 'Publicando…' : 'Publicar');
+      cancel.type = send.type = 'button';
+      send.disabled = Boolean(c.posting);
+      cancel.addEventListener('click', () => { state.compose = null; state.focusAfter = '.cam-tk-comment-btn'; render(); });
+      send.addEventListener('click', () => postComment(t, field, send));
+      field.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); postComment(t, field, send); }
+        if (e.key === 'Escape') { e.preventDefault(); cancel.click(); }
+      });
+      row.append(cancel, send);
+      form.append(label, field, row);
+      if (c.error) {
+        const err = make('p', 'cam-tk-compose-note is-error', c.error);
+        err.setAttribute('role', 'alert');
+        form.append(err);
+      }
+      box.append(form);
+      if (hasNext) { next.classList.add('is-quiet'); box.append(next); }
+      return box;
+    }
+
+    const actions = make('div', 'cam-tk-after-row' + (hasNext ? '' : ' is-single'));
+    const done = c && c.done;
+    const comment = make('button', 'cam-tk-comment-btn');
+    comment.type = 'button';
+    comment.append(make('span', null, done || mine ? 'Comentarios' : 'Comentar'));
+    if (count) comment.append(make('span', 'cam-tk-comment-count', count));
+    comment.setAttribute('aria-label', (done || mine ? 'Ver comentarios' : 'Comentar') + (count ? ' (' + count + ')' : ''));
+    comment.addEventListener('click', () => {
+      if (done || mine) { openTake(t); return; }
+      state.compose = { id, posting: false, error: '' };
+      state.focusAfter = '#camTkComment';
+      render();
+    });
+    actions.append(comment);
+    if (hasNext) actions.append(next);
+    if (done) {
+      const ok = make('p', 'cam-tk-compose-note', 'Tu comentario ya está en la conversación.');
+      ok.setAttribute('role', 'status');
+      box.append(ok);
+    }
+    box.append(actions);
+    return box;
+  }
+
   function deckCard(deck) {
     const wrap = make('section', 'cam-tk-deck');
     wrap.setAttribute('aria-label', 'Takes que se deciden pronto');
@@ -268,33 +395,34 @@
       const legend = make('div', 'cam-tk-reveal-legend');
       legend.append(make('span', 'is-yes', 'Va a pasar ' + (pct ?? 0) + ' %'), make('span', 'is-no', (pct == null ? 0 : 100 - pct) + ' % No'));
       reveal.append(legend, bar(pct, 'is-big'));
-      let msg;
-      if (mine) msg = 'Es tu Take: ' + (up + down ? up + ' lo apoyan y ' + down + ' lo cuestionan.' : 'aún nadie ha votado.');
-      else {
-        const yes = (answered ? state.answered.value : Number(t.my_vote)) === 1;
+      if (state.reveal === String(t.id)) { reveal.classList.add('is-new'); state.reveal = null; }
+      const said = make('div', 'cam-tk-said');
+      said.setAttribute('role', 'status');
+      const yes = !mine && (answered ? state.answered.value : Number(t.my_vote)) === 1;
+      const total = up + down;
+      let headline, line;
+      if (mine) {
+        headline = 'Es tu Take.';
+        line = total ? up + (up === 1 ? ' lo apoya y ' : ' lo apoyan y ') + down + (down === 1 ? ' lo cuestiona.' : ' lo cuestionan.') : 'Aún nadie ha votado.';
+      } else {
         const share = pct == null ? 100 : yes ? pct : 100 - pct;
-        msg = share >= 50 ? 'Vas con el ' + share + ' % de la afición.' : 'Vas contra el ' + (100 - share) + ' %. Si aciertas, entras en los Laureles.';
+        const side = yes ? 'que va a pasar.' : 'que no va a pasar.';
+        if (total <= 1) { headline = 'Abres el debate.'; line = 'Eres el primero en responder. Cuenta por qué lo ves así.'; }
+        else if (share === 50) { headline = 'La afición está partida.'; line = 'Mitad y mitad. Tu razón puede inclinar la balanza.'; }
+        else if (share > 50) { headline = 'Vas con la mayoría.'; line = 'El ' + share + ' % también cree ' + side; }
+        else { headline = 'Vas contra la corriente.'; line = 'Solo el ' + share + ' % piensa como tú. Si aciertas, entras en los Laureles.'; }
       }
-      reveal.append(make('p', 'cam-tk-reveal-text', msg));
-      const next = make('button', 'cam-tk-next', 'Siguiente Take ›');
-      next.type = 'button';
-      next.addEventListener('click', () => {
-        // Un Take recién respondido pasa al final del mazo: el siguiente ocupa su sitio.
-        const slides = answered && state.answered.fresh;
-        state.answered = null;
-        state.index = slides ? state.index : state.index + 1;
-        render();
-        root.querySelector('.cam-tk-card-title')?.focus({ preventScroll: true });
-      });
-      if (deck.length > 1) reveal.append(next);
+      said.append(make('p', 'cam-tk-said-head', headline), make('p', 'cam-tk-reveal-text', line));
+      reveal.append(said);
+      reveal.append(afterVote(t, deck, answered, mine, yes));
       card.append(reveal);
     } else {
       const choices = make('div', 'cam-tk-choices');
       const no = make('button', 'cam-tk-choice is-no', 'No va a pasar');
       const yes = make('button', 'cam-tk-choice is-yes', 'Va a pasar');
       no.type = yes.type = 'button';
-      no.addEventListener('click', () => answer(t, -1, no));
-      yes.addEventListener('click', () => answer(t, 1, yes));
+      no.addEventListener('click', e => answer(t, -1, no, e.detail === 0));
+      yes.addEventListener('click', e => answer(t, 1, yes, e.detail === 0));
       choices.append(no, yes);
       card.append(choices);
       const skip = make('button', 'cam-tk-skip', 'Saltar');
@@ -419,7 +547,7 @@
       c.setAttribute('aria-pressed', String(key === state.sport));
       c.addEventListener('click', () => {
         if (state.sport === key) return;
-        state.sport = key; state.index = 0; state.answered = null;
+        state.sport = key; state.index = 0; state.answered = null; state.compose = null;
         render();
       });
       chips.append(c);
@@ -464,6 +592,19 @@
     root.replaceChildren(...nodes);
     root.setAttribute('aria-busy', 'false');
     if (keep && /cam-tk-chip/.test(keep)) root.querySelector('.cam-tk-chip[aria-pressed="true"]')?.focus({ preventScroll: true });
+    const target = state.focusAfter || (keep && /cam-tk-compose-field/.test(keep) ? '#camTkComment' : null);
+    state.focusAfter = null;
+    const el = target && root.querySelector(target);
+    if (el) {
+      el.focus({ preventScroll: true });
+      if (el.tagName === 'TEXTAREA') { const n = el.value.length; el.setSelectionRange(n, n); el.scrollIntoView({ block: 'nearest' }); }
+    }
+    // Recién respondido: que «Comentar» y «Siguiente» queden a la vista (no bajo la barra de abajo).
+    if (state.showAfter) {
+      state.showAfter = false;
+      const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      root.querySelector('.cam-tk-after')?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    }
   }
 
   function show() {

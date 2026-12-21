@@ -5,7 +5,8 @@ Comprueba, a 390 px (noche y día) y 1366 px:
   · la barra: Inicio · NFL · Fútbol · Picks · Takes (Actualidad ya no aparece);
   · ?s=takes y el antiguo ?s=opiniones abren Takes, y solo se ve la sección;
   · «¿Va a pasar?»: responder llama a ae_vote_free_take y enseña el porcentaje;
-    «Siguiente» pasa a otro Take;
+    la tarjeta dice con quién vas y ofrece «Comentar» (cuadro en la tarjeta,
+    ae_post_take_reply) o «Siguiente Take» (21 dic 2026); «Siguiente» pasa a otro Take;
   · las fichas NFL / Otros filtran; veredicto, Laureles, Columnas caídas y
     «Esperan tu veredicto» con Takes sellados de ejemplo;
   · volver a Inicio oculta la sección; sin errores ni desbordamiento horizontal.
@@ -50,7 +51,8 @@ try { localStorage.setItem('cam_intro_seen_v1', JSON.stringify({bienvenida: '202
     { take_id: takes[8].id, outcome: null, score: null, decided_at: null, yes_votes: 3, no_votes: 1, my_verdict: null }], error: null });
   F.rpc.ae_vote_free_take = args => ({ data: args.p_value, error: null });
   F.rpc.ae_vote_take_verdict = args => ({ data: args.p_value, error: null });
-  F.rpc.ae_public_take_reply_counts = () => ({ data: [], error: null });
+  F.rpc.ae_public_take_reply_counts = () => ({ data: [{ take_id: takes[0].id, reply_count: 3 }], error: null });
+  F.rpc.ae_post_take_reply = args => ({ data: { id: 'r-1', body: args.p_body }, error: null });
   F.user = { id: 'u-me', email: 'yo@example.com', user_metadata: { username: 'yo' } };
 })();
 """
@@ -96,8 +98,26 @@ def phone(dark):
         page.wait_for_timeout(300)
         calls = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_vote_free_take').map(c => c.args)")
         check(calls and calls[-1]['p_value'] == 1, f'responder «Va a pasar» vota +1 ({calls})')
-        check('Vas con el' in page.inner_text('#camTakesPage .cam-tk-reveal'), 'tras responder se ve con quién vas')
-        if SHOTS and dark: page.screenshot(path=str(SHOTS / 'takes-390-respuesta.png'))
+        reveal = page.inner_text('#camTakesPage .cam-tk-reveal')
+        check('Vas con la mayoría' in reveal and 'también cree que va a pasar' in reveal, f'tras responder dice con quién vas ({reveal!r})')
+        check(page.is_visible('#camTakesPage .cam-tk-comment-btn') and page.is_visible('#camTakesPage .cam-tk-next'), 'tras responder: Comentar y Siguiente')
+        check('3' in page.inner_text('#camTakesPage .cam-tk-comment-btn'), 'Comentar enseña cuántos comentarios hay')
+        box = page.evaluate("(() => { const r = document.querySelector('#camTakesPage .cam-tk-after').getBoundingClientRect(); const d = document.querySelector('body > nav.cam-mobile-bottom-nav').getBoundingClientRect(); return [r.bottom, d.top]; })()")
+        check(box[0] <= box[1] + 1, f'Comentar y Siguiente quedan sobre la barra de abajo ({box})')
+        if SHOTS: page.locator('#camTakesPage .cam-tk-card').screenshot(path=str(SHOTS / f'takes-390-respuesta-{tag}.png'))
+        page.click('#camTakesPage .cam-tk-comment-btn')
+        page.wait_for_timeout(200)
+        check(page.evaluate("document.activeElement && document.activeElement.id === 'camTkComment'"), 'Comentar abre el cuadro con el cursor dentro')
+        check(page.get_attribute('#camTkComment', 'placeholder') == 'Va a pasar porque…', 'el cuadro sigue tu respuesta')
+        page.fill('#camTkComment', 'Lo veo: el Tottenham llega sin defensa.')
+        if SHOTS: page.locator('#camTakesPage .cam-tk-card').screenshot(path=str(SHOTS / f'takes-390-comentar-{tag}.png'))
+        page.click('#camTakesPage .cam-tk-compose-send')
+        page.wait_for_timeout(300)
+        rcalls = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_take_reply').map(c => c.args)")
+        check(rcalls and rcalls[-1]['p_body'] == 'Lo veo: el Tottenham llega sin defensa.' and rcalls[-1]['p_parent_id'] is None, f'Publicar llama a ae_post_take_reply ({rcalls})')
+        after = page.inner_text('#camTakesPage .cam-tk-reveal')
+        check('ya está en la conversación' in after and '4' in page.inner_text('#camTakesPage .cam-tk-comment-btn'), f'tras publicar: aviso y 4 comentarios ({after!r})')
+        if SHOTS: page.locator('#camTakesPage .cam-tk-card').screenshot(path=str(SHOTS / f'takes-390-publicado-{tag}.png'))
         page.click('#camTakesPage .cam-tk-next')
         page.wait_for_timeout(200)
         check(page.evaluate(STATE)['title'] != first, 'Siguiente cambia de Take')
