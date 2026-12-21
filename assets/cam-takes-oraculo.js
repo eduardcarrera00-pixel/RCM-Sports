@@ -16,7 +16,12 @@
    21 dic 2026 (pedido de Eduard): al responder, la tarjeta dice algo según con
    quién vas («Vas con la mayoría» / «Vas contra la corriente» / «Abres el debate»)
    y da dos salidas: «Comentar» (cuadro dentro de la tarjeta, publica con
-   ae_post_take_reply) o «Siguiente Take». */
+   ae_post_take_reply) o «Siguiente Take».
+
+   21 dic 2026 (pedido de Eduard, «más visual»): Laureles y Columnas caídas pasan a filas
+   en carrusel con tarjetas de partido (escudos, marcador, sello), se añade «Se está
+   debatiendo» y la entrada a «La Hemeroteca» (todos los Takes con buscador y filtros).
+   Todo eso vive en assets/cam-takes-vitrina.js; aquí solo se le pasa el contexto. */
 (() => {
   'use strict';
   const root = document.getElementById('camTakesPage');
@@ -55,7 +60,7 @@
   const NO_DATE_DAYS = 14;
 
   const state = { sport: 'todo', takes: [], verdicts: new Map(), me: null, index: 0, answered: null, loaded: false, loading: false, error: false, last: 0,
-    replies: new Map(), drafts: new Map(), compose: null, reveal: null, focusAfter: null, sealOpen: null };
+    replies: new Map(), drafts: new Map(), compose: null, reveal: null, focusAfter: null, sealOpen: null, view: 'takes' };
 
   const sportOf = t => t.sport === 'nfl' ? 'nfl' : t.sport === 'football' ? 'futbol' : 'otros';
   const league = t => {
@@ -226,6 +231,53 @@
     }
   }
   const openTake = t => window.aeTakeReplies?.open?.(t);
+
+  // ---------- La Hemeroteca (vista dentro de Takes) ----------
+  // Abrirla añade un paso al botón Atrás del teléfono (misma dirección, marca en history.state).
+  const vitrina = () => window.camTakesVitrina || null;
+  function openHemeroteca(options) {
+    if (!vitrina()) return;
+    vitrina().preset(options);
+    state.view = 'hemeroteca'; state.compose = null; state.sealOpen = null;
+    try { if (!history.state?.camHemeroteca) history.pushState({ ...(history.state || {}), camHemeroteca: true }, '', location.href); } catch {}
+    render();
+    root.querySelector('.cam-tkv-back')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function closeHemeroteca() {
+    if (history.state?.camHemeroteca) { try { history.back(); return; } catch {} }
+    state.view = 'takes';
+    render();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  window.addEventListener('popstate', () => setTimeout(() => {
+    if (root.hidden) return;
+    const want = history.state?.camHemeroteca && vitrina() ? 'hemeroteca' : 'takes';
+    if (want === state.view) return;
+    state.view = want;
+    render();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, 0));
+  // Al salir de Takes, la Hemeroteca se cierra y la marca no pasa a la sección siguiente.
+  new MutationObserver(() => {
+    if (!root.hidden) return;
+    state.view = 'takes';
+    setTimeout(() => {
+      if (history.state?.camHemeroteca && !document.body.classList.contains('cam-is-takes')) {
+        try { const { camHemeroteca, ...rest } = history.state; history.replaceState(rest, '', location.href); } catch {}
+      }
+    }, 0);
+  }).observe(root, { attributes: true, attributeFilter: ['hidden'] });
+  function context() {
+    return {
+      takes: state.takes, sport: state.sport, replies: state.replies, me: state.me,
+      inSport, status, verdictOf, votes, decides, league, openTake,
+      seal: (t, outcome, input, button) => seal(t, outcome, input, button),
+      reload: () => load(true), rerender: () => render(), publish,
+      setSport: key => { state.sport = key; state.index = 0; state.answered = null; state.compose = null; state.sealOpen = null; render(); },
+      openHemeroteca, closeHemeroteca
+    };
+  }
   function publish() {
     const sport = state.sport === 'nfl' ? 'NFL' : state.sport === 'futbol' ? 'Fútbol' : undefined;
     if (typeof window.aeOpenTakeComposer === 'function') window.aeOpenTakeComposer(sport);
@@ -574,6 +626,11 @@
   }
 
   function render() {
+    if (state.view === 'hemeroteca' && state.loaded && vitrina()) {
+      root.replaceChildren(...vitrina().hemeroteca(context()));
+      root.setAttribute('aria-busy', 'false');
+      return;
+    }
     const nodes = [header()];
     if (!state.loaded) {
       const sk = make('div', 'cam-tk-skeleton');
@@ -604,7 +661,9 @@
     const waiting = byStatus('waiting').sort((a, b) => time(b) - time(a)).slice(0, isAdmin() ? 12 : 3);
 
     nodes.push(deckCard(deck), verdictBlock(sealed));
-    for (const block of [sealedList('hit', laurels), sealedList('miss', fallen), waitingList(waiting)]) if (block) nodes.push(block);
+    const v = vitrina();
+    const showcase = v ? v.rows(context()) : [sealedList('hit', laurels), sealedList('miss', fallen)];
+    for (const block of [...showcase, waitingList(waiting), v ? v.entry(context()) : null]) if (block) nodes.push(block);
     const keep = document.activeElement && root.contains(document.activeElement) ? document.activeElement.className : null;
     root.replaceChildren(...nodes);
     root.setAttribute('aria-busy', 'false');
@@ -626,6 +685,7 @@
 
   function show() {
     root.hidden = false;
+    state.view = history.state?.camHemeroteca && vitrina() ? 'hemeroteca' : 'takes';
     if (!state.loaded) render();
     load(false);
   }
@@ -637,7 +697,7 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !root.hidden) load(false); });
 
-  window.camTakesOraculo = Object.freeze({ show, reload: () => load(true), _state: state });
+  window.camTakesOraculo = Object.freeze({ show, reload: () => load(true), openHemeroteca, _state: state });
   // Si la página ya abrió en Takes (?s=takes) antes de este script, se pinta ahora.
   if (document.body.classList.contains('cam-is-takes')) show();
 })();

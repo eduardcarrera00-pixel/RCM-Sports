@@ -1,7 +1,11 @@
-/* AE SPORTS · Conversaciones persistentes para Takes, sin comentarios simulados. */
+/* AE SPORTS · Conversaciones persistentes para Takes, sin comentarios simulados.
+   21 dic 2026: si el Take está sellado, arriba va su marcador (cam-takes-vitrina.js) y cada
+   comentario dice con quién iba quien lo escribe (ae_take_comment_sides). */
 (() => {
   'use strict';
   let dialog, current = null, parentId = null, sequence = 0, sending = false, voting = false, replyVoting = false, viewerId = null, viewerReady = false;
+  // Con quién iba cada comentarista (user_id → 1 «Va a pasar» / -1 «No va a pasar»).
+  let sides = new Map();
   const $ = (id) => document.getElementById(id);
   const el = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -83,7 +87,7 @@
     $('aeDiscussionUp').addEventListener('click',()=>vote(1));
     $('aeDiscussionDown').addEventListener('click',()=>vote(-1));
     dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
-    dialog.addEventListener('close',()=>{current=null;sequence++;setParent(null);});
+    dialog.addEventListener('close',()=>{current=null;sequence++;setParent(null);delete dialog.dataset.takeId;});
     $('aeDiscussionForm').addEventListener('submit',post);
     const text=$('aeDiscussionText');
     text.addEventListener('input',()=>grow(text));
@@ -153,6 +157,11 @@
       const time=el('time',new Date(r.created_at).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}));
       try{time.dateTime=new Date(r.created_at).toISOString();}catch(_){}
       meta.append(author,time);
+      const side=Number(sides.get(String(authorId||'')))||0;
+      if(side&&String(authorId)!==String(current?.author_id||'')){
+        const pill=el('span',side===1?'iba con Va a pasar':'iba con No va a pasar','cam-tv-side '+(side===1?'is-yes':'is-no'));
+        meta.append(pill);
+      }
       content.append(meta,el('p',r.body,'ae-discussion-text'));
       const actions=el('div',undefined,'ae-discussion-actions ae-discussion-comment-controls');
       for(const [value,label,count] of [[1,'▲',score.upvotes],[-1,'▼',score.downvotes]]){
@@ -249,14 +258,17 @@
     $('aeDiscussionStatus').textContent='Cargando conversación…';
     try {
       if(typeof db==='undefined'||!db)throw Error('Sin conexión a la comunidad.');
-      const [result, counts, session]=await Promise.all([
+      const [result, counts, session, sideRows]=await Promise.all([
         db.rpc('ae_take_comment_thread',{p_take_id:takeId}),
         db.rpc('ae_take_reply_vote_totals',{p_take_id:takeId}),
-        db.auth.getUser().catch(()=>({data:{user:null}}))
+        db.auth.getUser().catch(()=>({data:{user:null}})),
+        Promise.resolve(db.rpc('ae_take_comment_sides',{p_take_id:takeId})).catch(()=>null)
       ]);
       if(result.error)throw result.error;
       if(counts.error)throw counts.error;
       if(token!==sequence||current?.id!==takeId)return;
+      // Sin la función (o si falla) los comentarios salen como antes, sin «iba con…».
+      sides=new Map((sideRows&&!sideRows.error&&Array.isArray(sideRows.data)?sideRows.data:[]).map(x=>[String(x.user_id),Number(x.value)]));
       viewerId=session.data?.user?.id||null;
       viewerReady=true;
       showVotes(current);
@@ -404,6 +416,8 @@
     if(!take?.id)return;
     init();
     current=take;
+    sides=new Map();
+    dialog.dataset.takeId=String(take.id);
     setParent(null);
     displaySport(take);
     // El título de cada conversación pertenece al autor del Take abierto.
@@ -441,6 +455,7 @@
     $('aeDiscussionList').replaceChildren();
     $('aeDiscussionStatus').textContent='';
     if(!dialog.open)dialog.showModal();
+    window.camTakesVitrina?.decorate?.(dialog,take);
     showEditIfOwner(take);
     load();
     if(options.focusComposer)$('aeDiscussionText')?.focus();

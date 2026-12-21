@@ -684,6 +684,36 @@ sección y la dirección vieja `?s=opiniones` también; un enlace a una opinión
   (`cam_take_records.verdicts`, `verdict_votes`, `ae_public_take_verdicts`,
   `ae_set_take_verdict`, `ae_vote_take_verdict`). Prueba: `python3 -B tests/takes-oraculo.py`.
 
+### Takes más visuales y «La Hemeroteca» · 21 dic 2026
+
+Pedido de Eduard: que la gente quiera leer y comentar, con Takes históricos y categorías;
+«más visual». Lienzo aprobado: «CAM Sports · Takes: tarjeta nueva y La Hemeroteca».
+No se llama «Los Anales» a propósito (Eduard lo descartó por la burla que puede tener).
+
+- **Tarjeta de Take** (`.cam-tkv-card`): arriba el partido con los escudos de la quiniela
+  (NFL_TEAMS y `cam_football_teams`; si no cargan, la abreviatura sobre círculo crema) y el
+  marcador grande en Cinzel, o «VS» y la fecha si aún se juega. Sello estampado en la
+  esquina (verde «Se cumplió», teja «No se cumplió», dorado punteado «Se decide el…»).
+  De fondo, un laurel, una columna rota o un bocadillo. Después: autor, Take **sin la
+  fecha del título**, dos líneas del argumento entre comillas, votos en **puntos** (uno por
+  persona; llenos = le creyeron) y «Leer y comentar ›» / «Sé el primero en comentar ›».
+  Lo de admin (Quitar sello, Hacer Take histórico, Ocultar) va dentro de «⋯».
+- **Filas en carrusel** con estandarte (degradado de la marca de noche, arena de día):
+  Se está debatiendo (en juego, los más comentados), Laureles, Columnas caídas.
+  «Ver todos ›» abre la Hemeroteca filtrada.
+- **La Hemeroteca** (vista dentro de Takes; Atrás del teléfono vuelve): templo dibujado,
+  buscador, cuatro cifras que filtran (se cumplieron, no, en juego, falta veredicto),
+  deporte, tipo de Take (Quién gana, Goles y puntos, Jugador, Temporada, Debate), orden
+  (Recientes, Más comentados, Más valientes), el Salón (laurel del mes automático y los
+  Takes históricos que eligen los admins) y la lista por páginas de 8.
+- **Dentro de un Take sellado**: el marcador arriba con el sello y los votos en puntos;
+  cada comentario dice «iba con Va a pasar / No va a pasar» (`ae_take_comment_sides`).
+- Esquinas: la capa global `cam-rounded-editorial` (y `cam-banners` en la conversación)
+  gana a las reglas sin capa; las esquinas de la vitrina van en esas capas.
+- Archivos: `assets/cam-takes-vitrina.js/.css`, migración
+  `supabase/migrations/20261221090000_ae_take_comment_sides.sql`.
+  Prueba: `python3 -B tests/takes-vitrina.py [--shots DIR]`.
+
 ## Takes que se creen · «Publicar mi Take» · 18 dic 2026
 
 Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los takes» (parecían líneas de apuesta).

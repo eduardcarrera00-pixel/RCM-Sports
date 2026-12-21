@@ -90,7 +90,8 @@ def phone(dark):
         check(s['title'] and 'Liverpool marcará al menos dos goles' in s['title'], f'primer Take del mazo {tag}: {s["title"]}')
         check(s['overflow'] <= 0, f'desbordamiento horizontal {tag}: {s["overflow"]}')
         text = page.inner_text('#camTakesPage')
-        for want in ['¿Va a pasar?', 'La mayoría acertó', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', 'Arsenal 2–4 Real Madrid']:
+        # 21 dic 2026: Laureles y Columnas caídas son filas de tarjetas con marcador (tests/takes-vitrina.py).
+        for want in ['¿Va a pasar?', 'La mayoría acertó', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', '2–4', 'Real Madrid']:
             check(want in text, f'falta «{want}» ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'takes-390-{tag}.png'), full_page=True)
         first = s['title']
@@ -125,7 +126,7 @@ def phone(dark):
         page.wait_for_timeout(200)
         s = page.evaluate(STATE)
         check(s['leagues'] and all(l == 'NFL' for l in s['leagues']), f'ficha NFL filtra el mazo: {s["leagues"]}')
-        check('Fútbol' not in page.inner_text('#camTakesPage .cam-tk-list.is-hit') if page.query_selector('#camTakesPage .cam-tk-list.is-hit') else True, 'Laureles de NFL')
+        check('Real Madrid' not in page.inner_text('#camTakesPage .cam-tkv-row.is-hit') if page.query_selector('#camTakesPage .cam-tkv-row.is-hit') else True, 'Laureles de NFL')
         page.click('#camTakesPage .cam-tk-chip:has-text("Otros")')
         page.wait_for_timeout(200)
         check('nadie ha dicho nada' in page.inner_text('#camTakesPage'), 'Otros vacío invita a publicar')

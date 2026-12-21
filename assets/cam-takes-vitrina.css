@@ -1,0 +1,311 @@
+/* CAM SPORTS · Takes más visuales y «La Hemeroteca» (21 dic 2026). Ver assets/cam-takes-vitrina.js.
+   Colores del lienzo aprobado: noche azul con dorado; día crema con azul y café.
+   Laureles en verde, Columnas caídas en teja, lo que aún se juega en dorado. */
+
+html body #mainContent #camTakesPage, html body dialog#aeTakeDiscussion {
+  --tkv-ink: #f3ebdd; --tkv-muted: #b4c2d1; --tkv-gold: #e8bf79; --tkv-label: #d9ad84;
+  --tkv-surf: #16304a; --tkv-surf-bd: rgba(217, 173, 132, .32); --tkv-pl-surf: #112840;
+  --tkv-hit-bg: #1c3a45; --tkv-hit-bd: rgba(143, 211, 174, .34); --tkv-hit: #8fd3ae; --tkv-pl-hit: #15303a;
+  --tkv-miss-bg: #2a2f3e; --tkv-miss-bd: rgba(240, 162, 131, .34); --tkv-miss: #f0a283; --tkv-pl-miss: #22263a;
+  --tkv-deb-bg: #1e2a3a; --tkv-deb-bd: rgba(180, 194, 209, .3); --tkv-deb: #b4c2d1;
+  --tkv-ban: linear-gradient(150deg, #264b74 0%, #18395e 55%, #122f4e 100%); --tkv-ban-bd: rgba(232, 191, 121, .38); --tkv-ban-ic: rgba(232, 191, 121, .12);
+  --tkv-dot-on: #e8bf79; --tkv-dot-off: rgba(180, 194, 209, .5); --tkv-dash: rgba(180, 194, 209, .28);
+  --tkv-input-bg: rgba(255, 255, 255, .04); --tkv-input-bd: rgba(207, 216, 226, .3);
+  --tkv-av-bg: #284a71; --tkv-av-ink: #f3ebdd; --tkv-btn: #e8bf79; --tkv-btn-ink: #0a2440;
+  --tkv-crest-bg: #fffdf9; --tkv-crest-ink: #13324d; --tkv-stamp-bg: #0f2030;
+  --tkv-menu-bg: #0f2639; --tkv-menu-bd: rgba(232, 191, 121, .4);
+  --tkv-on: #e8bf79; --tkv-on-ink: #0a2440; --tkv-off-bd: rgba(207, 216, 226, .35); --tkv-off-ink: #cfd8e2;
+  --tkv-tile: #132b42; --tkv-tile-on: rgba(232, 191, 121, .16); --tkv-mark: .14;
+}
+html:not(.dark) body #mainContent #camTakesPage, html:not(.dark) body dialog#aeTakeDiscussion {
+  --tkv-ink: #13324d; --tkv-muted: #5e5446; --tkv-gold: #7a5526; --tkv-label: #7a5526;
+  --tkv-surf: #fffdf9; --tkv-surf-bd: rgba(176, 128, 63, .38); --tkv-pl-surf: #f4ecdf;
+  --tkv-hit-bg: #eef4ef; --tkv-hit-bd: rgba(47, 110, 78, .34); --tkv-hit: #2f6e4e; --tkv-pl-hit: #dceadf;
+  --tkv-miss-bg: #faeee8; --tkv-miss-bd: rgba(146, 63, 51, .32); --tkv-miss: #923f33; --tkv-pl-miss: #f2ddd3;
+  --tkv-deb-bg: #edf0f3; --tkv-deb-bd: rgba(19, 50, 77, .22); --tkv-deb: #13324d;
+  --tkv-ban: #f2e5ce; --tkv-ban-bd: rgba(176, 128, 63, .42); --tkv-ban-ic: #fffdf9;
+  --tkv-dot-on: #7a5526; --tkv-dot-off: rgba(94, 84, 70, .45); --tkv-dash: rgba(94, 84, 70, .3);
+  --tkv-input-bg: #fffdf9; --tkv-input-bd: rgba(19, 50, 77, .24);
+  --tkv-av-bg: #13324d; --tkv-av-ink: #f6efe4; --tkv-btn: #13324d; --tkv-btn-ink: #f6efe4;
+  --tkv-crest-bg: #fffdf9; --tkv-crest-ink: #13324d; --tkv-stamp-bg: #f7f0e6;
+  --tkv-menu-bg: #fffdf9; --tkv-menu-bd: rgba(19, 50, 77, .22);
+  --tkv-on: #13324d; --tkv-on-ink: #f6efe4; --tkv-off-bd: rgba(19, 50, 77, .3); --tkv-off-ink: #13324d;
+  --tkv-tile: #fffdf9; --tkv-tile-on: #f2e5ce; --tkv-mark: .16;
+}
+
+/* Piezas comunes */
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-icon { display: inline-flex !important; flex-shrink: 0 !important; width: var(--icon, 20px) !important; height: var(--icon, 20px) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) [class^="cam-tkv"] > svg, html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-icon svg,
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) :is(.cam-tkv-mark, .cam-tkv-temple, .cam-tkv-badge, .cam-tkv-solo-icon, .cam-tkv-tile-icon) svg { display: block !important; width: 100% !important; height: 100% !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-crest { position: relative !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; box-sizing: border-box !important; width: var(--crest) !important; height: var(--crest) !important; border-radius: 50% !important; background: var(--tkv-crest-bg) !important; border: 1px solid var(--tkv-surf-bd) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .18) !important; overflow: hidden !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-crest img { position: absolute !important; inset: 14% !important; width: 72% !important; height: 72% !important; object-fit: contain !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-crest-abbr { font: 700 calc(var(--crest) * .27)/1 Cinzel, Georgia, serif !important; color: var(--tkv-crest-ink) !important; letter-spacing: .02em !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-crest.has-logo .cam-tkv-crest-abbr { visibility: hidden !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-crest.is-mini { box-shadow: none !important; }
+
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-stamp { position: absolute !important; top: -13px !important; right: 16px !important; z-index: 2 !important; transform: rotate(-5deg) !important; background: var(--tkv-stamp-bg) !important; border: 2px solid currentColor !important; outline: 1px solid currentColor !important; outline-offset: 2px !important; border-radius: 7px !important; padding: 3px 9px !important; font: 700 10.5px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .14em !important; text-transform: uppercase !important; white-space: nowrap !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-stamp.is-hit { color: var(--tkv-hit) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-stamp.is-miss { color: var(--tkv-miss) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-stamp:is(.is-open, .is-wait) { transform: none !important; outline: 0 !important; border: 1.5px dashed currentColor !important; color: var(--tkv-gold) !important; font-size: 10px !important; letter-spacing: .12em !important; }
+
+/* El marcador (cabeza de cada tarjeta) */
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque { position: relative !important; overflow: hidden !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important; min-height: 118px !important; box-sizing: border-box !important; padding: 24px 12px 16px !important; background: var(--tkv-pl-surf) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-hit { background: var(--tkv-pl-hit) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-miss { background: var(--tkv-pl-miss) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-mark { position: absolute !important; right: -16px !important; top: -12px !important; width: 150px !important; height: 150px !important; opacity: var(--tkv-mark) !important; color: var(--tkv-gold) !important; pointer-events: none !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-hit .cam-tkv-mark { color: var(--tkv-hit) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-miss .cam-tkv-mark { color: var(--tkv-miss) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-mark.is-debate { width: 128px !important; height: 128px !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) :is(.cam-tkv-side, .cam-tkv-center, .cam-tkv-solo) { position: relative !important; z-index: 1 !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-side { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 6px !important; width: 82px !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-team { max-width: 82px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 11px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; text-align: center !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-center { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 3px !important; min-width: 0 !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-score { font: 700 34px/1 Cinzel, Georgia, serif !important; color: var(--tkv-ink) !important; white-space: nowrap !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-dash { padding: 0 6px !important; color: var(--tkv-muted) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-vs { font: 700 22px/1 Cinzel, Georgia, serif !important; color: var(--tkv-gold) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-date { font: 600 11px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; letter-spacing: .04em !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-solo { display: flex !important; align-items: center !important; gap: 12px !important; width: 100% !important; padding: 0 6px !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-solo-icon { display: inline-flex !important; width: 40px !important; height: 40px !important; color: var(--tkv-gold) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-solo-text { display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-solo-league { font: 700 12px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--tkv-label) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-solo-score { font: 700 15px/1.3 "Libre Baskerville", Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-big { min-height: 0 !important; padding: 28px 16px 18px !important; flex-wrap: wrap !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-big .cam-tkv-score { font-size: 48px !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-big .cam-tkv-side { width: 96px !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-plaque.is-big .cam-tkv-mark { left: 50% !important; right: auto !important; top: -18px !important; width: 230px !important; height: 230px !important; transform: translateX(-50%) !important; }
+
+/* Votos en puntos: uno por persona; llenos = le creyeron */
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-dots { display: flex !important; flex-wrap: wrap !important; gap: 5px !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-dots > span { width: 11px !important; height: 11px !important; box-sizing: border-box !important; border-radius: 50% !important; border: 1.5px solid var(--tkv-dot-off) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-dots > span.is-on { background: var(--tkv-dot-on) !important; border-color: var(--tkv-dot-on) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-bar { display: block !important; height: 8px !important; border-radius: 4px !important; overflow: hidden !important; background: color-mix(in srgb, var(--tkv-dot-on) 18%, transparent) !important; }
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-bar > span { display: block !important; height: 100% !important; background: var(--tkv-dot-on) !important; }
+
+/* Filas en carrusel */
+html body #mainContent #camTakesPage .cam-tkv-row { display: flex !important; flex-direction: column !important; min-width: 0 !important; }
+html body #mainContent #camTakesPage .cam-tkv-banner { display: flex !important; align-items: center !important; gap: 10px !important; padding: 14px 10px 14px 14px !important; border-radius: 22px !important; background: var(--tkv-ban) !important; border: 1px solid var(--tkv-ban-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-badge { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; box-sizing: border-box !important; width: 46px !important; height: 46px !important; padding: 11px !important; border-radius: 50% !important; background: var(--tkv-ban-ic) !important; border: 1px solid var(--tkv-ban-bd) !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-banner.is-hit .cam-tkv-badge { color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-banner.is-miss .cam-tkv-badge { color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-banner-text { flex: 1 !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+html body #mainContent #camTakesPage .cam-tkv-banner-title { margin: 0 !important; font: italic 600 21px/1.15 "Playfair Display", Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-banner-sub { font: 500 13px/1.3 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-all { flex-shrink: 0 !important; min-height: 44px !important; padding: 0 6px !important; border: 0 !important; background: none !important; color: var(--tkv-gold) !important; font: 600 13px/1 Inter, system-ui, sans-serif !important; white-space: nowrap !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-track { display: flex !important; gap: 12px !important; overflow-x: auto !important; overscroll-behavior-x: contain !important; scroll-snap-type: x mandatory !important; scrollbar-width: none !important; padding: 24px 2px 6px !important; margin: 0 !important; }
+html body #mainContent #camTakesPage .cam-tkv-track::-webkit-scrollbar { display: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-slot { display: flex !important; flex: 0 0 min(304px, 86%) !important; scroll-snap-align: start !important; }
+
+/* La tarjeta */
+html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-card { position: relative !important; display: flex !important; flex-direction: column !important; width: 100% !important; box-sizing: border-box !important; border-radius: 24px !important; background: var(--tkv-surf) !important; border: 1px solid var(--tkv-surf-bd) !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-card.is-hit { background: var(--tkv-hit-bg) !important; border-color: var(--tkv-hit-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-card.is-miss { background: var(--tkv-miss-bg) !important; border-color: var(--tkv-miss-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-card > .cam-tkv-plaque { border-radius: 23px 23px 0 0 !important; }
+html body #mainContent #camTakesPage .cam-tkv-body { flex: 1 !important; display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 16px 18px 4px !important; }
+html body #mainContent #camTakesPage .cam-tkv-by { display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; }
+html body #mainContent #camTakesPage .cam-tkv-avatar { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; width: 30px !important; height: 30px !important; border-radius: 50% !important; background: var(--tkv-av-bg) !important; color: var(--tkv-av-ink) !important; font: 600 12px/1 Inter, system-ui, sans-serif !important; }
+html body #mainContent #camTakesPage .cam-tkv-author { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 13px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-league { flex-shrink: 0 !important; font: 500 12px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; white-space: nowrap !important; }
+html body #mainContent #camTakesPage .cam-tkv-title { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; text-align: left !important; color: var(--tkv-ink) !important; font: italic 600 20px/1.28 "Playfair Display", Georgia, serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-excerpt { display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; margin: 0 !important; font: italic 400 13px/1.6 "Libre Baskerville", Georgia, serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-grow { flex: 1 !important; }
+html body #mainContent #camTakesPage .cam-tkv-votes { display: flex !important; flex-direction: column !important; gap: 7px !important; }
+html body #mainContent #camTakesPage .cam-tkv-votes-text { font: 600 12px/1.3 Inter, system-ui, sans-serif !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-card.is-hit .cam-tkv-votes-text { color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-card.is-miss .cam-tkv-votes-text { color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-foot { display: flex !important; align-items: center !important; gap: 6px !important; min-height: 48px !important; border-top: 1px dashed var(--tkv-dash) !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-count { display: inline-flex !important; align-items: center !important; gap: 4px !important; flex: 1 !important; font: 600 13px/1 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; white-space: nowrap !important; }
+html body #mainContent #camTakesPage .cam-tkv-count .cam-tkv-icon { --icon: 18px; }
+html body #mainContent #camTakesPage .cam-tkv-cta { min-height: 44px !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--tkv-gold) !important; font: 600 13px/1 Inter, system-ui, sans-serif !important; white-space: nowrap !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-admin { position: static !important; }
+html body #mainContent #camTakesPage .cam-tkv-more { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 44px !important; height: 44px !important; margin-right: -10px !important; border: 0 !important; border-radius: 50% !important; background: none !important; color: var(--tkv-muted) !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-menu { position: absolute !important; right: 10px !important; bottom: 52px !important; z-index: 5 !important; display: flex !important; flex-direction: column !important; width: 210px !important; padding: 6px !important; border-radius: 16px !important; background: var(--tkv-menu-bg) !important; border: 1px solid var(--tkv-menu-bd) !important; box-shadow: 0 14px 30px rgba(0, 0, 0, .28) !important; }
+html body #mainContent #camTakesPage .cam-tkv-menu[hidden] { display: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-menu-kicker { margin: 0 !important; padding: 8px 12px 4px !important; font: 700 10px/1.2 Cinzel, Georgia, serif !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--tkv-label) !important; }
+html body #mainContent #camTakesPage .cam-tkv-menu-item { height: 44px !important; padding: 0 12px !important; border: 0 !important; border-radius: 10px !important; background: none !important; text-align: left !important; color: var(--tkv-ink) !important; font: 500 14px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-menu-item.is-danger { color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-menu-item:hover { background: color-mix(in srgb, var(--tkv-gold) 12%, transparent) !important; }
+
+/* Entrada a la Hemeroteca */
+html body #mainContent #camTakesPage .cam-tkv-entry { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 10px !important; padding: 20px 20px 22px !important; border-radius: 26px !important; background: var(--tkv-ban) !important; border: 1px solid var(--tkv-ban-bd) !important; text-align: center !important; }
+html body #mainContent #camTakesPage .cam-tkv-temple { display: block !important; width: 190px !important; height: 114px !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-kicker { margin: 0 !important; font: 700 11px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .24em !important; text-transform: uppercase !important; color: var(--tkv-label) !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-title { margin: 0 !important; font: italic 600 24px/1.25 "Playfair Display", Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-stats { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; max-width: 360px !important; padding-top: 4px !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-stat { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 2px !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-stat strong { font: 700 26px/1.1 Cinzel, Georgia, serif !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-stat.is-hit strong { color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-stat.is-miss strong { color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-stat span { font: 500 12px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-entry-go { margin-top: 6px !important; height: 44px !important; padding: 0 20px !important; border: 0 !important; border-radius: 22px !important; background: var(--tkv-btn) !important; color: var(--tkv-btn-ink) !important; font: 600 14px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+
+/* La Hemeroteca */
+html body #mainContent #camTakesPage .cam-tkv-hem-top { display: flex !important; align-items: center !important; }
+html body #mainContent #camTakesPage .cam-tkv-back { display: inline-flex !important; align-items: center !important; gap: 4px !important; min-height: 44px !important; margin-left: -6px !important; padding: 0 8px 0 2px !important; border: 0 !important; background: none !important; color: var(--tkv-gold) !important; font: 600 15px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-hero { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; margin-top: -14px !important; padding: 20px 20px 22px !important; border-radius: 26px !important; background: var(--tkv-ban) !important; border: 1px solid var(--tkv-ban-bd) !important; text-align: center !important; }
+html body #mainContent #camTakesPage .cam-tkv-hero .cam-tkv-temple { width: 210px !important; height: 126px !important; }
+html body #mainContent #camTakesPage .cam-tkv-hero-title { margin: 0 !important; font: italic 600 38px/1.1 "Playfair Display", Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-hero-sub { margin: 0 !important; font: 400 14px/1.55 "Libre Baskerville", Georgia, serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-search { display: flex !important; align-items: center !important; gap: 10px !important; height: 50px !important; margin-top: -10px !important; padding: 0 16px !important; box-sizing: border-box !important; border-radius: 25px !important; background: var(--tkv-input-bg) !important; border: 1px solid var(--tkv-input-bd) !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-search input { flex: 1 !important; min-width: 0 !important; height: 100% !important; padding: 0 !important; border: 0 !important; outline: 0 !important; background: transparent !important; color: var(--tkv-ink) !important; font: 500 16px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; -webkit-appearance: none !important; appearance: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-search input::placeholder { color: var(--tkv-muted) !important; opacity: 1 !important; font-size: 14px !important; }
+html body #mainContent #camTakesPage .cam-tkv-search:focus-within { outline: 2px solid var(--tkv-gold) !important; outline-offset: 1px !important; }
+html body #mainContent #camTakesPage .cam-tkv-group { display: flex !important; flex-direction: column !important; gap: 8px !important; margin-top: -10px !important; min-width: 0 !important; }
+html body #mainContent #camTakesPage .cam-tkv-group-label { margin: 0 !important; font: 600 12px/1.3 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-group-items { display: flex !important; gap: 8px !important; overflow-x: auto !important; scrollbar-width: none !important; padding: 2px !important; margin: -2px !important; }
+html body #mainContent #camTakesPage .cam-tkv-group-items::-webkit-scrollbar { display: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-group.is-stats .cam-tkv-group-items { overflow: visible !important; }
+html body #mainContent #camTakesPage .cam-tkv-stats { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; width: 100% !important; }
+html body #mainContent #camTakesPage .cam-tkv-stat { display: flex !important; flex-direction: column !important; gap: 6px !important; padding: 14px !important; border-radius: 20px !important; border: 1.5px solid var(--tkv-surf-bd) !important; background: var(--tkv-tile) !important; text-align: left !important; color: var(--tkv-ink) !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-stat[aria-pressed="true"] { border-color: var(--tkv-gold) !important; background: var(--tkv-tile-on) !important; }
+html body #mainContent #camTakesPage .cam-tkv-stat-top { display: flex !important; align-items: center !important; justify-content: space-between !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-stat-top .cam-tkv-icon { --icon: 26px; }
+html body #mainContent #camTakesPage .cam-tkv-stat-top strong { font: 700 30px/1 Cinzel, Georgia, serif !important; }
+html body #mainContent #camTakesPage .cam-tkv-stat.is-hit .cam-tkv-stat-top { color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-stat.is-miss .cam-tkv-stat-top { color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-stat-label { font: 600 13px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-chip { display: inline-flex !important; align-items: center !important; gap: 7px !important; flex-shrink: 0 !important; height: 42px !important; padding: 0 15px !important; border-radius: 21px !important; border: 1px solid var(--tkv-off-bd) !important; background: transparent !important; color: var(--tkv-off-ink) !important; font: 600 13px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-chip .cam-tkv-icon { --icon: 16px; }
+html body #mainContent #camTakesPage .cam-tkv-chip[aria-pressed="true"] { border-color: var(--tkv-on) !important; background: var(--tkv-on) !important; color: var(--tkv-on-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-type { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 8px !important; flex-shrink: 0 !important; width: 96px !important; height: 96px !important; padding: 6px !important; box-sizing: border-box !important; border-radius: 20px !important; border: 1.5px solid var(--tkv-surf-bd) !important; background: var(--tkv-tile) !important; color: var(--tkv-gold) !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-type .cam-tkv-icon { --icon: 28px; }
+html body #mainContent #camTakesPage .cam-tkv-type span:last-child { font: 600 12px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-ink) !important; text-align: center !important; }
+html body #mainContent #camTakesPage .cam-tkv-type[aria-pressed="true"] { border-color: var(--tkv-gold) !important; background: var(--tkv-tile-on) !important; }
+
+/* El Salón */
+html body #mainContent #camTakesPage .cam-tkv-salon { display: flex !important; flex-direction: column !important; gap: 14px !important; padding: 18px !important; border-radius: 26px !important; background: var(--tkv-surf) !important; border: 1px solid var(--tkv-surf-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-salon-head { display: flex !important; align-items: center !important; gap: 8px !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-laurel { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 14px 0 16px !important; border-radius: 20px !important; background: var(--tkv-pl-hit) !important; border: 1px solid var(--tkv-hit-bd) !important; overflow: hidden !important; text-align: center !important; color: var(--tkv-ink) !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-laurel-kicker { font: 700 10px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--tkv-hit) !important; padding: 0 14px !important; }
+html body #mainContent #camTakesPage .cam-tkv-plaque.is-flat { min-height: 0 !important; padding: 6px 14px 0 !important; background: none !important; overflow: visible !important; }
+html body #mainContent #camTakesPage .cam-tkv-plaque.is-flat .cam-tkv-mark { left: 50% !important; right: auto !important; top: -40px !important; width: 170px !important; height: 170px !important; transform: translateX(-50%) !important; }
+html body #mainContent #camTakesPage .cam-tkv-laurel-title { position: relative !important; padding: 0 16px !important; font: italic 600 18px/1.3 "Playfair Display", Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-laurel-meta { position: relative !important; padding: 0 16px !important; font: 600 12px/1.4 Inter, system-ui, sans-serif !important; color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-historic { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+html body #mainContent #camTakesPage .cam-tkv-historic-cell { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 6px !important; padding: 14px 12px !important; border-radius: 18px !important; border: 1.5px dashed var(--tkv-surf-bd) !important; background: none !important; text-align: center !important; color: var(--tkv-gold) !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-historic-cell.is-chosen { border-style: solid !important; border-color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-historic-cell .cam-tkv-icon { --icon: 30px; }
+html body #mainContent #camTakesPage .cam-tkv-historic-label { font: 700 10px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .14em !important; text-transform: uppercase !important; color: var(--tkv-label) !important; }
+html body #mainContent #camTakesPage .cam-tkv-historic-title { font: italic 500 15px/1.3 "Playfair Display", Georgia, serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-historic-cell.is-chosen .cam-tkv-historic-title { color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-note { margin: 0 !important; font: 500 12px/1.5 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; text-align: center !important; }
+
+/* Lista de la Hemeroteca */
+html body #mainContent #camTakesPage .cam-tkv-results { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+html body #mainContent #camTakesPage .cam-tkv-results-head { display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 10px !important; flex-wrap: wrap !important; }
+html body #mainContent #camTakesPage .cam-tkv-results-title { margin: 0 !important; font: italic 600 23px/1.2 "Playfair Display", Georgia, serif !important; color: var(--tkv-ink) !important; scroll-margin-top: 90px !important; }
+html body #mainContent #camTakesPage .cam-tkv-results-sub { font: 500 12px/1.3 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-list { display: flex !important; flex-direction: column !important; gap: 10px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-item { display: flex !important; gap: 12px !important; align-items: stretch !important; width: 100% !important; padding: 12px !important; box-sizing: border-box !important; border-radius: 20px !important; background: var(--tkv-surf) !important; border: 1px solid var(--tkv-surf-bd) !important; text-align: left !important; color: var(--tkv-ink) !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-item.is-hit { background: var(--tkv-hit-bg) !important; border-color: var(--tkv-hit-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-item.is-miss { background: var(--tkv-miss-bg) !important; border-color: var(--tkv-miss-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-item.is-debate { background: var(--tkv-deb-bg) !important; border-color: var(--tkv-deb-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 4px !important; width: 76px !important; flex-shrink: 0 !important; padding: 8px 4px !important; box-sizing: border-box !important; border-radius: 14px !important; background: var(--tkv-pl-surf) !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile.is-hit { background: var(--tkv-pl-hit) !important; color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile.is-miss { background: var(--tkv-pl-miss) !important; color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile.is-wait { border: 1.5px dashed var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile.is-debate { color: var(--tkv-deb) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile-line { display: flex !important; align-items: center !important; gap: 5px !important; font: 700 12px/1 Cinzel, Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile-abbr { min-width: 26px !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile-line b { color: inherit !important; font-weight: 700 !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile.is-hit .cam-tkv-tile-line b { color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile.is-miss .cam-tkv-tile-line b { color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile-small { font: 700 10px/1 Inter, system-ui, sans-serif !important; letter-spacing: .08em !important; color: var(--tkv-muted) !important; text-transform: uppercase !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile-day { font: 700 26px/1 Cinzel, Georgia, serif !important; }
+html body #mainContent #camTakesPage .cam-tkv-tile-icon { display: inline-flex !important; width: 28px !important; height: 28px !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-main { flex: 1 !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 6px !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-top { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; }
+html body #mainContent #camTakesPage .cam-tkv-pill { padding: 2px 7px !important; border-radius: 7px !important; border: 1.5px solid currentColor !important; font: 700 9.5px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .12em !important; text-transform: uppercase !important; white-space: nowrap !important; color: var(--tkv-gold) !important; }
+html body #mainContent #camTakesPage .cam-tkv-pill.is-hit { color: var(--tkv-hit) !important; }
+html body #mainContent #camTakesPage .cam-tkv-pill.is-miss { color: var(--tkv-miss) !important; }
+html body #mainContent #camTakesPage .cam-tkv-pill.is-wait { border-style: dashed !important; }
+html body #mainContent #camTakesPage .cam-tkv-pill.is-debate { color: var(--tkv-deb) !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-league { font: 500 11px/1.2 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-title { font: italic 600 16px/1.3 "Playfair Display", Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-meta { display: flex !important; align-items: center !important; gap: 8px !important; font: 500 12px/1.4 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-words { flex: 1 !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-meta .cam-tkv-count { flex: 0 0 auto !important; font-size: 12px !important; }
+html body #mainContent #camTakesPage .cam-tkv-item-meta .cam-tkv-icon { --icon: 16px; }
+html body #mainContent #camTakesPage .cam-tkv-pager { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; padding-top: 4px !important; }
+html body #mainContent #camTakesPage .cam-tkv-page { height: 44px !important; padding: 0 16px !important; border-radius: 22px !important; border: 1px solid var(--tkv-off-bd) !important; background: transparent !important; color: var(--tkv-ink) !important; font: 600 13px/1 Inter, system-ui, sans-serif !important; box-shadow: none !important; }
+html body #mainContent #camTakesPage .cam-tkv-page:disabled { opacity: .4 !important; }
+html body #mainContent #camTakesPage .cam-tkv-page-text { font: 500 13px/1 Inter, system-ui, sans-serif !important; color: var(--tkv-muted) !important; }
+html body #mainContent #camTakesPage .cam-tkv-empty { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; padding: 22px 18px !important; border-radius: 22px !important; border: 1.5px dashed var(--tkv-surf-bd) !important; }
+html body #mainContent #camTakesPage .cam-tkv-empty-text { margin: 0 !important; font: italic 500 19px/1.35 "Playfair Display", Georgia, serif !important; color: var(--tkv-ink) !important; }
+html body #mainContent #camTakesPage :is(.cam-tkv-chip, .cam-tkv-type, .cam-tkv-stat, .cam-tkv-item, .cam-tkv-laurel, .cam-tkv-historic-cell, .cam-tkv-cta, .cam-tkv-all, .cam-tkv-more, .cam-tkv-back, .cam-tkv-page, .cam-tkv-entry-go, .cam-tkv-title):focus-visible { outline: 2px solid var(--tkv-gold) !important; outline-offset: 2px !important; }
+
+/* Dentro de un Take: el marcador sellado y con quién iba cada comentario */
+html body dialog#aeTakeDiscussion .cam-tv-seal { position: relative !important; margin: 18px 16px 0 !important; border-radius: 26px !important; background: var(--tkv-pl-surf) !important; border: 1px solid var(--tkv-surf-bd) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal.is-hit { background: var(--tkv-pl-hit) !important; border-color: var(--tkv-hit-bd) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal.is-miss { background: var(--tkv-pl-miss) !important; border-color: var(--tkv-miss-bd) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-stamp { right: 18px !important; font-size: 12px !important; }
+html body dialog#aeTakeDiscussion#aeTakeDiscussion .cam-tv-seal .cam-tkv-plaque { border-radius: 25px 25px 0 0 !important; background: none !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal-kicker { position: relative !important; z-index: 1 !important; flex: 0 0 100% !important; margin-bottom: 10px !important; font: 600 11px/1.3 Cinzel, Georgia, serif !important; letter-spacing: .18em !important; text-transform: uppercase !important; color: var(--tkv-label) !important; text-align: center !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal-votes { display: flex !important; flex-direction: column !important; gap: 8px !important; padding: 0 18px 18px !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal-label { display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; margin: 0 !important; font: 700 13px/1.3 Inter, system-ui, sans-serif !important; color: var(--tkv-ink) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal.is-hit .cam-tv-seal-label { color: var(--tkv-hit) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal.is-miss .cam-tv-seal-label { color: var(--tkv-miss) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-dots { justify-content: center !important; gap: 6px !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-dots > span { width: 14px !important; height: 14px !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal-legend { display: flex !important; justify-content: space-between !important; margin: 0 !important; font: 600 12px/1.3 Inter, system-ui, sans-serif !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal-legend .is-yes { color: var(--tkv-gold) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal-legend .is-no { color: var(--tkv-muted) !important; }
+html body dialog#aeTakeDiscussion[data-sealed] .cam-tv-verdict { display: none !important; }
+html body dialog#aeTakeDiscussion .cam-tv-side { display: inline-flex !important; align-items: center !important; margin-left: auto !important; padding: 3px 9px !important; border-radius: 11px !important; font: 600 11px/1.3 Inter, system-ui, sans-serif !important; white-space: nowrap !important; }
+html body dialog#aeTakeDiscussion .cam-tv-side.is-yes { background: color-mix(in srgb, var(--tkv-hit) 14%, transparent) !important; color: var(--tkv-hit) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-side.is-no { background: color-mix(in srgb, var(--tkv-miss) 14%, transparent) !important; color: var(--tkv-miss) !important; }
+
+@media (min-width: 761px) {
+  html body #mainContent #camTakesPage .cam-tkv-slot { flex-basis: 304px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-stats { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html body #mainContent #camTakesPage .cam-tkv-track { scroll-behavior: smooth !important; }
+}
+
+/* La esquina global (capa cam-rounded-editorial, !important) gana a cualquier regla fuera de capas:
+   las esquinas de la vitrina van en la misma capa, con más especificidad (como cam-bienvenida.css). */
+@layer cam-rounded-editorial {
+  html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) [class*="cam-tkv-"], html body dialog#aeTakeDiscussion [class*="cam-tv-se"] { border-radius: 0 !important; }
+  html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-crest { border-radius: 50% !important; }
+  html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-stamp { border-radius: 7px !important; }
+  html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-dots > span { border-radius: 50% !important; }
+  html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-bar { border-radius: 4px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-banner { border-radius: 22px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-badge { border-radius: 50% !important; }
+  html body :is(#mainContent #camTakesPage, dialog#aeTakeDiscussion) .cam-tkv-card { border-radius: 24px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-card > .cam-tkv-plaque { border-radius: 23px 23px 0 0 !important; }
+  html body #mainContent #camTakesPage .cam-tkv-avatar { border-radius: 50% !important; }
+  html body #mainContent #camTakesPage .cam-tkv-more { border-radius: 50% !important; }
+  html body #mainContent #camTakesPage .cam-tkv-menu { border-radius: 16px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-menu-item { border-radius: 10px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-entry { border-radius: 26px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-entry-go { border-radius: 22px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-hero { border-radius: 26px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-search { border-radius: 25px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-stat { border-radius: 20px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-chip { border-radius: 21px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-type { border-radius: 20px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-salon { border-radius: 26px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-laurel { border-radius: 20px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-historic-cell { border-radius: 18px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-item { border-radius: 20px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-tile { border-radius: 14px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-pill { border-radius: 7px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-page { border-radius: 22px !important; }
+  html body #mainContent #camTakesPage .cam-tkv-empty { border-radius: 22px !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-seal { border-radius: 26px !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-plaque { border-radius: 25px 25px 0 0 !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-plaque { border-radius: 25px 25px 0 0 !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-side { border-radius: 11px !important; }
+}
+
+/* La ventana de conversación pone todas las esquinas a 0 en la capa cam-banners (:where(*)):
+   las del marcador sellado van en esa misma capa, con más especificidad. */
+@layer cam-banners {
+  html body dialog#aeTakeDiscussion .cam-tv-seal { border-radius: 26px !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-crest { border-radius: 50% !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-stamp { border-radius: 8px !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-dots > span { border-radius: 50% !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-bar { border-radius: 4px !important; }
+  html body dialog#aeTakeDiscussion .cam-tv-side { border-radius: 11px !important; }
+}
