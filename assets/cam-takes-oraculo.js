@@ -1000,31 +1000,41 @@
     return box;
   }
 
+  // «Esperan tu veredicto» (21 dic 2026): como las filas, con el partido en pequeño, el Take sin
+  // la fecha y dos botones claros. Los controles de sellar de los admins siguen debajo.
   function waitingList(items) {
     if (!items.length) return null;
+    const v = vitrina();
     const box = make('section', 'cam-tk-waiting');
     box.setAttribute('aria-labelledby', 'camTkWaiting');
+    const head = make('div', 'cam-tk-waiting-head');
     const h = make('h2', 'cam-tk-list-title', 'Esperan tu veredicto');
     h.id = 'camTkWaiting';
-    box.append(h, make('p', 'cam-tk-note', 'Ya pasó la fecha. ¿Se cumplió? La afición opina y un admin lo sella.'));
+    head.append(h, make('p', 'cam-tk-waiting-sub', 'Ya pasó la fecha. ¿Se cumplió?'));
+    box.append(head);
     for (const t of items) {
-      const v = verdictOf(t) || {};
+      const verdict = verdictOf(t) || {};
       const item = make('article', 'cam-tk-wait');
-      item.append(titleButton(t, 'cam-tk-item-title'));
-      const row = make('div', 'cam-tk-wait-row');
-      const yes = Number(v.yes_votes) || 0, no = Number(v.no_votes) || 0;
-      row.append(make('span', 'cam-tk-wait-meta', '@' + (t.author || 'aficionado') + (whenLabel(t) ? ' · ' + whenLabel(t).toLowerCase() : '') + (yes + no ? ' · ' + yes + ' sí, ' + no + ' no' : '')));
+      const top = make('div', 'cam-tk-wait-top');
+      if (v?.miniMatch) top.append(v.miniMatch(t, context()));
+      const words = make('div', 'cam-tk-wait-words');
+      words.append(titleButton(t, 'cam-tk-item-title', v?.shortTitle ? v.shortTitle(t) : null));
+      const yes = Number(verdict.yes_votes) || 0, no = Number(verdict.no_votes) || 0;
+      words.append(make('span', 'cam-tk-wait-meta', ['@' + (t.author || 'aficionado'), whenLabel(t).toLowerCase(), yes + no ? yes + ' sí · ' + no + ' no' : ''].filter(Boolean).join(' · ')));
+      top.append(words);
+      item.append(top);
       if (!(state.me && state.me === t.author_id)) {
-        const si = make('button', 'cam-tk-wait-btn is-yes', 'Se cumplió');
-        const nope = make('button', 'cam-tk-wait-btn is-no', 'No');
+        const row = make('div', 'cam-tk-wait-row');
+        const si = make('button', 'cam-tk-wait-btn is-yes', 'Sí, pasó');
+        const nope = make('button', 'cam-tk-wait-btn is-no', 'No pasó');
         si.type = nope.type = 'button';
-        si.setAttribute('aria-pressed', String(v.my_verdict === true));
-        nope.setAttribute('aria-pressed', String(v.my_verdict === false));
+        si.setAttribute('aria-pressed', String(verdict.my_verdict === true));
+        nope.setAttribute('aria-pressed', String(verdict.my_verdict === false));
         si.addEventListener('click', () => voteVerdict(t, true, si));
         nope.addEventListener('click', () => voteVerdict(t, false, nope));
         row.append(si, nope);
+        item.append(row);
       }
-      item.append(row);
       const admin = adminSeal(t, false);
       if (admin) item.append(admin);
       box.append(item);
@@ -1087,7 +1097,9 @@
     const fallen = sealed.filter(t => verdictOf(t).outcome === 'miss').sort((a, b) => (pctOf(b) ?? 50) - (pctOf(a) ?? 50)).slice(0, 3);
     const waiting = byStatus('waiting').sort((a, b) => time(b) - time(a)).slice(0, isAdmin() ? 12 : 3);
 
-    nodes.push(deckSection(computeDeck()), verdictBlock(sealed));
+    // El veredicto ya no va suelto bajo el mazo: lo dice la entrada a La Hemeroteca (21 dic 2026).
+    nodes.push(deckSection(computeDeck()));
+    if (!vitrina()) nodes.push(verdictBlock(sealed));
     const v = vitrina();
     const showcase = v ? v.rows(context()) : [sealedList('hit', laurels), sealedList('miss', fallen)];
     for (const block of [...showcase, waitingList(waiting), v ? v.entry(context()) : null]) if (block) nodes.push(block);

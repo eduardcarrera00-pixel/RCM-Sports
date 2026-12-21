@@ -315,14 +315,14 @@
     if (kind === 'waiting') return make('span', 'cam-tkv-stamp is-wait', 'Falta veredicto');
     return null;
   }
-  function plaque(t, kind, ctx, big) {
+  function plaque(t, kind, ctx, big, crestSize) {
     const v = ctx.verdictOf(t);
     const m = matchup(t, v);
     const box = make('div', 'cam-tkv-plaque is-' + kind + (big ? ' is-big' : ''));
     if (kind === 'hit') box.append(art(ART_WREATH, '0 0 120 120', 'cam-tkv-mark', { fill: true }));
     else if (kind === 'miss') box.append(art(ART_COLUMN, '0 0 120 120', 'cam-tkv-mark', { sw: 2.4 }));
     else box.append(art(I.debate, '0 0 24 24', 'cam-tkv-mark is-debate', { sw: 1.2 }));
-    const size = big ? 60 : 46;
+    const size = crestSize || (big ? 60 : 46);
     const side = team => {
       const s = make('div', 'cam-tkv-side');
       s.append(crest(team, size), make('span', 'cam-tkv-team', team.name));
@@ -369,37 +369,121 @@
     wrap.append(make('span', 'cam-tkv-votes-text', text));
     return wrap;
   }
+  // Tarjeta de las filas (21 dic 2026, más baja): escudos de 40 px, título en 2 líneas, sin el
+  // extracto y la liga junto al autor solo si la cabeza no la dice ya.
   function card(t, kind, ctx) {
     const card = make('article', 'cam-tkv-card is-' + kind);
     const stamp = stampFor(kind, t, ctx);
     if (stamp) card.append(stamp);
-    card.append(plaque(t, kind, ctx));
+    const head = plaque(t, kind, ctx, false, 40);
+    card.append(head);
     const body = make('div', 'cam-tkv-body');
     const by = make('div', 'cam-tkv-by');
     const avatar = make('span', 'cam-tkv-avatar', (t.author || '?').charAt(0).toUpperCase());
     avatar.setAttribute('aria-hidden', 'true');
-    by.append(avatar, make('span', 'cam-tkv-author', '@' + (t.author || 'aficionado')), make('span', 'cam-tkv-league', '· ' + ctx.league(t)));
-    const title = make('button', 'cam-tkv-title', shortTitle(t));
+    by.append(avatar, make('span', 'cam-tkv-author', '@' + (t.author || 'aficionado')));
+    if (!head.querySelector('.cam-tkv-solo')) by.append(make('span', 'cam-tkv-league', '· ' + ctx.league(t)));
+    const title = make('button', 'cam-tkv-title');
     title.type = 'button';
+    title.append(make('span', 'cam-tkv-title-text', shortTitle(t)));
     title.setAttribute('aria-label', 'Abrir Take y conversación: ' + (t.title || 'Take'));
     title.addEventListener('click', () => ctx.openTake(t));
-    body.append(by, title);
-    const ex = excerpt(t);
-    if (ex) body.append(make('p', 'cam-tkv-excerpt', '«' + ex + '»'));
-    body.append(make('span', 'cam-tkv-grow'), voteLine(t, kind, ctx));
+    body.append(by, title, make('span', 'cam-tkv-grow'), voteLine(t, kind, ctx));
     const foot = make('div', 'cam-tkv-foot');
     const n = ctx.replies.get(String(t.id)) || 0;
     const count = make('span', 'cam-tkv-count');
     count.append(icon('comment'));
     if (n) count.append(make('span', null, n));
     count.setAttribute('aria-label', n + (n === 1 ? ' comentario' : ' comentarios'));
-    const cta = make('button', 'cam-tkv-cta', n ? 'Leer y comentar ›' : 'Sé el primero en comentar ›');
+    const sealed = kind === 'hit' || kind === 'miss';
+    const cta = make('button', 'cam-tkv-cta', n ? 'Leer y comentar ›' : sealed ? '¿Lo viste venir? Comenta ›' : 'Sé el primero en comentar ›');
     cta.type = 'button';
     cta.addEventListener('click', () => ctx.openTake(t, { focusComposer: !n }));
     foot.append(count, cta);
-    if (isAdmin()) foot.append(adminMenu(t, kind === 'hit' || kind === 'miss', ctx));
+    if (isAdmin()) foot.append(adminMenu(t, sealed, ctx));
     body.append(foot);
     card.append(body);
+    return card;
+  }
+
+  // ---------- «Se está debatiendo»: lo último que se dijo en la conversación ----------
+  // Cada tarjeta enseña el comentario más reciente, quién lo dijo y con quién iba
+  // (ae_take_comment_thread y ae_take_comment_sides, las mismas de la conversación).
+  const talks = new Map();
+  function loadTalks(items, ctx) {
+    const c = client();
+    const todo = items.filter(t => !talks.has(String(t.id)));
+    if (!c?.rpc || !todo.length) return;
+    todo.forEach(t => talks.set(String(t.id), { loading: true }));
+    Promise.all(todo.map(async t => {
+      const id = String(t.id);
+      try {
+        const [thread, sides] = await Promise.all([
+          c.rpc('ae_take_comment_thread', { p_take_id: t.id }),
+          Promise.resolve(c.rpc('ae_take_comment_sides', { p_take_id: t.id })).catch(() => null)
+        ]);
+        const rows = !thread?.error && Array.isArray(thread?.data) ? thread.data : [];
+        const last = rows.filter(r => String(r.body || '').trim()).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0] || null;
+        const side = last && sides && !sides.error && Array.isArray(sides.data)
+          ? Number(sides.data.find(x => String(x.user_id) === String(last.author_id))?.value) || 0 : 0;
+        talks.set(id, { comment: last, side: last && String(last.author_id) === String(t.author_id) ? 0 : side });
+      } catch {
+        talks.set(id, { comment: null });
+      }
+    })).then(() => ctx.rerender());
+  }
+  function miniMatch(t, ctx) {
+    const m = matchup(t, ctx.verdictOf(t));
+    const box = make('span', 'cam-tkv-mini');
+    box.setAttribute('aria-hidden', 'true');
+    if (m.home && m.away) box.append(crest(m.home, 30, 'is-mini'), crest(m.away, 30, 'is-mini'));
+    else if (m.home) box.append(crest(m.home, 30, 'is-mini'));
+    else box.append(icon(t.sport === 'nfl' ? 'nfl' : FOOTBALL_SPORTS.has(String(t.sport || '').toLowerCase()) ? 'ball' : 'debate', 'cam-tkv-mini-icon'));
+    return box;
+  }
+  function talkCard(t, ctx) {
+    const id = String(t.id);
+    const talk = talks.get(id) || { loading: true };
+    const card = make('article', 'cam-tkv-card is-talk');
+    const about = make('button', 'cam-tkv-talk-about');
+    about.type = 'button';
+    about.setAttribute('aria-label', 'Abrir Take y conversación: ' + (t.title || 'Take'));
+    about.append(miniMatch(t, ctx), make('span', 'cam-tkv-talk-take', shortTitle(t)));
+    about.addEventListener('click', () => ctx.openTake(t));
+    card.append(about);
+    const say = make('button', 'cam-tkv-talk-say');
+    say.type = 'button';
+    say.addEventListener('click', () => ctx.openTake(t));
+    const c = talk.comment;
+    if (c) {
+      const text = String(c.body).replace(/\s+/g, ' ').trim();
+      say.append(make('span', 'cam-tkv-talk-quote', '«' + (text.length > 170 ? text.slice(0, 167).trimEnd() + '…' : text) + '»'));
+      const who = make('span', 'cam-tkv-talk-who');
+      const avatar = make('span', 'cam-tkv-avatar', String(c.author || '?').charAt(0).toUpperCase());
+      avatar.setAttribute('aria-hidden', 'true');
+      who.append(avatar, make('span', 'cam-tkv-author', '@' + (c.author || 'aficionado')));
+      if (talk.side === 1 || talk.side === -1) who.append(make('span', 'cam-tkv-sidepill ' + (talk.side === 1 ? 'is-yes' : 'is-no'), talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
+      say.append(who);
+      say.setAttribute('aria-label', 'Leer la conversación: @' + (c.author || 'aficionado') + ' dijo ' + text.slice(0, 120));
+    } else if (talk.loading) {
+      say.classList.add('is-loading');
+      say.setAttribute('aria-label', 'Leer la conversación');
+      say.append(make('span', 'cam-tkv-talk-line'), make('span', 'cam-tkv-talk-line is-short'));
+    } else {
+      say.append(make('span', 'cam-tkv-talk-quote', excerpt(t) ? '«' + excerpt(t) + '»' : 'La conversación está abierta.'));
+    }
+    card.append(say, make('span', 'cam-tkv-grow'));
+    const foot = make('div', 'cam-tkv-foot');
+    const n = ctx.replies.get(id) || 0;
+    const count = make('span', 'cam-tkv-count');
+    count.append(icon('comment'));
+    if (n) count.append(make('span', null, n === 1 ? '1 comentario' : n + ' comentarios'));
+    const cta = make('button', 'cam-tkv-cta', 'Responder ›');
+    cta.type = 'button';
+    cta.addEventListener('click', () => ctx.openTake(t, { focusComposer: true }));
+    foot.append(count, cta);
+    if (isAdmin()) foot.append(adminMenu(t, false, ctx));
+    card.append(foot);
     return card;
   }
   function banner(kind, title, sub, ctx) {
@@ -425,7 +509,7 @@
     for (const t of items) {
       const item = make('div', 'cam-tkv-slot');
       item.setAttribute('role', 'listitem');
-      item.append(card(t, kind, ctx));
+      item.append(kind === 'open' ? talkCard(t, ctx) : card(t, kind, ctx));
       track.append(item);
     }
     box.append(banner(kind, title, sub, ctx), track);
@@ -445,6 +529,7 @@
     const time = t => ctx.decides(t)?.getTime() ?? Infinity;
     const debate = open.filter(t => (ctx.replies.get(String(t.id)) || 0) > 0)
       .sort((a, b) => (ctx.replies.get(String(b.id)) || 0) - (ctx.replies.get(String(a.id)) || 0) || time(a) - time(b)).slice(0, 4);
+    loadTalks(debate, ctx);
     return [
       row('open', 'Se está debatiendo', 'los más comentados', debate, ctx),
       row('hit', 'Laureles', 'nadie le creyó y pasó', laurels, ctx),
@@ -472,10 +557,21 @@
       s.append(make('strong', null, n), make('span', null, label));
       stats.append(s);
     }
+    // El veredicto (antes un bloque suelto bajo el mazo): cuántas veces acertó la mayoría.
+    const counted = takes.filter(t => {
+      if (ctx.status(t) !== 'sealed') return false;
+      const { up, down } = ctx.votes(t);
+      return up !== down;
+    });
+    const right = counted.filter(t => { const { up, down } = ctx.votes(t); return (up > down) === (ctx.verdictOf(t).outcome === 'hit'); }).length;
+    const note = counted.length ? make('p', 'cam-tkv-entry-note') : null;
+    if (note) note.append('La mayoría acertó ', make('b', null, right + ' de ' + counted.length), right === counted.length ? '. ¿Te atreves a llevarle la contraria?' : '. Por eso vale la pena decirlo antes que nadie.');
     const go = make('button', 'cam-tkv-entry-go', 'Abrir la Hemeroteca ›');
     go.type = 'button';
     go.addEventListener('click', () => ctx.openHemeroteca({}));
-    box.append(stats, go);
+    box.append(stats);
+    if (note) box.append(note);
+    box.append(go);
     return box;
   }
 
@@ -830,8 +926,11 @@
     return p;
   }
 
+  // Tras un voto o un comentario nuevo, «Se está debatiendo» vuelve a leer lo último que se dijo.
+  document.addEventListener('ae:takes-updated', () => talks.clear());
+
   window.camTakesVitrina = Object.freeze({
-    deckHead, shortTitle,
+    deckHead, shortTitle, miniMatch,
     rows: ctx => { lastCtx = ctx; return rows(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },
     hemeroteca: ctx => { lastCtx = ctx; return hemeroteca(ctx); },

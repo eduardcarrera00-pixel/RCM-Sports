@@ -158,7 +158,7 @@ def phone(dark):
         to_deck(page)
 
         # Deslizar a la derecha: vota al instante y la de atrás sube sin repintar la página.
-        page.evaluate("document.querySelector('#camTakesPage .cam-tk-verdict').dataset.mark = 'quieto'; window.__long = []")
+        page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark = 'quieto'; window.__long = []")
         second = page.evaluate("document.querySelector('#camTakesPage .cam-tk-card.is-under[data-depth=\"1\"] .cam-tk-card-title').textContent")
         drag(page, cdp, 200, ms=220)
         page.wait_for_timeout(30)
@@ -167,7 +167,7 @@ def phone(dark):
         st = page.evaluate(STATE)
         print(f'[{tag}] tras deslizar:', st['title'], '|', st['receipt'], '|', st['receiptBtn'])
         check(st['title'] == second and st['choices'], f'la de atrás pasa arriba ({st["title"]} / {second})')
-        check(page.evaluate("document.querySelector('#camTakesPage .cam-tk-verdict').dataset.mark") == 'quieto', 'el resto de la página no se repinta')
+        check(page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark") == 'quieto', 'el resto de la página no se repinta')
         check('Dijiste Va a pasar' in st['receipt'] and 'Vas con la mayoría' in st['receipt'] and 'Liverpool' in st['receipt'] and st['receiptBtn'].startswith('Comentar'), f'«Tu voto» con resultado y Comentar ({st["receipt"]})')
         long = page.evaluate('window.__long')
         check(all(d < 80 for d in long), f'sin tareas largas al deslizar ({long})')

@@ -59,10 +59,13 @@ try { localStorage.setItem('cam_intro_seen_v1', JSON.stringify({bienvenida: '202
   F.rpc.ae_public_take_verdicts = () => ({ data: [seal(2, 'hit', 'Arsenal 2–4 Real Madrid'), seal(3, 'miss', 'Liverpool 0–0 Leeds'), seal(4, 'miss', 'Patriots 26–24 Bills'), seal(5, 'hit', 'Steelers 13–10 Texans')], error: null });
   const counts = { [takes[0].id]: 3, [takes[1].id]: 2, [takes[2].id]: 2 };
   F.rpc.ae_public_take_reply_counts = a => ({ data: (a.p_take_ids || []).map(id => ({ take_id: id, reply_count: counts[id] || 0 })), error: null });
-  F.rpc.ae_take_comment_thread = a => ({ data: a.p_take_id === takes[2].id ? [
+  const talk0 = [
+    { id: 'd1', parent_id: null, author_id: 'u-fly_eagles', author: 'fly_eagles', body: 'Viejo comentario.', created_at: new Date(Date.now() - 864e5).toISOString() },
+    { id: 'd2', parent_id: null, author_id: 'u-greenbay_12', author: 'greenbay_12', body: 'Tottenham llega sin centrales: el segundo gol cae seguro.', created_at: new Date().toISOString() }];
+  F.rpc.ae_take_comment_thread = a => a.p_take_id === takes[0].id ? ({ data: talk0, error: null }) : ({ data: a.p_take_id === takes[2].id ? [
     { id: 'c1', parent_id: null, author_id: 'u-reddevil_77', author: 'reddevil_77', body: 'El Take no depende de que marque Mbappé.', created_at: new Date().toISOString() },
     { id: 'c2', parent_id: null, author_id: 'u-tribuna_azteca', author: 'tribuna_azteca', body: 'No lo veía, el Arsenal no pierde en casa.', created_at: new Date().toISOString() }] : [], error: null });
-  F.rpc.ae_take_comment_sides = a => ({ data: a.p_take_id === takes[2].id ? [{ user_id: 'u-reddevil_77', value: 1 }, { user_id: 'u-tribuna_azteca', value: -1 }] : [], error: null });
+  F.rpc.ae_take_comment_sides = a => a.p_take_id === takes[0].id ? ({ data: [{ user_id: 'u-greenbay_12', value: -1 }], error: null }) : ({ data: a.p_take_id === takes[2].id ? [{ user_id: 'u-reddevil_77', value: 1 }, { user_id: 'u-tribuna_azteca', value: -1 }] : [], error: null });
   F.rpc.ae_take_reply_vote_totals = () => ({ data: [], error: null });
   F.rpc.ae_sport_take_historic = () => ({ data: [], error: null });
   F.rpc.ae_set_take_verdict = () => ({ data: null, error: null });
@@ -107,11 +110,16 @@ def phone(dark):
         check(lau and lau['dots'] == 13 and lau['on'] == 3 and lau['votes'] == 'Solo 3 de 13 le creyeron', f'votos en puntos ({lau})')
         check(lau and lau['cta'] == 'Leer y comentar ›' and lau['radius'] == '50%', f'«Leer y comentar ›» y escudo redondo ({lau})')
         nfl = page.evaluate(CARD, '#camTakesPage .cam-tkv-row.is-hit .cam-tkv-slot:nth-child(2) .cam-tkv-card')
-        check(nfl and nfl['crests'] == ['PIT', 'HOU'] and nfl['cta'] == 'Sé el primero en comentar ›', f'laurel NFL con escudos de NFL_TEAMS ({nfl})')
+        check(nfl and nfl['crests'] == ['PIT', 'HOU'] and nfl['cta'] == '¿Lo viste venir? Comenta ›', f'laurel NFL con escudos de NFL_TEAMS ({nfl})')
         miss = page.evaluate(CARD, '#camTakesPage .cam-tkv-row.is-miss .cam-tkv-card')
         check(miss and miss['stamp'] == 'No se cumplió' and miss['score'] == '0–0' and miss['crests'] == ['LIV', 'LEE'], f'columna caída ({miss})')
         deb = page.evaluate(CARD, '#camTakesPage .cam-tkv-row.is-open .cam-tkv-card')
-        check(deb and deb['stamp'] and deb['stamp'].startswith('Se decide el') and deb['score'] is None and deb['crests'] == ['LIV', 'TOT'], f'en juego: VS y fecha ({deb})')
+        # 21 dic 2026: «Se está debatiendo» enseña lo último que se dijo, quién y con quién iba.
+        talk = page.evaluate("(() => { const c = document.querySelector('#camTakesPage .cam-tkv-row.is-open .cam-tkv-card'); return c && { crests: [...c.querySelectorAll('.cam-tkv-crest-abbr')].map(n => n.textContent), take: c.querySelector('.cam-tkv-talk-take')?.textContent, quote: c.querySelector('.cam-tkv-talk-quote')?.textContent, who: c.querySelector('.cam-tkv-talk-who')?.innerText.replace(/\\s+/g, ' '), cta: c.querySelector('.cam-tkv-cta')?.textContent }; })()")
+        print(f'[390 {tag}] debate:', talk)
+        check(talk and talk['crests'] == ['LIV', 'TOT'] and talk['take'] == 'Liverpool marcará al menos dos goles a Tottenham', f'debate: el partido y el Take arriba ({talk})')
+        check(talk and talk['quote'] == '«Tottenham llega sin centrales: el segundo gol cae seguro.»' and '@greenbay_12' in talk['who'] and 'iba con No va a pasar' in talk['who'] and talk['cta'] == 'Responder ›', f'debate: el último comentario y con quién iba ({talk})')
+        check('La mayoría acertó' in text and not page.query_selector('#camTakesPage .cam-tk-verdict'), 'el veredicto va dentro de La Hemeroteca')
         check(not page.query_selector('#camTakesPage .cam-tkv-more'), 'el público no ve «⋯»')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'desbordamiento {tag}')
         if SHOTS: page.screenshot(path=str(SHOTS / f'vitrina-390-{tag}.png'), full_page=True)

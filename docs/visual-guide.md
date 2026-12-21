@@ -747,3 +747,11 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 - Sin «El Oráculo · Takes». Título: «¿Qué crees que solo tú crees?»; debajo: «Crea tu Take. Una vez publicado, quedará para la historia.» (luego «Publicar mi Take» y las fichas Todo · NFL · Fútbol · Otros).
 - Sobre el mazo solo los puntos, centrados; «Te faltan N por decidir» queda solo para lectores de pantalla.
 - Al tocar Takes sale la pantalla de carga de CAM SPORTS, como en Inicio, NFL, Fútbol y Picks (`cam-mobile-sections.js`), y espera a que lleguen los Takes (`camPageLoader.begin` en `cam-takes-oraculo.js`).
+
+## Takes · la parte de abajo, más tranquila · 21 dic 2026
+
+- «El veredicto» ya no va suelto bajo el mazo: «La mayoría acertó X de Y» va en la entrada a La Hemeroteca, bajo sus cifras.
+- «Se está debatiendo» enseña la conversación: el partido en pequeño y el Take arriba; el último comentario, quién lo dijo y con quién iba (`ae_take_comment_thread` y `ae_take_comment_sides`); «Responder ›».
+- Encabezados de las filas sin caja (icono, título, frase y «Ver todos ›»). Tarjetas más bajas: escudos de 40 px, título en 2 líneas, sin extracto; la liga junto al autor solo si la cabeza no la dice. Sellados sin comentarios: «¿Lo viste venir? Comenta ›».
+- «Esperan tu veredicto» como las filas: escudos en pequeño, Take sin la fecha, autor y día, botones «Sí, pasó» / «No pasó».
+- Orden: Se está debatiendo → Laureles → Columnas caídas → Esperan tu veredicto → La Hemeroteca.
