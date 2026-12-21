@@ -55,7 +55,7 @@
   const NO_DATE_DAYS = 14;
 
   const state = { sport: 'todo', takes: [], verdicts: new Map(), me: null, index: 0, answered: null, loaded: false, loading: false, error: false, last: 0,
-    replies: new Map(), drafts: new Map(), compose: null, reveal: null, focusAfter: null };
+    replies: new Map(), drafts: new Map(), compose: null, reveal: null, focusAfter: null, sealOpen: null };
 
   const sportOf = t => t.sport === 'nfl' ? 'nfl' : t.sport === 'football' ? 'futbol' : 'otros';
   const league = t => {
@@ -248,8 +248,18 @@
     b.addEventListener('click', () => openTake(t));
     return b;
   }
-  function adminSeal(t, sealed) {
+  // En el mazo (folded) los controles de sellar van plegados tras «Admin · Sellar» (21 dic 2026):
+  // el Take aún no se juega y la tarjeta queda tranquila. En «Esperan tu veredicto» siguen a la vista.
+  function adminSeal(t, sealed, folded) {
     if (!isAdmin()) return null;
+    const id = String(t.id);
+    if (folded && !sealed && state.sealOpen !== id) {
+      const open = make('button', 'cam-tk-admin-toggle', 'Admin · Sellar');
+      open.type = 'button';
+      open.setAttribute('aria-expanded', 'false');
+      open.addEventListener('click', () => { state.sealOpen = id; state.focusAfter = '.cam-tk-admin-score input'; render(); });
+      return open;
+    }
     const row = make('div', 'cam-tk-admin');
     if (sealed) {
       const undo = make('button', 'cam-tk-admin-btn', 'Quitar sello');
@@ -269,6 +279,13 @@
     hit.addEventListener('click', () => seal(t, 'hit', input, hit));
     miss.addEventListener('click', () => seal(t, 'miss', input, miss));
     row.append(label, hit, miss);
+    if (folded) {
+      const close = make('button', 'cam-tk-admin-close', 'Cerrar');
+      close.type = 'button';
+      close.setAttribute('aria-expanded', 'true');
+      close.addEventListener('click', () => { state.sealOpen = null; state.focusAfter = '.cam-tk-admin-toggle'; render(); });
+      row.append(close);
+    }
     return row;
   }
 
@@ -281,7 +298,7 @@
     const goNext = () => {
       // Un Take recién respondido pasa al final del mazo: el siguiente ocupa su sitio.
       const slides = answered && state.answered.fresh;
-      state.answered = null; state.compose = null;
+      state.answered = null; state.compose = null; state.sealOpen = null;
       state.index = slides ? state.index : state.index + 1;
       render();
       root.querySelector('.cam-tk-card-title')?.focus({ preventScroll: true });
@@ -427,10 +444,10 @@
       card.append(choices);
       const skip = make('button', 'cam-tk-skip', 'Saltar');
       skip.type = 'button';
-      skip.addEventListener('click', () => { state.index = (state.index + 1) % deck.length; render(); });
+      skip.addEventListener('click', () => { state.index = (state.index + 1) % deck.length; state.sealOpen = null; render(); });
       if (deck.length > 1) card.append(skip);
     }
-    const admin = adminSeal(t, false);
+    const admin = adminSeal(t, false, true);
     if (admin) card.append(admin);
     wrap.append(card);
     return wrap;
@@ -547,7 +564,7 @@
       c.setAttribute('aria-pressed', String(key === state.sport));
       c.addEventListener('click', () => {
         if (state.sport === key) return;
-        state.sport = key; state.index = 0; state.answered = null; state.compose = null;
+        state.sport = key; state.index = 0; state.answered = null; state.compose = null; state.sealOpen = null;
         render();
       });
       chips.append(c);

@@ -142,6 +142,29 @@ def phone(dark):
         check(not page.errors, f'errores de página {tag}: {page.errors[:3]}')
 
 
+def admin_fold():
+    """21 dic 2026: en el mazo, sellar va plegado tras «Admin · Sellar»; en «Esperan» sigue a la vista."""
+    with fp.full_page(fake_js=FAKE, dark=True, width=390, height=844) as page:
+        page.wait_for_timeout(600)
+        page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Takes"]')
+        page.wait_for_timeout(600)
+        page.evaluate("() => { currentAdmin = {id: 'u-me'}; window.camTakesOraculo.reload(); }")
+        page.wait_for_timeout(500)
+        card = '#camTakesPage .cam-tk-card'
+        check(page.is_visible(card + ' .cam-tk-admin-toggle'), 'admin: el mazo enseña «Admin · Sellar»')
+        check(not page.query_selector(card + ' .cam-tk-admin'), 'admin: el mazo no enseña los controles plegados')
+        check(page.query_selector('#camTakesPage .cam-tk-wait .cam-tk-admin') is not None, 'admin: «Esperan tu veredicto» sigue con sus controles')
+        if SHOTS: page.locator(card).screenshot(path=str(SHOTS / 'takes-390-admin-plegado.png'))
+        page.click(card + ' .cam-tk-admin-toggle')
+        page.wait_for_timeout(200)
+        check(page.is_visible(card + ' .cam-tk-admin .is-hit') and page.evaluate("document.activeElement && document.activeElement.matches('.cam-tk-admin-score input')"), 'admin: Sellar abre marcador y botones con el cursor en el marcador')
+        if SHOTS: page.locator(card).screenshot(path=str(SHOTS / 'takes-390-admin-abierto.png'))
+        page.click(card + ' .cam-tk-admin-close')
+        page.wait_for_timeout(200)
+        check(page.is_visible(card + ' .cam-tk-admin-toggle') and not page.query_selector(card + ' .cam-tk-admin'), 'admin: Cerrar vuelve a plegar')
+        check(not page.errors, f'errores admin: {page.errors[:3]}')
+
+
 def old_address():
     with fp.full_page(fake_js=FAKE, dark=True, width=390, height=844) as page:
         base = page.url.split('?')[0]
@@ -169,6 +192,7 @@ def desktop():
 
 phone(True)
 phone(False)
+admin_fold()
 old_address()
 desktop()
 print('OK' if not failures else f'{len(failures)} fallos')
