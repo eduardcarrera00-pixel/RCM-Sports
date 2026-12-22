@@ -261,7 +261,9 @@
     box.setAttribute('aria-label', 'Por qué ' + li.dataset.teamName + ' está en el puesto ' + li.dataset.rank);
     const head = el('div', 'ae-rank-note-head');
     const logo = el('span', 'ae-rank-note-logo');
-    const src = li.querySelector('.ae-team-emblem img')?.getAttribute('src');
+    // De noche la tabla enseña la versión para fondo oscuro; este cuadro es claro y lleva la de siempre.
+    const crest = li.querySelector('.ae-team-emblem img');
+    const src = crest?.dataset.crestDay || crest?.getAttribute('src');
     logo.append(el('span', 'ae-rank-note-initials', li.querySelector('.ae-logo-initials')?.textContent || ''));
     if (src) { const img = el('img'); img.src = src; img.alt = ''; img.width = 56; img.height = 56; img.decoding = 'async';
       img.onload = () => logo.classList.add('is-loaded'); img.onerror = () => img.remove(); logo.append(img); }

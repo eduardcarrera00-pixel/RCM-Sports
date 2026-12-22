@@ -5,7 +5,8 @@ Comprueba con la página completa y datos de prueba que:
   · de noche sale la versión de ESPN para fondo oscuro (500-dark) y de día la de siempre, también
     al cambiar de tema sin recargar;
   · si a un equipo le falta la versión de noche se queda la de siempre, sin perder el escudo;
-  · los discos claros de los Takes conservan el escudo de siempre;
+  · los discos claros de los Takes conservan el escudo de siempre, y también el cuadro de «por qué
+    está en este puesto» y el equipo elegido (dorado) en la quiniela de Fútbol y la liguilla;
   · ningún marco corta las esquinas: «¿Quién gana?», Power Rankings, quinielas y Takes, en
     teléfono y escritorio, de día y de noche.
 """
@@ -26,7 +27,7 @@ def load(name, path):
 
 
 fp = load('full_page_harness', ROOT / 'tests' / 'full-page.py')
-grab = lambda file, name: re.search(name + r' = r"""(.*?)"""', (ROOT / 'tests' / file).read_text(encoding='utf-8'), re.S).group(1)
+grab = lambda file, name: re.search(name + r'(?: =)? r"""(.*?)"""', (ROOT / 'tests' / file).read_text(encoding='utf-8'), re.S).group(1)
 LOGOS = """(()=>{const T=window.__fake.tables;
 for(const t of T.cam_football_teams||[])t.logo='https://a.espncdn.com/i/teamlogos/soccer/500/'+encodeURIComponent(t.id)+'.png';
 for(const t of T.nfl_teams||[])t.logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+String(t.id).toLowerCase()+'.png';})();"""
@@ -44,6 +45,55 @@ CRESTS = """() => [...document.querySelectorAll('img[src*="/teamlogos/"]')].filt
   }
   return { src: i.getAttribute('src'), night: /500-dark/.test(i.src), light: !!i.closest('.cam-tkv-crest'), cut, ok: i.naturalWidth > 0 };
 })"""
+
+
+PICK = grab('quiniela-guardar-al-tocar.py', 'COMMON') + grab('quiniela-guardar-al-tocar.py', r'FOOTBALL = COMMON \+') + LOGOS
+# Claridad del fondo que queda detrás de cada escudo (0 negro, 1 blanco).
+BEHIND = """root => [...document.querySelectorAll(root + ' img')].filter(i => i.getClientRects().length && /teamlogos/.test(i.src)).map(i => {
+  let light = null;
+  for (let n = i.parentElement; n && light === null; n = n.parentElement) {
+    const s = getComputedStyle(n), all = [s.backgroundColor, ...(s.backgroundImage.match(/rgba?\\([^)]*\\)/g) || [])];
+    for (const c of all) { const [r, g, b, a = 1] = c.match(/[\\d.]+/g).map(Number); if (a > .5) light = (.3 * r + .59 * g + .11 * b) / 255; }
+  }
+  return { src: i.getAttribute('src'), night: /500-dark/.test(i.src), light };
+})"""
+
+
+def backdrop(page, root, where, need):
+    found = page.evaluate(BEHIND, root)
+    assert len(found) >= need, f'{where}: {len(found)} escudos'
+    dark = page.evaluate("document.documentElement.classList.contains('dark')")
+    for crest in found:
+        assert crest['night'] == (dark and crest['light'] < .45), f'{where}: escudo que no pega con su fondo {crest}'
+    return found
+
+
+def light_spots():
+    for width in (390, 1366):
+        with fp.full_page(FAKE, dark=True, width=width, height=900, scale=1) as page:
+            page.context.route('https://a.espncdn.com/**', serve)
+            page.reload(); page.wait_for_function('() => window.camSportHoy && window.camEscudos'); page.wait_for_timeout(900)
+            go(page, 'NFL', 'hoy')
+            page.evaluate("() => [...document.querySelectorAll('[data-rank-sport][data-team-id]')].find(li => li.getClientRects().length && li.querySelector('img')).click()")
+            page.wait_for_selector('#aeRankNote img'); page.wait_for_timeout(250)
+            for dark in (True, False, True):
+                page.evaluate("dark => document.documentElement.classList.toggle('dark', dark)", dark); page.wait_for_timeout(200)
+                crest = backdrop(page, '#aeRankNote', f'{width} ventana del puesto', 1)[0]
+                assert crest['light'] > .7 and not crest['night'], crest
+        with fp.full_page(PICK, dark=True, width=width, height=900, scale=1) as page:
+            page.context.route('https://a.espncdn.com/**', serve)
+            page.reload(); page.wait_for_function('() => window.camSportHoy && window.camEscudos'); page.wait_for_timeout(900)
+            go(page, 'Fútbol', 'semana'); page.wait_for_selector('#camFootballGames .cam-nfl-team')
+            backdrop(page, '#camFootballGames', f'{width} quiniela sin elegir', 2)
+            for side in ('home', 'away'):
+                page.evaluate("side => document.querySelector(`#camFootballGames .cam-nfl-team[data-side=\"${side}\"]`).click()", side)
+                page.wait_for_timeout(700)
+                found = backdrop(page, '#camFootballGames', f'{width} quiniela, elegido {side}', 2)
+                assert sum(c['light'] > .45 for c in found) == 1, f'{width}: falta el elegido en dorado {found}'
+            page.evaluate("() => document.documentElement.classList.remove('dark')"); page.wait_for_timeout(250)
+            backdrop(page, '#camFootballGames', f'{width} quiniela de día', 2)
+            assert not page.errors, page.errors
+        print(f'ok {width}: ventana del puesto y equipo elegido')
 
 
 def serve(route):
@@ -80,6 +130,7 @@ def main():
             assert total > 20, f'{width}: solo {total} escudos'
             assert not page.errors, page.errors
             print(f'ok {width}: {total} escudos ({discs} en discos de Takes)')
+    light_spots()
     print('escudos-noche: OK')
 
 
