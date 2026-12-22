@@ -1,6 +1,6 @@
 /* CAM SPORTS · Picks desplegables y Chefs primero (11 nov 2026, pedido del dueño).
-   1) Chefs: Mejores y Peores Chefs encabezan la pestaña; luego el Pick histórico y Mis grupos. El feed
-      de Picks vuelve a vivir solo en Picks › Picks (cam-interface-unificada.css lo
+   1) Chefs: Mejores y Peores Chefs encabezan la pestaña; luego Mis grupos. El Pick histórico cierra el
+      Historial. El feed de Picks vuelve a vivir solo en Picks › Picks (cam-interface-unificada.css lo
       forzaba a display:flex y se colaba en Chefs e Historial).
    2) Feed: cada Pick recogido (quién, pronóstico, partido, momio en azul cielo) se
       despliega al tocarlo; las combinadas, con «Ver las N selecciones» bajo su
@@ -23,19 +23,20 @@ html body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTak
   order: -3 !important;
   margin-top: 0 !important;
 }
-/* Pick histórico justo debajo de Mejores y Peores Chefs (22 dic 2026, pedido del dueño). */
-html body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric {
-  order: -2 !important;
-  margin: 0 !important;
+/* Pick histórico al final del Historial, con su mismo ancho (22 dic 2026, pedido del dueño). */
+html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric {
+  width: 100% !important;
+  max-width: 1040px !important;
+  margin: 32px auto 0 !important;
   /* A todo el ancho: título arriba y ficha debajo, también en el ordenador. */
   grid-template-columns: minmax(0, 1fr) !important;
 }
-html body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric > #aeHomePickHistoricPick {
+html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric > #aeHomePickHistoricPick {
   max-width: none !important;
   margin: 0 !important;
 }
 /* De día, sin el velo gris que oscurecía la foto que ya no lleva. */
-html:not(.dark) body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric::before {
+html:not(.dark) body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric::before {
   background: none !important;
 }
 html body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTakes #communityPicks > #camPartyEntryPicks {

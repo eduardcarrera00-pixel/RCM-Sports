@@ -731,8 +731,8 @@ más leído en el carril derecho (vuelve a Actualidad al cambiar de sección).
 
 **Picks** conserva Picks · Historial · Chefs. En Picks, el Pick del editor, el feed y
 los platos van en el centro, con Mejores y Peores Chefs y Mis parties a la derecha
-(al final, hasta 1023 px). En Historial, el historial va en el centro y el Pick
-histórico a la derecha. En Chefs, Mejores y Peores Chefs van lado a lado a todo el
+(al final, hasta 1023 px). En Historial, el historial va a una columna y el Pick
+histórico al final, debajo (22 dic 2026; también en el teléfono). En Chefs, Mejores y Peores Chefs van lado a lado a todo el
 ancho. Las tablas de Chefs no se mueven de `#communityPicks`, porque sus estilos
 dependen de él: la columna derecha es una rejilla sobre `#footballTakes`
 (`.ae-picks-layout` y `#communityPicks` con `display: contents`). En el ordenador,

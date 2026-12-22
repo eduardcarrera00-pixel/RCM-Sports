@@ -21,7 +21,7 @@ Cubre, a 1024, 1366 y 1920 px, de día y de noche:
     cambiar de pestaña); Noticias con Power Rankings y, en Fútbol, Lo más leído
     en el carril;
   · Picks: Mejores/Peores Chefs y Mis parties a la derecha del feed, el Pick
-    histórico junto al historial, Chefs a todo el ancho; Actualidad («moderna»,
+    histórico al final del historial, Chefs a todo el ancho; Actualidad («moderna»,
     9 nov) con su propia columna de Opinadores distinguidos y Lo más leído;
   · Perfil (≥ 1024 px): cabecera y cifras a la izquierda, pestañas y
     contenido a la derecha; «Cerrar» a la vista y sin textos recortados;
@@ -373,13 +373,12 @@ def picks_and_opinions(width, dark):
         shot(page, f'{where}-picks')
         page.click('#camSectionTabs [data-tab="historial"]'); page.wait_for_timeout(600)
         pk = page.evaluate(PICKS)
-        check(not pk['feed'] and not pk['chefs'] and pk['history'] and not pk['historic'], f'{where}: Historial {pk}')
+        check(not pk['feed'] and not pk['chefs'] and pk['history'] and pk['historic'] and pk['historic']['t'] >= pk['history']['b'], f'{where}: Historial con el Pick histórico al final {pk}')
         page.click('#camSectionTabs [data-tab="chefs"]'); page.wait_for_timeout(600)
         pk = page.evaluate(PICKS)
         check(not pk['feed'] and len(pk['boards']) == 2 and pk['boards'][1]['l'] > pk['boards'][0]['r'] and pk['boards'][0]['t'] == pk['boards'][1]['t'],
               f'{where}: Chefs a todo el ancho, lado a lado {pk["boards"]} feed={pk["feed"]}')
-        check(pk['historic'] and pk['historic']['t'] >= max(b['b'] for b in pk['boards']) and pk['historic']['b'] <= pk['parties']['t'],
-              f'{where}: Pick histórico bajo Mejores y Peores Chefs {pk["boards"]} {pk["historic"]} {pk["parties"]}')
+        check(not pk['historic'], f'{where}: el Pick histórico no está en Chefs {pk["historic"]}')
         clipped = page.evaluate(TEXT_CHECK, ['#footballTakes'])
         check(not clipped, f'{where} Chefs: textos recortados {clipped}')
         page.evaluate("filterByCategory('Opiniones')"); page.wait_for_timeout(1500)
