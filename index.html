@@ -2737,14 +2737,23 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 <link rel="stylesheet" href="assets/cam-perf-football-headings.css?v=20261104-css-consolidated-1">
 <style>
 @layer cam-display-clarity {
- #communityPicks #cpFeedHeading #cpPickOrder{display:grid!important;grid-template-columns:1fr 1.19fr .91fr;margin:12px -4px 0;padding:4px;border:1px solid var(--pk-line);background:var(--pk-card);border-radius:15px!important;container-type:inline-size}
- html.dark #communityPicks #cpFeedHeading #cpPickOrder{background:#0a1d2b;border-color:#385465}
- #communityPicks #cpFeedHeading #cpPickOrder button{display:flex!important;align-items:center;justify-content:center;gap:5px!important;min-width:0!important;min-height:42px!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;border-radius:10px!important;font:700 13px/1.2 var(--pk-sans)!important;color:var(--pk-muted)!important;background:transparent!important;letter-spacing:normal!important;text-transform:none!important;cursor:pointer}
- #communityPicks #cpFeedHeading #cpPickOrder button[aria-pressed=true]{color:#102634!important;background:linear-gradient(#f3d395,#dfaf68)!important}
- #cpFeedHeading #cpPickOrder button:focus-visible{outline:2px solid var(--pk-accent)!important}
- #cpFeedHeading #cpOrderHint{display:flex;align-items:center;gap:6px;color:var(--pk-muted);font:400 13px/1.4 var(--pk-sans);margin-top:10px}
- #cpFeedHeading :is(#cpOrderHint,#cpPickOrder) svg{width:16px!important;height:16px!important;flex:none}
+ /* Un solo diseño para los dos selectores de orden: Últimos Picks (#cpPickOrder) y
+    Últimos Takes de NFL y Fútbol (#aeTakesPickOrder, 22 dic 2026). */
+ html body #mainContent #freeTakes #aeTakesOrder{--pk-card:#fffcf8;--pk-muted:#566876;--pk-line:rgba(133,91,67,.2);--pk-accent:#855b43;--pk-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0 0 12px}
+ html body #mainContent #freeTakes #aeTakesOrder[hidden]{display:none!important}
+ html.dark body #mainContent #freeTakes #aeTakesOrder{--pk-card:#102b3e;--pk-muted:#c5cdd2;--pk-line:rgba(214,166,112,.2);--pk-accent:#d9ad84}
+ :is(#communityPicks #cpFeedHeading #cpPickOrder,#freeTakes #aeTakesOrder #aeTakesPickOrder){display:grid!important;grid-template-columns:1fr 1.19fr .91fr;margin:12px -4px 0;padding:4px;border:1px solid var(--pk-line);background:var(--pk-card);border-radius:15px!important;container-type:inline-size}
+ #freeTakes #aeTakesOrder #aeTakesPickOrder{grid-template-columns:1fr .9fr 1.4fr;margin:12px 0 0}
+ html.dark :is(#communityPicks #cpFeedHeading #cpPickOrder,#freeTakes #aeTakesOrder #aeTakesPickOrder){background:#0a1d2b;border-color:#385465}
+ :is(#communityPicks #cpFeedHeading #cpPickOrder,#freeTakes #aeTakesOrder #aeTakesPickOrder) button{display:flex!important;align-items:center;justify-content:center;gap:5px!important;min-width:0!important;min-height:42px!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;border-radius:10px!important;font:700 13px/1.2 var(--pk-sans)!important;color:var(--pk-muted)!important;background:transparent!important;letter-spacing:normal!important;text-transform:none!important;cursor:pointer}
+ :is(#communityPicks #cpFeedHeading #cpPickOrder,#freeTakes #aeTakesOrder #aeTakesPickOrder) button[aria-pressed=true]{color:#102634!important;background:linear-gradient(#f3d395,#dfaf68)!important}
+ :is(#cpFeedHeading #cpPickOrder,#aeTakesOrder #aeTakesPickOrder) button:focus-visible{outline:2px solid var(--pk-accent)!important}
+ :is(#cpFeedHeading #cpOrderHint,#aeTakesOrder #aeTakesOrderHint){display:flex;align-items:center;gap:6px;color:var(--pk-muted);font:400 13px/1.4 var(--pk-sans);margin-top:10px}
+ #cpFeedHeading :is(#cpOrderHint,#cpPickOrder) svg,#aeTakesOrder svg{width:16px!important;height:16px!important;flex:none}
  @container (max-width:310px){#cpFeedHeading #cpPickOrder button svg{display:none!important}}
+ @container (max-width:310px){#aeTakesOrder #aeTakesPickOrder button svg{display:none!important}}
+ /* Ordenador: #freeTakes ya separa sus piezas (gap de 19 px); botones iguales. */
+ @media(min-width:1024px){#freeTakes #aeTakesOrder #aeTakesPickOrder{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}html body #mainContent #freeTakes #aeTakesOrder{margin-bottom:0}}
  #communityPicks #cpFeed .cam-pk-fold .cam-pk-kind .cam-pk-combo{font:700 13px/1.4 var(--pk-sans)!important;letter-spacing:normal!important;text-transform:none!important;color:var(--pk-accent)!important}
  #communityPicks #cpFeed .cpOrderPreview{list-style:none!important;display:grid;gap:8px;margin:12px 0 2px;padding:0;counter-reset:cpChoice}
  #communityPicks #cpFeed .cpOrderPreview li{display:flex;align-items:baseline;gap:9px;counter-increment:cpChoice;font:400 14px/1.4 var(--pk-sans);color:var(--pk-text);overflow-wrap:anywhere}
@@ -3275,6 +3284,15 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
         </section>
 
           <h3 id="aeTakesFeedHeading" class="ae-takes-history-heading">Últimos Takes</h3>
+          <!-- Mismo selector que «Últimos Picks» (22 dic 2026); lo mueve free-takes.js. -->
+          <div id="aeTakesOrder">
+            <div id="aeTakesPickOrder" role="group" aria-label="Orden de los últimos Takes">
+              <button type="button" data-order="recent" aria-pressed="true" aria-controls="freeTakesFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.6V12l3.6 2.25"/></svg>Recientes</button>
+              <button type="button" data-order="loved" aria-pressed="false" aria-controls="freeTakesFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C6.6 16.9 3 13.4 3 9.2A4.9 4.9 0 0 1 7.9 4.2c1.8 0 3.2.9 4.1 2.4.9-1.5 2.3-2.4 4.1-2.4A4.9 4.9 0 0 1 21 9.2c0 4.2-3.6 7.7-9 11.3Z"/></svg>Amados</button>
+              <button type="button" data-order="disputed" aria-pressed="false" aria-controls="freeTakesFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 2.5 4.5 13.6h6.3l-1 7.9 8.9-11.3h-6.4Z"/></svg>Controversiales</button>
+            </div>
+            <div id="aeTakesOrderHint" role="status"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h12M3 19h6"/></svg><span>Más recientes primero</span></div>
+          </div>
           <div class="ae-free-controls"><label id="aeNflFeedFilterWrap" hidden>División NFL<select id="aeNflFeedDivision"><option value="">Todas las divisiones</option></select></label><label id="freeTakesFilterWrap">Mostrar<select id="freeTakesSportFilter"><option value="all">Todos los deportes</option><option value="general">General</option><option value="laliga">LaLiga</option><option value="premier">Premier League</option><option value="ligamx">Liga MX</option><option value="champions">Champions League</option><option value="nfl">NFL</option><option value="colegial">Fútbol colegial</option></select></label><label>Ordenar<select id="freeTakesSort"><option value="new">Más recientes</option><option value="top">Más apoyados</option></select></label></div>
           <p id="freeTakesStatus" class="ae-takes-status" role="status" aria-live="polite"></p>
           <div id="freeTakesFeed" aria-live="polite" role="region" tabindex="0" aria-label="Últimos Takes: desliza para leer más publicaciones"></div>
@@ -5903,7 +5921,7 @@ updateThemeButton();
 <script src="assets/username-auth.js?v=20261222-recuperacion-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
-<script src="assets/free-takes.js?v=20261215-take-historico-1"></script>
+<script src="assets/free-takes.js?v=20261222-orden-takes-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
 <script src="assets/cam-take-dictado.js?v=20261214-barra-1"></script>
 <script src="assets/cam-take-composer.js?v=20261218-creible-2"></script>

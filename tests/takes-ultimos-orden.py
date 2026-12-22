@@ -1,0 +1,162 @@
+"""«Últimos Takes» con el selector de «Últimos Picks» (22 dic 2026).
+
+Pedido de Eduard: en NFL y Fútbol › Takes, Recientes · Amados · Controversiales,
+igual que Recientes · Arriesgados · Seguros en Picks.
+
+Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red).
+  · Abre en Recientes; cada botón ordena, marca su estado y cambia la frase de debajo.
+  · Amados: más votos a favor (empate: menos en contra). Controversiales: más votos en
+    contra (empate: más a favor). Si siguen igual, el más reciente va antes.
+  · El orden cuenta todos los Takes del deporte, no solo los 20 que se ven.
+  · Votar no mueve la tarjeta; cambiar de deporte vuelve a Recientes.
+  · Mismo aspecto que el de Picks (medidas, letra y colores), sin texto cortado:
+    320, 390 y 1366 px, noche y día. Sin Takes, el selector no sale.
+
+Uso: python3 -B tests/takes-ultimos-orden.py [--shots DIR]
+"""
+import importlib.util, pathlib, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location('full_page', ROOT / 'tests/full-page.py')
+fp = importlib.util.module_from_spec(spec); spec.loader.exec_module(fp)
+SHOTS = pathlib.Path(sys.argv[sys.argv.index('--shots') + 1]) if '--shots' in sys.argv else None
+if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
+
+# n = horas de antigüedad (1 = el más nuevo). El más amado de NFL es el más viejo de 24.
+DATA = r"""
+try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } catch (e) {}
+(() => {
+  const F = window.__fake; F.tables = F.tables || {}; F.rpc = F.rpc || {};
+  const pad = (n, k) => String(n).padStart(8, '0') + '-' + k + '-4000-8000-000000000000';
+  const take = (n, sport, competition, title, up, down) => ({id: pad(n, 1111), author_id: pad(n, 2222),
+    author: 'aficionado_' + n, sport, competition, title, body: 'Mi lectura del partido, con lo que se ha visto esta temporada.', upvotes: up, downvotes: down,
+    created_at: new Date(Date.now() - n * 36e5).toISOString(), my_vote: 0});
+  const nfl = [];
+  for (let n = 1; n <= 24; n++) nfl.push(take(n, 'nfl', 'NFL', 'Take de NFL número ' + n, 3, 1));
+  Object.assign(nfl[0], {upvotes: 6, downvotes: 2});    // 1: 8 votos
+  Object.assign(nfl[1], {upvotes: 1, downvotes: 11});   // 2: 12 votos, casi todos en contra
+  Object.assign(nfl[4], {upvotes: 0, downvotes: 0});    // 5: 0
+  Object.assign(nfl[6], {upvotes: 6, downvotes: 0});    // 7: empata a favor con el 1, sin votos en contra
+  Object.assign(nfl[8], {upvotes: 5, downvotes: 11});   // 9: empata en contra con el 2, más dividido
+  Object.assign(nfl[21], {upvotes: 0, downvotes: 0});   // 22: 0, fuera de los 20 primeros
+  Object.assign(nfl[23], {upvotes: 13, downvotes: 0});  // 24: 13, fuera de los 20 primeros
+  F.takes = F.noTakes ? [] : nfl.concat([take(31, 'football', 'LaLiga', 'Take de Fútbol A', 1, 1),
+    take(32, 'football', 'Premier', 'Take de Fútbol B', 9, 1), take(33, 'football', 'Liga MX', 'Take de Fútbol C', 0, 0)]);
+  F.user = {id: 'b0000000-0000-4000-8000-000000000001', email: 'x@example.com', user_metadata: {display_name: 'Lector'}};
+  F.rpc.ae_public_take_feed = ({p_sport}) => ({data: F.takes.filter(t => p_sport === 'all' || t.sport === p_sport)});
+  F.rpc.ae_public_take_reply_counts = ({p_take_ids}) => ({data: p_take_ids.map(id => ({take_id: id, reply_count: id.startsWith('00000024') ? 5 : 0}))});
+  F.rpc.ae_vote_free_take = ({p_value}) => ({data: p_value});
+})();
+"""
+
+STATE = """() => {
+  const q = s => document.querySelector(s), bar = q('#aeTakesPickOrder');
+  const cards = [...document.querySelectorAll('#freeTakesFeed > article')];
+  const box = n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]; };
+  return {
+    shown: bar.getClientRects().length > 0,
+    pressed: [...bar.querySelectorAll('button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent.trim()),
+    labels: [...bar.querySelectorAll('button')].map(b => b.textContent.trim()),
+    hint: q('#aeTakesOrderHint').textContent.trim(),
+    ids: cards.map(c => Number(c.dataset.takeId.slice(0, 8))),
+    up: cards.map(c => Number(c.querySelector('[data-vote=up] .cam-football-vote-count').textContent)),
+    down: cards.map(c => Number(c.querySelector('[data-vote=down] .cam-football-vote-count').textContent)),
+    replies: cards.length ? cards[0].querySelector('.ae-take-reply-count').textContent : '',
+    // Texto cortado: el contenido no puede ser más ancho que su botón ni partirse en dos líneas.
+    cut: [...bar.querySelectorAll('button')].filter(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), c = b.getBoundingClientRect(); return t.width > c.width - 4 || t.height > 24; }).map(b => b.textContent.trim()),
+    boxes: {heading: box(q('#aeTakesFeedHeading')), bar: box(bar), hint: box(q('#aeTakesOrderHint')), feed: box(q('#freeTakesFeed'))},
+    scroll: q('#freeTakesFeed').scrollTop, over: document.documentElement.scrollWidth - innerWidth
+  };
+}"""
+LOOK = """sel => { const g = document.querySelector(sel), pick = (n, ks) => { const c = getComputedStyle(n); return ks.map(k => c[k]).join('|'); };
+  const bs = [...g.querySelectorAll('button')], on = g.querySelector('[aria-pressed=true]'), off = g.querySelector('[aria-pressed=false]');
+  const hint = g.nextElementSibling, b = ['height', 'borderRadius', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textTransform', 'color', 'backgroundImage', 'backgroundColor', 'boxShadow', 'borderTopWidth'];
+  return {n: bs.length, group: pick(g, ['display', 'padding', 'borderRadius', 'borderTopWidth', 'borderTopColor', 'backgroundColor', 'height']), on: pick(on, b), off: pick(off, b),
+    hint: pick(hint, ['display', 'fontFamily', 'fontSize', 'color', 'marginTop'])}; }"""
+
+
+def go(page, cat, width, tab='takes'):
+    if width < 761:
+        page.click(f'body > nav.cam-mobile-bottom-nav > button[data-category="{cat}"]')
+    else:
+        page.evaluate(f"filterByCategory({cat!r})")
+    page.wait_for_timeout(500)
+    page.evaluate(f"window.camSectionTabs?.select?.({tab!r})")
+    page.wait_for_timeout(900)
+
+
+def press(page, order):
+    page.locator(f'#aeTakesPickOrder button[data-order="{order}"]').click()
+    page.wait_for_timeout(350)
+    return page.evaluate(STATE)
+
+
+def shot(page, name):
+    if not SHOTS: return
+    page.evaluate("document.getElementById('aeTakesFeedHeading').scrollIntoView({block:'start'});scrollBy(0,-120)")
+    page.wait_for_timeout(250)
+    page.screenshot(path=str(SHOTS / f'{name}.png'))
+
+
+def run(width, dark):
+    where = f'{width} {"noche" if dark else "día"}'
+    with fp.full_page(DATA, dark=dark, width=width, height=900, touch=width < 761) as page:
+        go(page, 'NFL', width)
+        st = page.evaluate(STATE)
+        assert st['shown'] and st['labels'] == ['Recientes', 'Amados', 'Controversiales'], f'{where}: {st}'
+        assert st['pressed'] == ['Recientes'] and st['hint'] == 'Más recientes primero', f'{where}: {st}'
+        assert st['ids'] == list(range(1, 21)), f'{where}: recientes {st["ids"]}'
+        b = st['boxes']
+        assert b['heading'][3] <= b['bar'][2] and b['bar'][3] < b['hint'][2] and b['hint'][3] <= b['feed'][2], f'{where}: orden en pantalla {b}'
+        assert not st['cut'] and st['over'] <= 0, f'{where}: cortado {st["cut"]} {st["over"]}'
+        assert abs(b['bar'][0] - b['feed'][0]) <= 1 and abs(b['bar'][1] - b['feed'][1]) <= 1, f'{where}: el selector no va a la par de las tarjetas {b}'
+        shot(page, f'recientes-{width}-{"noche" if dark else "dia"}')
+
+        page.evaluate("document.getElementById('freeTakesFeed').scrollTop = 300")
+        st = press(page, 'loved')
+        assert st['pressed'] == ['Amados'] and st['hint'] == 'Más votos a favor primero', f'{where}: {st}'
+        assert st['ids'][:5] == [24, 7, 1, 9, 3] and st['up'] == sorted(st['up'], reverse=True), f'{where}: amados {st["ids"]} {st["up"]}'
+        assert st['replies'] == '5' and st['scroll'] <= 4, f'{where}: respuestas/scroll {st["replies"]} {st["scroll"]}'
+        assert not st['cut'] and st['over'] <= 0, f'{where}: {st["cut"]}'
+        shot(page, f'amados-{width}-{"noche" if dark else "dia"}')
+        # Votar suma 1, no mueve la tarjeta de sitio.
+        page.locator('#freeTakesFeed > article').nth(4).locator('[data-vote=up]').click()
+        page.wait_for_timeout(400)
+        voted = page.evaluate(STATE)
+        assert voted['ids'] == st['ids'] and voted['up'][4] == st['up'][4] + 1, f'{where}: al votar {voted["ids"][:5]} {voted["up"][:5]}'
+
+        st = press(page, 'disputed')
+        assert st['pressed'] == ['Controversiales'] and st['hint'] == 'Más votos en contra primero', f'{where}: {st}'
+        assert st['ids'][:3] == [9, 2, 1] and st['down'] == sorted(st['down'], reverse=True), f'{where}: controversiales {st["ids"]} {st["down"]}'
+        assert not st['cut'], f'{where}: {st["cut"]}'
+        shot(page, f'controversiales-{width}-{"noche" if dark else "dia"}')
+        st = press(page, 'recent')
+        assert st['ids'] == list(range(1, 21)), f'{where}: vuelta a recientes'
+
+        press(page, 'loved')
+        go(page, 'Fútbol', width)
+        st = page.evaluate(STATE)
+        assert st['pressed'] == ['Recientes'] and st['ids'] == [31, 32, 33], f'{where}: Fútbol {st}'
+        assert press(page, 'loved')['ids'] == [32, 31, 33] and press(page, 'disputed')['ids'] == [32, 31, 33], f'{where}: Fútbol'
+
+        takes = page.evaluate(LOOK, '#aeTakesPickOrder')
+        go(page, 'Picks', width, 'picks')
+        picks = page.evaluate(LOOK, '#cpPickOrder')
+        if picks['group'].startswith('grid') and 'auto' not in picks['group']:
+            assert takes == picks, f'{where}: distinto de Picks\n{takes}\n{picks}'
+        assert not page.errors, page.errors
+        print('ok', where, flush=True)
+
+
+def empty():
+    with fp.full_page('window.__fake.noTakes=true;' + DATA, dark=True, width=390, height=900, touch=True) as page:
+        go(page, 'NFL', 390)
+        assert not page.evaluate(STATE)['shown'], 'sin Takes, el selector no debe salir'
+        assert not page.errors, page.errors
+        print('ok sin Takes', flush=True)
+
+
+for w, d in ((320, True), (360, True), (390, True), (390, False), (1366, True), (1366, False)):
+    run(w, d)
+empty()
+print('takes-ultimos-orden: todo bien')

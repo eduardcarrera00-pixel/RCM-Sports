@@ -6,6 +6,12 @@
  let items = [], filter = 'all', busy = false, request = 0, activeSection = '', viewerId = null;
  let replyCounts = null;
  let footballVisibleCount=20;
+ // Orden de «Últimos Takes» (22 dic 2026), como el de «Últimos Picks».
+ // Amados: más votos a favor (▲); si empatan, el que tiene menos en contra.
+ // Controversiales: más votos en contra (▼); si empatan, el que tiene más a favor (más dividido).
+ // Si siguen igual, el más reciente va antes.
+ let feedOrder='recent';
+ const ORDER_HINTS={recent:'Más recientes primero',loved:'Más votos a favor primero',disputed:'Más votos en contra primero'};
  const footballSports=new Set(['football','laliga','premier','ligamx','champions']);
  // Tarjeta rápida (3 nov 2026): votar y responder sin salir de «Últimos Takes».
  // openReply = id del Take con el cuadro de respuesta abierto; drafts guarda lo escrito
@@ -61,7 +67,27 @@
 }
  function sortedSectionTakes(){
    return items.filter(t=>activeSection==='NFL'?(t.sport==='nfl'&&(!window.aeNflTakes||window.aeNflTakes.matches(t))):footballSports.has(t.sport))
-     .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)||String(b.id||'').localeCompare(String(a.id||'')));
+     .sort((a,b)=>byVotes(a,b)||new Date(b.created_at)-new Date(a.created_at)||String(b.id||'').localeCompare(String(a.id||'')));
+ }
+ function byVotes(a,b){
+   if(feedOrder==='recent')return 0;
+   const up=t=>Math.max(0,Number(t.upvotes)||0),down=t=>Math.max(0,Number(t.downvotes)||0);
+   return feedOrder==='loved'?up(b)-up(a)||down(a)-down(b):down(b)-down(a)||up(b)-up(a);
+ }
+ function paintOrder(){
+   $('aeTakesPickOrder')?.querySelectorAll('button[data-order]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.order===feedOrder)));
+   const hint=$('aeTakesOrderHint')?.querySelector('span');
+   if(hint&&hint.textContent!==ORDER_HINTS[feedOrder])hint.textContent=ORDER_HINTS[feedOrder];
+ }
+ function setOrder(order){
+   if(!ORDER_HINTS[order]||order===feedOrder)return;
+   feedOrder=order;
+   footballVisibleCount=20;
+   paintOrder();
+   if(!items.length)return;
+   render();
+   const area=$('freeTakesFeed');if(area)area.scrollTop=0;
+   void loadReplyCounts(request);
  }
  function latestTakes(){return sortedSectionTakes().slice(0,footballVisibleCount);}
  function replyCount(t){return replyCounts?.get(String(t.id))??(replyCounts?0:null);}
@@ -99,6 +125,8 @@
    area.setAttribute('aria-label','Últimos Takes de '+(activeSection==='NFL'?'NFL':'Fútbol')+'. Desplázate hacia abajo para leer más.');
    const heading=$('aeTakesFeedHeading');
    if(heading)heading.textContent='Últimos Takes';
+   // Sin Takes no hay nada que ordenar.
+   const order=$('aeTakesOrder');if(order)order.hidden=!sorted.length;
    if(!sorted.length){
      const more=$('freeTakesMore');if(more)more.hidden=true;
      const text=activeSection==='NFL'
@@ -111,7 +139,7 @@
    if(more){
      const remaining=Math.max(0,sortedSectionTakes().length-sorted.length);
      more.hidden=!remaining;
-     if(remaining)more.textContent='Ver '+Math.min(20,remaining)+' Takes anteriores →';
+     if(remaining)more.textContent='Ver '+Math.min(20,remaining)+(feedOrder==='recent'?' Takes anteriores →':' Takes más →');
    }
    // Fútbol y NFL comparten la misma tarjeta: Take, extracto, votos y respuesta rápida.
    for(const t of sorted)area.append(buildCard(t));
@@ -483,6 +511,8 @@
      if($('freeTakesFilterWrap'))$('freeTakesFilterWrap').hidden=true;
      if($('freeTakesSportFilter'))$('freeTakesSportFilter').value=filter;
      footballVisibleCount=20;
+     feedOrder='recent';
+     paintOrder();
      openReply=null;
      $('freeTakesTitle').textContent='Demuestra tu conocimiento';
    }
@@ -539,6 +569,7 @@
    // Keep drafts open during backdrop taps, Escape and mobile back gestures.
    $('aeTakeComposerDialog')?.addEventListener('cancel',event=>event.preventDefault());
    $('freeTakesSportFilter')?.addEventListener('change',e=>{filter=e.target.value;footballVisibleCount=20;load();});
+   $('aeTakesPickOrder')?.addEventListener('click',event=>setOrder(event.target.closest('button[data-order]')?.dataset.order));
    $('freeTakesMore')?.addEventListener('click',()=>{
      if(activeSection!=='Fútbol'&&activeSection!=='NFL')return;
      const scroll=$('freeTakesFeed')?.scrollTop||0;

@@ -116,6 +116,16 @@ queda marcado «Take histórico» y tocarlo otra vez lo quita. Base de datos:
 `cam_take_records.featured` y `ae_set_sport_take_historic(p_sport, p_take_id)`.
 Prueba: `tests/take-historico-admin.py`.
 
+### Últimos Takes · mismo selector que Últimos Picks · 22 dic 2026
+
+En NFL y Fútbol › Takes, bajo «Últimos Takes»: Recientes · Amados ·
+Controversiales (`#aeTakesPickOrder`), con las mismas reglas de estilo que
+`#cpPickOrder` de Picks y una frase debajo que dice el orden. Amados: más votos
+a favor primero (corazón). Controversiales: más votos en contra primero (rayo).
+Si empatan, el más reciente va antes. Votar no mueve la tarjeta. Al cambiar de
+deporte vuelve a Recientes. Sin Takes, no sale. Por debajo de unos 355 px los
+botones van sin icono.
+
 ### Inicio «D · Fusión A + B» · 15 dic 2026
 
 Lo eligió Eduard entre las propuestas A, B y C. Arriba, sin rótulo, “¿Cuántas
