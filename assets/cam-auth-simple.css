@@ -92,13 +92,47 @@ html body #userAuthModal #authCodeWrap {
   display:block !important;margin:0 0 9px!important;color:var(--cam-access-ink)!important;
   font:500 13px/1.5 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;
 }
-html body #userAuthModal input:not([type=hidden]) {
+html body #userAuthModal input:not([type=hidden]),
+html body #userAuthModal #authQuestions select {
   display:block !important;width:100%!important;min-width:0!important;min-height:49px!important;
   padding:12px 14px!important;margin:0!important;border:1px solid var(--cam-access-line)!important;
   border-radius:9px!important;background:var(--cam-access-field)!important;color:var(--cam-access-ink)!important;
   font:400 16px/1.5 Inter,system-ui,sans-serif!important;box-shadow:none!important;
 }
 html body #userAuthModal input::placeholder {color:var(--cam-access-muted)!important;opacity:1 !important;}
+html body #userAuthModal #authQuestions {
+  min-width:0!important;margin:0 0 18px!important;padding:0!important;border:0!important;
+}
+html body #userAuthModal #authQuestions legend,
+html body #userAuthModal #authQuestionsSaved p {
+  color:var(--cam-access-muted)!important;font:400 13px/1.55 Inter,system-ui,sans-serif!important;
+  margin:0 0 16px!important;padding:0!important;max-width:100%!important;
+}
+html body #userAuthModal #authQuestions select {
+  font-size:14px!important;padding:10px 8px!important;min-height:44px!important;
+  margin-bottom:8px!important;text-overflow:ellipsis!important;
+}
+html body #userAuthModal #authQuestions select:focus-visible {
+  outline:2px solid var(--cam-access-gold)!important;outline-offset:2px!important;
+}
+html body #userAuthModal #authQuestions select:not([hidden]) + label {
+  position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;
+}
+html body #userAuthModal #authShowAnswers {
+  display:block!important;min-height:44px!important;margin:-16px 0 -10px auto!important;
+  color:var(--cam-access-gold)!important;font:500 13px Inter,system-ui,sans-serif!important;
+  border:0!important;background:transparent!important;padding:0 2px!important;text-decoration:underline!important;text-underline-offset:3px!important;
+}
+html body #userAuthModal #authQuestionsSaved {padding:24px!important;}
+html body #userAuthModal #userAuthForm:has(#camAuthTabs[hidden]) {padding-top:22px!important;}
+html body #userAuthModal .cam-access-shell:has(#camAuthTabs[hidden]) .cam-access-header {
+  min-height:0!important;padding:16px 22px 26px!important;
+}
+html body #userAuthModal .cam-access-shell:has(#camAuthTabs[hidden]) #camAuthTitle {
+  font-size:26px!important;max-width:82%!important;margin:12px 0 0!important;
+}
+html body #userAuthModal .cam-access-shell:has(#camAuthTabs[hidden]) .cam-access-subtitle {display:none!important;}
+html body #userAuthModal .cam-access-shell:has(#camAuthTabs[hidden]) .cam-access-brand img {width:84px!important;}
 html body #userAuthModal .cam-access-password {position:relative !important;}
 html body #userAuthModal #userAuthPassword {padding-right:54px!important;}
 html body #userAuthModal #authShowPassword {

@@ -1,3 +1,4 @@
+import {createQuestions, verifyQuestions, equalDigest, matchQuestions} from './questions.mjs';
 const allowedOrigins=new Set(['https://eduardcarrera00-pixel.github.io','https://aesportsclub.github.io','https://camsports.github.io','http://127.0.0.1:5500','http://localhost:5500']);
 const reserved=/^(admin|administrator|administrador|moderator|moderador|support|soporte|system|sistema|aesports|ae_sports|root)$/;
 const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -17,7 +18,7 @@ export function makeHandler({url,serviceKey,anonKey,createClient}) {
   let text='',size=0;const reader=req.body?.getReader();if(!reader)return respond({error:'Solicitud inválida.'},400);
   const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return respond({error:'Solicitud demasiado grande.'},413);}text+=decoder.decode(value,{stream:true});}text+=decoder.decode();
   const body=JSON.parse(text),action=body.action,username=String(body.username||'').trim().toLowerCase(),password=String(body.password||'');
-  if(!['register','login','recover','code'].includes(action)||username.length>254||password.length>128)return respond({error:'Solicitud inválida.'},400);
+  if(!['register','login','recover','code','challenge','enroll','questions'].includes(action)||username.length>254||password.length>128)return respond({error:'Solicitud inválida.'},400);
   if(!/^[a-z0-9_]{3,30}$/.test(username)&&!(action!=='register'&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(username)))return respond({error:'Usa entre 3 y 30 letras, números o guion bajo.'},400);
   if((action==='register'||action==='recover')&&password.length<8)return respond({error:'Usa una contraseña de al menos 8 caracteres.'},400);
   const options={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
@@ -42,11 +43,49 @@ export function makeHandler({url,serviceKey,anonKey,createClient}) {
   }
   let lookup=admin.from('ae_auth_accounts').select('*');lookup=username.includes('@')?lookup.eq('email',username):lookup.eq('username',username);
   const found=await lookup.maybeSingle();if(found.error)throw Error('service');const account=found.data;
-  if(action==='recover'){
+  if(action==='enroll'||action==='questions'){
+   // New account: only its verified session may set the pair once in the first 15 minutes.
+   // Profile edits always require the current password, even with an active session.
+   if(action==='enroll'){
+    const token=req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
+    const auth=token && await admin.auth.getUser(token);
+    if(!account?.user_id||!auth||auth.error||auth.data.user?.id!==account.user_id||
+       account.recovery_questions||!(Date.parse(account.created_at)>Date.now()-900000)){
+     return respond({error:'Confirma tu contraseña en Editar perfil para guardar las preguntas.'},403);
+    }
+   }else{
+    const check=await client.auth.signInWithPassword({email:account?.email||crypto.randomUUID()+'@accounts.aesports.invalid',password});
+    if(check.error||!check.data.session||!account?.user_id||check.data.user.id!==account.user_id)
+     return respond({error:'Usuario o contraseña incorrectos.'},400);
+    await client.auth.signOut({scope:'local'});
+   }
+   const questions=await createQuestions(account,body,randomCode());
+   if(!questions)return respond({error:'Elige dos preguntas distintas y respuestas diferentes de al menos 2 caracteres. Evita tu usuario y contraseña.'},400);
+   if(!account.recovery_hash)return respond({error:'Primero genera un código de recuperación en tu perfil.'},409);
+   const write=admin.from('ae_auth_accounts').update({recovery_questions:questions})
+    .eq('user_id',account.user_id).eq('recovery_hash',account.recovery_hash).is('recovery_token',null);
+   const saved=await matchQuestions(write,account.recovery_questions).select('user_id').maybeSingle();
+   if(saved.error)throw Error('service');
+   if(!saved.data)return respond({error:'Tu cuenta cambió. Vuelve a intentarlo desde tu perfil.'},409);
+   return respond({questions_saved:true});
+  }
+  if(action==='challenge'||action==='recover'){
    const code=String(body.recovery_code||'').replace(/\s|-/g,'').toLowerCase();
-   if(!/^[0-9a-f]{64}$/.test(code)||!account?.user_id)return respond({error:'Usuario o código de recuperación incorrectos.'},400);
-   const token=crypto.randomUUID(),digest=await hash(code);
-   const claim=await admin.from('ae_auth_accounts').update({recovery_hash:null,recovery_token:token}).eq('username',account.username).eq('recovery_hash',digest).is('recovery_token',null).select('user_id').maybeSingle();
+   const digest=await hash(code);
+   if(!/^[0-9a-f]{64}$/.test(code)||!account?.user_id||!equalDigest(digest,account.recovery_hash))
+    return respond({error:'Usuario o código de recuperación incorrectos.'},400);
+   const questions=account.recovery_questions;
+   if(action==='challenge')return respond({questions:questions?.ids||[]});
+   if(questions){
+    if(!await limit('recovery:'+account.user_id,5,900))
+     return respond({error:'Demasiados intentos. Espera 15 minutos para volver a responder.'},429);
+    if(!await verifyQuestions(account,body.answers))
+     return respond({error:'No pudimos verificar las dos respuestas. Revisa ambas e inténtalo de nuevo.'},400);
+   }
+   const token=crypto.randomUUID();
+   const take=admin.from('ae_auth_accounts').update({recovery_hash:null,recovery_token:token})
+    .eq('user_id',account.user_id).eq('recovery_hash',digest).is('recovery_token',null);
+   const claim=await matchQuestions(take,questions).select('user_id').maybeSingle();
    if(claim.error)throw Error('service');if(!claim.data)return respond({error:'Usuario o código de recuperación incorrectos.'},400);
    const changed=await admin.auth.admin.updateUserById(account.user_id,{password});
    if(changed.error){await admin.from('ae_auth_accounts').update({recovery_hash:digest,recovery_token:null}).eq('username',account.username).eq('recovery_token',token);return respond({error:'No se pudo cambiar la contraseña. Revisa sus requisitos y vuelve a intentarlo.'},400);}
@@ -61,10 +100,12 @@ export function makeHandler({url,serviceKey,anonKey,createClient}) {
   if(signed.error||!signed.data.session||!account?.user_id||signed.data.user.id!==account.user_id)return respond({error:'Usuario o contraseña incorrectos.'},400);
   let recovery_code;
   if(action==='code'||(!account.recovery_hash&&!account.recovery_token)){
-   const next=randomCode();let update=admin.from('ae_auth_accounts').update({recovery_hash:await hash(next),recovery_token:null}).eq('username',account.username);
+   const next=randomCode();let update=admin.from('ae_auth_accounts').update({recovery_hash:await hash(next)}).eq('user_id',account.user_id).is('recovery_token',null);
    // A login must not overwrite a code concurrently minted by another login.
-   if(action!=='code')update=update.is('recovery_hash',null).is('recovery_token',null);
+   if(account.recovery_hash)update=update.eq('recovery_hash',account.recovery_hash);
+   else update=update.is('recovery_hash',null);
    const saved=await update.select('user_id').maybeSingle();if(saved.error)throw Error('service');if(saved.data)recovery_code=next;
+   if(action==='code'&&!saved.data)return respond({error:'Tu cuenta cambió. Vuelve a intentarlo.'},409);
   }
   return respond({session:signed.data.session,recovery_code,username:account.username});
  }catch{return respond({error:'No pudimos completar la solicitud. Inténtalo de nuevo.'},503);}

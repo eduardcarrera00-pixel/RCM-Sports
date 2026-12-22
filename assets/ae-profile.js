@@ -1262,11 +1262,11 @@ async function changeName(name){
     savingName=false;yes.disabled=false;no.disabled=false;
   }
 }
-function openRecovery(){
+function openRecovery(mode){
   const name=profileName;
   close();
   if(typeof openUserAuthModal==='function')openUserAuthModal();
-  if(typeof setAuthMode==='function')setAuthMode('code');
+  if(typeof setAuthMode==='function')setAuthMode(mode);
   const field=$('userAuthUsername');
   if(field)field.value=name;
 }
@@ -1304,7 +1304,8 @@ function bindProfileApp(){
   });
   $('camUsernameConfirmYes')?.addEventListener('click',()=>changeName($('camUsernameConfirm').dataset.name));
   $('camUsernameUndo')?.addEventListener('click',()=>{if(editStatus?.undo_username)askNameConfirm(editStatus.undo_username,true);});
-  $('camProfileRecovery')?.addEventListener('click',openRecovery);
+  $('camProfileRecovery')?.addEventListener('click',()=>openRecovery('code'));
+  $('camProfileQuestions')?.addEventListener('click',()=>openRecovery('questions'));
   $('camProfileLogout')?.addEventListener('click',logout);
   // Escape en Editar perfil vuelve al perfil en lugar de cerrarlo.
   $('aeProfileDialog')?.addEventListener('cancel',event=>{if(editing()){event.preventDefault();closeEdit();}});
