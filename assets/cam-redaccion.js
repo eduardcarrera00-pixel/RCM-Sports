@@ -44,6 +44,7 @@ const TYPES = [['', 'Lo decide la Redacción'], ['power_rankings_nfl', 'Power Ra
 const Slides = window.CamRedaccionSlides;
 const Icons = window.CamRedaccionIconos;
 const Partido = window.CamRedaccionPartido;
+const Once = window.CamRedaccionOnce;
 const sb = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 /* ---------- utilidades ---------- */
@@ -196,7 +197,7 @@ function notice(text, kind = 'info') {
 
 /* ---------- sesión ---------- */
 async function boot() {
-  if (!sb || !Slides || !Icons || !Partido) { show(h('section', {class: 'rd-card rd-center'}, notice('No se pudo cargar la Redacción. Recarga la página.', 'error'))); return; }
+  if (!sb || !Slides || !Icons || !Partido || !Once) { show(h('section', {class: 'rd-card rd-center'}, notice('No se pudo cargar la Redacción. Recarga la página.', 'error'))); return; }
   try {
     const {data, error} = await sb.auth.getUser();
     if (error || !data?.user) return showLogin();
@@ -354,7 +355,7 @@ async function pickPhoto(file, row) {
   state.photo = img; state.photoUrl = url;
   paintPhotoRow(row, $('#rdPhoto'));
 }
-function micButton(textarea, onText = v => { state.texto = v; }) {
+function micButton(textarea, onText = v => { state.texto = v; }, best = null) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return h('p', {class: 'rd-mic-tip'}, 'Para dictar, usa el micrófono del teclado del teléfono.');
   let rec = null, base = '';
@@ -363,18 +364,25 @@ function micButton(textarea, onText = v => { state.texto = v; }) {
     h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), h('span', {class: 'rd-mic-label'}, 'Dictar'));
   function start() {
     rec = new SR();
-    rec.lang = 'es-MX'; rec.continuous = true; rec.interimResults = true;
+    rec.lang = 'es-MX'; rec.continuous = true; rec.interimResults = true; if (best) rec.maxAlternatives = 4;
     base = textarea.value ? textarea.value.replace(/\s*$/, '') + '\n' : '';
     rec.onresult = ev => {
-      let finalText = '', interim = '';
+      const done = [];
+      let interim = '';
       for (let i = 0; i < ev.results.length; i++) {
         const r = ev.results[i];
-        if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+        if (!r.isFinal) { interim += r[0].transcript; continue; }
+        const said = oneLine(best && r.length > 1 ? best([...r].map(a => a.transcript)) : r[0].transcript, NO_MAX);
+        if (!said) continue;
+        // Chrome en Android manda «Joan», «Joan García», «Joan García Koundé»: vale la última.
+        if (done.length && norm(said).startsWith(norm(done.at(-1)) + ' ')) done[done.length - 1] = said; else done.push(said);
       }
-      textarea.value = base + (finalText + ' ' + interim).replace(/\s+/g, ' ').trim();
+      const all = done.join(' ');
+      if (done.length && norm(interim).startsWith(norm(done.at(-1)) + ' ')) interim = interim.trim().slice(done.at(-1).length);
+      textarea.value = base + (all + ' ' + interim).replace(/\s+/g, ' ').trim();
       onText(textarea.value);
     };
-    rec.onerror = ev => { if (ev.error === 'not-allowed') alert('Permite el micrófono para dictar, o usa el del teclado.'); };
+    rec.onerror = ev => { if (ev.error === 'not-allowed') alert('Permite el micrófono para dictar, o usa el del teclado.'); else if (ev.error === 'service-not-allowed') alert('Aquí no se puede dictar con este botón. Usa el micrófono del teclado: funciona igual.'); };
     rec.onend = () => { rec = null; button.setAttribute('aria-pressed', 'false'); button.querySelector('.rd-mic-label').textContent = 'Dictar'; };
     try { rec.start(); } catch { rec = null; return; }
     button.setAttribute('aria-pressed', 'true'); button.querySelector('.rd-mic-label').textContent = 'Escuchando… toca para parar';
@@ -641,75 +649,294 @@ function showRankingSection() {
 }
 
 /* ---------- Sección Partido: las notas de los jugadores (21 dic) ----------
- * La plantilla de «Barça 3-0 Real Sociedad» (Eduard: «Agrégalo»): el resultado, las
- * notas pegadas tal cual («Joan García: 8.75» y debajo su texto) y sale el carrusel con
+ * La plantilla de «Barça 3-0 Real Sociedad» (Eduard: «Agrégalo»): el partido, las notas
+ * en la cancha (cam-redaccion-once.js lee el once y el dictado) y sale el carrusel con
  * el resultado, cada línea, los tres mejores, el entrenador y la pizarra. El lector y
  * los dibujos están en cam-redaccion-partido.js. */
 const GOALS_HINT = 'Raphinha 1’ y 5’ · Cancelo 51’';
 const PARTIDO_HINT = 'Joan García: 8.75\nEmpezó irregular, pero volvió a ser ese portero…\n\nKoundé: 9.15\n…\n\nSuplentes\nPedri: 8\n…\n\nFlick: 10 MVP\n…';
 const PHOTO_MAX = (pkg, p) => p.role === 'dt' ? 170 : Partido.bestOf(pkg).includes(p) ? 140 : 92;
+/* El borrador. Desde el 21 dic (tarde) manda la cancha: «que sea muy sencillo, que ponga
+ * por posición los números y que se pueda dictar también, sobre todo las alineaciones».
+ * Se elige el equipo y su último partido entra solo (once, cambios, goles y resultado de
+ * ESPN); el admin pone el número en cada camiseta. Dictar, escribir el once a mano y pegar
+ * las notas llenan la misma cancha. Se guarda en el teléfono hasta publicar. */
+const PARTIDO_PREFS = 'cam_redaccion_partido', PARTIDO_DRAFT = 'cam_redaccion_partido_borrador';
+const readLocal = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+const writeLocal = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+const partidoPrefs = () => ({clubs: [], dts: {83: 'Flick'}, ...(readLocal(PARTIDO_PREFS) || {})});
+const partidoWork = d => d.players.some(p => p.grade || oneLine(p.texto));
 function partidoDraft() {
   if (!state.partido) {
-    let last = {};
-    try { last = JSON.parse(localStorage.getItem('cam_redaccion_partido') || '{}') || {}; } catch {}
-    state.partido = {match: {home: oneLine(last.equipo, 40), away: '', hg: '', ag: '', ours: 'home', comp: '', goals: ''}, headline: '',
-      formation: Partido.formations.includes(last.sistema) ? last.sistema : '4-3-3', text: '', players: null, read: ''};
+    const prefs = partidoPrefs(), saved = readLocal(PARTIDO_DRAFT);
+    state.partido = {match: {home: '', away: '', hg: '', ag: '', ours: 'home', comp: '', goals: ''}, headline: '', club: null, games: null, game: null, sides: null, squad: [], players: [], intro: '',
+      formation: Partido.formations.includes(prefs.sistema) ? prefs.sistema : '4-3-3', text: '', read: '', sel: null, run: 0};
+    if (saved?.v === 1 && Date.now() - saved.at < 36 * 3600000 && Array.isArray(saved.players)) Object.assign(state.partido, saved.d, {players: saved.players, restored: true});
   }
   return state.partido;
 }
+let partidoTimer = 0;
+function keepPartido() {
+  clearTimeout(partidoTimer);
+  partidoTimer = setTimeout(() => {
+    const d = state.partido; if (!d) return;
+    const {match, headline, club, game, sides, squad, intro, formation, text, read} = d;
+    writeLocal(PARTIDO_DRAFT, partidoWork(d) || oneLine(text) ? {v: 1, at: Date.now(), players: d.players.map(({name, role, slot, grade, texto, mvp, frase, auto, doubt}) => ({name, role, slot, grade, texto, mvp, frase, auto, doubt, code: ''})), d: {match, headline, club, game, sides, squad, intro, formation, text, read}} : null);
+  }, 400);
+}
+const spotLabel = (formation, p) => p.role === 'dt' ? 'Entrenador' : p.role === 'suplente' ? 'Suplente' : Partido.slotsOf(formation).find(s => s.code === p.slot)?.label || 'Titular';
+// Cambia a alguien de puesto; el que estaba ahí ocupa el suyo.
+function moveSpot(players, p, value) {
+  if (value === 'dt') { const old = players.find(x => x.role === 'dt'); if (old && old !== p) old.role = 'suplente'; p.role = 'dt'; p.slot = ''; return; }
+  if (value === 'suplente') { p.role = 'suplente'; p.slot = ''; return; }
+  const other = players.find(x => x !== p && x.role === 'titular' && x.slot === value);
+  if (other) { if (p.role === 'titular') other.slot = p.slot; else { other.role = p.role === 'dt' ? 'suplente' : p.role; other.slot = ''; } }
+  p.role = 'titular'; p.slot = value;
+}
+const spotOptions = (formation, p) => [...Partido.slotsOf(formation).map(s => h('option', {value: s.code, selected: p.role === 'titular' && p.slot === s.code}, s.label)),
+  h('option', {value: 'suplente', selected: p.role === 'suplente'}, 'Suplente'), h('option', {value: 'dt', selected: p.role === 'dt'}, 'Entrenador')];
+const TEE = '<svg viewBox="-3 0 126 103" aria-hidden="true"><path d="M41 5L13 16L0 43L19 53L25 46V99H95V46L101 53L120 43L107 16L79 5C74 18 46 18 41 5Z"/></svg>';
+const PITCH = '<svg class="rd-pitch-lines" viewBox="0 0 330 600" preserveAspectRatio="none" aria-hidden="true"><path d="M3 3H327V597H3ZM3 279H327M90 3V93H240V3M90 597V510H240V597"/><circle cx="165" cy="279" r="44"/></svg>';
+const gameDay = iso => new Intl.DateTimeFormat('es-MX', {timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short'}).format(new Date(iso));
+
 function showPartidoSection() {
-  const d = partidoDraft(), m = d.match;
-  const input = (key, attrs) => { const n = h('input', {value: m[key], ...attrs}); n.addEventListener('input', () => { m[key] = n.value; if (key === 'home' || key === 'away') paintOurs(); }); return n; };
+  const d = partidoDraft(), m = d.match, prefs = partidoPrefs();
+  const says = h('div', {class: 'rd-form-status', role: 'status'}), status = h('div', {class: 'rd-form-status', role: 'status'});
+  const tell = (text, kind) => says.replaceChildren(...(text ? [notice(text, kind)] : []));
+
+  /* --- 1. el partido --- */
+  const teams = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': 'Equipo'}), finder = h('div', {class: 'rd-finder', hidden: true}), games = h('div', {class: 'rd-games'}), byHand = h('details', {class: 'rd-more'});
+  const search = h('input', {id: 'rdClubSearch', type: 'search', placeholder: 'Escribe el equipo', 'aria-label': 'Buscar equipo', autocomplete: 'off'}), found = h('div', {class: 'rd-chips'});
+  const chipFor = c => h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String(d.club?.id === c.id), onclick: () => pickClub(c)}, c.name);
+  search.addEventListener('input', () => { const list = Once.clubs(search.value); found.replaceChildren(...(list.length ? list.map(chipFor) : search.value.trim() ? [h('p', {class: 'rd-help'}, 'No lo tengo. Escribe el partido a mano, aquí abajo.')] : [])); });
+  finder.append(search, found);
+  const paintTeams = () => {
+    const ids = [...new Set([...partidoPrefs().clubs, '83', '86', '218', '360'])].slice(0, 3);
+    if (d.club && !ids.includes(d.club.id)) ids.splice(2, 1, d.club.id);
+    teams.replaceChildren(...ids.map(Once.club).filter(Boolean).map(chipFor), h('button', {type: 'button', class: 'rd-chip', 'aria-expanded': String(!finder.hidden), onclick: () => { finder.hidden = !finder.hidden; paintTeams(); if (!finder.hidden) search.focus(); }}, 'Otro'));
+  };
+  const paintGames = () => {
+    if (d.loading) { games.replaceChildren(h('p', {class: 'rd-improve-wait'}, h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), ' Buscando el partido…')); return; }
+    games.replaceChildren(...(d.games || []).slice(0, d.allGames ? 5 : 1).map(g => h('button', {type: 'button', class: 'rd-game', 'aria-pressed': String(d.game?.id === g.id), onclick: () => pickGame(g, true)},
+      h('strong', null, g.home + ' ' + (g.hg !== '' ? g.hg + '-' + g.ag : 'vs') + ' ' + g.away), h('small', null, [g.comp, gameDay(g.date)].filter(Boolean).join(' · ')))),
+    ...((d.games || []).length > 1 && !d.allGames ? [h('button', {type: 'button', class: 'rd-link', onclick: () => { d.allGames = true; paintGames(); }}, 'Otro partido')] : []));
+  };
+  async function pickClub(c) {
+    if (d.club?.id !== c.id && partidoWork(d) && !confirm('Se borran las notas que llevas. ¿Cambiar de equipo?')) return;
+    const run = ++d.run;
+    Object.assign(d, {club: c, games: null, game: null, sides: null, squad: [], players: [], loading: true, allGames: false}); finder.hidden = true; search.value = ''; found.replaceChildren(); tell();
+    const p = partidoPrefs(); writeLocal(PARTIDO_PREFS, {...p, clubs: [c.id, ...p.clubs.filter(x => x !== c.id)].slice(0, 4)});
+    paintTeams(); paintGames(); paintAll();
+    Once.squad(c).then(list => { if (run === d.run) { d.squad = Once.mergeSquad(d.squad, list); names(); keepPartido(); } }).catch(() => {});
+    try {
+      const list = await Once.matches(c.id); if (run !== d.run) return;
+      d.games = list; d.loading = false;
+      if (list.length) await pickGame(list[0]); else { paintGames(); tell('No encontré partidos de ' + c.name + '. Escribe el partido a mano y dicta la alineación.'); byHand.open = true; }
+    } catch { if (run !== d.run) return; d.loading = false; paintGames(); tell('No pude buscar el partido. Escríbelo a mano y dicta la alineación.', 'error'); byHand.open = true; }
+  }
+  async function pickGame(g, asked) {
+    if (asked && d.game?.id !== g.id && partidoWork(d) && !confirm('Se borran las notas que llevas. ¿Cambiar de partido?')) return;
+    const run = d.run;
+    Object.assign(d, {game: g, sides: null, players: [], loading: true}); Object.assign(m, {home: g.home, away: g.away, hg: g.hg, ag: g.ag, ours: g.ours, comp: g.comp, goals: ''});
+    paintGames(); fillMatch(); paintAll(); tell();
+    let info = null;
+    try { info = await Once.lineup(g); } catch {}
+    if (run !== d.run || d.game?.id !== g.id) return;
+    d.loading = false;
+    if (info) { d.sides = info.sides; if (info.goals) m.goals = info.goals; if (info.hg !== '') { m.hg = info.hg; m.ag = info.ag; } }
+    takeSide(); paintGames(); fillMatch(); paintAll(); keepPartido();
+    if (!d.players.some(p => p.role === 'titular')) tell('Este partido todavía no tiene alineación. Díctala o escribe los nombres en la cancha.');
+  }
+  function takeSide() {
+    const id = d.club && d.game?.ours === m.ours ? d.club.id : '', boss = partidoPrefs().dts[id];
+    d.players = boss ? [Once.person(boss, 'dt')] : []; d.sel = null;
+    Once.useSide(d, d.sides?.[m.ours]);
+  }
+  const fields = {};
+  const input = (key, attrs) => { const n = h('input', {value: m[key], ...attrs}); fields[key] = n; n.addEventListener('input', () => { m[key] = n.value; if (key === 'home' || key === 'away') paintOurs(); keepPartido(); }); return n; };
   const goals = (key, label) => input(key, {id: 'rdMatch-' + key, class: 'rd-match-goals', inputmode: 'numeric', maxlength: 2, 'aria-label': label, placeholder: '0'});
   const ours = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': '¿De quién son las notas?'});
   const paintOurs = () => ours.replaceChildren(...[['home', m.home || 'Local'], ['away', m.away || 'Visitante']].map(([v, label]) =>
-    h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String(m.ours === v), onclick: () => { m.ours = v; paintOurs(); }}, label)));
-  paintOurs();
-  const headline = h('input', {value: d.headline, placeholder: 'Con diez, y ni lo notó', oninput: () => { d.headline = headline.value; }});
-  const system = h('select', {onchange: () => { d.formation = system.value; }}, Partido.formations.map(f => h('option', {value: f, selected: f === d.formation}, f)));
-  const text = h('textarea', {id: 'rdPartidoText', rows: 12, placeholder: PARTIDO_HINT, 'aria-describedby': 'rdPartidoHelp', oninput: () => { d.text = text.value; }});
-  text.value = d.text;
+    h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String(m.ours === v), onclick: () => {
+      if (m.ours === v || d.sides?.[v]?.starters.length && partidoWork(d) && !confirm('Se borran las notas que llevas. ¿Cambiar de equipo?')) return;
+      m.ours = v; if (d.sides?.[v]?.starters.length) { d.squad = []; takeSide(); paintAll(); } paintOurs(); keepPartido();
+    }}, label)));
+  const fillMatch = () => { for (const [k, n] of Object.entries(fields)) if (document.activeElement !== n) n.value = m[k]; paintOurs(); };
+
+  /* --- 2. la cancha --- */
+  const pitch = h('div', {class: 'rd-pitch'}), bench = h('div', {class: 'rd-bench'}), note = h('div', {class: 'rd-note', id: 'rdNote'}), tally = h('p', {class: 'rd-help rd-tally', role: 'status'}), people = h('datalist', {id: 'rdPeople'});
+  const names = () => people.replaceChildren(...d.squad.map(p => h('option', {value: p.name})));
+  const system = h('select', {'aria-label': 'Sistema', class: 'rd-system', onchange: () => { d.formation = system.value; Partido.place(d.players, d.formation); paintAll(); keepPartido(); }});
+  const paintTally = () => {
+    const once = Partido.starters(state.partido), done = once.filter(p => p.grade).length, missing = 11 - once.length;
+    tally.textContent = !once.length ? 'Elige el partido, dicta la alineación o toca una camiseta para escribir el nombre.' : missing ? 'Faltan ' + missing + ' en la cancha.' : done === 11 ? 'Los 11 tienen nota.' : done ? done + ' de 11 con nota.' : 'Toca una camiseta y pon el número. «875» se escribe solo 8.75.';
+  };
+  const shirt = p => {
+    const box = h('div', {class: 'rd-spot'}), tee = h('label', {class: 'rd-tee'}); tee.innerHTML = TEE;
+    const who = p.name || spotLabel(d.formation, p);
+    const grade = h('input', {class: 'rd-tee-grade', value: p.grade, inputmode: 'decimal', enterkeyhint: 'next', autocomplete: 'off', maxlength: 5, placeholder: '·', 'aria-label': 'Nota de ' + who});
+    const look = () => { const n = Partido.gradeOf(p.grade); box.classList.toggle('rd-has', n != null && n >= 6); box.classList.toggle('rd-low', n != null && n < 6); box.classList.toggle('rd-on', d.sel === p); };
+    const set = v => { p.grade = v; look(); paintTally(); keepPartido(); };
+    grade.addEventListener('focus', () => { select(p); grade.select(); });
+    grade.addEventListener('input', () => {
+      const v = grade.value.trim(), full = Once.typed(v); set(full);
+      if (/^(\d{3}|\d[.,]\d\d|10)$/.test(v) && full) { grade.value = full; next(grade); }
+    });
+    grade.addEventListener('blur', () => { grade.value = p.grade; });
+    grade.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); next(grade); } });
+    tee.append(grade);
+    box.append(tee, h('button', {type: 'button', class: 'rd-spot-name', 'aria-label': who + ': escribir su texto', onclick: () => { select(p); openNote(); }}, p.name ? Partido.shortName(p.name) + (p.doubt ? ' ?' : '') : 'Nombre'));
+    box.look = look; look();
+    return box;
+  };
+  const next = from => { const all = [...document.querySelectorAll('.rd-tee-grade')], to = all[all.indexOf(from) + 1]; if (to) to.focus(); else from.blur(); };
+  const paintLooks = () => [...pitch.children, ...bench.children].forEach(n => n.look?.());
+  function select(p) { if (d.sel === p) return; d.sel = p; if (p.doubt) { p.doubt = false; keepPartido(); } paintLooks(); paintNote(); }
+  function openNote(edit) { if (edit) note.querySelector('details').open = true; note.scrollIntoView({block: 'center', behavior: 'smooth'}); (edit ? note.querySelector('.rd-player-name') : note.querySelector('textarea'))?.focus({preventScroll: true}); }
+  const add = p => { d.players.push(p); d.sel = null; paintPitch(); select(p); openNote(true); };
+  function paintPitch() {
+    const slots = Partido.slotsOf(d.formation); pitch.innerHTML = PITCH;
+    for (const s of slots) {
+      const p = d.players.find(x => x.role === 'titular' && x.slot === s.code);
+      const n = p ? shirt(p) : h('button', {type: 'button', class: 'rd-spot rd-empty', 'aria-label': s.label + ': escribir el nombre', onclick: () => add(Once.person('', 'titular', s.code))}, h('span', {class: 'rd-tee'}), h('span', {class: 'rd-spot-name'}, s.label));
+      if (!p) n.querySelector('.rd-tee').innerHTML = TEE + '<b>+</b>';
+      n.style.left = s.x * 100 + '%'; n.style.top = s.y * 100 + '%'; pitch.append(n);
+    }
+    const subs = d.players.filter(p => p.role === 'suplente'), boss = d.players.find(p => p.role === 'dt');
+    const more = h('select', {class: 'rd-add', 'aria-label': 'Añadir suplente', onchange: () => { const v = more.value; if (v) add(Once.person(v === '+' ? '' : v, 'suplente')); }},
+      h('option', {value: ''}, '+ Suplente'), d.squad.filter(q => !d.players.some(p => p.name === q.name)).map(q => h('option', {value: q.name}, q.name)), h('option', {value: '+'}, 'Escribir otro…'));
+    bench.replaceChildren(...subs.map(shirt), ...(boss ? [shirt(boss)] : []), h('div', {class: 'rd-bench-more'}, more, boss ? null : h('button', {type: 'button', class: 'rd-button rd-ghost', onclick: () => add(Once.person('', 'dt'))}, '+ Entrenador')));
+    system.replaceChildren(...Partido.formations.map(f => h('option', {value: f, selected: f === d.formation}, f)));
+    paintTally();
+  }
+  // El jugador elegido: su texto (escrito o dictado), MVP, y nombre y puesto por si hay que cambiarlos.
+  function paintNote() {
+    const p = d.sel, all = Once.order(d);
+    if (!p || !d.players.includes(p)) { note.replaceChildren(); note.hidden = true; return; }
+    note.hidden = false;
+    const go = k => { const q = all[(all.indexOf(p) + k + all.length) % all.length]; select(q); note.querySelector('textarea')?.focus({preventScroll: true}); };
+    const text = h('textarea', {rows: 4, 'aria-label': 'Texto de ' + (p.name || 'el jugador'), placeholder: '¿Qué te pareció? Escríbelo o díctalo (opcional)'}); text.value = p.texto || '';
+    const setText = v => { p.texto = v; if (p.auto !== false) { p.auto = true; p.frase = null; } keepPartido(); };
+    text.addEventListener('input', () => setText(text.value));
+    const name = h('input', {class: 'rd-player-name', value: p.name, list: 'rdPeople', maxlength: 40, placeholder: 'Nombre', 'aria-label': 'Nombre del jugador', autocomplete: 'off'});
+    name.addEventListener('input', () => { p.name = oneLine(name.value, 40); title.textContent = p.name || spotLabel(d.formation, p); keepPartido(); });
+    name.addEventListener('change', () => { if (p.role === 'dt' && p.name && d.club) { const q = partidoPrefs(); writeLocal(PARTIDO_PREFS, {...q, dts: {...q.dts, [d.club.id]: p.name}}); } paintPitch(); paintLooks(); });
+    const spot = h('select', {'aria-label': 'Puesto', onchange: () => { moveSpot(d.players, p, spot.value); paintPitch(); paintLooks(); paintNote(); keepPartido(); }}, spotOptions(d.formation, p));
+    const title = h('strong', null, p.name || spotLabel(d.formation, p));
+    const star = h('button', {type: 'button', class: 'rd-chip', 'aria-pressed': String(Boolean(p.mvp)), 'aria-checked': String(Boolean(p.mvp)), onclick: () => { const on = !p.mvp; d.players.forEach(q => { q.mvp = on && q === p; }); star.setAttribute('aria-checked', String(on)); star.setAttribute('aria-pressed', String(on)); keepPartido(); }}, 'MVP');
+    note.replaceChildren(
+      h('div', {class: 'rd-note-head'}, h('button', {type: 'button', class: 'rd-icon-button', 'aria-label': 'Jugador anterior', onclick: () => go(-1)}, '‹'), h('div', null, title, h('small', null, spotLabel(d.formation, p))), h('button', {type: 'button', class: 'rd-icon-button', 'aria-label': 'Jugador siguiente', onclick: () => go(1)}, '›')),
+      h('div', {class: 'rd-input'}, text, micButton(text, setText)),
+      h('div', {class: 'rd-note-row'}, star, h('details', {class: 'rd-more', open: !p.name}, h('summary', null, 'Cambiar nombre o puesto'), name, spot,
+        h('button', {type: 'button', class: 'rd-link', onclick: () => { d.players = d.players.filter(q => q !== p); d.sel = null; paintAll(); keepPartido(); }}, 'Quitar de la lista'))));
+  }
+  const paintAll = () => { if (d.sel && !d.players.includes(d.sel)) d.sel = null; names(); paintPitch(); paintNote(); };
+
+  /* --- 3. dictar --- */
+  // La ventana escucha, enseña lo que entendió y solo cambia la cancha al tocar «Poner en la cancha».
+  function dictate(kind) {
+    const list = Once.mergeSquad(d.squad, d.players.filter(p => p.role !== 'dt' && p.name).map(p => ({name: p.name, num: '', pos: ''}))), coach = Partido.coach(state.partido)?.name || '', dir = Once.book(list, coach);
+    const text = h('textarea', {id: 'rdHear', rows: 5, 'aria-label': 'Lo que dictaste', placeholder: kind === 'once' ? 'Joan García, Koundé, Cubarsí, Eric García, Balde…' : 'Joan García 8.75, muy seguro. Koundé 9.15…'}), out = h('div', {class: 'rd-heard', 'aria-live': 'polite'});
+    let read = null;
+    const put = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', disabled: true, onclick: () => {
+      let msg;
+      if (kind === 'once') { Once.applyLineup(d, read); const n = Partido.starters(state.partido).length; msg = n === 11 ? 'Alineación lista. Ahora pon los números.' : 'Puse ' + n + '. Faltan ' + (11 - n) + ' en la cancha.'; }
+      else { const n = Once.applyNotes(d, read); msg = 'Puse ' + n + (n === 1 ? ' nota.' : ' notas.'); }
+      const odd = d.players.filter(p => p.doubt).map(p => p.name); if (odd.length) msg += ' Revisa: ' + odd.join(', ') + '.';
+      d.sel = null; closeDialog(); paintAll(); tell(msg); keepPartido(); pitch.scrollIntoView({block: 'center', behavior: 'smooth'});
+    }}, 'Poner en la cancha');
+    const item = (small, big, odd, more) => h('li', {class: odd ? 'rd-odd' : null}, h('small', null, small), h('span', null, big + (odd ? ' ?' : '')), more ? h('em', null, more) : null);
+    const hear = () => {
+      const t = text.value; read = null; out.replaceChildren(); put.disabled = true;
+      if (!oneLine(t)) return;
+      if (kind === 'once') {
+        read = Once.hearLineup(t, list, {formation: d.formation, coach});
+        const f = read.formation || d.formation, slots = Partido.slotsOf(f), once = read.players.filter(p => p.role === 'titular').sort((a, b) => slots.findIndex(s => s.code === a.code) - slots.findIndex(s => s.code === b.code));
+        if (!read.players.length && !read.formation) return;
+        out.append(h('p', {class: 'rd-help'}, 'Entendí ' + once.length + ' de 11' + (read.formation ? ', en ' + f : '') + ':'), h('ul', null, once.map(p => item(slots.find(s => s.code === p.code)?.label || 'Titular', p.name + (p.grade ? ' · ' + p.grade : ''), p.doubt)), read.players.filter(p => p.role !== 'titular').map(p => item(p.role === 'dt' ? 'Entrenador' : 'Suplente', p.name + (p.grade ? ' · ' + p.grade : ''), p.doubt))));
+      } else {
+        read = Once.hearNotes(t, list, d.players, {coach});
+        const order = Once.order(d), rows = read.numbers.length ? read.numbers.slice(0, order.length).map((g, i) => item(g, order[i].name)) : read.players.map(p => item(p.grade || 'S/C', p.name + (p.mvp ? ', MVP' : ''), p.doubt, p.texto));
+        if (!rows.length) { read = null; return; }
+        out.append(h('p', {class: 'rd-help'}, 'Entendí ' + rows.length + (rows.length === 1 ? ' nota:' : ' notas:')), h('ul', {class: 'rd-heard-notes'}, rows));
+      }
+      put.disabled = false;
+    };
+    text.addEventListener('input', hear);
+    const mic = micButton(text, hear, alts => alts.map((a, i) => ({a, i, n: Once.countNames(a, dir)})).sort((x, y) => y.n - x.n || x.i - y.i)[0].a);
+    const live = mic.tagName === 'BUTTON', stop = () => { if (live && mic.getAttribute('aria-pressed') === 'true') mic.click(); };
+    openDialog(kind === 'once' ? 'Dictar la alineación' : 'Dictar las notas', h('div', {class: 'rd-hear'},
+      h('p', {class: 'rd-help'}, kind === 'once' ? 'Di los nombres del portero al delantero, y luego «suplentes» y «entrenador». También vale «lateral derecho Koundé» o solo un cambio.' : 'Di el nombre, su número y lo que piensas: «Koundé nueve quince, el mejor fichaje». O solo los números, del portero al delantero.'),
+      h('div', {class: 'rd-input'}, text, mic), h('button', {type: 'button', class: 'rd-link', onclick: () => { stop(); setTimeout(() => { text.value = ''; hear(); if (live) mic.click(); else text.focus(); }, 250); }}, 'Empezar otra vez'), out, put));
+    $('#rdDialog').addEventListener('close', stop, {once: true});
+    if (live) mic.click(); else text.focus();
+  }
+
+  /* --- 4. pegar, detalles y seguir --- */
+  const paste = h('textarea', {id: 'rdPartidoText', rows: 10, placeholder: PARTIDO_HINT, 'aria-label': 'Las notas escritas', oninput: () => { d.text = paste.value; keepPartido(); }}); paste.value = d.text;
+  function usePaste() {
+    if (!oneLine(d.text) || d.read === d.text) return true;
+    const read = Partido.parse(d.text);
+    if (read.players.length < 3) return false;
+    const n = Once.applyPaste(d, read); d.read = d.text; d.sel = null; paintAll(); keepPartido();
+    tell('Puse ' + n + ' notas en la cancha. Revísalas.');
+    return true;
+  }
+  const badPaste = 'No encontré las notas. Cada jugador va en su renglón, con su nota: «Joan García: 8.75», y debajo su texto.';
+  const headline = h('input', {value: d.headline, placeholder: 'Con diez, y ni lo notó', oninput: () => { d.headline = headline.value; keepPartido(); }});
   const author = h('input', {value: state.author, maxlength: 80, autocomplete: 'name',
     oninput: () => { state.author = author.value; try { localStorage.setItem('cam_redaccion_author', author.value); } catch {} }});
-  const status = h('div', {class: 'rd-form-status', role: 'status'});
-  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async () => {
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async ev => {
     const fail = (msg, at) => { status.replaceChildren(notice(msg, 'error')); at?.focus(); };
-    if (!oneLine(m.home) || !oneLine(m.away)) return fail('Escribe los dos equipos.', $(oneLine(m.home) ? '#rdMatch-away' : '#rdMatch-home'));
-    if (!/^\s*\d{1,2}\s*$/.test(m.hg) || !/^\s*\d{1,2}\s*$/.test(m.ag)) return fail('Escribe el resultado.', $('#rdMatch-hg'));
-    const pkg = partidoPackage(d);
-    if (pkg.players.length < 3) return fail('No encontré las notas. Cada jugador va en su renglón, con su nota: «Joan García: 8.75», y debajo su texto.', text);
+    status.replaceChildren();
+    if (!usePaste()) return fail(badPaste, paste);
+    if (!oneLine(m.home) || !oneLine(m.away)) { byHand.open = true; return fail('Elige el partido o escribe los dos equipos.', fields[oneLine(m.home) ? 'away' : 'home']); }
+    if (!/^\s*\d{1,2}\s*$/.test(m.hg) || !/^\s*\d{1,2}\s*$/.test(m.ag)) { byHand.open = true; return fail('Escribe el resultado.', fields.hg); }
+    const pkg = partidoPackage(d), wrong = Partido.problem(pkg), bare = Partido.starters(pkg).filter(p => !p.grade);
+    if (wrong) return fail(wrong);
+    if (bare.length && !ev.detail?.bare) {
+      status.replaceChildren(notice('Sin nota: ' + bare.map(p => Partido.shortName(p.name)).join(', ') + '.', 'error'), h('button', {type: 'button', class: 'rd-link', onclick: () => go.dispatchEvent(new CustomEvent('click', {detail: {bare: true}}))}, 'Seguir y dejarlos sin calificar'));
+      return;
+    }
     go.disabled = true;
-    try { localStorage.setItem('cam_redaccion_partido', JSON.stringify({equipo: m.ours === 'away' ? m.away : m.home, sistema: d.formation})); } catch {}
+    writeLocal(PARTIDO_PREFS, {...partidoPrefs(), sistema: d.formation});
     state.pkg = pkg;
     try { await showPreview(); } finally { go.disabled = false; }
   }}, 'Preparar publicación');
-  show(sectionTabs(), h('section', {class: 'rd-card rd-compose'},
-    h('h1', null, 'Las notas del partido'),
-    h('div', {class: 'rd-match'},
-      h('div', {class: 'rd-match-row'}, input('home', {id: 'rdMatch-home', maxlength: 40, placeholder: 'Local', 'aria-label': 'Equipo local'}), goals('hg', 'Goles del local')),
-      h('div', {class: 'rd-match-row'}, input('away', {id: 'rdMatch-away', maxlength: 40, placeholder: 'Visitante', 'aria-label': 'Equipo visitante'}), goals('ag', 'Goles del visitante'))),
-    h('p', {class: 'rd-label'}, '¿De quién son las notas?'), ours,
-    field('Las notas', h('div', {class: 'rd-input'}, text, micButton(text, v => { d.text = v; }))),
-    h('p', {id: 'rdPartidoHelp', class: 'rd-help'}, 'Pégalas tal cual: el nombre con su nota y debajo tu texto. Primero los 11 titulares (portero, defensas de derecha a izquierda, medios y delanteros), después «Suplentes» y al final el entrenador. Los puestos se cambian en la vista previa.'),
-    field('Sistema', system),
-    field('Competición y jornada', input('comp', {maxlength: 60, placeholder: 'LaLiga, jornada 17'})),
-    field('Goles (opcional)', input('goals', {maxlength: 160, placeholder: GOALS_HINT})),
-    field('Frase de la primera foto (opcional)', headline),
-    field('Firma', author),
-    go, status));
+  byHand.append(h('summary', null, 'Escribir el partido a mano'), h('div', {class: 'rd-match'},
+    h('div', {class: 'rd-match-row'}, input('home', {id: 'rdMatch-home', maxlength: 40, placeholder: 'Local', 'aria-label': 'Equipo local'}), goals('hg', 'Goles del local')),
+    h('div', {class: 'rd-match-row'}, input('away', {id: 'rdMatch-away', maxlength: 40, placeholder: 'Visitante', 'aria-label': 'Equipo visitante'}), goals('ag', 'Goles del visitante'))),
+    h('p', {class: 'rd-label'}, '¿De quién son las notas?'), ours);
+  if (!d.club && (m.home || m.away)) byHand.open = true;
+  show(sectionTabs(),
+    h('section', {class: 'rd-card'}, h('h1', null, 'Las notas del partido'),
+      d.restored ? h('p', {class: 'rd-help rd-restored'}, 'Seguimos donde lo dejaste. ', h('button', {type: 'button', class: 'rd-link', onclick: () => { state.partido = null; writeLocal(PARTIDO_DRAFT, null); showCompose(); }}, 'Empezar de nuevo')) : null,
+      teams, finder, games, byHand),
+    h('section', {class: 'rd-card'},
+      h('div', {class: 'rd-pitch-head'}, h('h2', null, 'La cancha'), system),
+      h('div', {class: 'rd-dictate'}, h('button', {type: 'button', class: 'rd-button', onclick: () => dictate('once')}, h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), 'Dictar alineación'), h('button', {type: 'button', class: 'rd-button', onclick: () => dictate('notas')}, h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), 'Dictar notas')),
+      says, tally, pitch, h('p', {class: 'rd-label rd-bench-label'}, 'Suplentes y entrenador'), bench, h('p', {class: 'rd-help'}, 'Los suplentes sin número no salen. Toca un nombre para escribir o dictar su texto.'), note, people,
+      h('details', {class: 'rd-more', id: 'rdPaste'}, h('summary', null, 'Pegar las notas ya escritas'), paste, h('p', {class: 'rd-help'}, 'El nombre con su número y debajo su texto. Cada nota va sola a su jugador.'), h('button', {type: 'button', class: 'rd-button', onclick: () => { d.read = ''; if (!usePaste()) tell(badPaste, 'error'); pitch.scrollIntoView({block: 'center', behavior: 'smooth'}); }}, 'Poner en la cancha')),
+      h('details', {class: 'rd-more', id: 'rdPartidoMore'}, h('summary', null, 'Jornada, goles, frase y firma'),
+        field('Competición y jornada', input('comp', {maxlength: 60, placeholder: 'LaLiga, jornada 17'})),
+        field('Goles (opcional)', input('goals', {maxlength: 160, placeholder: GOALS_HINT})),
+        field('Frase de la primera foto (opcional)', headline),
+        field('Firma', author)),
+      go, status));
+  paintTeams(); paintOurs(); paintAll();
+  // Con un equipo de siempre y nada empezado, su último partido entra solo.
+  if (d.club && !d.games && !d.loading) { if (partidoWork(d)) { d.games = d.game ? [d.game] : []; paintGames(); } else pickClub(d.club); }
+  else if (!d.club && prefs.clubs[0] && !partidoWork(d) && !oneLine(d.text) && !m.home) { const c = Once.club(prefs.clubs[0]); if (c) pickClub(c); }
+  else paintGames();
 }
 function partidoPackage(d) {
   const m = Object.fromEntries(Object.entries(d.match).map(([k, v]) => [k, oneLine(v, 160)]));
-  // Al volver sin tocar el texto se conserva lo que ya cambió en la vista previa.
-  if (!d.players || d.read !== d.text) {
-    const out = Partido.parse(d.text);
-    d.players = out.players; d.intro = out.intro; d.read = d.text; d.placed = '';
-  }
-  if (d.placed !== d.formation) { Partido.place(d.players, d.formation); d.placed = d.formation; }
+  // Un suplente o un entrenador sin número ni texto no sale.
+  const players = Once.order(d).filter(p => p.role === 'titular' || p.grade || oneLine(p.texto));
   const pkg = {kind: 'partido', sport: 'futbol', category: 'Fútbol', kicker: 'Notas', missing: [], body: [], puntos: [], escena: '', author: oneLine(state.author || state.name, 80),
-    match: m, headline: oneLine(d.headline, 120), formation: d.formation, players: d.players, intro: d.intro || '', pregunta: '¿A quién le cambias la nota?', title: '', summary: '', texts: {}};
+    match: m, headline: oneLine(d.headline, 120), formation: d.formation, players, intro: d.intro || '', pregunta: '¿A quién le cambias la nota?', title: '', summary: '', texts: {}};
   pkg.players.forEach(p => { if (p.frase == null || p.auto) { p.frase = Partido.phrase(p.texto, PHOTO_MAX(pkg, p)); p.auto = true; } });
-  pkg.summary = 'Las notas de ' + (m.ours === 'away' ? m.away : m.home) + ', línea por línea: suplentes, defensa, medio y ataque, y los tres mejores.';
+  pkg.summary = 'Las notas de ' + (m.ours === 'away' ? m.away : m.home) + ', línea por línea: ' + (Partido.subs(pkg).length ? 'suplentes, ' : '') + 'defensa, medio y ataque, y los tres mejores.';
   syncPartido(pkg);
   return pkg;
 }
@@ -746,26 +973,14 @@ function partidoEditor(pkg) {
   const refresh = () => {
     const wrong = Partido.problem(pkg);
     warn.replaceChildren(...(wrong ? [notice(wrong, 'error')] : []));
-    syncPartido(pkg); scheduleRender();
+    syncPartido(pkg); scheduleRender(); keepPartido();
   };
-  const setSpot = (p, value) => {
-    if (value === 'dt') { const old = Partido.coach(pkg); if (old && old !== p) old.role = 'suplente'; p.role = 'dt'; p.slot = ''; }
-    else if (value === 'suplente') { p.role = 'suplente'; p.slot = ''; }
-    else {
-      // El que estaba en ese puesto se cambia por este.
-      const other = pkg.players.find(x => x !== p && x.role === 'titular' && x.slot === value);
-      if (other) { if (p.role === 'titular') other.slot = p.slot; else { other.role = p.role === 'dt' ? 'suplente' : p.role; other.slot = ''; } }
-      p.role = 'titular'; p.slot = value;
-    }
-    paint(); refresh();
-  };
+  const setSpot = (p, value) => { moveSpot(pkg.players, p, value); paint(); refresh(); };
   const row = p => {
     const name = h('input', {value: p.name, 'aria-label': 'Nombre', class: 'rd-player-name'}), grade = h('input', {value: p.grade, 'aria-label': 'Nota de ' + p.name, class: 'rd-match-goals', inputmode: 'decimal', maxlength: 5, placeholder: 's/c'});
     name.addEventListener('input', () => { p.name = oneLine(name.value, 40); refresh(); });
     grade.addEventListener('input', () => { const v = grade.value.trim(); if (!v || Partido.gradeOf(v) != null) { grade.removeAttribute('aria-invalid'); p.grade = v ? Partido.gradeText(v) : ''; refresh(); } else grade.setAttribute('aria-invalid', 'true'); });
-    const spot = h('select', {'aria-label': 'Puesto de ' + p.name, onchange: () => setSpot(p, spot.value)},
-      Partido.slotsOf(pkg.formation).map(s => h('option', {value: s.code, selected: p.role === 'titular' && p.slot === s.code}, s.label)),
-      h('option', {value: 'suplente', selected: p.role === 'suplente'}, 'Suplente'), h('option', {value: 'dt', selected: p.role === 'dt'}, 'Entrenador'));
+    const spot = h('select', {'aria-label': 'Puesto de ' + p.name, onchange: () => setSpot(p, spot.value)}, spotOptions(pkg.formation, p));
     const photo = h('textarea', {rows: 3, 'aria-label': 'Frase de la foto de ' + p.name, placeholder: 'Frase corta para su foto'}), full = h('textarea', {rows: 5, 'aria-label': 'Texto de ' + p.name + ' en la nota'});
     photo.value = p.frase || ''; full.value = p.texto || '';
     photo.addEventListener('input', () => { p.frase = oneLine(photo.value, 400); p.auto = false; scheduleRender(); });
@@ -779,7 +994,7 @@ function partidoEditor(pkg) {
     list.replaceChildren(...group('Titulares', Partido.starters(pkg).sort((a, b) => at(a) - at(b))), ...group('Suplentes', Partido.subs(pkg)), ...group('Entrenador', pkg.players.filter(p => p.role === 'dt')));
     mvp.replaceChildren(h('option', {value: ''}, 'Nadie'), ...pkg.players.map((p, i) => h('option', {value: String(i), selected: Boolean(p.mvp)}, p.name)));
   };
-  const system = h('select', {onchange: () => { pkg.formation = system.value; if (state.partido) { state.partido.formation = state.partido.placed = system.value; } Partido.place(pkg.players, system.value); paint(); refresh(); }},
+  const system = h('select', {onchange: () => { pkg.formation = system.value; if (state.partido) state.partido.formation = system.value; Partido.place(pkg.players, system.value); paint(); refresh(); }},
     Partido.formations.map(f => h('option', {value: f, selected: f === pkg.formation}, f)));
   // «Mejorar los textos»: todos de una vez, cada uno bajo su nombre, para no mezclarlos.
   // Uno que vuelva con cifras nuevas, muy largo o sin su nombre se queda como estaba.
@@ -805,8 +1020,8 @@ function partidoEditor(pkg) {
   const idle = () => better.replaceChildren(h('button', {type: 'button', class: 'rd-button rd-ghost rd-improve-go', onclick: improveAll}, '✨ Mejorar los textos'));
   if (writer()) idle();
   card.append(h('h2', null, 'Los jugadores'),
-    h('p', {class: 'rd-help'}, 'La frase sale en su foto; el texto completo, en la nota. Los tres mejores se eligen solos por su nota. Al cambiar un puesto, se cambia con quien estaba ahí.'),
-    warn, better, field('Sistema', system), field('MVP', mvp), list);
+    h('p', {class: 'rd-help'}, 'Una frase de cada texto sale en su foto; el texto completo, en la nota. Los tres mejores se eligen solos por su número.'),
+    warn, better, h('details', {class: 'rd-more', id: 'rdPlayersEdit'}, h('summary', null, 'Cambiar nombres, notas, puestos o frases'), field('Sistema', system), field('MVP', mvp), list));
   paint();
   const wrong = Partido.problem(pkg); if (wrong) warn.replaceChildren(notice(wrong, 'error'));
   return card;
@@ -2054,7 +2269,7 @@ async function publish(status, button) {
       // Las opiniones también salen como noticia (Me gusta, comentarios, «Sigue leyendo»).
       body: articleHtml(pkg),
       author: pkg.author, cover_url: urls['web.jpg'], sport: pkg.sport, category: pkg.category,
-      image_focus_x: 50, image_focus_y: 40, prompt: clean(pkg.kind === 'partido' ? state.partido?.text : state.texto, NO_MAX),
+      image_focus_x: 50, image_focus_y: 40, prompt: clean(pkg.kind === 'partido' ? pkg.players.map(p => p.name + ': ' + (p.grade || 's/c') + (p.mvp ? ' MVP' : '') + '\n' + clean(p.texto, NO_MAX)).join('\n\n') : state.texto, NO_MAX),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase}))
         : pkg.kind === 'partido' ? {tipo: 'partido', partido: pkg.match, sistema: pkg.formation, jugadores: pkg.players.map(p => ({nombre: p.name, nota: p.grade, papel: p.role, puesto: p.slot, mvp: Boolean(p.mvp)}))} : pkg.puntos,
@@ -2065,7 +2280,7 @@ async function publish(status, button) {
     const {data, error} = await sb.rpc('cam_redaccion_publicar', {p: payload});
     if (error) throw error;
     state.result = {...data, title: payload.title, kind: pkg.kind, aviso: payload.aviso};
-    if (pkg.kind === 'partido') state.partido = null;
+    if (pkg.kind === 'partido') { clearTimeout(partidoTimer); state.partido = null; writeLocal(PARTIDO_DRAFT, null); }
     state.texto = ''; state.photo = null; state.photoUrl = ''; state.art = null; state.artStatus = 'idle'; state.useArt = true;
     await refreshEstado().catch(() => {});
     showDone();

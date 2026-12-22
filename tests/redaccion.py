@@ -101,7 +101,7 @@ def setup(user=True, editor=True, claude=False, social=True, imagenes=False, clo
 
 
 @contextlib.contextmanager
-def page_for(fake_js, width=390, dark=True, function=None):
+def page_for(fake_js, width=390, dark=True, function=None, espn=None):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
@@ -126,6 +126,9 @@ def page_for(fake_js, width=390, dark=True, function=None):
                 resp = r.fetch()
                 return r.fulfill(response=resp, body=re.sub(r'\s+integrity="[^"]*"', '', resp.text()))
             if url.startswith(base): return r.continue_()
+            if espn and url.startswith('https://site.api.espn.com/'):
+                out = espn(url.split('/soccer/')[1])
+                return r.fulfill(status=200 if out else 404, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(out or {}))
             return r.abort()
         ctx.route('**/*', route)
         ctx.add_init_script('window.__fake=window.__fake||{};' + fake_js)
@@ -1304,6 +1307,9 @@ Con 10 se inventó a Rodri de central y el Barça ni lo notó
 
 def fill_match(page, text=PARTIDO_TEXT, score=('Barça', '3', 'Real Sociedad', '0'), system='4-2-3-1'):
     page.click('.rd-section-tab:has-text("Partido")')
+    page.click('text=Escribir el partido a mano')
+    page.click('text=Pegar las notas ya escritas')
+    page.click('text=Jornada, goles, frase y firma')
     for key, value in zip(('home', 'hg', 'away', 'ag'), score):
         page.fill('#rdMatch-' + key, value)
     page.fill('#rdPartidoText', text)
@@ -1339,6 +1345,7 @@ def test_partido():
         page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 7", timeout=20000)
         assert page.input_value('#rdTitle') == 'Con diez, y ni lo notó: las notas del Barça 3-0 Real Sociedad', page.input_value('#rdTitle')
         # Cambiar de puesto intercambia a los dos, y nunca quedan dos en el mismo.
+        page.click('text=Cambiar nombres, notas, puestos o frases')
         page.get_by_label('Puesto de Adeyemi').select_option('ED')
         slots = page.evaluate("window.camRedaccion._state().pkg.players.filter(p => p.role === 'titular').map(p => p.slot)")
         assert len(slots) == 11 and len(set(slots)) == 11, slots
@@ -1371,6 +1378,7 @@ def test_partido_otros():
         with page_for(setup()) as page:
             fill_match(page, lines(grades), ('Manchester United', '1', 'Nottingham Forest', '1'), system)
             page.click('text=Preparar publicación')
+            if 'S/C' in grades: page.click('text=Seguir y dejarlos sin calificar')
             page.wait_for_selector('.rd-slide', timeout=20000)
             assert match_plan(page) == want, (system, match_plan(page))
             page.wait_for_function(f"document.querySelectorAll('#rdStrip img').length === {len(want)}", timeout=20000)
@@ -1389,6 +1397,159 @@ def test_partido_otros():
     with page_for(setup()) as page:
         t = page.evaluate('window.CamRedaccionSlides.kit.FORMATS.tiktok')
         assert t['t'] >= 370 and t['foot'] <= 1530 and t['l'] >= 80 and t['r'] <= 910, t
+
+
+# ESPN de verdad (Barça 3-0 Real Sociedad, 19 dic 2026), recortado a lo que lee la página.
+ESPN_ONCE = [('1', 'Joan García', 'G'), ('24', 'Eric García', 'CD-L'), ('5', 'Pau Cubarsí', 'CD-R'), ('18', 'Gerard Martín', 'LB'), ('23', 'Jules Koundé', 'RB'), ('16', 'Rodri', 'CM'),
+             ('20', 'Dani Olmo', 'LM'), ('7', 'Fermín López', 'RM'), ('11', 'Raphinha', 'F'), ('17', 'Anthony Gordon', 'LF'), ('14', 'Karim Adeyemi', 'RF')]
+ESPN_CAMBIOS = ['João Cancelo', 'Pedri', 'Dominik Livakovic', 'Gabriel Jesus', 'Gavi']
+ESPN_BANCA = ['Alejandro Balde', 'Xavi Espart', 'Marc Bernal']
+ESPN_PLANTILLA = [('Frenkie de Jong', 'M'), ('Lamine Yamal', 'F'), ('Roony Bardghji', 'F'), ('Alejandro Balde', 'D'), ('João Cancelo', 'D'), ('Pedri', 'M'), ('Gavi', 'M'), ('Joan García', 'G'), ('Eric García', 'D')]
+
+
+def espn(path, once=True):
+    team = lambda i, name, home, score: {'homeAway': home, 'score': {'displayValue': score} if score else None, 'team': {'id': i, 'displayName': name, 'shortDisplayName': name}}
+    event = lambda i, date, slug, state, *t: {'id': i, 'date': date, 'league': {'slug': slug}, 'competitions': [{'status': {'type': {'state': state}}, 'competitors': list(t)}]}
+    if path.startswith('all/teams/83/schedule'):
+        if 'fixture' in path:
+            return {'events': [event('900', '2099-01-02T20:00Z', 'esp.1', 'pre', team('88', 'Espanyol', 'home', ''), team('83', 'Barcelona', 'away', ''))]}
+        return {'events': [event('401882762', '2026-12-19T20:00Z', 'esp.1', 'post', team('83', 'Barcelona', 'home', '3'), team('89', 'Real Sociedad', 'away', '0')),
+                           event('401938080', '2026-12-15T20:00Z', 'esp.copa_del_rey', 'post', team('3842', 'Real Zaragoza', 'home', '0'), team('83', 'Barcelona', 'away', '2'))]}
+    if path.startswith('esp.1/teams/83/roster'):
+        return {'athletes': [{'displayName': n, 'position': {'abbreviation': p}} for n, p in ESPN_PLANTILLA]}
+    if 'summary?event=401882762' in path:
+        man = lambda num, n, pos, starter, entered=False: {'jersey': num, 'starter': starter, 'subbedIn': entered, 'position': {'abbreviation': pos}, 'athlete': {'displayName': n}}
+        goal = lambda n, m, kind='goal': {'scoringPlay': True, 'type': {'type': kind}, 'clock': {'displayValue': m}, 'participants': [{'athlete': {'displayName': n}}]}
+        change = [{'type': {'type': 'substitution'}, 'participants': [{'athlete': {'displayName': n}}]} for n in ESPN_CAMBIOS]
+        roster = [man(*x, True) for x in ESPN_ONCE] + [man('', n, 'SUB', False, True) for n in reversed(ESPN_CAMBIOS)] + [man('', n, 'SUB', False) for n in ESPN_BANCA]
+        return {'header': {'league': {'slug': 'esp.1'}, 'competitions': [{'competitors': [{'homeAway': 'home', 'score': '3'}, {'homeAway': 'away', 'score': '0'}]}]},
+                'keyEvents': [goal('Raphinha', "1'"), goal('Raphinha', "5'", 'goal---free-kick'), *change, goal('João Cancelo', "51'")],
+                'rosters': [{'homeAway': 'home', 'formation': '4-3-3', 'roster': roster if once else []}, {'homeAway': 'away', 'roster': []}]}
+    return None
+
+
+# Un micrófono de mentira: window.__say('…') es lo que «oyó».
+MIC = """window.SpeechRecognition = class { constructor(){ window.__mic = this; } start(){ window.__micOn = true; } stop(){ window.__micOn = false; setTimeout(() => this.onend && this.onend(), 0); } };
+window.__say = (...parts) => { const res = parts.map(p => Object.assign([].concat(p).map(t => ({transcript: t})), {isFinal: true})); window.__mic.onresult({results: res}); };"""
+
+on_pitch = """() => Object.fromEntries(window.camRedaccion._state().partido.players.filter(p => p.role === 'titular').map(p => [p.slot, p.name]))"""
+on_notes = """() => Object.fromEntries(window.camRedaccion._state().partido.players.filter(p => p.grade).map(p => [p.name, p.grade]))"""
+
+
+def test_partido_cancha():
+    """Un toque en el equipo trae el once de su último partido; se pone el número en cada camiseta."""
+    with page_for(setup() + MIC, espn=espn) as page:
+        page.click('.rd-section-tab:has-text("Partido")')
+        no_overflow(page, 'cancha vacía')
+        page.click('.rd-chip:has-text("Barça")')
+        page.wait_for_selector('.rd-pitch input.rd-tee-grade')
+        assert page.evaluate(on_pitch) == {'POR': 'Joan García', 'LD': 'Jules Koundé', 'DFC1': 'Pau Cubarsí', 'DFC2': 'Eric García', 'LI': 'Gerard Martín', 'MCD': 'Rodri', 'MC1': 'Fermín López', 'MC2': 'Dani Olmo',
+                                          'ED': 'Karim Adeyemi', 'EI': 'Anthony Gordon', 'DC': 'Raphinha'}, page.evaluate(on_pitch)
+        assert 'Barça 3-0 Real Sociedad' in page.inner_text('.rd-games') and 'LaLiga' in page.inner_text('.rd-games')
+        d = page.evaluate('window.camRedaccion._state().partido')
+        assert d['match']['goals'] == 'Raphinha 1’ y 5’ · João Cancelo 51’' and d['match']['hg'] == '3' and d['match']['ours'] == 'home', d['match']
+        assert [p['name'] for p in d['players'] if p['role'] == 'suplente'] == ESPN_CAMBIOS
+        assert [p['name'] for p in d['players'] if p['role'] == 'dt'] == ['Flick']
+        # Solo teclas: «875» es 8.75 y pasa solo al siguiente; con Enter también se avanza.
+        page.focus('[aria-label="Nota de Joan García"]')
+        page.keyboard.type('875915920')
+        page.keyboard.type('9'); page.keyboard.press('Enter'); page.keyboard.type('4'); page.keyboard.press('Enter')
+        page.keyboard.type('9,75'); page.keyboard.type('825985'); page.keyboard.type('8'); page.keyboard.press('Enter'); page.keyboard.type('55'); page.keyboard.press('Enter'); page.keyboard.type('10')
+        got = page.evaluate(on_notes)
+        assert got == {'Joan García': '8.75', 'Jules Koundé': '9.15', 'Pau Cubarsí': '9.2', 'Eric García': '9', 'Gerard Martín': '4', 'Rodri': '9.75', 'Fermín López': '8.25', 'Dani Olmo': '9.85', 'Karim Adeyemi': '8',
+                       'Anthony Gordon': '5.5', 'Raphinha': '10'}, got
+        assert 'Los 11 tienen nota' in page.inner_text('.rd-tally')
+        assert page.evaluate("document.activeElement.getAttribute('aria-label')") == 'Nota de João Cancelo'
+        page.keyboard.type('850')
+        # El texto de uno, dictado en su cuadro.
+        page.click('.rd-spot-name:has-text("Raphinha")')
+        page.click('#rdNote .rd-mic'); page.evaluate("__say('La sangre fría para pararla en el minuto 1')"); page.click('#rdNote .rd-mic')
+        assert page.input_value('#rdNote textarea') == 'La sangre fría para pararla en el minuto 1'
+        page.click('#rdNote .rd-chip:has-text("MVP")')
+        no_overflow(page, 'cancha 390')
+        shot(page, 'redaccion-partido-cancha')
+        # En los nueve sistemas, ninguna camiseta tapa a otra ni se sale de la cancha.
+        for system in ['4-2-3-1', '4-4-2', '4-1-4-1', '4-3-1-2', '3-5-2', '3-4-3', '5-3-2', '5-4-1', '4-3-3']:
+            page.select_option('.rd-system', system)
+            bad = page.evaluate('''() => { const f = document.querySelector('.rd-pitch').getBoundingClientRect(), t = [...document.querySelectorAll('.rd-pitch .rd-tee')].map(n => n.getBoundingClientRect());
+              const out = t.filter(r => r.left < f.left || r.right > f.right || r.top < f.top || r.bottom > f.bottom).length;
+              return out + t.filter((a, i) => t.some((b, j) => j > i && a.left < b.right - 4 && b.left < a.right - 4 && a.top < b.bottom - 4 && b.top < a.bottom - 4)).length; }''')
+            assert page.locator('.rd-pitch .rd-tee').count() == 11 and bad == 0, (system, bad)
+        # Se cierra y se vuelve a abrir: sigue ahí.
+        page.wait_for_timeout(500); page.reload(); page.wait_for_selector('.rd-pitch input.rd-tee-grade')
+        assert page.evaluate(on_notes)['Raphinha'] == '10' and 'Seguimos donde lo dejaste' in page.inner_text('body')
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-slide', timeout=20000)
+        pkg = page.evaluate('window.camRedaccion._state().pkg')
+        assert [p['name'] for p in pkg['players'] if p['role'] == 'suplente'] == ['João Cancelo'], 'los suplentes sin número no salen'
+        assert [p['name'] for p in pkg['players'] if p['mvp']] == ['Raphinha'] and not [p for p in pkg['players'] if p['role'] == 'dt']
+        assert pkg['title'] == 'Las notas del Barça 3-0 Real Sociedad'
+        assert not page.errors, page.errors
+
+
+def test_partido_dictado():
+    """La alineación y las notas, dictadas sin comas y con los nombres mal oídos."""
+    with page_for(setup() + MIC, espn=lambda p: espn(p, once=False)) as page:
+        page.click('.rd-section-tab:has-text("Partido")')
+        page.click('.rd-chip:has-text("Barça")')
+        page.wait_for_selector('text=todavía no tiene alineación')
+        assert page.locator('.rd-empty').count() == 11
+        shot(page, 'redaccion-partido-sin-once')
+        page.click('text=Dictar alineación')
+        assert page.evaluate('window.__micOn') is True, 'el micrófono arranca solo'
+        # Android repite lo dicho en cada resultado y propone varias; vale la que reconoce más nombres.
+        page.evaluate("__say('joan garcía', 'joan garcía cancelo cubar sí erik garcía balde', ['pero y y ga vi y de yon', 'pedri gavi y de jong'], 'la mina yamal raphinha y fermín suplentes marc bernal entrenador hansi flick')")
+        assert 'Entendí 1' in page.inner_text('.rd-heard')
+        shot(page, 'redaccion-partido-dictar')
+        no_overflow(page, 'dictar')
+        page.click('text=Poner en la cancha >> visible=true')
+        assert page.evaluate('window.__micOn') is False, 'al cerrar deja de escuchar'
+        got = page.evaluate(on_pitch)
+        assert got['POR'] == 'Joan García' and got['LD'] == 'João Cancelo' and got['DFC2'] == 'Eric García' and got['LI'] == 'Alejandro Balde' and got['MC2'] == 'Frenkie de Jong', got
+        roles = page.evaluate("window.camRedaccion._state().partido.players.filter(p => p.role !== 'titular').map(p => p.role + ':' + p.name)")
+        assert 'dt:Flick' in roles and 'suplente:Marc Bernal' in roles, roles
+        # Un cambio suelto no borra lo demás.
+        page.click('text=Dictar alineación'); page.evaluate("__say('lateral izquierdo gavi')"); page.click('text=Poner en la cancha >> visible=true')
+        assert page.evaluate(on_pitch)['LI'] == 'Gavi' and page.evaluate(on_pitch)['POR'] == 'Joan García'
+        # Notas: nombre, número y lo que piensa; un «10» dentro del texto no abre jugador.
+        page.click('text=Dictar notas')
+        page.evaluate("__say('juan garcía ocho setenta y cinco muy seguro cancelo nueve quince golazo raphinha un 10 mvp con 10 jugadores corrió por todos flick nueve y medio')")
+        shot(page, 'redaccion-partido-dictar-notas')
+        page.click('text=Poner en la cancha >> visible=true')
+        p = {x['name']: x for x in page.evaluate('window.camRedaccion._state().partido.players')}
+        assert p['Joan García']['grade'] == '8.75' and p['Joan García']['texto'] == 'Muy seguro' and p['João Cancelo']['texto'] == 'Golazo'
+        assert p['Raphinha']['grade'] == '10' and p['Raphinha']['mvp'] and p['Raphinha']['texto'] == 'Con 10 jugadores corrió por todos' and p['Flick']['grade'] == '9.5', p['Raphinha']
+        # Faltan notas: avisa y deja seguir.
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('text=Seguir y dejarlos sin calificar')
+        # Solo los números, del portero al delantero.
+        page.click('text=Dictar notas'); page.evaluate("__say('8 7 6 seis y medio 5 9 75 8 7 6 5 10')"); page.click('text=Poner en la cancha >> visible=true')
+        got = page.evaluate("(() => { const d = window.camRedaccion._state().partido; return window.CamRedaccionOnce.order(d).slice(0, 11).map(p => p.grade); })()")
+        assert got == ['8', '7', '6', '6.5', '5', '9.75', '8', '7', '6', '5', '10'], got
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-slide', timeout=20000)
+        assert not page.errors, page.errors
+
+
+def test_partido_pegar_en_once():
+    """Con el once de ESPN puesto, lo pegado va a cada jugador, aunque el nombre venga mal escrito."""
+    with page_for(setup() + MIC, espn=espn) as page:
+        page.click('.rd-section-tab:has-text("Partido")')
+        page.click('.rd-chip:has-text("Barça")'); page.wait_for_selector('.rd-pitch input.rd-tee-grade')
+        page.click('text=Pegar las notas ya escritas'); page.fill('#rdPartidoText', PARTIDO_TEXT)
+        page.click('#rdPaste >> text=Poner en la cancha')
+        p = {x['name']: x for x in page.evaluate('window.camRedaccion._state().partido.players')}
+        assert len(p) == 17 and p['Raphinha']['grade'] == '10' and p['Fermín López']['slot'] == 'MC1' and p['Gavi']['role'] == 'suplente' and p['Flick']['mvp'], p.keys()
+        # Cambiar de puesto en la cancha.
+        page.click('.rd-spot-name:has-text("Gordon")'); page.click('text=Cambiar nombre o puesto')
+        page.get_by_label('Puesto', exact=True).select_option('ED')
+        assert page.evaluate(on_pitch)['ED'] == 'Anthony Gordon' and page.evaluate(on_pitch)['EI'] == 'Karim Adeyemi'
+        page.click('text=Preparar publicación'); page.wait_for_selector('.rd-slide', timeout=20000)
+        assert match_plan(page) == ['result', 'bench', 'back', 'front', 'best', 'coach', 'board']
+        # «Volver» conserva la cancha.
+        page.click('.rd-bar >> text=Volver'); page.wait_for_selector('.rd-pitch')
+        assert page.evaluate(on_pitch)['ED'] == 'Anthony Gordon'
+        assert not page.errors, page.errors
 
 
 if __name__ == '__main__':

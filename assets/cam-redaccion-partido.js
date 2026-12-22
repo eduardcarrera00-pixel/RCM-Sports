@@ -514,6 +514,6 @@ const DRAW = {
 const slide = (pkg, kind, format, index, total) => DRAW[kind](FORMATS[format], pkg, index, total);
 function carousel(pkg, format = 'post') { const kinds = plan(pkg); return kinds.map((k, i) => slide(pkg, k, format, i + 1, kinds.length)); }
 
-window.CamRedaccionPartido = Object.freeze({parse, place, problem, phrase, bestOf, starters, subs, coach, score, gradeOf, gradeText, slotsOf,
+window.CamRedaccionPartido = Object.freeze({parse, place, problem, phrase, shortName, bestOf, starters, subs, coach, score, gradeOf, gradeText, slotsOf,
   formations: Object.keys(FORMATIONS), prepare, plan, slide, carousel, cover});
 })();

@@ -99,9 +99,9 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
 
 ## Partido: las notas por líneas (21 dic)
 Pestaña **Partido** (`assets/cam-redaccion-partido.js`, `kind: 'partido'`). Se escribe el
-resultado, se pegan las notas como salgan (nombre y nota en una línea, el texto debajo;
-«Suplentes» a media lista; el entrenador al final; «MVP» junto a la nota) y se elige el
-sistema. Sin función ni base nuevas: sale como noticia de Fútbol con `cam_redaccion_publicar`.
+resultado, se ponen las notas en la cancha (abajo) o se pegan como salgan (nombre y nota en
+una línea, el texto debajo; «Suplentes» a media lista; el entrenador al final; «MVP» junto a
+la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia de Fútbol con `cam_redaccion_publicar`.
 - **Fotos**: resultado con «Swipe para ver las notas» · suplentes · portero y defensas ·
   medios y delanteros · los tres mejores · entrenador · pizarra con el once y las notas.
   Los tres mejores (titular o suplente, por nota) no salen antes: su hueco es una camiseta
@@ -118,7 +118,30 @@ sistema. Sin función ni base nuevas: sale como noticia de Fútbol con `cam_reda
 - **Zona de TikTok** (`FORMATS.tiktok`, para todas las publicaciones): el teléfono solo
   enseña el 3:4 del centro de la foto 9:16 (y 240–1680), con el buscador encima hasta
   y 352 y los botones desde x 932. Todo va entre x 90–900 e y 384–1520.
-- Pruebas: `test_partido`, `test_partido_otros`.
+- **La cancha y el dictado** (21 dic, tarde · Eduard: «que sea muy sencillo, que ponga por
+  posición los números y que se pueda dictar también, sobre todo las alineaciones»):
+  - `assets/cam-redaccion-once.js` (sin interfaz) y `showPartidoSection` (la pantalla).
+    Se toca el equipo y entra su último partido con el once, el sistema, los que entraron,
+    los goles y el resultado. Datos públicos de ESPN desde el teléfono (`site.api.espn.com`,
+    CORS abierto): `all/teams/{id}/schedule`, `{liga}/summary?event=` y `{liga}/teams/{id}/roster`.
+    Los rangos de fechas del marcador dan 400: no usarlos. El entrenador no viene: se
+    recuerda por equipo en el teléfono (Barça, Flick).
+  - Los sistemas de ESPN que no tenemos van al más parecido (`SHAPES`, 3-4-2-1 → 3-4-3). En el
+    4-2-3-1 de ESPN el doble pivote viene como LM/RM: se reparte por líneas, no por etiqueta.
+  - Un número por camiseta: «875» → 8.75 y salta al siguiente; Enter también avanza. Los
+    suplentes y el entrenador sin número no salen; un titular sin número avisa una vez.
+  - **Dictar alineación**: nombres del portero al delantero, o con el puesto («lateral derecho
+    Koundé», «Koundé de lateral derecho»), sistema, «suplentes» y «entrenador». Menos de
+    ocho nombres con el once puesto es un cambio, no un once nuevo. **Dictar notas**: nombre +
+    número + lo que piensa, o solo los números en orden. Los nombres se buscan por cómo
+    suenan en la plantilla (`sound`, `findName`); lo que no está sale con «?». Sin modelos.
+  - La ventana enseña lo que entendió y no cambia nada hasta «Poner en la cancha».
+  - Pegar las notas sigue ahí: cada una va a su jugador del once, aunque venga mal escrito.
+  - El borrador se guarda en el teléfono 36 h y se borra al publicar.
+- `micButton` (todas las pestañas): ya no repite palabras en Android, y al dictar jugadores
+  elige, entre lo que propone el micrófono, la frase con más nombres de la plantilla.
+- Pruebas: `test_partido`, `test_partido_otros`, `test_partido_cancha`, `test_partido_dictado`,
+  `test_partido_pegar_en_once`.
 
 ## Power Rankings como las publicaciones de los admins (17 dic)
 Pedido de Eduard (con capturas de su publicación «Power Rankings (Semana 13)» y de la de
