@@ -413,6 +413,33 @@
   @media(min-width:761px){html body.cam-agora #camHomeJornada .cam-hj-ask-row {max-width:520px!important}}
   @media(hover:hover){html body.cam-agora #camHomeJornada .cam-hj-ask-btn:hover {border-color:var(--ag-action)!important}}
   html body.cam-agora #camHomeJornada .cam-hj-ask-hint {margin:0!important;color:var(--ag-muted)!important;font:400 13px/1.4 Inter,system-ui,sans-serif!important}
+  /* La respuesta elegida queda marcada y debajo sale «Comenta por qué». */
+  html body.cam-agora #camHomeJornada .cam-hj-ask-btn[aria-pressed="true"] {background:var(--ag-seg-on)!important;border-color:var(--ag-seg-on)!important;color:var(--ag-seg-on-ink)!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-btn:disabled {cursor:default!important;opacity:1!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-btn:disabled:not([aria-pressed="true"]) {opacity:.5!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;margin:4px 0 0!important;padding:0!important;border:0!important;background:none!important;animation:cam-hj-why-in .22s ease-out}
+  @keyframes cam-hj-why-in {from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){html body.cam-agora #camHomeJornada .cam-hj-why {animation:none!important}}
+  html body.cam-agora #camHomeJornada .cam-hj-why-title {display:block!important;margin:0!important;color:var(--ag-ink)!important;font:600 16px/1.35 Inter,system-ui,sans-serif!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-field {
+    box-sizing:border-box!important;display:block!important;width:100%!important;min-height:76px!important;max-height:220px!important;margin:0!important;padding:12px 14px!important;
+    border:1px solid var(--ag-gold-line)!important;border-radius:14px!important;background:var(--ag-vote-bg)!important;color:var(--ag-ink)!important;box-shadow:none!important;
+    font:400 16px/1.45 Inter,system-ui,sans-serif!important;resize:none!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-hj-why-field::placeholder {color:var(--ag-muted)!important;opacity:1!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-field:focus {outline:2px solid var(--ag-action)!important;outline-offset:1px!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-foot {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-foot .cam-hj-ask-hint {flex:1 1 auto!important;min-width:0!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-hint.is-error {color:var(--ag-teja-ink)!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-send {
+    flex:none!important;align-self:flex-end!important;min-height:44px!important;margin:0!important;padding:0 22px!important;border:0!important;border-radius:22px!important;
+    background:var(--ag-btn)!important;color:var(--ag-inverse)!important;font:600 14px/1 Inter,system-ui,sans-serif!important;cursor:pointer!important;box-shadow:none!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-hj-why-send.is-wide {align-self:stretch!important;min-height:48px!important;border-radius:14px!important;font-size:15px!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why:focus {outline:none!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-send:disabled {opacity:.6!important;cursor:default!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-send:focus-visible {outline:3px solid var(--ag-action)!important;outline-offset:2px!important}
+  @media(min-width:761px){html body.cam-agora #camHomeJornada .cam-hj-why {max-width:520px!important}}
   @media(max-width:760px){
     html body.cam-agora #camHomeJornada .cam-hj-news.is-lead {
       margin:0 0 10px!important;padding:0!important;overflow:hidden!important;

@@ -297,36 +297,118 @@
   /* ---------- Últimas noticias (las que la portada ya cargó) ---------- */
   /* 22 dic 2026: la publicación más nueva va en grande y pide opinión. La pregunta sale
      del tipo de nota (sin campos nuevos): cualquier nota publicada la trae desde el primer
-     minuto. Tocar una respuesta abre los comentarios con la frase empezada. */
+     minuto. Tocar una respuesta la deja marcada y debajo aparece «Comenta por qué» con su
+     cuadro, sin salir de Inicio. El comentario empieza por la respuesta («De acuerdo: …»). */
   function newsAsk(a) {
     const title = String(a.title || '');
-    if (/power\s+rankings?/i.test(title)) return { q: '¿Cambiarías algo de este ranking?', yes: ['Así está bien', 'Así está bien: '], no: ['Cambiaría algo', 'Yo cambiaría '] };
-    if (/(^|[\s:])notas\s+del?\s/i.test(title)) return { q: '¿Estás de acuerdo con las notas?', yes: ['De acuerdo', 'De acuerdo: '], no: ['No con todas', 'No estoy de acuerdo con '] };
+    if (/power\s+rankings?/i.test(title)) return { q: '¿Cambiarías algo de este ranking?', yes: ['Así está bien', 'Está bien porque…'], no: ['Cambiaría algo', '¿Qué cambiarías y por qué?'] };
+    if (/(^|[\s:])notas\s+del?\s/i.test(title)) return { q: '¿Estás de acuerdo con las notas?', yes: ['De acuerdo', 'Estoy de acuerdo porque…'], no: ['No con todas', '¿Qué nota cambiarías y por qué?'] };
     // Solo un nombre y apellido se tutea; los usuarios y «CAM SPORTS» no.
     const first = /^(\p{Lu}\p{Ll}+)\s+\p{Lu}\p{Ll}/u.exec(String(a.author || '').trim())?.[1];
-    return { q: first ? '¿Estás de acuerdo con ' + first + '?' : '¿Estás de acuerdo?', yes: ['De acuerdo', 'De acuerdo: '], no: ['No lo veo así', 'No lo veo así: '] };
+    return { q: first ? '¿Estás de acuerdo con ' + first + '?' : '¿Estás de acuerdo?', yes: ['De acuerdo', 'Estoy de acuerdo porque…'], no: ['No lo veo así', 'No lo veo así porque…'] };
   }
-  function answerNews(a, start) {
-    if (typeof window.openArticleModal !== 'function') return;
-    window.openArticleModal(a.id, { focusComments: true });
-    const box = document.getElementById('commentText');
-    if (!box) return;
-    // No pisar lo que la persona ya había escrito; sí cambiar un comienzo sin terminar.
-    if (box.value.trim() && box.value !== box.dataset.camStart) return;
-    box.value = start; box.dataset.camStart = start;
-    requestAnimationFrame(() => requestAnimationFrame(() => box.setSelectionRange(start.length, start.length)));
+  const signedUser = () => (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+  // La barra de abajo y el teclado tapan el final de la pantalla: el cuadro debe quedar por encima.
+  function clearOfNav(box) {
+    requestAnimationFrame(() => {
+      const nav = document.querySelector('body > nav.cam-mobile-bottom-nav')?.getBoundingClientRect();
+      const view = window.visualViewport;
+      const bottom = Math.min(nav?.height ? nav.top : innerHeight, view ? view.offsetTop + view.height : innerHeight);
+      const r = box.getBoundingClientRect();
+      const over = Math.min(r.bottom - bottom + 12, r.top - (view?.offsetTop || 0) - 12);
+      if (over > 0) window.scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
   }
+  // Cada publicación conserva su cuadro: Inicio se repinta y lo escrito no se pierde.
+  const asks = new Map();
   function askBlock(a) {
-    const ask = newsAsk(a);
+    const ask = newsAsk(a), key = String(a.id), saved = asks.get(key);
+    if (saved?.q === ask.q) return saved.box;
     const box = el('div', null, 'cam-hj-ask', { role: 'group', 'aria-label': ask.q });
-    box.append(el('p', ask.q, 'cam-hj-ask-q'));
     const row = el('div', null, 'cam-hj-ask-row');
-    for (const [label, start] of [ask.no, ask.yes]) {
-      const b = el('button', label, 'cam-hj-ask-btn', { type: 'button', 'aria-label': label + '. Escribir mi opinión' });
-      b.addEventListener('click', () => answerNews(a, start));
+    const hint = el('p', 'Elige y cuéntanos por qué', 'cam-hj-ask-hint');
+    let side = null, reply = null, posting = false;
+
+    function openReply() {
+      const id = 'camHjWhy-' + key;
+      reply = el('form', null, 'cam-hj-why', { novalidate: '' });
+      const label = el('label', 'Comenta por qué', 'cam-hj-why-title', { for: id });
+      const field = el('textarea', null, 'cam-hj-why-field', { id, rows: 2, maxlength: 1900 });
+      const foot = el('div', null, 'cam-hj-why-foot');
+      const note = el('p', signedUser() ? '' : 'Al publicar te pediremos entrar en tu cuenta.', 'cam-hj-ask-hint', { role: 'status' });
+      const send = el('button', 'Publicar', 'cam-hj-why-send', { type: 'submit' });
+      const say = (text, error) => { note.textContent = text; note.classList.toggle('is-error', Boolean(error)); };
+      field.addEventListener('input', () => {
+        if (note.classList.contains('is-error')) say('');
+        field.style.setProperty('height', 'auto', 'important');
+        field.style.setProperty('height', Math.min(field.scrollHeight + 2, 220) + 'px', 'important');
+      });
+      // Al abrirse el teclado la pantalla se acorta: «Publicar» sigue a la vista.
+      const form = reply, fit = () => clearOfNav(form);
+      field.addEventListener('focus', () => window.visualViewport?.addEventListener('resize', fit));
+      field.addEventListener('blur', () => {
+        window.visualViewport?.removeEventListener('resize', fit);
+        setTimeout(repaintIfWaiting, 400);
+      });
+      reply.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (posting) return;
+        const text = field.value.trim();
+        if (text.length < 2) { say('Escribe por qué antes de publicar.', true); field.focus(); return; }
+        const user = signedUser();
+        if (!user) { say('Entra y vuelve a tocar Publicar: lo escrito sigue aquí.'); window.openUserAuthModal?.(); return; }
+        if (!client()) { say('No hay conexión. Inténtalo otra vez.', true); return; }
+        posting = true; send.disabled = true; field.readOnly = true; send.textContent = 'Publicando…'; say('');
+        try {
+          const { error } = await client().from('comments').insert({
+            article_id: key, user_id: user.id, author: user.username, body: side[0] + ': ' + text
+          });
+          if (error) throw error;
+          posted();
+        } catch (error) {
+          console.warn('Actualidad: no se pudo publicar el comentario.', error);
+          send.disabled = false; field.readOnly = false; send.textContent = 'Publicar';
+          say('No se pudo publicar. Inténtalo otra vez.', true);
+        } finally { posting = false; }
+      });
+      foot.append(note, send);
+      reply.append(label, field, foot);
+      return reply;
+    }
+    function posted() {
+      // El cuadro se va y la tarjeta invita a leer la noticia (se abre desde el principio).
+      const done = el('div', null, 'cam-hj-why', { tabindex: '-1' });
+      const text = el('div', null, null, { role: 'status' });
+      text.append(el('p', 'Comentario publicado', 'cam-hj-ask-hint'), el('p', '¿Quieres leer la noticia entera?', 'cam-hj-why-title'));
+      const read = el('button', 'Leer la noticia', 'cam-hj-why-send is-wide', { type: 'button' });
+      read.addEventListener('click', () => window.openArticleModal?.(a.id));
+      done.append(text, read);
+      reply.after(done);
+      done.focus({ preventScroll: true });
+      reply.remove();
+      clearOfNav(done);
+      for (const b of row.children) b.disabled = true;
+      if (typeof refreshArticleStats === 'function') void refreshArticleStats();
+      if (typeof refreshCommunity === 'function') void refreshCommunity();
+    }
+    for (const option of [ask.no, ask.yes]) {
+      const b = el('button', option[0], 'cam-hj-ask-btn', { type: 'button', 'aria-pressed': 'false' });
+      b.addEventListener('click', () => {
+        if (posting) return;
+        side = option;
+        for (const other of row.children) other.setAttribute('aria-pressed', String(other === b));
+        if (!reply) hint.replaceWith(openReply());
+        const field = reply.querySelector('textarea');
+        field.placeholder = option[1];
+        // Elegir abre el comentario listo para escribir. El foco va en el mismo toque: si se
+        // retrasa, el iPhone no abre el teclado.
+        field.focus({ preventScroll: true });
+        clearOfNav(reply);
+      });
       row.append(b);
     }
-    box.append(row, el('p', 'Elige y cuéntanos por qué', 'cam-hj-ask-hint'));
+    box.append(el('p', ask.q, 'cam-hj-ask-q'), row, hint);
+    asks.set(key, { q: ask.q, box });
     return box;
   }
   function newsCard(a, index) {
@@ -359,7 +441,15 @@
     if (lead) card.append(askBlock(a));
     return card;
   }
+  // Repintar quitaría el foco (y el teclado) a quien está escribiendo: se espera a que termine.
+  const writing = () => document.activeElement?.classList.contains('cam-hj-why-field') && rows.news.list.contains(document.activeElement);
+  let newsWaiting = false;
+  function repaintIfWaiting() {
+    if (newsWaiting && !writing()) paintNews();
+  }
   function paintNews() {
+    newsWaiting = writing();
+    if (newsWaiting) return;
     const list = typeof articles !== 'undefined' && Array.isArray(articles) ? articles : [];
     const shown = list.filter(a => a && a.remote && a.id && a.title).slice(0, 3);
     fill(rows.news, shown.map(newsCard));
