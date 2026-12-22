@@ -373,13 +373,13 @@ def picks_and_opinions(width, dark):
         shot(page, f'{where}-picks')
         page.click('#camSectionTabs [data-tab="historial"]'); page.wait_for_timeout(600)
         pk = page.evaluate(PICKS)
-        check(not pk['feed'] and not pk['chefs'] and pk['history'] and pk['historic'], f'{where}: Historial {pk}')
-        if pk['history'] and pk['historic']:
-            check(pk['historic']['l'] > pk['history']['r'], f'{where}: Pick histórico a la derecha del historial {pk["history"]} {pk["historic"]}')
+        check(not pk['feed'] and not pk['chefs'] and pk['history'] and not pk['historic'], f'{where}: Historial {pk}')
         page.click('#camSectionTabs [data-tab="chefs"]'); page.wait_for_timeout(600)
         pk = page.evaluate(PICKS)
         check(not pk['feed'] and len(pk['boards']) == 2 and pk['boards'][1]['l'] > pk['boards'][0]['r'] and pk['boards'][0]['t'] == pk['boards'][1]['t'],
               f'{where}: Chefs a todo el ancho, lado a lado {pk["boards"]} feed={pk["feed"]}')
+        check(pk['historic'] and pk['historic']['t'] >= max(b['b'] for b in pk['boards']) and pk['historic']['b'] <= pk['parties']['t'],
+              f'{where}: Pick histórico bajo Mejores y Peores Chefs {pk["boards"]} {pk["historic"]} {pk["parties"]}')
         clipped = page.evaluate(TEXT_CHECK, ['#footballTakes'])
         check(not clipped, f'{where} Chefs: textos recortados {clipped}')
         page.evaluate("filterByCategory('Opiniones')"); page.wait_for_timeout(1500)

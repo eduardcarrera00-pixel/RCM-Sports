@@ -355,10 +355,11 @@ html body nav.ae-sport-nav svg.cam-mobile-nav-symbol {
   html body[data-cam-tabs="picks"]:not([data-cam-tab="picks"]) :is(#aePicksTopPair,#aeWeeklyPickAdmin,#camWeeklyResultsAdmin,#communityPicks > :is(.ae-picks-feed-heading,#cpStatus,#cpFeed,#cpFeedScrollHint,#cpFeedFooter,.ae-picks-rail)) {
     display: none !important;
   }
-  html body[data-cam-tabs="picks"]:not([data-cam-tab="historial"]) :is(#cpSettleHistorySection,#aeHomePickHistoric) {
+  html body[data-cam-tabs="picks"]:not([data-cam-tab="historial"]) #cpSettleHistorySection {
     display: none !important;
   }
-  html body[data-cam-tabs="picks"]:not([data-cam-tab="chefs"]) :is(#camPartyEntryPicks,#communityPicks > .ae-chefs-dual-standings) {
+  /* El Pick histórico vive en Chefs, bajo Mejores y Peores Chefs (22 dic 2026). */
+  html body[data-cam-tabs="picks"]:not([data-cam-tab="chefs"]) :is(#camPartyEntryPicks,#aeHomePickHistoric,#communityPicks > .ae-chefs-dual-standings) {
     display: none !important;
   }
 }

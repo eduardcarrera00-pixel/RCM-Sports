@@ -858,12 +858,10 @@
       top: var(--cam-desk-stick, 150px) !important;
       margin: 0 !important;
     }
-    html body[data-cam-desk][data-cam-tabs="picks"][data-cam-tab="historial"] #footballTakes #communityPicks > #aeHomePickHistoric {
-      grid-column: 2 !important;
-      grid-row: 1 / -1 !important;
-      position: sticky !important;
-      top: var(--cam-desk-stick, 150px) !important;
-      margin: 0 !important;
+    /* Historial a todo el ancho: el Pick histórico está en Chefs desde el 22 dic 2026. */
+    html body[data-cam-desk][data-cam-tabs="picks"][data-cam-tab="historial"] #footballTakes:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: none !important;
     }
   }
 

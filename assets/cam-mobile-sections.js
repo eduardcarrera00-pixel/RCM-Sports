@@ -54,8 +54,8 @@
       takes: '#freeTakes'
     },
     picks: {
-      historial: '#cpSettleHistorySection, #aeHomePickHistoric',
-      chefs: '#camPartyEntryPicks, #communityPicks > .ae-chefs-dual-standings',
+      historial: '#cpSettleHistorySection',
+      chefs: '#camPartyEntryPicks, #aeHomePickHistoric, #communityPicks > .ae-chefs-dual-standings',
       picks: '#aePicksTopPair, #aeWeeklyPickAdmin, #camWeeklyResultsAdmin, #communityPicks'
     }
   };

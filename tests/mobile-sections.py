@@ -56,8 +56,8 @@ NFL_EXPECT = {
 PICKS_TABS = ['picks', 'chefs', 'historial']
 PICKS_EXPECT = {
     'picks': {'#picksFeatured': True, '#cpPublishCta': True, '#cpSettleHistorySection': False, '#cpLeaderboard': False},
-    'historial': {'#cpSettleHistorySection': True, '#aeHomePickHistoric': True, '#picksFeatured': False, '#cpPublishCta': False, '#cpLeaderboard': False},
-    'chefs': {'#cpLeaderboard': True, '#cpWorstLeaderboard': True, '#picksFeatured': False, '#cpSettleHistorySection': False},
+    'historial': {'#cpSettleHistorySection': True, '#aeHomePickHistoric': False, '#picksFeatured': False, '#cpPublishCta': False, '#cpLeaderboard': False},
+    'chefs': {'#cpLeaderboard': True, '#cpWorstLeaderboard': True, '#aeHomePickHistoric': True, '#picksFeatured': False, '#cpSettleHistorySection': False},
 }
 
 STATE = """() => ({
