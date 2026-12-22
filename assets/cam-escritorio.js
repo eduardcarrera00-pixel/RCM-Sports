@@ -1,6 +1,6 @@
 /* CAM SPORTS · Desktop pages, 9 November 2026.
    Two independent content columns reuse the live modules. NFL/Fútbol show the
-   week, rankings, quiniela and Takes together (no news since 22 Dec 2026). Every moved node has a
+   week, rankings, quiniela and Takes together (since 22 Dec 2026 the news are a short list at the end). Every moved node has a
    return marker: routing and resizing restore the exact original nodes before
    the phone composition takes over. No copies, data requests or inline heights. */
 (() => {
@@ -159,9 +159,10 @@
         move(byId(p === 'nfl' ? 'nflRankings' : 'championsRankings'), top);
         move(byId(prefix + 'Quiniela'), primary);
         move(byId('freeTakes'), primary);
+        move(byId('camSportNews'), primary);
         move(byId(prefix + 'Score'), asideIn);
         move(byId('aeSportTakeLeaders'), asideIn);
-        order(primary,[byId(prefix+'Semana'),byId(prefix+'Quiniela'),byId('freeTakes')]);
+        order(primary,[byId(prefix+'Semana'),byId(prefix+'Quiniela'),byId('freeTakes'),byId('camSportNews')]);
         order(asideIn,[byId(prefix+'Score'),byId('aeSportTakeLeaders')]);
       }
       aside.hidden = false;
