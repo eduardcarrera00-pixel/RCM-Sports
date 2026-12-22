@@ -6,7 +6,19 @@ Se exige confirmación y un mínimo de ocho caracteres para contraseñas nuevas.
 
 Las tablas de identidad y límites tienen RLS y no conceden acceso a anon/authenticated. Solo el servicio puede consultarlas. Los límites persistentes son 300 solicitudes globales por diez minutos, 15 por identificador por diez minutos y 20 registros por hora. Son adecuados para el lanzamiento y deben revisarse al aumentar tráfico. No se confía en cabeceras de IP del cliente. El gateway exige JWT y el servicio verifica contraseña/código: la clave pública no concede acceso a cuentas.
 
-La recuperación intenta revocar todas las sesiones de refresco. Los JWT ya emitidos siguen válidos hasta su expiración normal. Si falla la rotación o revocación, se informa que la contraseña cambió y se pide entrar para generar otro código. Perder contraseña y código impide la recuperación automática sin correo.
+La recuperación intenta revocar todas las sesiones de refresco. Los JWT ya emitidos siguen válidos hasta su expiración normal. Si falla la rotación o revocación, se informa que la contraseña cambió y se pide entrar para generar otro código. Perder contraseña y código impide la recuperación automática sin correo. Si la cuenta activó preguntas, perder las respuestas y la contraseña también impide la recuperación automática.
+
+## Preguntas de verificación · 22 de diciembre de 2026
+
+Después de guardar el código del registro se puede elegir un par de preguntas o pulsar «Ahora no». La primera configuración usa la sesión del titular durante los 15 minutos posteriores al registro y solo si todavía no hay preguntas. Si la sesión no se abrió, se puede completar el proceso en Mi perfil → Editar perfil → Preguntas de verificación. Desde ahí siempre se exige la contraseña actual para guardar o sustituir el par. Renovar el código no borra las preguntas.
+
+En «¿Problemas para entrar?» → «Recuperar mi cuenta», la operación `challenge` comprueba usuario y código sin consumirlo. Solo entonces devuelve los identificadores de las preguntas o una lista vacía. La operación `recover` vuelve a validar el código y, si hay preguntas, exige las dos respuestas juntas antes de cambiar la contraseña. Acepta diferencias de acentos, mayúsculas y espacios. Se permiten cinco verificaciones por cuenta cada 15 minutos. Un error no revela cuál falló ni gasta el código. El canje comprueba que no hayan cambiado el código ni la configuración durante la solicitud.
+
+La columna privada `ae_auth_accounts.recovery_questions` vale NULL hasta la activación. Guarda solo la versión, los dos identificadores, una sal aleatoria y un verificador del par completo con PBKDF2-HMAC-SHA-256 y 600 000 iteraciones. Las respuestas no se guardan en el perfil, en el almacenamiento del navegador ni por separado. Conservar los identificadores ya publicados al ampliar el catálogo.
+
+Desplegar primero la migración `20261222134223_cam_recovery_questions.sql`, después `username-auth` con `questions.mjs` y JWT activo, y por último el sitio. No restaurar una función que acepte solo el código para cuentas que ya activaron preguntas.
+
+`npm run test:auth` cubre la interfaz. `AE_STAGING_ANON_KEY=… python3 tests/recovery-questions-live.py` prueba el servicio en staging con dos cuentas temporales. Eliminar únicamente los usuarios de prueba que indica al final. No ejecutar esta prueba en producción.
 
 ## Verificación del 15 de octubre de 2026
 

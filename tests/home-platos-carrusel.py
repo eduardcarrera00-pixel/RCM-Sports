@@ -1,8 +1,8 @@
-"""Inicio con rangos y carrusel de Takes. Comanda en Picks, con el cliente local de pruebas.
+"""Inicio con rangos y un solo Take. Comanda en Picks, con el cliente local de pruebas.
 
 Uso: python3 -B tests/home-platos-carrusel.py [--shots DIR]
 """
-import importlib.util, json, pathlib, re, sys
+import importlib.util, json, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('full_page', ROOT / 'tests/full-page.py')
@@ -64,31 +64,6 @@ TAKES = r"""
 """
 
 
-def carousel(page, selector, count, width):
-    track = page.locator(selector)
-    track.wait_for(state='visible')
-    metrics = track.evaluate("""el => {
-      const rect = el.getBoundingClientRect();
-      const cards = [...el.children].map(n => n.getBoundingClientRect());
-      return {rows: new Set(cards.map(c => c.top)).size, count: cards.length,
-        peek: rect.right - cards[1].left, height: cards[0].height,
-        edges: [rect.left, innerWidth - rect.right, cards[0].left],
-        overflow: el.scrollWidth - el.clientWidth, snap: getComputedStyle(el).scrollSnapType};
-    }""")
-    assert metrics['count'] == count and metrics['rows'] == 1, (selector, metrics)
-    assert metrics['overflow'] > 0 and metrics['snap'].startswith('x'), (selector, metrics)
-    if width < 600:
-        assert 20 <= metrics['peek'] < 100, (selector, metrics)
-        # 15 dic 2026: la pista llega a los bordes de la pantalla y la primera ficha se alinea con el texto.
-        left, right, first = metrics['edges']
-        assert abs(left) < 1 and abs(right) < 1 and 8 <= first <= 24, (selector, metrics)
-    track.press('ArrowRight')
-    page.wait_for_function('s => document.querySelector(s).scrollLeft > 50', arg=selector)
-    track.press('Home')
-    page.wait_for_function('s => document.querySelector(s).scrollLeft === 0', arg=selector)
-    return metrics['height']
-
-
 def ticket(page):
     sample = page.locator('#communityPicks .cam-pick-sample')
     sample.wait_for(state='visible')
@@ -125,8 +100,7 @@ def full(width, dark):
             steps.every((r,i) => !i || (Math.abs(r.bottom - steps[0].bottom) < 1 && r.height > steps[i-1].height && r.left >= steps[i-1].right - 1));
         }""")
         assert page.locator('.cam-ag-ends').inner_text().split('\n') == ['Cobre · empiezas aquí', 'Leyenda CAM']
-        assert page.locator('.cam-ag-reason').all_inner_texts() == [
-            'Tu Take queda con tu nombre y la fecha', 'Sumas puntos en la quiniela y con tus Picks', 'Cada mes, el 20 % mejor sube de rango']
+        assert not page.locator('.cam-ag-reason').count()
         info = page.get_by_role('button', name='Cómo subir o bajar de rango')
         hint = page.locator('#camAgoraInfo')
         assert info.get_attribute('aria-expanded') == 'false' and not hint.is_visible()
@@ -135,18 +109,10 @@ def full(width, dark):
         assert all(rule in hint.inner_text() for rule in ['20 % superior', '20 % inferior', 'dos meses', 'Leyenda CAM'])
         info.press('Enter')
         assert not hint.is_visible()
-        assert page.locator('.cam-ag-pick').is_visible()
-        assert page.get_by_role('button', name='Jugar NFL', exact=True).is_visible()
-        assert page.get_by_role('button', name='Jugar Fútbol', exact=True).is_visible()
-        heights = []
-        for i, target in enumerate(['#camHomeTakesRecent', '#aeHomeTakesPositiveList', '#aeHomeTakesNegativeList']):
-            page.locator('.cam-take-filter').nth(i).click()
-            assert page.locator('.cam-home-takes-track:visible').count() == 1
-            heights.append(carousel(page, target, 8 if i == 0 else 4, width))
-            assert page.locator(target + ' .cam-hj-votes').first.locator('button').count() == 3
-            label = page.locator(target + ' .cam-hj-support-label').first.inner_text()
-            assert re.fullmatch(r'\d{1,3} % lo cree|Sin votos aún', label), label
-        assert max(heights) - min(heights) < 2, heights
+        # 22 dic 2026: un botón a la quiniela que cierra antes y dos enlaces (el Take y el botón: tests/inicio-take.py).
+        assert page.locator('.cam-ag-main').is_visible() and page.locator('.cam-ag-link').count() == 2
+        assert not page.locator('.cam-take-filter,.cam-home-takes-track').count()
+        assert page.locator('#camHomeJornada .cam-boleto-card').count() == 1
         assert not page.locator('.cam-ag-more').count()
         assert page.evaluate('document.documentElement.scrollWidth') <= width
         if SHOTS: page.screenshot(path=str(SHOTS / f'inicio-{where}.png'))
@@ -163,7 +129,7 @@ def full(width, dark):
             page.evaluate("filterByCategory('Todos')")
             ranks.wait_for(state='visible')
             assert not page.locator('#camHomePicks,#cpWeekly,#cpFeed:visible').count()
-            page.locator('.cam-ag-pick').click()
+            page.get_by_role('button', name='Subir un Pick ›').click()
         else:
             sample.click()
         page.wait_for_selector('#cpComposePanel[open]')
@@ -173,4 +139,4 @@ def full(width, dark):
 
 for w, dark in [(390, True), (320, False), (390, False), (360, True), (900, True), (1366, False)]:
     full(w, dark)
-print('PASS: Inicio sin picks, siete rangos, reglas, tres filtros de Takes y comanda en Picks.')
+print('PASS: Inicio sin picks, siete rangos, reglas, un solo Take y comanda en Picks.')

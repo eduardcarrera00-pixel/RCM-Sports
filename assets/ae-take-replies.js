@@ -158,7 +158,8 @@
       try{time.dateTime=new Date(r.created_at).toISOString();}catch(_){}
       meta.append(author,time);
       const side=Number(sides.get(String(authorId||'')))||0;
-      if(side&&String(authorId)!==String(current?.author_id||'')){
+      // Los Takes que recuerdan algo ya visto no se votan (cam-takes-oraculo.js): tampoco llevan «iba con…».
+      if(side&&String(authorId)!==String(current?.author_id||'')&&!window.camTakesOraculo?.isMemory?.(current)){
         const pill=el('span',side===1?'iba con Va a pasar':'iba con No va a pasar','cam-tv-side '+(side===1?'is-yes':'is-no'));
         meta.append(pill);
       }

@@ -1,0 +1,50 @@
+/* CAM SPORTS · El boleto: un Take para votar en Inicio y en Hoy (22 dic 2026). Ver assets/cam-take-boleto.js.
+   Papel crema en los dos temas, como en la sección Takes. */
+@layer cam-display-clarity {
+html body #mainContent .cam-boleto {
+  --bol-ink: #102e47; --bol-gold: #7a5229; --bol-band: #123f6b; --bol-paper: #fffaf1; --bol-paper-ink: #0a2440; --bol-page: #ece7e0;
+  display: block !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important;
+  color: var(--bol-ink) !important; font-family: Inter, system-ui, sans-serif !important; text-align: left !important;
+}
+html.dark body #mainContent .cam-boleto { --bol-ink: #f6efe3; --bol-gold: #ecca8f; --bol-paper: #fdf3e4; --bol-page: #0c2130; }
+html body #mainContent .cam-boleto[hidden] { display: none !important; }
+html body #mainContent .cam-boleto :is(h2, h3, p) { margin: 0 !important; padding: 0 !important; }
+html body #mainContent .cam-boleto :is(p, span) { font-family: Inter, system-ui, sans-serif !important; }
+html body #mainContent .cam-boleto button { font-family: Inter, system-ui, sans-serif !important; cursor: pointer !important; text-transform: none !important; letter-spacing: normal !important; -webkit-tap-highlight-color: transparent; }
+html body #mainContent .cam-boleto button:focus-visible { outline: 3px solid var(--bol-gold) !important; outline-offset: 2px !important; }
+html body #mainContent .cam-boleto .cam-boleto-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 8px !important; }
+html body #mainContent .cam-boleto .cam-boleto-heading { color: var(--bol-ink) !important; font: 600 24px/1.2 'Playfair Display', serif !important; }
+html body #mainContent .cam-boleto .cam-boleto-more {
+  min-height: 44px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--bol-gold) !important; font-size: 14px !important; font-weight: 600 !important; white-space: nowrap !important;
+}
+html body #mainContent .cam-boleto .cam-boleto-card { overflow: hidden !important; border-radius: 22px !important; background: var(--bol-paper) !important; color: var(--bol-paper-ink) !important; box-shadow: 0 8px 22px rgba(6, 18, 28, .12) !important; }
+html body #mainContent .cam-boleto .cam-boleto-top {
+  display: flex !important; justify-content: space-between !important; gap: 12px !important; padding: 13px 18px !important;
+  background: var(--bol-band) !important; border-bottom: 2px solid #d9b26a !important; color: #fdf3e4 !important; font-size: 14px !important; font-weight: 600 !important; line-height: 1.3 !important;
+}
+html body #mainContent .cam-boleto .cam-boleto-top > span { min-width: 0 !important; overflow-wrap: anywhere !important; }
+html body #mainContent .cam-boleto .cam-boleto-title {
+  padding: 20px 18px 18px !important; color: var(--bol-paper-ink) !important; outline: 0 !important;
+  font: italic 700 21px/1.36 'Libre Baskerville', 'Playfair Display', serif !important; font-variant-numeric: lining-nums !important; overflow-wrap: anywhere !important;
+}
+html body #mainContent .cam-boleto .cam-boleto-cut { position: relative !important; height: 18px !important; margin: 0 !important; }
+html body #mainContent .cam-boleto .cam-boleto-cut::before { content: '' !important; position: absolute !important; left: 18px !important; right: 18px !important; top: 8px !important; border-top: 1.5px dashed #a88d62 !important; }
+html body #mainContent .cam-boleto .cam-boleto-cut::after {
+  content: '' !important; position: absolute !important; inset: 0 -9px !important; pointer-events: none !important;
+  background: radial-gradient(circle at 9px 9px, var(--bol-page) 9px, transparent 9.5px), radial-gradient(circle at calc(100% - 9px) 9px, var(--bol-page) 9px, transparent 9.5px) !important;
+}
+html body #mainContent .cam-boleto .cam-boleto-foot { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 12px 18px 18px !important; }
+html body #mainContent .cam-boleto .cam-boleto-choices { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+html body #mainContent .cam-boleto .cam-boleto-choice {
+  min-height: 48px !important; margin: 0 !important; padding: 8px 6px !important; border: 1.5px solid transparent !important; border-radius: 13px !important; box-shadow: none !important;
+  color: #fff6ea !important; font-size: 15px !important; font-weight: 700 !important; line-height: 1.2 !important;
+}
+html body #mainContent .cam-boleto .cam-boleto-choice.is-no { background: #9e2a1c !important; }
+html body #mainContent .cam-boleto .cam-boleto-choice.is-yes { background: #0b356f !important; }
+html body #mainContent .cam-boleto .cam-boleto-choice.is-plain { background: transparent !important; border-color: #a88d62 !important; color: var(--bol-paper-ink) !important; }
+html body #mainContent .cam-boleto .cam-boleto-choice:focus-visible { outline-color: #a06a1c !important; }
+html body #mainContent .cam-boleto .cam-boleto-choice:disabled { opacity: .65 !important; }
+html body #mainContent .cam-boleto .cam-boleto-said { color: var(--bol-paper-ink) !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.4 !important; }
+html body #mainContent .cam-boleto .cam-boleto-error { color: #9e2a1c !important; font-size: 14px !important; line-height: 1.4 !important; }
+}

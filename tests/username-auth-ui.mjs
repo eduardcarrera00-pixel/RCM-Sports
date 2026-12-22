@@ -54,5 +54,69 @@ assert.equal(d.getElementById('userAuthPassword').type,'password');
 assert.equal(eye.getAttribute('aria-pressed'),'false');
 assert.equal(eye.getAttribute('aria-label'),'Mostrar contraseña');
 assert.equal(recovery.open,false);
-console.log('PASS: auth, registration, recovery navigation, visibility control, cancellation and pending Pick resume.');await w.happyDOM.close();
 
+// The recovery code and the two answers travel only in the relevant requests.
+const field=id=>d.getElementById(id);
+const submit=()=>w.handleUserLogin({preventDefault(){}});
+const credentials=()=>{
+ field('userAuthUsername').value='Reader';
+ field('userAuthPassword').value=field('authPasswordConfirm').value='password123';
+};
+const pair=()=>{field('authAnswer1').value='Puebla';field('authAnswer2').value='Atlas';};
+let lastRequest,challenge=['city','team'];
+w.db.auth.getSession=async()=>({data:{session:{access_token:'enrollment-session'}}});
+w.fetch=async(_,options)=>{
+ const body=JSON.parse(options.body);
+ lastRequest={body,bearer:options.headers.Authorization};
+ const result={
+  register:{username:'reader',created:true,session:{access_token:'a',refresh_token:'b'},recovery_code:'c'.repeat(64)},
+  enroll:{questions_saved:true},questions:{questions_saved:true},challenge:{questions:challenge},
+  recover:{username:'reader',recovered:true,recovery_code:'d'.repeat(64)}
+ }[body.action];
+ return {ok:true,json:async()=>result};
+};
+sessionUser=null;
+await w.aeRequestPublication('take',()=>publicationOpens++);
+w.setAuthMode('register');credentials();await submit();w.finishRecoveryCode();
+assert.equal(field('authRecoveryOutput').value,'');
+assert.equal(field('authQuestions').hidden,false);
+assert.equal(field('authSkipQuestions').hidden,false);
+assert.equal(field('userAuthPassword').required,false);
+assert.equal(field('authQuestion1').value,'city');
+assert.equal(field('authQuestion2').value,'team');
+assert.equal(field('authQuestion1').options[1].disabled,true);
+pair();field('authQuestion1').value='pet';w.syncAuthQuestions(1);
+assert.equal(field('authAnswer1').value,'');
+pair();await submit();
+assert.equal(lastRequest.bearer,'Bearer enrollment-session');
+assert.deepEqual(lastRequest.body,{action:'enroll',username:'reader',questions:['pet','team'],answers:['Puebla','Atlas']});
+assert.equal(field('authQuestionsSaved').hidden,false);
+assert.equal(field('authAnswer1').value,'');
+assert.equal(field('authAnswer2').value,'');
+w.finishAuthQuestions();assert.equal(publicationOpens,3);
+
+w.setAuthMode('questions');credentials();pair();await submit();
+assert.equal(lastRequest.body.action,'questions');assert.equal(lastRequest.body.password,'password123');
+assert.equal(field('userAuthPassword').value,'');w.finishAuthQuestions();
+
+w.setAuthMode('recover');field('authRecoveryCode').value='c'.repeat(64);await submit();
+assert.deepEqual(lastRequest.body,{action:'challenge',username:'reader',recovery_code:'c'.repeat(64)});
+assert.equal(field('authQuestion1').hidden,true);
+assert.equal(field('authAnswer2').required,true);
+assert.equal(field('authPrompt1').textContent,'¿En qué ciudad naciste?');
+assert.equal(field('authPrompt2').textContent,'¿Cuál es tu equipo favorito?');
+credentials();field('authAnswer1').value='Puebla';await submit();
+assert.equal(lastRequest.body.action,'challenge','A single answer never submits');
+pair();await submit();
+assert.deepEqual(lastRequest.body,{action:'recover',username:'reader',password:'password123',recovery_code:'c'.repeat(64),answers:['Puebla','Atlas']});
+assert.equal(field('authRecoveryOutput').value,'d'.repeat(64));
+assert.equal(field('authRecoveryCode').value,'');w.finishRecoveryCode();
+challenge=[];w.setAuthMode('recover');field('authRecoveryCode').value='d'.repeat(64);await submit();
+assert.equal(field('authQuestions').hidden,true);
+assert.equal(field('authAnswer2').required,false);
+credentials();await submit();assert.equal(lastRequest.body.action,'recover');assert.ok(!('answers' in lastRequest.body));
+w.finishRecoveryCode();
+w.setAuthMode('questions');pair();w.toggleAuthAnswers();w.clearAuthSecrets();
+assert.equal(field('authAnswer1').type,'password');assert.equal(field('authAnswer2').value,'');
+console.log('PASS: login, registration, recovery codes, optional questions, both answers, privacy and pending publication.');
+await w.happyDOM.close();

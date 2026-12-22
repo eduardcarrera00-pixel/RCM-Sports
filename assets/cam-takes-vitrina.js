@@ -462,7 +462,8 @@
       const avatar = make('span', 'cam-tkv-avatar', String(c.author || '?').charAt(0).toUpperCase());
       avatar.setAttribute('aria-hidden', 'true');
       who.append(avatar, make('span', 'cam-tkv-author', '@' + (c.author || 'aficionado')));
-      if (talk.side === 1 || talk.side === -1) who.append(make('span', 'cam-tkv-sidepill ' + (talk.side === 1 ? 'is-yes' : 'is-no'), talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
+      // Lo que recuerda algo ya visto no lleva «iba con…»: ahí no se apostaba nada.
+      if (ctx.status(t) !== 'memory' && (talk.side === 1 || talk.side === -1)) who.append(make('span', 'cam-tkv-sidepill ' + (talk.side === 1 ? 'is-yes' : 'is-no'), talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
       say.append(who);
       say.setAttribute('aria-label', 'Leer la conversación: @' + (c.author || 'aficionado') + ' dijo ' + text.slice(0, 120));
     } else if (talk.loading) {
@@ -534,7 +535,7 @@
   // «Se está debatiendo» va al final de la página de Takes (21 dic 2026, pedido de Eduard).
   function debates(ctx) {
     const takes = ctx.takes.filter(ctx.inSport);
-    const open = takes.filter(t => ctx.status(t) === 'open');
+    const open = takes.filter(t => ['open', 'memory'].includes(ctx.status(t)));
     countFor(open, ctx);
     const time = t => ctx.decides(t)?.getTime() ?? Infinity;
     const debate = open.filter(t => (ctx.replies.get(String(t.id)) || 0) > 0)
@@ -602,6 +603,7 @@
     if (s === 'sealed') return ctx.verdictOf(t).outcome === 'hit' ? 'hit' : 'miss';
     if (s === 'open') return ctx.decides(t) || SEASON.test(String(t.title || '')) ? 'play' : 'debate';
     if (s === 'waiting') return 'wait';
+    if (s === 'memory') return 'debate';
     return SEASON.test(String(t.title || '')) ? 'play' : 'debate';
   }
   const STATE_LABEL = { hit: 'Se cumplió', miss: 'No se cumplió', play: 'En juego', wait: 'Falta veredicto', debate: 'Debate' };

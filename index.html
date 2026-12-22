@@ -480,7 +480,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261222-hoy-1">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261222-recuperacion-1">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -2735,6 +2735,23 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 
 <script defer src="assets/cam-take-cta.js?v=20261023-take-cta-unificado-1"></script>
 <link rel="stylesheet" href="assets/cam-perf-football-headings.css?v=20261104-css-consolidated-1">
+<style>
+@layer cam-display-clarity {
+ #communityPicks #cpFeedHeading #cpPickOrder{display:grid!important;grid-template-columns:1fr 1.19fr .91fr;margin:12px -4px 0;padding:4px;border:1px solid var(--pk-line);background:var(--pk-card);border-radius:15px!important;container-type:inline-size}
+ html.dark #communityPicks #cpFeedHeading #cpPickOrder{background:#0a1d2b;border-color:#385465}
+ #communityPicks #cpFeedHeading #cpPickOrder button{display:flex!important;align-items:center;justify-content:center;gap:5px!important;min-width:0!important;min-height:42px!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;border-radius:10px!important;font:700 13px/1.2 var(--pk-sans)!important;color:var(--pk-muted)!important;background:transparent!important;letter-spacing:normal!important;text-transform:none!important;cursor:pointer}
+ #communityPicks #cpFeedHeading #cpPickOrder button[aria-pressed=true]{color:#102634!important;background:linear-gradient(#f3d395,#dfaf68)!important}
+ #cpFeedHeading #cpPickOrder button:focus-visible{outline:2px solid var(--pk-accent)!important}
+ #cpFeedHeading #cpOrderHint{display:flex;align-items:center;gap:6px;color:var(--pk-muted);font:400 13px/1.4 var(--pk-sans);margin-top:10px}
+ #cpFeedHeading :is(#cpOrderHint,#cpPickOrder) svg{width:16px!important;height:16px!important;flex:none}
+ @container (max-width:310px){#cpFeedHeading #cpPickOrder button svg{display:none!important}}
+ #communityPicks #cpFeed .cam-pk-fold .cam-pk-kind .cam-pk-combo{font:700 13px/1.4 var(--pk-sans)!important;letter-spacing:normal!important;text-transform:none!important;color:var(--pk-accent)!important}
+ #communityPicks #cpFeed .cpOrderPreview{list-style:none!important;display:grid;gap:8px;margin:12px 0 2px;padding:0;counter-reset:cpChoice}
+ #communityPicks #cpFeed .cpOrderPreview li{display:flex;align-items:baseline;gap:9px;counter-increment:cpChoice;font:400 14px/1.4 var(--pk-sans);color:var(--pk-text);overflow-wrap:anywhere}
+ #communityPicks #cpFeed .cpOrderPreview li::before{content:counter(cpChoice);flex:none;display:grid;place-items:center;width:21px;height:21px;border:1px solid var(--pk-odds-line);background:var(--pk-odds-bg);color:var(--pk-odds-ink);border-radius:50%!important;font:700 12px/1 var(--pk-sans)}
+ #communityPicks #cpFeed [data-open=true] .cpOrderPreview{display:none!important}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-900 selection:bg-pitch-600 selection:text-white ae-is-home">
     <div id="camPageLoader" role="status" aria-label="Cargando CAM SPORTS" aria-live="polite">
@@ -2918,20 +2935,20 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                      <span class="cam-pick-sample-example">Ejemplo</span>
                    </span>
                    <span class="cam-pick-sample-ticket" id="camPickSampleExample" role="img"
-                         aria-label="Ejemplo de comanda de NFL. Más de 49.5 puntos en Patriots contra Lions, momio −150. Más de 47.5 en Chiefs contra Falcons, momio +125. Momio total +275.">
+                         aria-label="Ejemplo de comanda de fútbol. Cruz Azul campeón, momio +550. Gol de Paradela en la final, momio +400. Momio total +3150.">
                      <span class="cam-pick-sample-legs">
                        <span class="cam-pick-sample-leg">
-                         <span class="cam-pick-sample-selection">Más de 49.5 · NE–DET</span>
-                         <span class="cam-pick-sample-leg-odds">−150</span>
+                         <span class="cam-pick-sample-selection">Cruz Azul campeón</span>
+                         <span class="cam-pick-sample-leg-odds">+550</span>
                        </span>
                        <span class="cam-pick-sample-leg">
-                         <span class="cam-pick-sample-selection">Más de 47.5 · KC–ATL</span>
-                         <span class="cam-pick-sample-leg-odds">+125</span>
+                         <span class="cam-pick-sample-selection">Gol de Paradela en la final</span>
+                         <span class="cam-pick-sample-leg-odds">+400</span>
                        </span>
                      </span>
                      <span class="cam-pick-sample-total">
                        <span class="cam-pick-sample-total-label">Momio total</span>
-                       <span class="cam-pick-sample-odds">+275</span>
+                       <span class="cam-pick-sample-odds">+3150</span>
                      </span>
                    </span>
                    <span class="cam-pick-sample-cta">Cocinar mi Pick <span aria-hidden="true">›</span></span>
@@ -2959,6 +2976,12 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
               <!-- Separa los platos de los últimos Picks (9 nov 2026). -->
               <header id="cpFeedHeading" class="cam-picks-latest-head">
                 <h3>Últimos Picks</h3>
+                <div id="cpPickOrder" role="group" aria-label="Orden de los últimos Picks">
+                  <button type="button" data-order="recent" aria-pressed="true" aria-controls="cpFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.6V12l3.6 2.25"/></svg>Recientes</button>
+                  <button type="button" data-order="risk" aria-pressed="false" aria-controls="cpFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.1 2c1.1 4-4.7 6.2-3.7 10.1-1.6-.7-2.3-2.3-2.5-3.6C.7 16 6.3 22 12 22c4.9 0 8.2-3.5 8.2-8.2C20.2 8.3 15.9 4 12.1 2Z"/><path d="M10 21.5c-3.1-3.6 2.3-6.1 2.5-8.8 2.4 2.3 4.5 6.3 1.5 8.8"/></svg>Arriesgados</button>
+                  <button type="button" data-order="safe" aria-pressed="false" aria-controls="cpFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 20 5v6c0 5-3.1 8.3-8 11-4.9-2.7-8-6-8-11V5Z"/><path d="m8.6 11.9 2.3 2.3 4.7-4.8"/></svg>Seguros</button>
+                </div>
+                <div id="cpOrderHint" role="status"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h12M3 19h6"/></svg><span>Más recientes primero</span></div>
               </header>
               <p id="cpStatus" role="status" aria-live="polite"></p>
               <div id="cpFeed" role="region" aria-label="Últimos 20 Picks activos de la comunidad; desplázate para ver más publicaciones" aria-live="polite"></div>
@@ -3597,6 +3620,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
   </form>
   <section class="cam-profile-account" aria-labelledby="camProfileAccountTitle">
    <h3 id="camProfileAccountTitle">Cuenta</h3>
+   <button type="button" id="camProfileQuestions" class="cam-profile-row"><strong>Preguntas de verificación</strong><span>Elige o cambia las dos respuestas para recuperar tu cuenta.</span></button>
    <button type="button" id="camProfileRecovery" class="cam-profile-row"><strong>Código de recuperación</strong><span>Genera uno nuevo por si olvidas tu contraseña.</span></button>
    <button type="button" id="camProfileLogout" class="cam-profile-row is-danger"><strong>Cerrar sesión</strong><span>Sal de tu cuenta en este dispositivo.</span></button>
   </section>
@@ -3640,18 +3664,35 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
         </header>
         <div class="cam-access-body">
         <form id="userAuthForm" data-cam-auth-mode="login" onsubmit="handleUserLogin(event)" class="cam-access-form">
-            <nav class="cam-access-tabs" aria-label="Acceso a tu cuenta">
+            <nav id="camAuthTabs" class="cam-access-tabs" aria-label="Acceso a tu cuenta">
                 <button id="camAuthLoginTab" type="button" onclick="setAuthMode('login')" aria-pressed="true">Iniciar sesión</button>
                 <button id="camAuthRegisterTab" type="button" onclick="setAuthMode('register')" aria-pressed="false">Crear cuenta</button>
             </nav>
             <p id="aeAuthPublishHint" hidden role="status"></p>
             <div id="userAuthError" class="hidden" role="alert"></div>
-            <div class="cam-access-field">
+            <div class="cam-access-field" id="authUsernameWrap">
                 <label for="userAuthUsername">Usuario</label>
                 <input type="text" id="userAuthUsername" required minlength="3" maxlength="254" autocomplete="username" placeholder="Tu nombre de usuario">
             </div>
-            <div class="cam-access-field">
-                <label for="userAuthPassword">Contraseña</label>
+            <label id="authCodeWrap" hidden>Código de recuperación<input id="authRecoveryCode" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="160"></label>
+            <fieldset id="authQuestions" hidden>
+                <legend id="authQuestionsIntro"></legend>
+                <div class="cam-access-field">
+                    <label for="authQuestion1">Pregunta 1</label>
+                    <select id="authQuestion1" onchange="syncAuthQuestions(1)"></select>
+                    <label id="authPrompt1" for="authAnswer1">Primera respuesta</label>
+                    <input type="password" id="authAnswer1" minlength="2" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Tu respuesta">
+                </div>
+                <div class="cam-access-field">
+                    <label for="authQuestion2">Pregunta 2</label>
+                    <select id="authQuestion2" onchange="syncAuthQuestions(2)"></select>
+                    <label id="authPrompt2" for="authAnswer2">Segunda respuesta</label>
+                    <input type="password" id="authAnswer2" minlength="2" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Tu respuesta">
+                </div>
+                <button id="authShowAnswers" type="button" onclick="toggleAuthAnswers()" aria-pressed="false">Mostrar respuestas</button>
+            </fieldset>
+            <div class="cam-access-field" id="authPasswordWrap">
+                <label id="authPasswordLabel" for="userAuthPassword">Contraseña</label>
                 <div class="cam-access-password">
                     <input type="password" id="userAuthPassword" required minlength="1" autocomplete="current-password" placeholder="Tu contraseña">
                     <button type="button" onclick="toggleAuthPassword()" id="authShowPassword" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
@@ -3660,22 +3701,26 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 </div>
             </div>
             <label id="authConfirmWrap" hidden>Confirmar contraseña<input id="authPasswordConfirm" type="password" autocomplete="new-password"></label>
-            <label id="authCodeWrap" hidden>Código de recuperación<input id="authRecoveryCode" autocomplete="off" spellcheck="false"></label>
             <p id="authModeHelp">También puedes usar tu correo anterior.</p>
             <button id="authSubmit" type="submit">Iniciar sesión</button>
             <details id="camAuthRecoveryOptions" class="cam-access-recovery">
                 <summary>¿Problemas para entrar?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                 <div class="cam-access-recovery-actions">
-                    <button type="button" onclick="setAuthMode('recover')">Recuperar con mi código</button>
+                    <button type="button" onclick="setAuthMode('recover')">Recuperar mi cuenta</button>
                     <button type="button" onclick="setAuthMode('code')">Generar un código nuevo</button>
                 </div>
             </details>
             <button id="camAuthBackToLogin" type="button" class="cam-access-back" onclick="setAuthMode('login')" hidden>Volver a iniciar sesión</button>
+            <button id="authSkipQuestions" type="button" class="cam-access-back" onclick="finishAuthQuestions()" hidden>Ahora no</button>
         </form>
+        <section id="authQuestionsSaved" role="status" hidden>
+            <p>Necesitarás tu código y las dos respuestas para recuperar tu cuenta. Puedes cambiarlas en Editar perfil con tu contraseña.</p>
+            <button class="cam-access-back" type="button" onclick="finishAuthQuestions()">Listo</button>
+        </section>
         <section id="authRecoveryResult" hidden class="p-6" aria-labelledby="authRecoveryTitle">
             <h2 id="authRecoveryTitle">Guarda tu código de recuperación</h2>
             <p id="authRecoveryMessage"></p>
-            <p>Guárdalo en un lugar privado. Permite cambiar tu contraseña sin correo y solo se puede usar una vez. Un código nuevo sustituye al anterior.</p>
+            <p>Guárdalo en un lugar privado. Es de un solo uso y sustituye al anterior. Si activas las preguntas, necesitarás también tus dos respuestas.</p>
             <label>Código<input id="authRecoveryOutput" readonly autocomplete="off" spellcheck="false"></label>
             <button type="button" onclick="copyRecoveryCode()">Copiar código</button>
             <button type="button" onclick="finishRecoveryCode()">Ya lo guardé</button>
@@ -5798,8 +5843,8 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-pick-capture.js?v=20261222-captura-pick-1"></script>
-<script src="assets/community-picks.js?v=20261222-chefs-liga-2"></script>
-<script src="assets/username-auth.js?v=20261112-auth-greek-simple-1"></script>
+<script src="assets/community-picks.js?v=20261222-orden-picks-1"></script>
+<script src="assets/username-auth.js?v=20261222-recuperacion-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
 <script src="assets/free-takes.js?v=20261215-take-historico-1"></script>
@@ -5933,7 +5978,7 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 <script src="assets/cam-weekly-results.js?v=20261025-admin-resolved-pick-1"></script>
 <script src="assets/cam-profile-overview.js?v=20261221-ficha-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261110-navigation-loading-1"></script>
-<script src="assets/ae-profile.js?v=20261221-ficha-1"></script>
+<script src="assets/ae-profile.js?v=20261222-recuperacion-1"></script>
 <script src="assets/cam-leagues.js?v=20261222-liga-entera-1"></script>
 <style id="cam-nfl-quiniela-theme">
 /* ===========================================================================
@@ -6743,10 +6788,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/ae-home-take-discoveries.js?v=20261215-comentarios-1"></script>
 
 <script src="assets/ae-sport-top-takes.js?v=20261215-take-historico-1"></script>
-<script src="assets/ae-take-replies.js?v=20261221-vitrina-1"></script>
+<script src="assets/ae-take-replies.js?v=20261222-memoria-1"></script>
 <!-- 18 dic 2026: sección Takes «El Oráculo», en el lugar de Actualidad (?s=takes). -->
-<script src="assets/cam-takes-vitrina.js?v=20261221-boleto-1"></script>
-<script src="assets/cam-takes-oraculo.js?v=20261222-hoy-1"></script>
+<script src="assets/cam-takes-vitrina.js?v=20261222-memoria-1"></script>
+<script src="assets/cam-takes-oraculo.js?v=20261222-memoria-1"></script>
 <script src="assets/ae-draft-guard.js?v=20261214-composer-1"></script>
 <script src="assets/ae-take-category-edit.js?v=20261016-1"></script>
 <script src="assets/ae-picks-premium.js?v=20261109-eres-chef-arriba-1"></script>
@@ -6765,9 +6810,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- Guía opcional de Inicio y tarjetas de primera visita para NFL, Fútbol, Picks y Actualidad. -->
 <script src="assets/cam-bienvenida.js?v=20261222-sin-noticias-1"></script>
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
+<script src="assets/cam-take-boleto.js?v=20261222-inicio-1"></script>
 <script src="assets/cam-home-jornada.js?v=20261222-sin-noticias-1"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
-<script src="assets/cam-home-olimpo.js?v=20261218-quinielas-1"></script>
+<script src="assets/cam-home-olimpo.js?v=20261222-inicio-1"></script>
 <!-- NFL y Fútbol · La semana (4 nov, teléfono; desde el 8 nov también en escritorio, en columnas). Power Rankings en Noticias. -->
 <!-- 13 nov: El marcador como menú vertical (El marcador · Clasificación · Mejores anotadores / Goleadores) en NFL y las 4 ligas. -->
 <script src="assets/cam-sport-tables.js?v=20261113-marcador-menu-1"></script>

@@ -27,11 +27,11 @@ window.__camIntroTest = true;
     .map((name, i) => ({id: String(i + 1), name, logo: '', season: '2026/27', participating: true}));
   const e = (id, edition, h, ids) => ({id, edition, season: '2026/27', published_at: new Date(Date.now() - h * 36e5).toISOString(), team_ids: ids.map(String)});
   T.champions_rankings = [e('r3', 'Jornada 6', 10, [1,2,3,4,5,6,7,8,9,10]), e('r2', 'Jornada 6', 11, [1,2,3,4,5,6,7,8,9,10]), e('r1', 'Jornada 5', 200, [3,2,1,6,7,8,9,10,11,5])];
-  const tk = (n, sport, competition, title, up, down) => ({id: '70000000-0000-4000-8000-00000000000' + n, author_id: '88f58f66-b74f-4aa2-8b92-23845678cec' + n, author: 'aficion_' + n, sport, competition,
-    title, body: 'Porque sí.', created_at: new Date(Date.now() - 864e5).toISOString(), upvotes: up, downvotes: down, my_vote: null});
+  const tk = (n, sport, competition, title, up, down, body) => ({id: '70000000-0000-4000-8000-00000000000' + n, author_id: '88f58f66-b74f-4aa2-8b92-23845678cec' + n, author: 'aficion_' + n, sport, competition,
+    title, body: body || 'Porque sí.', created_at: new Date(Date.now() - 864e5).toISOString(), upvotes: up, downvotes: down, my_vote: null});
   const list = [tk(1, 'nfl', 'NFL', 'Buffalo ganará la AFC esta temporada', 11, 2), tk(2, 'nfl', 'NFL', 'Un corredor será el MVP', 2, 3),
     tk(3, 'football', 'champions', 'El Arsenal llegará más lejos que el City en esta Champions', 7, 3), tk(4, 'nfl', 'NFL', 'Este ya se selló', 40, 2),
-    tk(5, 'champions', 'champions', 'Joselu, el fichaje que acabaría llevando al Madrid a Wembley', 30, 3), tk(6, 'nfl', 'NFL', 'La apuesta que salió mal con Aaron Rodgers y los Jets', 30, 3)];
+    tk(5, 'champions', 'champions', 'Joselu, el fichaje que acabaría llevando al Madrid a Wembley', 30, 3, 'Ya lo vimos.\n\nEditorial CAM SPORTS.'), tk(6, 'nfl', 'NFL', 'La apuesta que salió mal con Aaron Rodgers y los Jets', 30, 3, 'Ya lo vimos.\n\nEditorial CAM SPORTS.')];
   F.rpc.ae_public_take_feed = a => ({data: list.filter(t => !a?.p_sport || a.p_sport === 'all' || t.sport === a.p_sport).map(t => ({...t})), error: null});
   F.rpc.ae_public_take_verdicts = () => ({data: [{take_id: list[3].id, outcome: 'hit'}], error: null});
   F.rpc.ae_vote_free_take = a => ({data: a.p_value, error: null});
@@ -42,10 +42,10 @@ STATE = """() => {
   const sem = document.body.dataset.camSection === 'nfl' ? '#camNflSemana' : '#camFootballSemana';
   return {
     tab: document.body.dataset.camTab, tabs: [...document.querySelectorAll('.cam-section-tab')].map(b => b.textContent),
-    order: [sem + ' .cam-ns-sides', '.cam-hoy-ticket', '#camHoyRankList'].map(top),
+    order: [sem + ' .cam-ns-sides', '#camHoy .cam-boleto:not([hidden]) .cam-boleto-card', '#camHoyRankList'].map(top),
     hidden: ['#nflRankings', '#championsRankings', '#camSportNewsCommunity', '#camNflScore', '#camFootballScore', '#freeTakesFeed', '#camNflQuiniela', '#camFootballQuiniela'].filter(s => top(s) != null),
-    take: document.querySelector('.cam-hoy-take-title')?.textContent, league: document.querySelector('.cam-hoy-ticket-top > :last-child')?.textContent, trend: [...document.querySelectorAll('#camHoyRankList .ae-rank-trend')].map(n => n.textContent),
-    pct: /\\d+ ?%/.test(document.querySelector('.cam-hoy-take')?.textContent || ''),
+    take: document.querySelector('#camHoy .cam-boleto:not([hidden]) .cam-boleto-title')?.textContent, league: document.querySelector('#camHoy .cam-boleto:not([hidden]) .cam-boleto-top > :last-child')?.textContent, trend: [...document.querySelectorAll('#camHoyRankList .ae-rank-trend')].map(n => n.textContent),
+    pct: /\\d+ ?%/.test(document.querySelector('#camHoy .cam-boleto:not([hidden])')?.textContent || ''),
     small: [...document.querySelectorAll('#camHoy button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 44).map(b => b.textContent),
     over: document.documentElement.scrollWidth - innerWidth
   };
@@ -124,20 +124,20 @@ with fp.full_page(BASE + DATA, width=390) as page:
     page.click('.cam-intro-info'); page.wait_for_timeout(400)
     assert page.evaluate("() => camIntro.isOpen()"), 'la «i» no abre'
     page.evaluate("() => camIntro.close()"); page.wait_for_timeout(500)
-    page.click('.cam-hoy-choice.is-yes'); page.wait_for_timeout(400)
+    page.click('#camHoy .cam-boleto:not([hidden]) .cam-boleto-choice.is-yes'); page.wait_for_timeout(400)
     assert not page.evaluate(votes), 'votó sin sesión'
 
 with fp.full_page(BASE + DATA + USER, width=390) as page:
     go(page, 'NFL')
-    page.click('.cam-hoy-choice.is-yes'); page.wait_for_timeout(500)
+    page.click('#camHoy .cam-boleto:not([hidden]) .cam-boleto-choice.is-yes'); page.wait_for_timeout(500)
     assert [v['p_value'] for v in page.evaluate(votes)] == [1], page.evaluate(votes)
-    text = page.inner_text('.cam-hoy-take')
+    text = page.inner_text('#camHoy .cam-boleto:not([hidden])')
     assert 'Dijiste: Va a pasar' in text and 'Comentar' in text and '%' not in text, text
-    page.click('.cam-hoy-choice.is-plain'); page.wait_for_timeout(300)
-    assert page.inner_text('.cam-hoy-take-title') == 'Un corredor será el MVP', 'siguiente Take'
+    page.click('#camHoy .cam-boleto:not([hidden]) .cam-boleto-choice.is-plain'); page.wait_for_timeout(300)
+    assert page.inner_text('#camHoy .cam-boleto:not([hidden]) .cam-boleto-title') == 'Un corredor será el MVP', 'siguiente Take'
     page.evaluate("() => { window.__fake.rpc.ae_vote_free_take = () => ({data: null, error: {message: 'x'}}); }")
-    page.click('.cam-hoy-choice.is-no'); page.wait_for_timeout(300)
-    assert 'No se guardó tu voto' in page.inner_text('.cam-hoy-take')
+    page.click('#camHoy .cam-boleto:not([hidden]) .cam-boleto-choice.is-no'); page.wait_for_timeout(300)
+    assert 'No se guardó tu voto' in page.inner_text('#camHoy .cam-boleto:not([hidden])')
 
 with fp.full_page(BASE + DATA + USER, dark=True, width=1366) as page:
     for category in ('NFL', 'Fútbol'):

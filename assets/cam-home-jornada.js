@@ -1,4 +1,4 @@
-/* CAM SPORTS · Inicio. Takes y noticias con los listados originales.
+/* CAM SPORTS · Inicio. El Take del día (cam-take-boleto.js) y las noticias.
    Los próximos partidos alimentan los atajos de NFL y Fútbol. */
 (() => {
   'use strict';
@@ -16,7 +16,6 @@
   const state = {
     loadedAt: 0, loading: false,
     nfl: [], football: [], gamesOk: false,
-    takes: [], takesOk: false, takesError: false, takeReplyCounts: null, takeViewerId: null,
     ev: null, evLoadedAt: 0, evLoading: false, evDirty: false
   };
 
@@ -147,69 +146,16 @@
     return { section, list };
   }
   const rows = {
-    news: row('news', 'Últimas noticias', { text: 'Ver todas ›', aria: 'Ver todas las noticias', href: '#todas-las-noticias', archive: 'Todas' }),
-    takes: row('takes', 'Takes de la comunidad')
+    news: row('news', 'Últimas noticias', { text: 'Ver todas ›', aria: 'Ver todas las noticias', href: '#todas-las-noticias', archive: 'Todas' })
   };
   // El Ágora añade la firma y los accesos a la competición en Inicio.
   const shortcutDisclosure = el('details', null, 'cam-hj-shortcuts-disclosure');
   shortcutDisclosure.append(el('summary', 'Demuestra tu conocimiento', 'cam-desk-rail-toggle'), shortcuts);
-  root.append(head, shortcutDisclosure, rows.news.section, rows.takes.section);
+  root.append(head, shortcutDisclosure, rows.news.section);
 
-  // Una sola comunidad: reutiliza los listados reales y sus votos/respuestas.
-  // Cada filtro conserva su lista y usa el mismo carrusel horizontal nativo.
-  let takeView = 'recent';
-  const takeViews = new Map();
-  const takeFilters = el('div', null, 'cam-take-filters', { role: 'group', 'aria-label': 'Orden de los Takes' });
-  rows.takes.list.id = 'camHomeTakesRecent';
-  function takeTrack(list, label) {
-    list.classList.add('cam-home-takes-track');
-    list.setAttribute('tabindex', '0');
-    list.setAttribute('aria-label', label);
-    list.setAttribute('aria-roledescription', 'carrusel');
-  }
-  takeTrack(rows.takes.list, 'Takes recientes');
-  const takeButtons = new Map();
-  for (const [key, label, id] of [
-    ['recent', 'Recientes', 'camHomeTakesRecent'],
-    ['positive', 'Populares', 'aeHomeTakesPopular'],
-    ['negative', 'Impopulares', 'aeHomeTakesUnpopular']
-  ]) {
-    const button = el('button', label, 'cam-take-filter', { type: 'button', 'aria-controls': id, 'aria-pressed': String(key === takeView) });
-    button.addEventListener('click', () => selectTakeView(key));
-    takeButtons.set(key, button);
-    takeFilters.append(button);
-  }
-  rows.takes.section.querySelector('.cam-hj-head').after(takeFilters);
-  function selectTakeView(key) {
-    takeView = key;
-    rows.takes.section.dataset.takeView = key;
-    rows.takes.list.hidden = key !== 'recent';
-    for (const [view, button] of takeButtons) button.setAttribute('aria-pressed', String(view === key));
-    for (const [view, entry] of takeViews) entry.node.hidden = view !== key;
-  }
-  function mountTakeViews() {
-    for (const [key, id] of [['positive', 'aeHomeTakesPopular'], ['negative', 'aeHomeTakesUnpopular']]) {
-      const node = document.getElementById(id);
-      if (!node || takeViews.has(key)) continue;
-      const mark = document.createComment(' cam-home: ' + id + ' ');
-      node.before(mark);
-      takeViews.set(key, { node, mark });
-      rows.takes.section.append(node);
-      const list = node.querySelector('ol');
-      takeTrack(list, key === 'positive' ? 'Takes populares' : 'Takes impopulares');
-    }
-    selectTakeView(takeView);
-  }
-  function returnTakeViews() {
-    for (const { node, mark } of takeViews.values()) {
-      node.hidden = false;
-      const list = node.querySelector('ol');
-      list.classList.remove('cam-home-takes-track');
-      for (const attribute of ['tabindex', 'aria-label', 'aria-roledescription']) list.removeAttribute(attribute);
-      if (mark.parentNode) mark.replaceWith(node);
-    }
-    takeViews.clear();
-  }
+  // El Take del día: un solo Take para votar ahí mismo (cam-take-boleto.js). Los demás, en Takes.
+  const take = window.camTakeBoleto?.create({ id: 'camHomeTakeTitle', title: 'El Take del día', more: 'Ver todos ›', daily: true, active });
+  if (take) root.append(take.node);
 
   function place() {
     if (root.closest('#camDeskLayout')) return;
@@ -268,6 +214,12 @@
     if (!c || state.evLoading) return;
     state.evLoading = true;
     try { await loadEvent(c); } finally { state.evLoading = false; }
+  }
+  // La quiniela que cierra antes: el primer partido abierto de NFL o de Fútbol.
+  function nextQuiniela() {
+    const [first] = ['nfl', 'football'].map(sport => ({ sport, game: state[sport].find(isOpen) })).filter(x => x.game)
+      .sort((a, b) => Date.parse(a.game.kickoff) - Date.parse(b.game.kickoff));
+    return first ? { sport: first.sport, kickoff: first.game.kickoff } : null;
   }
   // Los partidos ya vienen ordenados por hora. Se vuelve a comprobar el cierre al tocar.
   function playQuiniela(sport) {
@@ -456,17 +408,6 @@
     fill(rows.news, shown.map(newsCard));
   }
 
-  /* ---------- Takes de la comunidad ---------- */
-  function takeCard(t) {
-    return window.camHomeTakeCard(t,'recent',state.takeReplyCounts,state.takeViewerId);
-  }
-  function paintTakes() {
-    const cards = state.takes.map(takeCard);
-    if (!cards.length) cards.push(el('p', state.takesOk ? 'Aún no hay Takes.' : state.takesError ? 'No se pudieron cargar los Takes.' : 'Cargando Takes…', 'cam-hj-empty'));
-    fill(rows.takes, cards);
-    rows.takes.list.dataset.camContentState = state.takesOk ? (state.takes.length ? 'ready' : 'empty') : state.takesError ? 'error' : 'loading';
-  }
-
   /* ---------- datos ---------- */
   async function load(force) {
     const c = client();
@@ -479,37 +420,18 @@
       const open = table => c.from(table).select('id,kickoff,status,picks_open,odds_locked_at')
         .eq('status', 'scheduled').eq('picks_open', true).not('odds_locked_at', 'is', null)
         .gt('kickoff', since).order('kickoff', { ascending: true }).limit(MAX_GAMES);
-      const [nfl, football, takes] = await Promise.all([
+      const [nfl, football] = await Promise.all([
         open('cam_nfl_games'),
         open('cam_football_games'),
-        c.rpc('ae_public_take_feed', { p_sport: 'all' }),
         // Evento especial: una o dos llamadas públicas (el estado y, si aún no hay cuadro, «Tus 8»).
         loadEvent(c)
       ]);
       state.gamesOk = !nfl.error && !football.error;
       if (!nfl.error) state.nfl = (nfl.data || []).filter(isOpen).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
       if (!football.error) state.football = (football.data || []).filter(isOpen).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
-      state.takesOk = !takes.error;
-      state.takesError = Boolean(takes.error);
-      if (!takes.error) state.takes = Array.isArray(takes.data) ? takes.data : [];
-      if (!takes.error) {
-        const takeIds=state.takes.map(t=>String(t.id));
-        // 15 dic 2026: la base de datos cuenta como mucho 30 Takes por llamada y aquí hay más;
-        // camTakeReplyCounts los pide por tandas para que ninguno salga con 0 comentarios.
-        const [counts,viewer]=await Promise.all([
-          !takeIds.length ? Promise.resolve({data:new Map()})
-            : typeof window.camTakeReplyCounts==='function' ? window.camTakeReplyCounts(c,takeIds)
-            : c.rpc('ae_public_take_reply_counts',{p_take_ids:takeIds.slice(0,30)})
-              .then(r=>r.error?r:{data:new Map((r.data||[]).map(x=>[String(x.take_id),Math.max(0,Number(x.reply_count)||0)]))}),
-          c.auth.getUser().catch(()=>({data:{user:null}}))
-        ]);
-        state.takeReplyCounts=counts.error ? null : counts.data;
-        state.takeViewerId=viewer.data?.user?.id||null;
-      }
       state.loadedAt = now();
     } catch (error) {
-      if (!state.takesOk) state.takesError = true;
-      console.warn('Tu jornada: no se pudieron cargar los partidos o los Takes.', error);
+      console.warn('Tu jornada: no se pudieron cargar los partidos.', error);
     } finally {
       state.loading = false;
       if (active()) paint();
@@ -522,7 +444,7 @@
     today.textContent = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
     paintShortcutCounts();
     paintNews();
-    paintTakes();
+    document.dispatchEvent(new CustomEvent('cam:home-painted'));
   }
   let on = false;
   function sync() {
@@ -533,12 +455,12 @@
       root.hidden = !on;
       document.body.classList.toggle('cam-home-jornada', on);
       if (on) {
-        mountTakeViews();
         paint();
+        take?.show();
         void load(false);
         // Vuelve de la Liguilla: puede haber guardado sus 8 o su cuadro.
         if (state.evDirty) { state.evDirty = false; void refreshEvent(); }
-      } else returnTakeViews();
+      }
     }
   }
   const repaint = () => { if (on) paint(); };
@@ -559,7 +481,6 @@
       return result;
     };
   }
-  document.addEventListener('ae:takes-updated', () => { state.loadedAt = 0; if (on) void load(true); });
   // Al entrar o salir de la cuenta cambia lo propio de la Liguilla (tus 8, tu cuadro).
   try {
     client()?.auth?.onAuthStateChange?.(() => {
@@ -567,9 +488,9 @@
     });
   } catch {}
   // Al volver a la página (otra app, otra pestaña) se refresca si pasaron 5 min.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && on) void load(false); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && on) { void load(false); take?.show(); } });
   window.addEventListener('pageshow', sync);
   sync();
 
-  window.camHomeJornada = Object.freeze({ refresh: () => load(true), repaint, playQuiniela, _state: () => state });
+  window.camHomeJornada = Object.freeze({ refresh: () => load(true), repaint, playQuiniela, nextQuiniela, _state: () => state });
 })();

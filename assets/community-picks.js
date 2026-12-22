@@ -407,9 +407,13 @@ function streamCard(p,viewerId){
  if(!choices.length)legList.append(el('li',title||'Pronóstico','cam-pk-leg cam-pk-choice'));
  if(combo){
    const tag=el('p',null,'cam-pk-kind');
-   tag.append(el('span','Combinada','cam-pk-combo'));
-   main.append(tag,el('p',comboSummary(p,choices,legs),'cam-pk-summary'));
+   tag.append(el('span','Parlay · '+choices.length+' selecciones','cam-pk-combo'));
+   main.append(tag);
+   if(!redundant)main.append(el('p',title,'cam-pk-summary'));
  }else{
+   const tag=el('p',null,'cam-pk-kind');
+   tag.append(el('span','Directa · 1 selección','cam-pk-combo'));
+   main.append(tag);
    // Un título escrito por el Chef se conserva; los automáticos repiten el partido.
    if(!redundant)main.append(el('h3',title,'cam-pk-title'));
    main.append(legList);
@@ -418,6 +422,14 @@ function streamCard(p,viewerId){
  odds.setAttribute('aria-label','Momio '+momioText(p.american_odds));
  body.append(main,odds);
  n.append(body);
+ if(combo){
+   const preview=el('ol',null,'cpOrderPreview');
+   for(const {leg,selection} of choices.slice(0,2)){
+     const display=pickSelectionDisplay(selection,leg.sport);
+     preview.append(el('li',[display.choice||leg.event,display.market].filter(Boolean).join(' · ')));
+   }
+   n.append(preview);
+ }
  // Desplegado: selecciones, Liga de Chefs, análisis y ficha completa.
  const panel=el('div',null,'cam-pk-panel');
  panel.id='camPkPanel-'+String(p.id||Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g,'');
@@ -470,17 +482,14 @@ function streamCard(p,viewerId){
    share.classList.add('cam-pk-share');
    actions.append(share);
  }
- // Combinadas: «Ver las N selecciones» bajo el resumen abre hacia abajo.
- // Sencillos: «Detalles» al final de las acciones (análisis y ficha).
- const closedText=combo?'Ver las '+choices.length+' selecciones':'Detalles';
- const openText=combo?'Ocultar selecciones':'Ocultar';
+ const closedText=choices.length>2?'Ver '+(choices.length-2)+' más':'Detalles';
+ const openText='Ocultar';
  const toggleLabel=el('span',closedText,'cam-pk-toggle-label');
  const toggle=button('',()=>setOpen(n.dataset.open!=='true'));
  toggle.classList.add('cam-pk-toggle');
- if(combo)toggle.classList.add('cam-pk-toggle-combo');
  toggle.setAttribute('aria-controls',panel.id);
  toggle.append(toggleLabel,chevronIcon());
- if(combo)main.append(toggle);else actions.append(toggle);
+ actions.append(toggle);
  n.append(actions);
  function setOpen(value){
    n.dataset.open=String(value);
@@ -562,6 +571,34 @@ async function vote(p,value,b){if(!['pending','approved'].includes(p.moderation_
 // «Ver todos los Picks». La función queda para quien la llame y limpia el modo
 // antiguo (clase, altura medida, aviso «Desliza…» y tabindex).
 const FEED_VISIBLE=6;
+let feedOrder='recent',latestPicks=[];
+function orderedPicks(rows,order){
+ // El servidor entrega los más nuevos primero. El orden estable conserva los empates.
+ if(order==='recent')return rows;
+ const direction=order==='risk'?-1:1;
+ return rows.map(p=>({p,count:ticketChoices(p).length}))
+  .sort((a,b)=>direction*(a.count-b.count)).map(entry=>entry.p);
+}
+function paintLatestPicks(){
+ const feed=$('cpFeed');
+ const rows=orderedPicks(latestPicks,feedOrder);
+ feed.replaceChildren(...rows.slice(0,FEED_VISIBLE).map(p=>card(p,false,false,currentViewerId,'stream')));
+ feed.dataset.camMore=String(Math.max(0,rows.length-FEED_VISIBLE));
+ sizeFeedWindow();
+}
+function bindPickOrder(){
+ const group=$('cpPickOrder');
+ if(!group)return;
+ const hints={recent:'Más recientes primero',risk:'Más selecciones primero',safe:'Menos selecciones primero · Sin garantía de acierto'};
+ group.addEventListener('click',event=>{
+   const order=event.target.closest('button[data-order]')?.dataset.order;
+   if(!order||!hints[order]||feedOrder===order)return;
+   feedOrder=order;
+   for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.order===order));
+   $('cpOrderHint').querySelector('span').textContent=hints[order];
+   if(latestPicks.length)paintLatestPicks();
+ });
+}
 function sizeFeedWindow(){
  const feed=$('cpFeed'),hint=$('cpFeedScrollHint');if(!feed)return;
  feed.classList.remove('ae-picks-feed-scrollable');
@@ -675,19 +712,15 @@ async function load(){
    ]);
    if(seq!==request)return;if(feed.error)throw feed.error;
    currentViewerId=session.data?.user?.id||null;
-   const feedEl=$('cpFeed');
-   // Picks moderno: los primeros Picks en el flujo de la página (sin scroll
-   // propio); el resto en «Ver todos los Picks». El botón nunca se recrea.
-   feedEl.replaceChildren(...(feed.data||[]).slice(0,FEED_VISIBLE).map(p=>card(p,false,false,currentViewerId,'stream')));
-   feedEl.dataset.camMore=String(Math.max(0,(feed.data||[]).length-FEED_VISIBLE));
-   sizeFeedWindow();
+   latestPicks=feed.data||[];
+   paintLatestPicks();
    $('cpStatus').textContent=feed.data?.length?'':'Aún sin Picks activos.';
    $('cpFeed').dataset.camContentState=feed.data?.length?'ready':'empty';
    const viewAll=$('cpViewAll');
    if(viewAll?.firstChild)viewAll.firstChild.textContent=feed.data?.length?'Ver todos los Picks ':'Ver historial ';
    loaded=true;
    await Promise.all([loadRanking(),loadModeration(),loadChefLists(),loadSettlement(),loadSettleHistory()]);
- }catch(e){if(seq!==request)return;$('cpFeed').dataset.camContentState='error';$('cpFeed').replaceChildren();sizeFeedWindow();$('cpStatus').textContent='No pudimos cargar los Picks. '+message(e);}
+ }catch(e){if(seq!==request)return;latestPicks=[];$('cpFeed').dataset.camContentState='error';$('cpFeed').replaceChildren();sizeFeedWindow();$('cpStatus').textContent='No pudimos cargar los Picks. '+message(e);}
  finally{finishEntrance?.();}
 }
 function row(label,cls){const li=el('li',null,cls||'ae-cp-leader');li.append(el('span',label));return li;}
@@ -1747,6 +1780,7 @@ function openPickComposer(){
 // Public entry point for "¿Eres Chef? Publicar Pick" from any section.
 window.aeOpenPickComposer=openPickComposer;
 document.addEventListener('DOMContentLoaded',()=>{
+ bindPickOrder();
  buildComposer();
  $('cpPublishCta')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openPickComposer();});
  $('cpComposeClose')?.addEventListener('click',()=>closePickComposer());
