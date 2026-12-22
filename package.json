@@ -15,7 +15,7 @@
     "test:seo": "node tests/article-seo.mjs",
     "test:news-loading": "node tests/news-loading.mjs && node tests/home-first-load-stability.mjs && node tests/news-card-interactions.mjs",
     "test:football:points": "node tests/football-automatic-points.mjs && node tests/football-automatic-sync.mjs && node tests/football-automatic-points-browser.cjs",
-    "test:quiniela:competition": "node tests/quiniela-streaks.cjs && node tests/banner-competition-browser.cjs",
+    "test:quiniela:competition": "python3 -B tests/quiniela-tabla.py && node tests/banner-competition-browser.cjs",
     "test:quiniela:profile": "node tests/profile-quiniela.mjs && node tests/profile-loading.mjs",
     "test:browser": "node tests/browser.cjs",
     "test": "npm run test:loading && npm run test:database && npm run test:news-loading && npm run test:picks && npm run test:auth && npm run test:drafts && npm run test:editor && npm run test:browser && npm run test:mobile-nav && npm run test:opinions-banners && npm run test:site-banners && npm run test:performance",

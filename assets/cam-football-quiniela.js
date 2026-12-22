@@ -33,11 +33,6 @@
     return get('year')+'-'+get('month')+'-'+get('day');
   };
   const gameDay=game=>torontoDate(game.kickoff);
-  const monthOf=g=>{
-    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Toronto',year:'numeric',month:'2-digit'}).formatToParts(new Date(g.kickoff));
-    const value=k=>parts.find(p=>p.type===k)?.value||'';
-    return value('year')+'-'+value('month');
-  };
   const now=()=>Date.now();
   // La temporada europea empieza en julio; la de Liga MX se nombra por su año de inicio.
   const seasonGuess=()=>{const d=new Date();return d.getUTCFullYear()-(d.getUTCMonth()<6?1:0);};
@@ -89,7 +84,7 @@
   // Si la persona elige una liga, se respeta. Sin partidos abiertos: Liga MX o la primera que tenga calendario.
   let leagueChosen=false;
   let competition='ligamx',season=seasonGuess(),matchday=1,dayKey=null;
-  let scope='all',showAll=false,loading=false,loaded=false,saving=false,request=0,rankingRequest=0;
+  let loading=false,loaded=false,saving=false,request=0;
   let loadError='',changingCompetition=false,competitionRequest=0,mineRequest=0;
 
   function announce(){document.dispatchEvent(new CustomEvent('cam:football-quiniela-data'));}
@@ -174,7 +169,7 @@
       $('camFootballGames')?.replaceChildren(el('p',
         'No podemos mostrar la jornada ahora mismo. Inténtalo de nuevo en unos minutos; '+
         'los pronósticos que ya guardaste siguen a salvo.','cam-nfl-empty'));
-      $('camFootballRanking')?.replaceChildren(el('p','Clasificación no disponible mientras falle la conexión.'));
+      void paintRanking();
       for(const id of ['camFootballSave','camFootballSaveDay']){const b=$(id);if(b)b.disabled=true;}
       renderAdmin();
     }finally{loading=false;announce();finishEntrance?.();}
@@ -225,12 +220,6 @@
   const teamName=id=>teams.get(id)?.short_name||teams.get(id)?.name||id;
   const teamAbbr=id=>teams.get(id)?.abbreviation||id;
 
-  function pickResultFor(game,pick){
-    if(!pick)return null;
-    if(game.status==='cancelled')return 'void';
-    if(game.status!=='final'||!game.outcome)return null;
-    return pick.pick===game.outcome?'correct':'incorrect';
-  }
   // Ilustraciones CAM propias en un atlas transparente: cuatro columnas y dos
   // filas (día/noche). El tema cambia la fila sin filtros ni fondos añadidos.
   const LEAGUE_LOGOS={laliga:'0%',champions:'33.333333%',ligamx:'66.666667%',premier:'100%'};
@@ -253,7 +242,7 @@
     const ticket=++competitionRequest;
     competition=id;
     if(!seasons().includes(season))season=seasons()[0]||season;
-    matchday=chooseRound();dayKey=null;showAll=false;
+    matchday=chooseRound();dayKey=null;
     changingCompetition=true;loadError='';mine.clear();paintNav();paintGames();announce();
     try{
       await loadMine();
@@ -599,7 +588,7 @@
     if(g&&g.competition!==competition&&!await selectCompetition(g.competition))return;
     if(g&&Number(g.season)!==season){season=Number(g.season);await loadMine();recover();}
     window.camSectionTabs?.select?.('quiniela',{scroll:false});
-    if(g){matchday=Number(g.matchday);dayKey=gameDay(g);setQuinielaView('jornada');paintGames();}
+    if(g){matchday=Number(g.matchday);dayKey=gameDay(g);sizeGameViewport();paintGames();}
     requestAnimationFrame(()=>{
       const card=g&&$('camFootballGames')?.querySelector('[data-game-id="'+CSS.escape(g.id)+'"]');
       if(card){card.tabIndex=-1;card.focus({preventScroll:true});}
@@ -610,127 +599,8 @@
     if(pick==='draw')return 'Empate';
     return teamName(pick==='home'?g.home_id:g.away_id);
   }
-  function setQuinielaView(view){
-    if(!['jornada','month','all'].includes(view))return;
-    const ranking=$('camFootballQuinielaStandings');
-    if(ranking)ranking.hidden=false;
-    for(const tab of $('camFootballViewTabs')?.querySelectorAll('[data-view]')||[]){
-      const selected=tab.dataset.view===view;
-      tab.setAttribute('aria-pressed',String(selected));
-      tab.setAttribute('aria-expanded',String(selected));
-    }
-    if(view!=='jornada'){scope=view;showAll=false;paintRanking();}
-    else sizeGameViewport();
-  }
-  $('camFootballViewTabs')?.addEventListener('click',event=>{
-    const tab=event.target.closest('button[data-view]');
-    if(tab)setQuinielaView(tab.dataset.view);
-  });
-  async function paintRanking(){
-    const target=$('camFootballRanking');if(!target)return;
-    const finishEntrance=window.camPageLoader?.begin?.();
-    const ticket=++rankingRequest;
-    const rankingScope=scope,rankingSeason=season,rankingCompetition=competition;
-    target.replaceChildren(el('p','Cargando clasificación…'));
-    const selected=roundGames()[0]||inScope()[0];
-    const month=selected?monthOf(selected):new Date().toISOString().slice(0,7);
-    const caption=$('camFootballRankingCaption');
-    if(caption)caption.textContent=scope==='all'?'Histórico · Todas las temporadas con resultados confirmados.':'Clasificación mensual · '+month;
-    try{
-      const rows=await run(client().rpc('cam_football_leaderboard',{
-        p_scope:rankingScope,p_season:rankingSeason,p_competition:rankingCompetition,
-        p_matchday:rankingScope==='matchday'?matchday:null,p_month:rankingScope==='month'?month:null,
-      }));
-      if(ticket!==rankingRequest)return;
-      target.replaceChildren();
-      if(!rows?.length){
-        if(window.CamQuinielaStandings)window.CamQuinielaStandings.empty(target,()=>setQuinielaView('jornada'));
-        else target.append(el('p','Todavía no hay resultados definitivos en este periodo.','cam-nfl-empty'));
-        return;
-      }
-      const table=el('table',null,'cam-nfl-table');
-      const head=el('thead');const tr=el('tr');
-      for(const cell of ['#','Usuario','Aciertos','% acierto','Pts'])tr.append(el('th',cell));
-      head.append(tr);table.append(head);
-      const body=el('tbody');
-      const visibleRows=rows.slice(0,showAll?500:10);
-      const own=rows.find(line=>line.user_id===user?.id);
-      if(own&&!visibleRows.includes(own))visibleRows.push(own);
-      for(const line of visibleRows){
-        const r=el('tr');
-        r.append(el('td',line.rank_position));
-        const c=el('td');const a=el('button','@'+line.username,'cam-nfl-link');a.type='button';
-        a.addEventListener('click',()=>window.openAePublicProfile?.(line.user_id));
-        c.append(a);
-        const details=el('details',null,'cam-nfl-ranking-details');
-        details.append(el('summary','Ver pronósticos finalizados'));
-        const content=el('div',null,'cam-nfl-ranking-picks');
-        details.append(content);
-        let breakdownTask=null;
-        const loadBreakdown=()=>{
-          if(breakdownTask)return breakdownTask;
-          if(content.dataset.loaded==='yes')return Promise.resolve();
-          breakdownTask=(async()=>{
-          content.dataset.loaded='loading';
-          content.replaceChildren(el('p','Consultando resultados…'));
-          try{
-            const picks=await run(client().rpc('cam_football_public_pick_breakdown',{
-              p_user_id:line.user_id,p_season:rankingScope==='all'?null:rankingSeason,p_competition:rankingCompetition,
-              p_matchday:rankingScope==='matchday'?matchday:null
-            }));
-            if(!details.isConnected)return;
-            content.replaceChildren();
-            const lookup=new Map(games.map(g=>[g.id,g]));
-            const missing=[...new Set((picks||[]).map(p=>p.game_id).filter(id=>!lookup.has(id)))];
-            if(missing.length){
-              const older=await run(client().from('cam_football_games').select('*').in('id',missing));
-              for(const game of older||[])lookup.set(game.id,game);
-            }
-            if(!details.isConnected)return;
-            if(missing.some(id=>!lookup.has(id)))throw Error('Faltan resultados para calcular la racha.');
-            const relevant=(picks||[]).filter(p=>{
-              const game=lookup.get(p.game_id);
-              return game&&(rankingScope!=='month'||monthOf(game)===month);
-            });
-            // En la clasificación solo se usan para la racha y los últimos resultados.
-            const compact=!!details.closest('.cam-q-detail-row');
-            if(!relevant.length&&!compact)content.append(el('p','Aún no hay pronósticos resueltos.'));
-            for(const pick of compact?[]:relevant.slice(0,60)){
-              const game=lookup.get(pick.game_id);
-              const row=el('div',null,'cam-nfl-ranking-pick');
-              row.dataset.result=pickResultFor(game,pick)||'';
-              row.append(el('p',roundName(game.matchday)+' · '+pick.awarded_points+' pts'));
-              row.append(el('p',teamName(game.home_id)+' vs '+teamName(game.away_id)+
-                ' · eligió '+pickLabel(game,pick.pick),'cam-nfl-ranking-pick-detail'));
-              content.append(row);
-            }
-            details.dispatchEvent(new CustomEvent('cam:quiniela-results',{detail:{results:relevant.map(pick=>({
-              id:pick.game_id,kickoff:lookup.get(pick.game_id).kickoff,result:pickResultFor(lookup.get(pick.game_id),pick)
-            }))}}));
-            content.dataset.loaded='yes';
-          }catch(err){
-            content.replaceChildren(el('p','No se pudo cargar el desglose: '+err.message));
-            delete content.dataset.loaded;
-            details.dispatchEvent(new CustomEvent('cam:quiniela-results',{detail:{error:true}}));
-          }
-          })().finally(()=>{breakdownTask=null;});
-          return breakdownTask;
-        };
-        details.loadQuinielaResults=loadBreakdown;
-        details.addEventListener('toggle',()=>{if(details.open)void loadBreakdown();});
-        c.append(details);
-        r.append(c,el('td',line.hits+'/'+line.resolved),el('td',line.accuracy+' %'),el('td',line.points));
-        body.append(r);
-      }
-      table.append(body);target.append(table);
-      window.CamQuinielaStandings?.enhance(target,{rows,visibleRows,userId:user?.id,
-        share:{sport:'football',competition:competitionName(rankingCompetition),competitionId:rankingCompetition,
-          scope:rankingScope,month:rankingScope==='month'?month:'',season:rankingSeason}});
-      if(rows.length>10)target.append(button(showAll?'Ver Top 10':'Ver clasificación completa',
-        ()=>{showAll=!showAll;paintRanking();},'cam-nfl-more'));
-    }catch(error){if(ticket===rankingRequest){target.replaceChildren(el('p','Ranking no disponible: '+error.message));}}
-    finally{finishEntrance?.();}
-  }
+  // 22 dic 2026: la clasificación y El Olimpo los pinta cam-quiniela-standings.js.
+  function paintRanking(){return window.CamQuinielaStandings?.refresh('football',{userId:user?.id,competition});}
   function renderAdmin(){
     // Football is automatic. No per-game or per-round administration is required.
     const target=$('camFootballAdmin');
@@ -751,13 +621,6 @@
     });
     $('camFootballSave')?.addEventListener('click',()=>persist('round'));
     $('camFootballSaveDay')?.addEventListener('click',()=>persist('day'));
-    const tabs=$('camFootballRankingTabs');
-    tabs?.addEventListener('click',event=>{
-      const tab=event.target.closest('button[data-scope]');if(!tab)return;
-      scope=tab.dataset.scope;showAll=false;
-      for(const btn of tabs.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn===tab));
-      paintRanking();
-    });
     $('camFootballLogin')?.addEventListener('click',()=>window.openUserAuthModal?.());
     client()?.auth?.onAuthStateChange?.(()=>setTimeout(async()=>{
       const was=user?.id;await loadSession();

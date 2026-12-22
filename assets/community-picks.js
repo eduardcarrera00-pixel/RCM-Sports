@@ -744,6 +744,9 @@ const chefDay=value=>value?new Intl.DateTimeFormat('es',{day:'numeric',month:'sh
 // por donde puede partirse, así nunca queda «madridista_en_…» ni una letra suelta.
 function chefName(name,cls='cam-cl-name'){
  const n=el('span',null,cls);
+ // El cuerpo baja con la palabra más larga: «marcoramireztrejo12» cabe en una línea.
+ const long=Math.max(...String(name||'Aficionado').split('_').map(part=>part.length));
+ n.style.setProperty('--cl-long',long);n.classList.toggle('is-long',long>13);
  String(name||'Aficionado').split('_').forEach((part,i)=>{
    if(i){n.append(el('span','_','cam-cl-us'),document.createElement('wbr'));}
    if(part)n.append(el('span',part,'cam-cl-word'));
@@ -876,6 +879,8 @@ function laurelMark(){
  }
  return svg;
 }
+// Las mismas piezas para la clasificación de las quinielas (cam-quiniela-standings.js).
+window.CamTablaLiga=Object.freeze({name:chefName,crest:chefCrest,form:chefForm,chevron:()=>chevronIcon(),laurel:laurelMark,month:chefMonth,day:chefDay,momio:value=>momioText(value)});
 function paintChefTable(){
  const list=$('cpLeaderboard'),state=chefTables.get(chefPeriod);
  if(!list)return;

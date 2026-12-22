@@ -1101,8 +1101,7 @@
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-title { color:var(--cam-calm-ink)!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-category { color:var(--cam-calm-action)!important; padding:0!important; border:0!important; background:none!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-meta { position:static!important; align-self:flex-start!important; text-align:left!important; color:var(--cam-calm-muted)!important; }
-    html body[data-cam-sport-page] #camDeskAside :is(#camNflViewTabs,#camFootballViewTabs,.cam-ns-block,.cam-quiniela-ranking) { border-radius:16px!important; }
-    html body[data-cam-sport-page] #camDeskAside :is(#camNflViewTabs,#camFootballViewTabs) button { border-radius:12px!important; }
+    html body[data-cam-sport-page] #camDeskAside :is(.cam-ns-block,.cam-quiniela-ranking) { border-radius:16px!important; }
     html body[data-cam-sport-page] #camDeskAside :is(#camNflScore,#camFootballScore) details { border-radius:12px!important; }
 
     /* Actualidad retains its own two-column layout and generous lead. */

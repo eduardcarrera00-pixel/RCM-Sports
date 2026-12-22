@@ -1,5 +1,9 @@
-/* Shared presentation for NFL and football. Scores and ranking order stay on
- * the server. Extra statistics use only the existing final-only breakdown. */
+/* CAM SPORTS · Clasificación de las quinielas NFL y Fútbol (22 dic 2026).
+ * La misma tabla y El Olimpo de Picks › Chefs: mismas clases (cam-chefs-liga.css) y
+ * mismas piezas (window.CamTablaLiga, de community-picks.js). Aquí solo está lo que
+ * cambia en una quiniela: las ligas de Fútbol, los aciertos y el botón Compartir.
+ * Una llamada por periodo y liga (cam_quiniela_table); el orden y los puntos los da
+ * el servidor. */
 (() => {
   'use strict';
   const el=(tag,text,cls)=>{
@@ -8,20 +12,15 @@
     if(cls)node.className=cls;
     return node;
   };
+  const button=(text,cls,action)=>{
+    const b=el('button',text,cls);b.type='button';b.addEventListener('click',action);return b;
+  };
   const number=value=>Number.isFinite(Number(value))?Number(value):0;
   const format=value=>number(value).toLocaleString('es');
-  function streak(results,total){
-    const settled=results.filter(r=>r.result==='correct'||r.result==='incorrect')
-      .sort((a,b)=>Date.parse(b.kickoff)-Date.parse(a.kickoff)||String(b.id).localeCompare(String(a.id)));
-    if(!settled.length)return null;
-    let count=0;
-    for(const item of settled){if(item.result!=='correct')break;count++;}
-    return {count,partial:count===settled.length&&settled.length<number(total),recent:settled.slice(0,5)};
-  }
-  function mountLeague(target){
-    window.CamLeagues?.mountEntry(target.closest('.cam-nfl-standings')||target,
-      target.id.includes('Football')?'football':'nfl');
-  }
+  const client=()=>{try{return typeof db!=='undefined'?db:window.db;}catch{return null;}};
+  const LEAGUES={'':'Fútbol',ligamx:'Liga MX',champions:'Champions League',laliga:'LaLiga',premier:'Premier League'};
+  const FRESH=15000;
+
   // Compartir (3 dic 2026): la ficha se dibuja en cam-standings-share.js, que
   // solo se descarga al tocar el botón.
   const shareSrc=new URL('cam-standings-share.js?v=20261221-grupo-1',document.currentScript?.src||new URL('assets/',location.href)).href;
@@ -38,173 +37,217 @@
   }
   window.camLoadStandingsShare=loadShare;
   const SHARE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5c0 .8.7 1.5 1.5 1.5h11c.8 0 1.5-.7 1.5-1.5V12"/></svg>';
-  function shareButton(target,rows,userId,share){
-    const button=el('button',null,'cam-q-share');button.type='button';
-    button.innerHTML=SHARE_ICON;button.append(el('span','Compartir'));
-    button.setAttribute('aria-label','Compartir la clasificación como imagen');
-    button.addEventListener('click',async()=>{
-      if(button.getAttribute('aria-busy')==='true')return;
-      button.setAttribute('aria-busy','true');
-      try{
-        const api=await loadShare();
-        const caption=document.getElementById(target.id+'Caption')?.textContent||'';
-        api.openStandings({
-          sport:share?.sport||(target.id.includes('Football')?'football':'nfl'),
-          competition:share?.competition||'',competitionId:share?.competitionId||'',
-          scope:share?.scope||(/^Hist|Todas/.test(caption)?'all':'month'),month:share?.month||'',
-          rows,userId,opener:button
-        });
-      }catch{
-        button.title='No se pudo abrir Compartir. Revisa la conexión y vuelve a intentarlo.';
-      }finally{button.removeAttribute('aria-busy');}
-    });
-    return button;
+
+  /* ---------- Un acierto o un fallo, en una línea ---------- */
+  const nickname=name=>String(name||'').trim().split(/\s+/).pop();
+  // El momio de siempre (+415, −150); si el partido no lo tiene, su probabilidad.
+  const price=line=>line?.odds!=null?window.CamTablaLiga.momio(line.odds):line?.chance!=null?format(line.chance)+' %':'';
+  function pickLine(line,label){
+    const kit=window.CamTablaLiga,nfl=line.competition==='nfl',short=name=>nfl?nickname(name):String(name||'');
+    const name=line.pick==='draw'?'Empate':'Gana '+(line[line.pick]||'');
+    const box=el('div',null,'cam-cl-pick'),copy=el('span',null,'cam-cl-pick-copy');
+    if(label)copy.append(el('small',label,'cam-cl-pick-label'));
+    copy.append(el('strong',name,'cam-cl-pick-name'),
+      el('small',[short(line.home)+' '+line.home_score+'–'+line.away_score+' '+short(line.away),kit.day(line.day).replace(' ','\u00a0')].filter(Boolean).join(' · '),'cam-cl-pick-meta'));
+    box.append(copy);
+    if(price(line)){
+      const odds=el('span',price(line),'cam-cl-odds');
+      odds.title=line.odds!=null?'Momio':'Probabilidad';box.append(odds);
+    }
+    return box;
   }
-  function enhance(target,{rows,visibleRows,userId,share}){
-    const table=target.querySelector('table');if(!table)return;
-    const leader=rows[0],mine=rows.find(row=>row.user_id===userId);
-    const gap=line=>Math.max(0,number(leader?.points)-number(line.points));
-    const overview=el('div',null,'cam-q-overview');
-    overview.append(el('span',format(rows.length)+(rows.length===1?' participante':' participantes'),'cam-q-count'));
-    if(mine){
-      const message=number(mine.rank_position)===1?'Lideras la clasificación.'
-        :gap(mine)===0?'Empatado a puntos con el líder.'
-        :'Estás a '+format(gap(mine))+' puntos del líder.';
-      const chase=el('span','Tu puesto #'+format(mine.rank_position),'cam-q-chase');
-      chase.title=message;chase.setAttribute('aria-label',chase.textContent+'. '+message);
-      overview.append(chase);
+  const chance=(line,lead='')=>line?.chance!=null?' · '+lead+format(line.chance)+'\u00a0%':'';
+
+  function create(root){
+    const sport=root.dataset.sport,$=name=>root.querySelector('[data-ql="'+name+'"]');
+    const list=$('list'),cols=$('cols'),me=$('me'),legend=$('legend'),actions=$('actions'),olimpo=$('olimpo'),board=list.closest('.cam-cl-board');
+    const tables=new Map(),open=new Set();
+    let period='all',view='best',league=null,followed=null,god=0,everyone=false,ticket=0,userId=null;
+    const key=()=>period+'|'+(league||'');
+    const month=data=>window.CamTablaLiga.month(data?.month).toLocaleLowerCase('es');
+
+    function row(record){
+      const kit=window.CamTablaLiga,name=record.username||'Aficionado',id=view+record.user_id;
+      const li=el('li',null,'cam-cl-item');
+      if(record.zone)li.dataset.zone=record.zone;
+      if(record.mine)li.dataset.mine='true';
+      const more=el('div',null,'cam-cl-more');more.id=root.id+'-'+record.user_id;
+      const b=button('','cam-cl-row',()=>setOpen(more.hidden));
+      const who=el('span',null,'cam-cl-who'),under=el('span',null,'cam-cl-under');
+      if(record.form?.length)under.append(kit.form(record.form));
+      under.append(kit.chevron());who.append(kit.name(name),under);
+      b.append(el('span',record.position,'cam-cl-pos'),kit.crest(record,'cam-cl-crest'),who,
+        el('span',record.played,'cam-cl-n'),el('span',record.won,'cam-cl-n'),el('span',record.lost,'cam-cl-n'),
+        el('span',format(record.points),'cam-cl-pts is-even'));
+      for(const child of b.children)child.setAttribute('aria-hidden','true');
+      b.setAttribute('aria-label','Puesto '+record.position+': '+name+(record.mine?' (tú)':'')+'. '+record.played+' jugados, '+record.won+' aciertos, '+record.lost+' fallos, '+format(record.points)+' puntos'
+        +(record.zone==='ascenso'?', sube de rango':record.zone==='descenso'?', en zona de descenso':'')
+        +(record.form?.length?'. Últimos: '+record.form.map(x=>x==='won'?'acierto':'fallo').join(', '):''));
+      const line=view==='worst'?record.burnt:record.best;
+      if(line)more.append(pickLine(line,view==='worst'?'El favorito que le falló':'Su acierto más improbable'+chance(line)));
+      const gap=number(tables.get(key())?.data?.rows[0]?.points)-number(record.points);
+      more.append(el('p',Math.round(number(record.accuracy))+' % de acierto'+(number(record.position)===1?'':gap>0?' · a '+format(gap)+(gap===1?' punto':' puntos')+' del 1.º':' · empatado a puntos con el 1.º'),'cam-ql-stat'));
+      const profile=button('Ver perfil','cam-cl-profile',()=>window.openAePublicProfile?.(record.user_id));
+      profile.setAttribute('aria-label','Ver perfil de '+name);
+      const arrow=el('span','›');arrow.setAttribute('aria-hidden','true');profile.append(arrow);
+      more.append(profile);
+      function setOpen(value){b.setAttribute('aria-expanded',String(value));more.hidden=!value;value?open.add(id):open.delete(id);}
+      b.setAttribute('aria-controls',more.id);setOpen(open.has(id));
+      li.append(b,more);return li;
     }
-    overview.append(shareButton(target,rows,userId,share));
-    target.prepend(overview);
-    const caption=document.getElementById(target.id+'Caption');
-    const month=caption?.textContent.match(/(\d{4})-(\d{2})$/);
-    if(month)caption.textContent=new Intl.DateTimeFormat('es',{month:'long',year:'numeric',timeZone:'UTC'})
-      .format(new Date(Date.UTC(Number(month[1]),Number(month[2])-1,15)));
-    else if(caption?.textContent.startsWith('Histórico'))caption.textContent='Todas las temporadas';
-    const originalRows=[...table.querySelectorAll('tbody > tr')];
-    const board=el('table',null,'cam-nfl-table cam-q-board cam-q-league');
-    board.setAttribute('aria-label','Clasificación de la quiniela');
-    const thead=el('thead'),header=el('tr');
-    for(const [text,title,kind] of [
-      ['#','Posición','position'],['Usuario','Usuario','user'],
-      ['PJ','Pronósticos resueltos','played'],['A','Aciertos','hits'],
-      ['F','Fallos','misses'],['%','Porcentaje de acierto','accuracy'],
-      ['Pts','Puntos','points'],['','Estadísticas','expand']
-    ]){
-      const th=el('th',text);th.scope='col';th.dataset.kind=kind;th.title=title;
-      th.setAttribute('aria-label',title);header.append(th);
+
+    function paintControls(){
+      for(const b of root.querySelectorAll('[data-ql-view]'))b.setAttribute('aria-pressed',String(b.dataset.qlView===view));
+      for(const b of root.querySelectorAll('[data-ql-period]'))b.setAttribute('aria-pressed',String(b.dataset.qlPeriod===period));
+      for(const b of root.querySelectorAll('[data-ql-league]'))b.setAttribute('aria-pressed',String(b.dataset.qlLeague===(league||'')));
+      root.querySelector('[data-ql-period="month"]').textContent=window.CamTablaLiga.month(tables.get(key())?.data?.month);
     }
-    thead.append(header);board.append(thead);
-    const tbody=el('tbody');board.append(tbody);
-    originalRows.forEach((row,index)=>{
-      const line=visibleRows[index];if(!line)return;
-      const own=line.user_id===userId;
-      const standing=el('tr',null,'cam-q-league-row'+(own?' cam-q-own':''));
-      standing.dataset.rank=String(line.rank_position);
-      const cell=(value,kind)=>{const td=el('td',value);td.dataset.kind=kind;standing.append(td);return td;};
-      const badge=el('span',format(line.rank_position),'cam-q-position');
-      badge.setAttribute('aria-label','Puesto '+format(line.rank_position));
-      if(number(line.rank_position)<=3)badge.title=['Primer puesto','Segundo puesto','Tercer puesto'][number(line.rank_position)-1];
-      cell(null,'position').append(badge);
-      const identity=row.querySelector('td:nth-child(2) button');
-      identity.classList.add('cam-q-identity');
-      identity.title='Ver perfil de @'+line.username;
-      const initial=el('span',String(line.username||'A').replace(/^@/,'').charAt(0).toLocaleUpperCase('es'),'cam-q-avatar');
-      initial.setAttribute('aria-hidden','true');
-      // Foto = escudo de su rango (cam-leagues.js).
-      initial.dataset.rankFace=String(line.user_id||'');window.CamLeagues?.avatar?.(initial,line.user_id);
-      const name=el('span',null,'cam-q-name');
-      name.append(el('span','@'+line.username,'cam-q-username'));
-      if(own)name.append(el('span','Tú','cam-q-you'));
-      identity.replaceChildren(initial,name);
-      window.CamLeagues?.markAuthor(identity,line.user_id,target.id.includes('Football')?'football':'nfl');
-      cell(null,'user').append(identity);
-      cell(format(line.resolved),'played');
-      cell(format(line.hits),'hits');
-      cell(format(Math.max(0,number(line.resolved)-number(line.hits))),'misses');
-      cell(format(line.accuracy),'accuracy').setAttribute('aria-label',format(line.accuracy)+' % de acierto');
-      const points=cell(null,'points');points.className='cam-q-points';
-      points.dataset.tone=number(line.points)<0?'negative':number(line.points)>0?'positive':'neutral';
-      points.append(el('strong',format(line.points)));
-      points.setAttribute('aria-label',format(line.points)+(Math.abs(number(line.points))===1?' punto':' puntos'));
-      const details=row.querySelector('details');
-      const panelRow=el('tr',null,'cam-q-detail-row');
-      panelRow.hidden=true;panelRow.id=target.id+'Detail'+index;
-      // La ficha ocupa solo las columnas visibles: en el teléfono se ocultan % (y PJ
-      // en pantallas mínimas) y un colspan mayor creaba una columna vacía que
-      // estrechaba la tabla y cortaba los nombres.
-      const panel=el('td');panel.colSpan=8;panelRow.append(panel);panel.append(details);
-      const expand=el('button',null,'cam-q-expand');expand.type='button';
-      const arrow=el('span','⌄');arrow.setAttribute('aria-hidden','true');expand.append(arrow);
-      expand.setAttribute('aria-label','Ver estadísticas de @'+line.username);
-      expand.setAttribute('aria-controls',panelRow.id);expand.setAttribute('aria-expanded','false');
-      const sync=()=>{
-        if(details.open)fitPanels(board);
-        panelRow.hidden=!details.open;expand.setAttribute('aria-expanded',String(details.open));
-      };
-      expand.addEventListener('click',()=>{details.open=!details.open;sync();});
-      details.addEventListener('toggle',sync);
-      cell(null,'expand').append(expand);
-      standing.addEventListener('click',event=>{if(!event.target.closest('button'))expand.click();});
-      details.querySelector('summary').textContent='Estadísticas';
-      // Ficha corta: PJ, aciertos, fallos y puntos ya están en la fila; aquí solo
-      // tres cifras en una línea y los últimos resultados (sin los partidos elegidos).
-      const stats=el('dl',null,'cam-q-stats');
-      const stat=(label,value,title)=>{
-        const pair=el('div');const term=el('dt',label);if(title)term.title=title;pair.append(term);
-        const output=el('dd',value);pair.append(output);stats.append(pair);return output;
-      };
-      stat('Efectividad',format(line.accuracy)+' %');
-      stat('Al líder',number(line.rank_position)===1?'Líder':format(gap(line))+' pts','Distancia al líder');
-      const current=stat('Racha','Consultando…','Racha de aciertos');
-      current.className='cam-q-streak';
-      current.title='Aciertos consecutivos en este periodo, ordenados por inicio del partido. Los anulados no cuentan.';
-      const form=el('div',null,'cam-q-form');
-      details.insertBefore(stats,details.querySelector('.cam-nfl-ranking-picks'));
-      details.insertBefore(form,details.querySelector('.cam-nfl-ranking-picks'));
-      details.addEventListener('cam:quiniela-results',event=>{
-        const value=event.detail.error?null:streak(event.detail.results,line.resolved);
-        current.textContent=value?(value.partial?'≥ ':'')+format(value.count)+(value.count===1?' acierto':' aciertos'):'No disponible';
-        current.dataset.positive=String(!!value?.count);
-        form.replaceChildren();
-        if(value){
-          form.append(el('span','Últimos resultados','cam-q-form-label'));
-          for(const item of value.recent){
-            const mark=el('span',item.result==='correct'?'✓':'×','cam-q-form-result');
-            mark.dataset.result=item.result;
-            mark.setAttribute('aria-label',item.result==='correct'?'Acierto':'Fallo');
-            form.append(mark);
-          }
-        }
+    function message(text,label,action){
+      const li=el('li',text,'cam-cl-empty');if(label)li.append(button(label,'',action));
+      list.replaceChildren(li);
+      cols.hidden=legend.hidden=me.hidden=actions.hidden=olimpo.hidden=true;
+    }
+    function paint(){
+      paintControls();
+      const state=tables.get(key());if(!state)return;
+      if(state.error){list.dataset.camContentState='error';message('No pudimos cargar la clasificación.','Reintentar',()=>void load(true));return;}
+      const data=state.data,rows=data.rows;
+      list.dataset.camContentState=rows.length?'ready':'empty';
+      if(!rows.length){
+        if(period==='month')message('En '+month(data)+' todavía no hay partidos resueltos.','Ver el histórico',()=>setPeriod('all'));
+        else message('Aún no hay clasificación. Aparecerá cuando terminen los primeros partidos.');
+        return;
+      }
+      const best=view==='best',shown=best?rows.slice(0,everyone?rows.length:10)
+        // Los tres del Olimpo no salen en Peores aunque haya poca gente.
+        :rows.filter(r=>r.regular&&r.position>3).sort((a,b)=>b.position-a.position).slice(0,10);
+      // Las quinielas llegan a dos y tres cifras de partidos: columnas más anchas.
+      board.dataset.digits=rows.some(r=>r.played>99)?'3':'2';
+      list.setAttribute('aria-label',(best?'Mejores':'Peores')+' de la quiniela '+(sport==='nfl'?'NFL':'de '+LEAGUES[league||''])+', '+(period==='month'?month(data):'histórico'));
+      if(shown.length)list.replaceChildren(...shown.map(row));
+      else list.replaceChildren(el('li','Todavía no hay suficientes partidos para esta tabla.','cam-cl-empty'));
+      cols.hidden=!shown.length;legend.hidden=!shown.length;
+      const zones=rows.some(r=>r.zone);
+      for(const n of legend.querySelectorAll('[data-legend]'))n.hidden=!zones;
+      paintActions(data,best);paintMe(data);paintOlimpo(data);
+    }
+    function paintActions(data,best){
+      actions.replaceChildren();actions.hidden=false;
+      if(best&&data.rows.length>10){
+        const more=button(everyone?'Ver solo los 10 primeros':'Ver los '+format(data.rows.length),'cam-ql-more',()=>{everyone=!everyone;paint();});
+        more.setAttribute('aria-expanded',String(everyone));more.setAttribute('aria-controls',list.id);actions.append(more);
+      }
+      const share=button(null,'cam-ql-share',async()=>{
+        if(share.getAttribute('aria-busy')==='true')return;
+        share.setAttribute('aria-busy','true');
+        try{
+          (await loadShare()).openStandings({
+            sport,competition:sport==='nfl'?'':LEAGUES[league||''],competitionId:league||'',scope:period,month:String(data.month).slice(0,7),userId,opener:share,
+            rows:data.rows.map(r=>({rank_position:r.position,user_id:r.user_id,username:r.username,points:r.points,hits:r.won,resolved:r.played,accuracy:r.accuracy}))
+          });
+        }catch{share.title='No se pudo abrir Compartir. Revisa la conexión y vuelve a intentarlo.';}
+        finally{share.removeAttribute('aria-busy');}
       });
-      tbody.append(standing,panelRow);
-    });
-    const wrap=el('div',null,'cam-q-table-wrap');wrap.append(board);
-    const legend=el('p','PJ: resueltos · A: aciertos · F: fallos','cam-q-legend');
-    table.replaceWith(wrap,legend);
-    if(!fitting){
-      fitting=true;
-      let frame=0;
-      window.addEventListener('resize',()=>{
-        cancelAnimationFrame(frame);
-        frame=requestAnimationFrame(()=>document.querySelectorAll('table.cam-q-board').forEach(fitPanels));
-      },{passive:true});
+      share.innerHTML=SHARE_ICON;share.append(el('span','Compartir'));
+      share.setAttribute('aria-label','Compartir la clasificación como imagen');
+      actions.append(share);
     }
-    mountLeague(target);
+    function paintMe(data){
+      const mine=data.rows.find(r=>r.mine);
+      me.replaceChildren();me.hidden=[...list.children].some(li=>li.dataset.mine);
+      if(me.hidden)return;
+      if(mine){const own=el('ol',null,'cam-cl-list');own.append(row(mine));me.append(own);return;}
+      const copy=el('span',null,'cam-cl-me-copy');
+      copy.append(el('strong',data.signed?'Tú':'¿Y tú?'),el('small',data.signed?'Entras cuando termine tu primer partido':'Elige quién gana y entra en la tabla'));
+      me.append(copy,button('Jugar','cam-cl-me-cta',()=>{
+        const games=document.getElementById(sport==='nfl'?'camNflMatchPanel':'camFootballMatchPanel');
+        games?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+      }));
+    }
+
+    /* ---------- El Olimpo: los tres primeros, su acierto improbable y los últimos ---------- */
+    function paintOlimpo(data){
+      const kit=window.CamTablaLiga,gods=data.rows.filter(r=>r.position<=3&&r.won>0);
+      olimpo.hidden=gods.length<3;
+      if(olimpo.hidden)return;
+      const where=sport==='nfl'?'la quiniela NFL':{ligamx:'la Liga MX',champions:'la Champions',laliga:'LaLiga',premier:'la Premier'}[league]||'las cuatro ligas';
+      $('olimpo-sub').textContent='Los tres mejores de '+where+(period==='month'?' en '+month(data):'');
+      const label=(record,cls)=>{
+        const b=button('','cam-ol-label '+cls,()=>window.openAePublicProfile?.(record.user_id));
+        b.append(kit.name(record.username,'cam-cl-name'),el('span',format(record.points)+' pts','cam-ol-pts'));
+        b.setAttribute('aria-label',record.position+'.º '+(record.username||'Aficionado')+', '+format(record.points)+' puntos. Ver perfil');
+        return b;
+      };
+      const columns=gods.map((record,i)=>{
+        const b=button('','cam-ol-god is-'+(i+1),()=>{god=i;paintGod(gods);});
+        const head=el('span',null,'cam-ol-head');
+        if(i===0)head.append(kit.laurel());
+        head.append(kit.crest(record,'cam-ol-crest'));
+        const column=el('span',null,'cam-ol-column');
+        column.append(el('span',['I','II','III'][i],'cam-ol-roman'));
+        if(price(record.best))column.append(el('span',price(record.best),'cam-ol-odds'));
+        b.append(head,el('span',null,'cam-ol-capital'),column);
+        for(const child of b.children)child.setAttribute('aria-hidden','true');
+        b.setAttribute('aria-label','Aciertos de '+(record.username||'Aficionado')+', '+record.position+'.º');
+        return b;
+      });
+      $('stage').replaceChildren(label(gods[0],'is-1'),...columns,el('span',null,'cam-ol-base'),label(gods[1],'is-2'),label(gods[2],'is-3'));
+      paintGod(gods);
+    }
+    function paintGod(gods){
+      const kit=window.CamTablaLiga,record=gods[god]||gods[0],panel=$('god');
+      root.querySelectorAll('.cam-ol-god').forEach((b,i)=>b.setAttribute('aria-pressed',String(gods[i]===record)));
+      root.querySelectorAll('.cam-ol-label').forEach(n=>n.classList.toggle('is-on',n.classList.contains('is-'+record.position)));
+      const group=(title,lines)=>{
+        const ol=el('ol');ol.setAttribute('aria-label',title);
+        for(const line of lines){const li=el('li');li.append(line);ol.append(li);}
+        return [el('p',title,'cam-ql-sub'),ol];
+      };
+      const title=el('h4');title.append('Los aciertos de ',kit.name(record.username,'cam-cl-name is-inline'));
+      panel.replaceChildren(title);
+      if(record.best)panel.append(...group('El más improbable'+chance(record.best,'le daban '),[pickLine(record.best)]));
+      if(record.recent?.length)panel.append(...group('Los últimos',record.recent.map(line=>pickLine(line))));
+      panel.hidden=!record.best&&!record.recent?.length;
+    }
+
+    function setPeriod(next){if(period===next)return;period=next;god=0;everyone=false;void load();}
+    async function load(force=false){
+      const now=key(),hit=tables.get(now),turn=++ticket;
+      paintControls();
+      if(hit)paint();
+      if(!force&&hit?.data&&Date.now()-hit.at<FRESH)return;
+      const finish=hit?null:window.camPageLoader?.begin?.();
+      list.setAttribute('aria-busy','true');
+      try{
+        const result=await client().rpc('cam_quiniela_table',{p_sport:sport,p_period:period,p_competition:league||null});
+        const data=result.data&&Array.isArray(result.data.rows)?result.data:null;
+        // Un corte al refrescar no borra una tabla que ya se estaba leyendo.
+        if(data||!hit?.data)tables.set(now,data?{at:Date.now(),data}:{at:0,error:true});
+      }catch{if(!hit?.data)tables.set(now,{at:0,error:true});}
+      finally{finish?.();}
+      if(turn!==ticket)return;
+      list.removeAttribute('aria-busy');paint();
+    }
+    root.addEventListener('click',event=>{
+      const b=event.target.closest('[data-ql-view],[data-ql-period],[data-ql-league]');if(!b)return;
+      if(b.dataset.qlView){view=b.dataset.qlView;paint();}
+      else if(b.dataset.qlPeriod)setPeriod(b.dataset.qlPeriod);
+      else if((league||'')!==b.dataset.qlLeague){league=b.dataset.qlLeague||null;god=0;everyone=false;void load();}
+    });
+    return {refresh(options={}){
+      if((options.userId||null)!==userId){userId=options.userId||null;tables.clear();}
+      // La tabla sigue a la liga que se está jugando; quien toca otra aquí, se queda en ella.
+      if(options.competition&&options.competition!==followed){followed=league=options.competition;god=0;everyone=false;}
+      return load(Boolean(options.force));
+    }};
   }
-  let fitting=false;
-  function fitPanels(board){
-    const visible=[...board.querySelectorAll('thead th')]
-      .filter(th=>getComputedStyle(th).display!=='none').length||8;
-    board.querySelectorAll('.cam-q-detail-row > td').forEach(td=>{if(td.colSpan!==visible)td.colSpan=visible;});
+
+  const boards=new Map();
+  function refresh(sport,options){
+    const root=document.getElementById(sport==='nfl'?'camNflLiga':'camFootballLiga');
+    if(!root||!window.CamTablaLiga)return Promise.resolve();
+    if(!boards.has(sport))boards.set(sport,create(root));
+    return boards.get(sport).refresh(options);
   }
-  function empty(target,onPlay){
-    const card=el('div',null,'cam-q-race cam-q-empty');
-    card.append(el('strong','Aún no hay clasificación','cam-q-race-title'),
-      el('p','Aparecerá cuando terminen los primeros partidos.','cam-q-race-meta'));
-    const play=el('button','Ir a la jornada','cam-nfl-action');play.type='button';
-    play.addEventListener('click',onPlay);card.append(play);target.replaceChildren(card);
-    mountLeague(target);
-  }
-  window.CamQuinielaStandings=Object.freeze({enhance,streak,empty});
+  window.CamQuinielaStandings=Object.freeze({refresh});
 })();

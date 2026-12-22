@@ -520,6 +520,9 @@ function boardTone(competition,value){
 // El nombre solo puede partirse tras un guion bajo, como en Chefs.
 function boardName(name){
   const n=el('span',null,'cam-cl-name');
+  // Cuerpo según la palabra más larga (cam-chefs-liga.css).
+  const long=Math.max(...String(name||'Aficionado').split('_').map(part=>part.length));
+  n.style.setProperty('--cl-long',long);n.classList.toggle('is-long',long>13);
   String(name||'Aficionado').split('_').forEach((part,i)=>{
     if(i)n.append(el('span','_','cam-cl-us'),document.createElement('wbr'));
     if(part)n.append(el('span',part,'cam-cl-word'));
@@ -753,14 +756,7 @@ const rememberProfile=(user,data)=>{
 };
 function mountEntry(host,comp){
   if(!host)return;
-  // En Fútbol (1 dic 2026): reglas → Clasificación mensual/histórica → tabla → Liga CAM.
-  if(comp==='football'&&host.parentElement?.classList.contains('cam-quiniela-ranking')){
-    if(!host.nextElementSibling?.classList.contains('cam-league-entry')){
-      host.after(btn('Liga CAM ›','cam-league-entry',()=>openBoard(comp)));
-    }
-    return;
-  }
-  // Chefs (22 dic 2026): el enlace va en su sitio, junto al periodo.
+  // Chefs y quinielas (22 dic 2026): el enlace va en su sitio, junto al periodo.
   const slot=document.querySelector('[data-cam-league-slot="'+comp+'"]');
   if(slot){if(!slot.firstChild)slot.append(btn('Liga CAM ›','cam-league-entry',()=>openBoard(comp)));return;}
   if(host.querySelector(':scope > .cam-league-entry'))return;

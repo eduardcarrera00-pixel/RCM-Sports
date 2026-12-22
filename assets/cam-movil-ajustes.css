@@ -499,50 +499,6 @@ html body #footballTakes #communityPicks #aeHomePickHistoricPick .cam-historic-r
   }
 }
 
-/* ---------- 5 · Quinielas NFL y Fútbol ---------- */
-@media(max-width:760px){
-  html body #mainContent :is(#camNflViewTabs,#camFootballViewTabs).cam-quiniela-view-tabs {
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:8px!important;
-  }
-  html body #mainContent :is(#camNflViewTabs,#camFootballViewTabs).cam-quiniela-view-tabs > button[data-view="jornada"] {
-    grid-column:1 / -1!important;
-  }
-  html body #mainContent :is(#camNflViewTabs,#camFootballViewTabs).cam-quiniela-view-tabs > button[data-view] {
-    width:100%!important;
-    min-width:0!important;
-    margin:0!important;
-  }
-  html body #mainContent :is(#camNflViewTabs,#camFootballViewTabs).cam-quiniela-view-tabs > button:is([data-view="month"],[data-view="all"]) {
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:center!important;
-    justify-content:center!important;
-    gap:1px!important;
-    min-height:50px!important;
-    padding:6px 8px!important;
-    line-height:1.15!important;
-    white-space:normal!important;
-  }
-  html body #mainContent :is(#camNflViewTabs,#camFootballViewTabs) .cam-q-tab-kicker {
-    display:block!important;
-    font-family:Inter,system-ui,sans-serif!important;
-    font-size:9px!important;
-    font-weight:700!important;
-    letter-spacing:.1em!important;
-    text-transform:uppercase!important;
-    opacity:.75!important;
-  }
-  html body #mainContent :is(#camNflViewTabs,#camFootballViewTabs) .cam-q-tab-name {
-    display:block!important;
-    font-size:inherit!important;
-  }
-  html body #mainContent :is(#camNflViewTabs,#camFootballViewTabs) .cam-q-tab-name::first-letter {
-    text-transform:uppercase!important;
-  }
-}
-
 /* ---------- 6 · Depuración de textos (28 oct) ---------- */
 /* La Quiniela NFL perdió la segunda frase de su entradilla: sin la altura mínima
    del banner no queda un hueco vacío entre el texto y las pestañas. */

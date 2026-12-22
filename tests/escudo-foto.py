@@ -227,18 +227,18 @@ RANKING = [{'side': side, 'rank_number': i + 1, 'user_id': U(uid), 'username': n
            for i, (uid, name) in enumerate(rows)]
 REPLIES = [{'id': U(400 + i), 'take_id': TAKES[0]['id'], 'parent_id': None, 'author_id': U(uid), 'author': name, 'body': 'Respuesta ' + str(i),
             'created_at': '2026-11-10T1%d:00:00Z' % i, 'hidden': False} for i, (uid, name) in enumerate([(6, 'diamante_fan'), (9, 'bronce_fan')])]
-QUINIELA = [{'rank_position': i + 1, 'user_id': U(uid), 'username': name, 'points': 20 - i * 3, 'hits': 8 - i, 'resolved': 10, 'accuracy': 80 - i * 10}
+QUINIELA = [{'position': i + 1, 'user_id': U(uid), 'username': name, 'points': 20 - i * 3, 'won': 8 - i, 'lost': 2 + i, 'played': 10, 'accuracy': 80 - i * 10, 'form': ['won']}
             for i, (uid, name) in enumerate([(6, 'diamante_fan'), (2, 'kingdom_chiefs'), (4, 'reddevil_77'), (23, 'anoeto_uno')])]
 SITE = base(0) + ('window.__fake.tables = Object.assign(window.__fake.tables || {}, ' + json.dumps({'ae_pick_feed': FEED}) + ');'
                   'window.__fake.rpc.ae_public_take_feed = () => ({data: ' + json.dumps(TAKES) + ', error: null});'
                   'window.__fake.rpc.ae_home_take_point_extremes = () => ({data: ' + json.dumps(RANKING) + ', error: null});'
                   'window.__fake.rpc.ae_take_comment_thread = () => ({data: ' + json.dumps(REPLIES) + ', error: null});'
-                  'window.__fake.rpc.cam_nfl_leaderboard = () => ({data: ' + json.dumps(QUINIELA) + ', error: null});'
+                  'window.__fake.rpc.cam_quiniela_table = () => ({data: {month: "2026-12-01", rows: ' + json.dumps(QUINIELA) + '}, error: null});'
                   'window.__fake.rpc.cam_chef_table = () => ({data: {period: "month", month: "2026-12-01", required: 5, total: 3, me: null, rows: [{position: 1, user_id: "' + U(8) + '", username: "greenbay_12", points: 9, played: 6, won: 4, lost: 2, form: ["won"], best: []}]}, error: null});')
 
 FACES = """sel => [...document.querySelectorAll(sel)].filter(n => n.getClientRects().length).map(n => {
   const em = n.querySelector('.cam-rank-emblem'), cs = getComputedStyle(n);
-  const who = (n.parentElement.textContent.match(/@([\\p{L}\\p{N}_]+)/u) || [])[1] || '';
+  const who = (n.parentElement.textContent.match(/@([\\p{L}\\p{N}_]+)/u) || [])[1] || n.parentElement.querySelector('.cam-cl-name')?.textContent || '';
   const lt = em?.querySelector('.cam-rank-letter'), lb = lt?.getBoundingClientRect(), sb = em?.getBoundingClientRect();
   return {cls: n.className, rank: n.dataset.rank || null, face: n.dataset.rankFace ?? null, text: n.textContent.trim(),
     want: (who.match(/[\\p{L}\\p{N}]/u) || [''])[0].toUpperCase(), symbols: em ? em.querySelectorAll('.cam-rank-symbol').length : -1,
@@ -313,11 +313,11 @@ def site_case(width, dark, tag):
         shot(page, f'{tag}-conversacion')
         # Clasificación de la Quiniela NFL (mensual).
         page.goto(base_url + '?s=nfl&v=quiniela', wait_until='load'); page.wait_for_timeout(1800)
-        tab = page.locator('#camNflViewTabs button[data-view="month"]')
+        tab = page.locator('#camNflLiga [data-ql-period="month"]')
         if tab.count():
             tab.first.click(); page.wait_for_timeout(1500)
             page.evaluate("document.getElementById('camNflRanking')?.scrollIntoView({block: 'center'})"); page.wait_for_timeout(700)
-            faces_ok(page, '#camNflRanking .cam-q-avatar', tag + ' Quiniela NFL', 4)
+            faces_ok(page, '#camNflRanking .cam-cl-crest', tag + ' Quiniela NFL', 4)
             badges = page.evaluate("[...document.querySelectorAll('#camNflRanking .cam-author-rank .cam-rank-emblem')].length")
             check(badges == 0, f'{tag} Quiniela NFL: escudo repetido junto al nombre ({badges})')
             shot(page, f'{tag}-quiniela-nfl')

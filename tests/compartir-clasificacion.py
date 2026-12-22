@@ -4,7 +4,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
 
 Cubre:
   · Quiniela NFL (390 día y noche, 320, 1366): botón «Compartir» en la fila de
-    resumen de la clasificación, sin desbordar; abre la ventana con «Clasificación
+    debajo de la clasificación, sin desbordar; abre la ventana con «Clasificación
     de CAM Sports» (Top 10) y «Mi puesto» (2.º de 12); la imagen tiene el tamaño
     de cada red (Historia 1080×1920 por defecto en el teléfono, X 1200×675 en el
     ordenador, Foto JPG 1080×1440); nombres de archivo; texto con el puesto;
@@ -62,8 +62,9 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
     probability_home: .4, probability_draw: .3, probability_away: .3, outcome: null, home_score: null, away_score: null}];
   T.cam_football_picks = [];
   const rows = %(rows)s;
-  F.rpc.cam_nfl_leaderboard = () => ({data: rows, error: null});
-  F.rpc.cam_football_leaderboard = () => ({data: rows.slice(0, 6), error: null});
+  const board = list => ({data: {month: '2026-12-01', signed: !F.anonymous, rows: list.map(r => ({position: r.rank_position, user_id: r.user_id, username: r.username, points: r.points,
+    won: r.hits, lost: r.resolved - r.hits, played: r.resolved, accuracy: r.accuracy, mine: !F.anonymous && r.user_id === '%(me)s', regular: true, form: [], best: null, recent: null, burnt: null}))}, error: null});
+  F.rpc.cam_quiniela_table = a => board(a.p_sport === 'nfl' ? rows : rows.slice(0, 6));
   const boards = %(boards)s, ranking = %(ranking)s;
   F.rpc.cam_party_ranking = a => ({data: a.p_party === ranking.party.id ? ranking
     : {...ranking, party: {...ranking.party, id: a.p_party, kind: 'picks', name: 'Mis Picks'}}, error: null});
@@ -104,15 +105,15 @@ def shot(page, name):
 def open_quiniela(page, sport):
     page.evaluate('s => filterByCategory(s)', sport)
     page.wait_for_timeout(600)
-    target = '#camNflRanking' if sport == 'NFL' else '#camFootballRanking'
-    page.wait_for_selector(target + ' .cam-q-share', state='attached', timeout=20000)
-    page.evaluate("t => document.querySelector(t).scrollIntoView({block: 'center'})", target)
+    target = '#camNflLiga' if sport == 'NFL' else '#camFootballLiga'
+    page.wait_for_selector(target + ' .cam-ql-share', state='attached', timeout=20000)
+    page.evaluate("t => document.querySelector(t + ' .cam-ql-share').scrollIntoView({block: 'center'})", target)
     page.wait_for_timeout(300)
     return target
 
 
 def check_button(page, target, where, touch=False):
-    info = page.evaluate("""t => { const b = document.querySelector(t + ' .cam-q-share'), o = b.closest('.cam-q-overview');
+    info = page.evaluate("""t => { const b = document.querySelector(t + ' .cam-ql-share'), o = b.closest('.cam-ql-actions');
       const r = b.getBoundingClientRect(), ro = o.getBoundingClientRect();
       return {text: b.textContent.trim(), label: b.getAttribute('aria-label'), h: r.height, right: r.right, oRight: ro.right,
         overflow: document.documentElement.scrollWidth - innerWidth, inRow: b.parentElement === o,
@@ -130,7 +131,7 @@ def phone_nfl(dark, width=390):
         info = check_button(page, target, where, touch=True)
         assert not info['loaded'] and info['scripts'] == 0, f'{where}: el módulo se descargó antes de tocar {info}'
         shot(page, where + '-boton')
-        page.click(target + ' .cam-q-share')
+        page.click(target + ' .cam-ql-share')
         st = wait_image(page, 1080, 1920)
         assert st['open'] and st['title'] == 'Comparte la clasificación', st
         assert [v[0] for v in st['views']] == ['Clasificación de CAM Sports', 'Mi puesto'], st['views']
@@ -156,7 +157,7 @@ def phone_nfl(dark, width=390):
         page.click('#camStandingsShareDialog .cam-pick-share-close')
         page.wait_for_function("() => !document.getElementById('camStandingsShareDialog').open")
         focus = page.evaluate("() => document.activeElement?.className")
-        assert focus == 'cam-q-share', f'{where}: foco al cerrar {focus}'
+        assert focus == 'cam-ql-share', f'{where}: foco al cerrar {focus}'
         assert not page.errors, f'{where}: {page.errors}'
 
 
@@ -199,7 +200,7 @@ def anonymous():
     fake = 'window.__fake = window.__fake || {}; window.__fake.anonymous = true;' + BASE
     with fp.full_page(fake_js=fake, width=390, height=844) as page:
         target = open_quiniela(page, 'NFL')
-        page.click(target + ' .cam-q-share')
+        page.click(target + ' .cam-ql-share')
         st = wait_image(page, 1080, 1920)
         assert [v[0] for v in st['views']] == [], f'sin sesión: una sola vista, sin selector {st["views"]}'
         assert 'Top 10' in st['img'][2], st
@@ -211,7 +212,7 @@ def football():
     with fp.full_page(fake_js=BASE, width=390, height=844) as page:
         target = open_quiniela(page, 'Fútbol')
         check_button(page, target, 'futbol')
-        page.click(target + ' .cam-q-share')
+        page.click(target + ' .cam-ql-share')
         st = wait_image(page, 1080, 1920)
         assert 'Quiniela Liga MX' in st['img'][2] and st['file'] == 'cam-sports-clasificacion-ligamx-historia.png', st
         assert 'Quiniela Liga MX' in st['caption'], st['caption']
@@ -223,7 +224,7 @@ def desktop():
     with fp.full_page(fake_js=BASE, width=1366, height=900) as page:
         target = open_quiniela(page, 'NFL')
         check_button(page, target, 'escritorio')
-        page.click(target + ' .cam-q-share')
+        page.click(target + ' .cam-ql-share')
         st = wait_image(page, 1200, 675)
         assert ['card', 'true'] in st['sizes'] and st['file'].endswith('-x.png'), st
         shot(page, 'escritorio-top')

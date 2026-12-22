@@ -1,5 +1,37 @@
 # AE SPORTS · Guía visual v1
 
+### Quinielas NFL y Fútbol: la tabla de Chefs y El Olimpo · 22 dic 2026
+
+Pedido de Eduard: que las clasificaciones de las quinielas se vean igual que la de Picks,
+adaptadas a sus datos, y que también tengan El Olimpo.
+
+- **Un solo diseño:** mismas clases (`cam-cl-*`, `cam-ol-*`), misma hoja
+  (`cam-chefs-liga.css`) y mismas piezas (`window.CamTablaLiga`: nombre, escudo, últimos 5,
+  laurel). Un cambio en la tabla de Chefs llega a las quinielas. Propio de ellas: el balón
+  de la cabecera, las ligas y la fila «Ver los N · Compartir».
+- **Tabla:** Mejores / Peores, mes en curso / Histórico (abre en Histórico, decisión del
+  18 dic) y «Liga CAM ›». Puntos enteros, sin signo. «Ver los N» enseña a todos.
+- **Fila abierta:** su acierto más improbable (en Peores, el favorito que le falló), % de
+  acierto y a cuántos puntos va del 1.º.
+- **Peores:** solo quien pronosticó al menos la mitad de los partidos del mes (en el
+  histórico, desde que empezó) y nunca los tres primeros. En una quiniela no se resta, así
+  que sin esto saldría como peor quien menos jugó, aunque acierte.
+- **Fútbol:** Todas · Liga MX · Champions · LaLiga · Premier. Sigue a la liga que se está
+  jugando arriba; tocar otra en la tabla no cambia los partidos. Los colores de ascenso y
+  descenso solo salen en «Todas», porque el rango junta las cuatro.
+- **El Olimpo:** en la columna, el momio de su acierto más improbable; debajo, ese acierto
+  con la probabilidad que le daban y los tres últimos. Improbable = no era el favorito y le
+  daban menos del 40 %. Si no tiene, solo los últimos.
+- **Empates:** como en la Liga CAM (aciertos, porcentaje y quién empezó antes). Nadie
+  comparte puesto.
+- **Nombres:** con una palabra de 14 letras o más, el cuerpo baja hasta 11 px para que
+  quepa en una línea (`.is-long`), también en Chefs y Liga CAM. En la columna del ordenador
+  y a 320 px se quita J, que es A + F.
+
+Datos: `cam_quiniela_table(p_sport, p_period, p_competition)`. Pinta
+`assets/cam-quiniela-standings.js`. Prueba: `tests/quiniela-tabla.py` (incluye la comparación
+pieza a pieza con Chefs).
+
 ### Chefs: tabla de liga y El Olimpo · 22 dic 2026
 
 Pedido de Eduard. Picks › Chefs deja los dos tableros (Mejores / Peores Chefs) por

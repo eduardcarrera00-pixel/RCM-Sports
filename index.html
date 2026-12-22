@@ -480,7 +480,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261222-recuperacion-1">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261222-quinielas-olimpo-1">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -3383,23 +3383,46 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             <p id="aeSeasonStatus" class="ae-season-status" role="status" aria-live="polite"></p>
           </section>
           <div id="camNflScore" class="cam-sport-score">
-            <div class="cam-quiniela-ranking">
-              <section id="camNflQuinielaStandings" class="cam-nfl-standings" aria-labelledby="camNflStandingTitle">
-                <h3 id="camNflStandingTitle">Clasificación de La Quiniela</h3>
-                <p id="camNflRankingCaption" class="cam-quiniela-ranking-caption"></p>
-                <div id="camNflRanking" aria-live="polite"></div>
+            <!-- 22 dic 2026: la misma tabla y El Olimpo de Chefs. La pinta cam-quiniela-standings.js con cam_quiniela_table. -->
+            <div id="camNflLiga" class="cam-chefs-liga cam-quiniela-liga" data-sport="nfl" role="group" aria-label="Clasificación de la quiniela NFL">
+              <section id="camNflQuinielaStandings" class="cam-cl-board" aria-labelledby="camNflStandingTitle">
+                <header class="cam-cl-head"><h3 id="camNflStandingTitle">Clasificación Quiniela</h3><span class="cam-cl-hat is-nfl" aria-hidden="true"></span></header>
+                <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
+                  <button type="button" data-ql-view="best" aria-pressed="true" aria-controls="camNflRanking">Mejores</button>
+                  <button type="button" data-ql-view="worst" aria-pressed="false" aria-controls="camNflRanking">Peores</button>
+                </div>
+                <div class="cam-cl-bar">
+                  <div class="cam-cl-period" role="group" aria-label="Periodo">
+                    <button type="button" data-ql-period="month" aria-pressed="false" aria-controls="camNflRanking">Mes</button>
+                    <button type="button" data-ql-period="all" aria-pressed="true" aria-controls="camNflRanking">Histórico</button>
+                  </div>
+                  <span class="cam-cl-league" data-cam-league-slot="nfl"></span>
+                </div>
+                <div data-ql="cols" class="cam-cl-cols" aria-hidden="true" hidden><span></span><span>Usuario</span><abbr title="Jugados">J</abbr><abbr title="Aciertos">A</abbr><abbr title="Fallos">F</abbr><span>Pts</span></div>
+                <ol id="camNflRanking" data-ql="list" class="cam-cl-list" aria-label="Clasificación"><li class="cam-cl-empty">Cargando clasificación…</li></ol>
+                <div data-ql="actions" class="cam-ql-actions" hidden></div>
+                <div data-ql="me" class="cam-cl-me" hidden></div>
+                <p data-ql="legend" class="cam-cl-legend" hidden><span data-legend="zones"><i class="is-up"></i>Sube de rango</span><span data-legend="zones-down"><i class="is-down"></i>Zona de descenso</span><span><i class="is-dot"></i>Últimos 5 partidos</span></p>
+                <details class="cam-cl-rules"><summary>¿Cómo funcionan los puntos?</summary>
+                  <ul>
+                    <li><strong>Cada acierto suma 2 puntos.</strong> Si fallas, 0. Un empate NFL o una anulación también vale 0.</li>
+                    <li><strong>Partido bonus: +5.</strong> Cada semana, el partido más parejo según las probabilidades lleva la etiqueta «Bonus +5». Si lo aciertas y tu equipo fue el menos elegido (o fuiste el único que acertó), sumas 7 en total; si gana el equipo que eligió la mayoría, 2. Cuánta gente eligió cada lado se ve cuando empieza el partido.</li>
+                    <li id="camNflLaurelRule" hidden><strong>El laurel.</strong> Una vez por jornada puedes ponerle el laurel a un partido que ya pronosticaste: si aciertas, suma el doble (4 puntos, más el bonus si toca); si fallas, 0. Puedes cambiarlo de partido hasta que empiece el que lo lleva.</li>
+                    <li>Puedes editar hasta el inicio del partido.</li>
+                    <li>El mes empieza de cero el día 1 (hora de Toronto) y decide quién sube y quién baja de rango en la liga NFL. El histórico guarda todo.</li>
+                    <li>En empate a puntos deciden los aciertos, el porcentaje y quién empezó antes.</li>
+                    <li>En Peores sale quien pronosticó al menos la mitad de los partidos del mes (en el histórico, desde que empezó).</li>
+                  </ul>
+                </details>
               </section>
-              <nav id="camNflViewTabs" class="cam-quiniela-view-tabs" aria-label="Clasificaciones de La Quiniela">
-                <button type="button" data-view="all" aria-pressed="true" aria-expanded="true" aria-controls="camNflQuinielaStandings"><span class="cam-q-tab-kicker">Clasificación</span> <span class="cam-q-tab-name">histórica</span></button>
-                <button type="button" data-view="month" aria-pressed="false" aria-expanded="false" aria-controls="camNflQuinielaStandings"><span class="cam-q-tab-kicker">Clasificación</span> <span class="cam-q-tab-name">mensual</span></button>
-              </nav>
-              <details class="cam-nfl-rules">
-                <summary>¿Cómo funcionan los puntos?</summary>
-                <p>Cada acierto suma <strong>2 puntos</strong>. Si fallas no pierdes nada: 0 puntos. Un empate NFL o una anulación también vale 0.</p>
-                <p><strong>Partido bonus.</strong> Cada semana el partido más parejo según las probabilidades lleva la etiqueta «Bonus +5». Si lo aciertas y tu equipo fue el menos elegido (o fuiste el único que acertó), sumas <strong>5 puntos extra</strong>: 7 en total. Si gana el equipo que eligió la mayoría, son los 2 de siempre. Cuánta gente eligió cada lado se ve cuando empieza el partido.</p>
-                <p>Esos puntos deciden tu clasificación y el ascenso o descenso mensual en la liga NFL. Puedes editar hasta el inicio del partido.</p>
-                <p id="camNflLaurelRule" hidden><strong>El laurel.</strong> Una vez por jornada puedes ponerle el laurel a un partido que ya pronosticaste: si aciertas, suma el doble (4 puntos, más el bonus si toca); si fallas, 0. Puedes cambiarlo de partido hasta que empiece el que lo lleva.</p>
-              </details>
+              <section data-ql="olimpo" class="cam-cl-olimpo" aria-labelledby="camNflOlimpoTitle" hidden>
+                <header class="cam-ol-title"><h3 id="camNflOlimpoTitle">El Olimpo</h3><p data-ql="olimpo-sub"></p></header>
+                <div class="cam-ol-scene">
+                  <svg class="cam-ol-sky" viewBox="0 0 340 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path class="cam-ol-mount" d="M0 250 38 184 66 208 118 116 146 74 170 42 196 78 226 128 270 204 302 176 340 250Z"/><g class="cam-ol-cloud"><rect x="2" y="206" width="86" height="16" rx="8"/><rect x="92" y="226" width="70" height="14" rx="7"/><rect x="196" y="212" width="60" height="14" rx="7"/><rect x="258" y="226" width="80" height="14" rx="7"/></g></svg>
+                  <div data-ql="stage" class="cam-ol-stage"></div>
+                </div>
+                <div data-ql="god" class="cam-ol-picks" aria-live="polite"></div>
+              </section>
             </div>
             <div id="camNflScoreBody" class="cam-sport-score-body" aria-live="polite"></div>
             <div id="camNflWeekActions" class="cam-quiniela-ranking cam-nfl-week-actions">
@@ -3413,22 +3436,52 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             </div>
           </div>
           <div id="camFootballScore" class="cam-sport-score">
-            <div class="cam-quiniela-ranking">
-              <section id="camFootballQuinielaStandings" class="cam-nfl-standings" aria-labelledby="camFootballStandingTitle">
-                <h3 id="camFootballStandingTitle">Clasificación de La Quiniela</h3>
-                <p id="camFootballRankingCaption" class="cam-quiniela-ranking-caption"></p>
-                <div id="camFootballRanking" aria-live="polite"></div>
+            <!-- 22 dic 2026: la misma tabla y El Olimpo de Chefs. La pinta cam-quiniela-standings.js con cam_quiniela_table. -->
+            <div id="camFootballLiga" class="cam-chefs-liga cam-quiniela-liga" data-sport="football" role="group" aria-label="Clasificación de la quiniela Fútbol">
+              <section id="camFootballQuinielaStandings" class="cam-cl-board" aria-labelledby="camFootballStandingTitle">
+                <header class="cam-cl-head"><h3 id="camFootballStandingTitle">Clasificación Quiniela</h3><span class="cam-cl-hat is-football" aria-hidden="true"></span></header>
+                <div class="cam-ql-leagues" role="group" aria-label="Liga">
+                  <button type="button" data-ql-league="" aria-pressed="false">Todas</button>
+                  <button type="button" data-ql-league="ligamx" aria-pressed="false">Liga MX</button>
+                  <button type="button" data-ql-league="champions" aria-pressed="false">Champions</button>
+                  <button type="button" data-ql-league="laliga" aria-pressed="false">LaLiga</button>
+                  <button type="button" data-ql-league="premier" aria-pressed="false">Premier</button>
+                </div>
+                <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
+                  <button type="button" data-ql-view="best" aria-pressed="true" aria-controls="camFootballRanking">Mejores</button>
+                  <button type="button" data-ql-view="worst" aria-pressed="false" aria-controls="camFootballRanking">Peores</button>
+                </div>
+                <div class="cam-cl-bar">
+                  <div class="cam-cl-period" role="group" aria-label="Periodo">
+                    <button type="button" data-ql-period="month" aria-pressed="false" aria-controls="camFootballRanking">Mes</button>
+                    <button type="button" data-ql-period="all" aria-pressed="true" aria-controls="camFootballRanking">Histórico</button>
+                  </div>
+                  <span class="cam-cl-league" data-cam-league-slot="football"></span>
+                </div>
+                <div data-ql="cols" class="cam-cl-cols" aria-hidden="true" hidden><span></span><span>Usuario</span><abbr title="Jugados">J</abbr><abbr title="Aciertos">A</abbr><abbr title="Fallos">F</abbr><span>Pts</span></div>
+                <ol id="camFootballRanking" data-ql="list" class="cam-cl-list" aria-label="Clasificación"><li class="cam-cl-empty">Cargando clasificación…</li></ol>
+                <div data-ql="actions" class="cam-ql-actions" hidden></div>
+                <div data-ql="me" class="cam-cl-me" hidden></div>
+                <p data-ql="legend" class="cam-cl-legend" hidden><span data-legend="zones"><i class="is-up"></i>Sube de rango</span><span data-legend="zones-down"><i class="is-down"></i>Zona de descenso</span><span><i class="is-dot"></i>Últimos 5 partidos</span></p>
+                <details class="cam-cl-rules"><summary>¿Cómo funcionan los puntos?</summary>
+                  <ul>
+                    <li><strong>Cada acierto suma 2 puntos</strong>, ya sea local, empate o visitante. Si fallas, 0. Una anulación también vale 0.</li>
+                    <li><strong>Partido bonus: +5.</strong> En cada jornada de cada competición, el partido más parejo según las probabilidades lleva la etiqueta «Bonus +5». Si lo aciertas y tu opción fue la menos elegida (o fuiste el único que acertó), sumas 7 en total; si gana lo que eligió la mayoría, 2. Cuánta gente eligió cada opción se ve cuando empieza el partido.</li>
+                    <li>Puedes editar hasta el inicio del partido.</li>
+                    <li>El mes empieza de cero el día 1 (hora de Toronto) y decide quién sube y quién baja de rango en la liga de Fútbol, que junta las cuatro competiciones. El histórico guarda todo.</li>
+                    <li>En empate a puntos deciden los aciertos, el porcentaje y quién empezó antes.</li>
+                    <li>En Peores sale quien pronosticó al menos la mitad de los partidos del mes (en el histórico, desde que empezó).</li>
+                  </ul>
+                </details>
               </section>
-              <nav id="camFootballViewTabs" class="cam-quiniela-view-tabs" aria-label="Clasificaciones de La Quiniela">
-                <button type="button" data-view="all" aria-pressed="true" aria-expanded="true" aria-controls="camFootballQuinielaStandings"><span class="cam-q-tab-kicker">Clasificación</span> <span class="cam-q-tab-name">histórica</span></button>
-                <button type="button" data-view="month" aria-pressed="false" aria-expanded="false" aria-controls="camFootballQuinielaStandings"><span class="cam-q-tab-kicker">Clasificación</span> <span class="cam-q-tab-name">mensual</span></button>
-              </nav>
-              <details class="cam-nfl-rules">
-                <summary>¿Cómo funcionan los puntos?</summary>
-                <p>Cada acierto suma <strong>2 puntos</strong>, ya sea local, empate o visitante. Si fallas no pierdes nada: 0 puntos. Una anulación también vale 0.</p>
-                <p><strong>Partido bonus.</strong> En cada jornada de cada competición, el partido más parejo según las probabilidades lleva la etiqueta «Bonus +5». Si lo aciertas y tu opción fue la menos elegida (o fuiste el único que acertó), sumas <strong>5 puntos extra</strong>: 7 en total. Si gana lo que eligió la mayoría, son los 2 de siempre. Cuánta gente eligió cada opción se ve cuando empieza el partido.</p>
-                <p>Esos puntos deciden tu clasificación y el ascenso o descenso mensual en la liga de Fútbol. Puedes editar hasta el inicio del partido.</p>
-              </details>
+              <section data-ql="olimpo" class="cam-cl-olimpo" aria-labelledby="camFootballOlimpoTitle" hidden>
+                <header class="cam-ol-title"><h3 id="camFootballOlimpoTitle">El Olimpo</h3><p data-ql="olimpo-sub"></p></header>
+                <div class="cam-ol-scene">
+                  <svg class="cam-ol-sky" viewBox="0 0 340 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path class="cam-ol-mount" d="M0 250 38 184 66 208 118 116 146 74 170 42 196 78 226 128 270 204 302 176 340 250Z"/><g class="cam-ol-cloud"><rect x="2" y="206" width="86" height="16" rx="8"/><rect x="92" y="226" width="70" height="14" rx="7"/><rect x="196" y="212" width="60" height="14" rx="7"/><rect x="258" y="226" width="80" height="14" rx="7"/></g></svg>
+                  <div data-ql="stage" class="cam-ol-stage"></div>
+                </div>
+                <div data-ql="god" class="cam-ol-picks" aria-live="polite"></div>
+              </section>
             </div>
             <div id="camFootballScoreBody" class="cam-sport-score-body" aria-live="polite"></div>
             <!-- 13 nov 2026: «Ver mis jornadas» y «Mis grupos» cierran La semana, debajo del marcador (como en NFL). -->
@@ -5830,7 +5883,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-pick-capture.js?v=20261222-captura-pick-1"></script>
-<script src="assets/community-picks.js?v=20261222-orden-picks-1"></script>
+<script src="assets/community-picks.js?v=20261222-quinielas-olimpo-1"></script>
 <script src="assets/username-auth.js?v=20261222-recuperacion-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
@@ -5966,7 +6019,7 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 <script src="assets/cam-profile-overview.js?v=20261221-ficha-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261110-navigation-loading-1"></script>
 <script src="assets/ae-profile.js?v=20261222-recuperacion-1"></script>
-<script src="assets/cam-leagues.js?v=20261222-liga-entera-1"></script>
+<script src="assets/cam-leagues.js?v=20261222-quinielas-olimpo-1"></script>
 <style id="cam-nfl-quiniela-theme">
 /* ===========================================================================
    CAM SPORTS · La Quiniela NFL — lenguaje visual curvo, editorial y compacto.
@@ -6763,10 +6816,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-inicio-2">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-quinielas-olimpo-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261221-grupo-1"></script>
-<script src="assets/cam-sport-quiniela-loader.js?v=20261222-hoy-1"></script>
+<script src="assets/cam-sport-quiniela-loader.js?v=20261222-quinielas-olimpo-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261218-suma-quiniela-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261215-opinion-noticia-2"></script>
