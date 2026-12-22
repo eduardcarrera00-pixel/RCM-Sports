@@ -27,6 +27,8 @@
 
   const LEAGUES = { nfl: 'NFL', football: 'Fútbol', futbol: 'Fútbol', champions: 'Champions', 'champions league': 'Champions', laliga: 'LaLiga', premier: 'Premier', 'premier league': 'Premier', ligamx: 'Liga MX', 'liga mx': 'Liga MX' };
   const leagueOf = t => LEAGUES[String(t.competition || '').trim().toLowerCase()] || t.competition || LEAGUES[t.sport] || 'Otros';
+  // Fijado en Inicio por decisión editorial; quitar este ID para recuperar la rotación.
+  const HOME_PIN = { id: 'c426eee7-d9c4-42c1-a858-892ed11dc4e6', author: 'cda7a193-22cb-408e-9468-b51a46bbde3e', competition: 'ligamx' };
   const votes = t => (Number(t.upvotes) || 0) + (Number(t.downvotes) || 0);
 
   /* ---------- Una sola lectura para todos ---------- */
@@ -39,9 +41,17 @@
     const finish = store.takes ? null : window.camPageLoader?.begin?.();
     store.loading = Promise.all([c.rpc('ae_public_take_feed', { p_sport: 'all' }), c.rpc('ae_public_take_verdicts'),
       c.auth?.getUser ? c.auth.getUser().catch(() => null) : null])
-      .then(([feed, verdicts, auth]) => {
+      .then(async ([feed, verdicts, auth]) => {
         if (feed.error) throw feed.error;
         store.takes = feed.data || [];
+        // El Take fijado puede quedar fuera del límite de los 200 más recientes.
+        if (!store.takes.some(t => String(t.id) === HOME_PIN.id)) {
+          try {
+            const profile = await c.rpc('ae_public_take_profile', { p_author_id: HOME_PIN.author });
+            const pinned = !profile?.error && (profile?.data || []).find(t => String(t.id) === HOME_PIN.id);
+            if (pinned) store.takes = [...store.takes, { ...pinned, competition: HOME_PIN.competition }];
+          } catch { /* Si no se puede recuperar, sigue funcionando la selección normal. */ }
+        }
         store.sealed = new Set((verdicts?.error ? [] : verdicts?.data || []).filter(v => v.outcome).map(v => String(v.take_id)));
         store.me = auth?.data?.user?.id || null;
         store.time = Date.now();
@@ -60,6 +70,7 @@
     node.hidden = true;
     const state = { shown: null, said: null, busy: false, error: '', skipped: new Set() };
 
+    const pinned = () => options.daily ? (store.takes || []).find(t => String(t.id) === HOME_PIN.id) : null;
     function choose() {
       const me = viewer()?.id || store.me;
       const { isOpen, isEditorial } = window.camTakesOraculo || {};
@@ -93,7 +104,9 @@
       if (options.active && !options.active()) return;
       // Otra lectura trae objetos nuevos: se sigue con el mismo Take.
       if (state.shown && store.takes) state.shown = store.takes.find(t => String(t.id) === String(state.shown.id)) || null;
-      if (!state.shown || (Number(state.shown.my_vote) && state.said?.id !== String(state.shown.id))) state.shown = choose();
+      const fixed = pinned();
+      if (fixed) state.shown = fixed;
+      else if (!state.shown || (Number(state.shown.my_vote) && state.said?.id !== String(state.shown.id))) state.shown = choose();
       const t = state.shown;
       node.hidden = !t;
       if (!t) { node.replaceChildren(); return; }
@@ -102,15 +115,22 @@
         button('cam-boleto-more', options.more || 'Ver más ›', openTakes, { 'aria-label': 'Ver más Takes' }));
       const card = el('article', 'cam-boleto-card');
       const top = el('div', 'cam-boleto-top');
-      top.append(el('span', null, '@' + String(t.author || 'aficionado').replace(/^@+/, '')), el('span', null, leagueOf(t)));
-      const title = el('h3', 'cam-boleto-title', window.camTakesOraculo?.shortTitle?.(t) || t.title || 'Take', { tabindex: '-1' });
+      top.append(el('span', null, fixed ? 'Editorial CAM SPORTS' : '@' + String(t.author || 'aficionado').replace(/^@+/, '')), el('span', null, leagueOf(t)));
+      const title = el('h3', 'cam-boleto-title', (fixed ? t.title : window.camTakesOraculo?.shortTitle?.(t)) || t.title || 'Take', { tabindex: '-1' });
       const foot = el('div', 'cam-boleto-foot');
-      const said = state.said?.id === String(t.id) ? state.said : null;
-      if (said) {
+      const said = state.said?.id === String(t.id) ? state.said : fixed && Number(t.my_vote) ? { id: String(t.id), value: Number(t.my_vote) } : null;
+      const own = fixed && String(viewer()?.id || store.me || '') === String(t.author_id);
+      const sealed = fixed && store.sealed.has(String(t.id));
+      if (sealed || own) {
+        const row = el('div', 'cam-boleto-choices');
+        row.append(button('cam-boleto-choice is-yes', 'Comentar', () => window.aeTakeReplies?.open(t, { focusComposer: true })),
+          button('cam-boleto-choice is-plain', 'Ver todos ›', openTakes));
+        foot.append(row);
+      } else if (said) {
         foot.append(el('p', 'cam-boleto-said', 'Dijiste: ' + (said.value === 1 ? 'Va a pasar' : 'No va a pasar') + '. ¿Por qué?', { role: 'status' }));
         const row = el('div', 'cam-boleto-choices');
         row.append(button('cam-boleto-choice is-yes', 'Comentar', () => window.aeTakeReplies?.open(t, { focusComposer: true })),
-          choose() ? button('cam-boleto-choice is-plain', 'Siguiente Take ›', next)
+          !fixed && choose() ? button('cam-boleto-choice is-plain', 'Siguiente Take ›', next)
             : button('cam-boleto-choice is-plain', 'Ver todos ›', openTakes));
         foot.append(row);
       } else {
