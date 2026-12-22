@@ -462,7 +462,8 @@
       const avatar = make('span', 'cam-tkv-avatar', String(c.author || '?').charAt(0).toUpperCase());
       avatar.setAttribute('aria-hidden', 'true');
       who.append(avatar, make('span', 'cam-tkv-author', '@' + (c.author || 'aficionado')));
-      if (talk.side === 1 || talk.side === -1) who.append(make('span', 'cam-tkv-sidepill ' + (talk.side === 1 ? 'is-yes' : 'is-no'), talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
+      // Lo que recuerda algo ya visto no lleva «iba con…»: ahí no se apostaba nada.
+      if (ctx.status(t) !== 'memory' && (talk.side === 1 || talk.side === -1)) who.append(make('span', 'cam-tkv-sidepill ' + (talk.side === 1 ? 'is-yes' : 'is-no'), talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
       say.append(who);
       say.setAttribute('aria-label', 'Leer la conversación: @' + (c.author || 'aficionado') + ' dijo ' + text.slice(0, 120));
     } else if (talk.loading) {

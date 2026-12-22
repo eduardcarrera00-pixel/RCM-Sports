@@ -3,7 +3,7 @@
   · un solo Take para votar ahí mismo, sin carrusel, pestañas ni porcentajes;
   · es del último día con Takes y, ese día, van primero los de la gente;
   · nunca pregunta «¿Va a pasar?» de algo que ya pasó, ni en Inicio ni en el mazo de Takes; esos textos
-    siguen en la Hemeroteca;
+    siguen en la Hemeroteca y en el debate, sin la etiqueta «iba con…»;
   · votar: sin sesión pide entrar; con sesión guarda y ofrece Comentar o el siguiente;
   · «¿Por qué competir?»: un botón a la quiniela que cierra antes y dos enlaces (la otra y Subir un Pick).
 
@@ -104,6 +104,28 @@ with fp.full_page(BASE + DATA + USER, width=390) as page:
     page.evaluate("() => document.querySelector('.cam-tkv-page, #camTakesOraculo, main').scrollIntoView()")
     body = page.inner_text('#mainContent')
     assert 'Joselu' in body and 'último elegido' in body, 'los Takes de algo ya pasado no están en la Hemeroteca'
+    assert not page.errors, page.errors
+
+# Lo ya pasado se comenta sin «iba con…», en «Se está debatiendo» y dentro de la conversación; un Take que se vota sí lo lleva.
+TALK = r"""
+(() => {
+  const F = window.__fake, at = new Date().toISOString();
+  F.rpc.ae_public_take_reply_counts = a => ({data: a.p_take_ids.filter(id => /[14]$/.test(id)).map(id => ({take_id: id, reply_count: 1})), error: null});
+  F.rpc.ae_take_comment_thread = a => ({data: [{id: 'c' + a.p_take_id, take_id: a.p_take_id, parent_id: null, author_id: 'u-1', author: 'colchonero', body: 'Lo vi venir.', created_at: at}], error: null});
+  F.rpc.ae_take_reply_vote_totals = () => ({data: [], error: null});
+  F.rpc.ae_take_comment_sides = () => ({data: [{user_id: 'u-1', value: -1}], error: null});
+})();
+"""
+with fp.full_page(BASE + DATA + TALK + USER, width=390) as page:
+    page.evaluate("filterByCategory('Takes')"); page.wait_for_selector('.cam-tkv-card.is-talk .cam-tkv-talk-who')
+    page.wait_for_timeout(600)
+    cards = page.evaluate("() => [...document.querySelectorAll('.cam-tkv-card.is-talk')].map(c => [c.querySelector('.cam-tkv-talk-take').textContent, c.querySelector('.cam-tkv-sidepill')?.textContent || ''])")
+    assert dict((t.split(',')[0].split()[0], pill) for t, pill in cards) == {'Joselu': '', 'Buffalo': 'iba con No va a pasar'}, cards
+    for name, pills in (('Joselu', []), ('Buffalo', ['iba con No va a pasar'])):
+        page.locator('.cam-tkv-card.is-talk', has_text=name).locator('.cam-tkv-talk-say').click()
+        page.wait_for_selector('#aeTakeDiscussion[open]'); page.wait_for_function("() => document.querySelector('#aeTakeDiscussion').textContent.includes('Lo vi venir.')")
+        assert page.evaluate("() => [...document.querySelectorAll('#aeTakeDiscussion .cam-tv-side')].map(n => n.textContent)") == pills, name
+        page.click('#aeDiscussionClose'); page.wait_for_timeout(400)
     assert not page.errors, page.errors
 
 # A quien lo escribió no se le pide votar su propio Take.

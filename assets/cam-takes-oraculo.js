@@ -1160,8 +1160,9 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !root.hidden) load(false); });
 
-  // isOpen, isEditorial y shortTitle: también los usa el boleto de Inicio y de Hoy (cam-take-boleto.js).
-  window.camTakesOraculo = Object.freeze({ isOpen: t => status(t) === 'open', isEditorial, shortTitle: shortTitleOf, show, reload: () => load(true), openHemeroteca, _state: state });
+  // isOpen, isEditorial y shortTitle: también los usa el boleto de Inicio y de Hoy (cam-take-boleto.js);
+  // isMemory, la conversación de cada Take (ae-take-replies.js).
+  window.camTakesOraculo = Object.freeze({ isOpen: t => status(t) === 'open', isEditorial, isMemory, shortTitle: shortTitleOf, show, reload: () => load(true), openHemeroteca, _state: state });
   // Si la página ya abrió en Takes (?s=takes) antes de este script, se pinta ahora.
   if (document.body.classList.contains('cam-is-takes')) show();
 })();
