@@ -144,8 +144,9 @@ def run(width, dark):
         assert st['more'] == 'Ver 4 Takes anteriores ›' and not st['moreCut'], f'{where}: botón {st["more"]!r}'
         m, f = st['moreBox'], st['boxes']['feed']
         assert f[3] <= m[2] <= f[3] + 40 and m[3] - m[2] >= 44 and abs(m[0] - f[0]) <= 1 and abs(m[1] - f[1]) <= 1, f'{where}: sitio del botón {m} {f}'
-        page.evaluate("document.getElementById('aeTakesMore').scrollIntoView({block:'center'})")
-        page.wait_for_timeout(250)
+        # Sin animación: pulsar con la página aún en marcha la llevaría a otro sitio.
+        page.evaluate("document.getElementById('aeTakesMore').scrollIntoView({block:'center', behavior:'instant'})")
+        page.wait_for_timeout(400)
         if SHOTS: page.screenshot(path=str(SHOTS / f'ver-mas-{width}-{"noche" if dark else "dia"}.png'))
         page.locator('#aeTakesMoreButton').click()
         page.wait_for_timeout(900)
