@@ -1361,7 +1361,9 @@ def test_partido():
         assert p['kind'] == 'noticia' and p['category'] == 'Fútbol' and p['ranking'] is None, (p['kind'], p['category'], p['ranking'])
         assert len(p['images']['instagram']) == 7 and len(p['images']['tiktok']) == 7 and len(p['images']['twitter']) == 2, p['images']
         assert 'Raphina' in p['body'] and 'Gerard Martín' in p['body'] and 'no le entra nada' in p['body']
-        assert p['texts']['twitter'].endswith('{enlace}') and len(page.evaluate('window.__fake.uploads')) == 16
+        # La web abre con la cancha y las notas; X, con el resultado y después la pizarra (22 dic).
+        assert p['cover_url'].endswith('/web.jpg') and [u.rsplit('/', 1)[1] for u in p['images']['twitter']] == ['x-1.jpg', 'x-2.jpg'], p['images']['twitter']
+        assert p['texts']['twitter'].endswith('{enlace}') and len(page.evaluate('window.__fake.uploads')) == 17
         assert not page.errors, page.errors
 
 
@@ -1397,6 +1399,33 @@ def test_partido_otros():
     with page_for(setup()) as page:
         t = page.evaluate('window.CamRedaccionSlides.kit.FORMATS.tiktok')
         assert t['t'] >= 370 and t['foot'] <= 1530 and t['l'] >= 80 and t['r'] <= 910, t
+
+
+def test_partido_portada():
+    """Portada de la web: el once con sus notas, sin pisarse, en todos los sistemas y con cualquier trío de mejores."""
+    with page_for(setup()) as page:
+        bad = page.evaluate("""async () => {
+          await window.CamRedaccionSlides.prepare({kind: 'partido'});
+          const P = window.CamRedaccionPartido, {wideLayout, PITCH} = P._test, bad = [];
+          const long = ['Alexander-Arnold', 'Gerard Martín', 'Christensen', 'Eric García', 'Lewandowski', 'Szczesny', 'Aubameyang', 'Zubimendi', 'Mkhitaryan', 'Oyarzabal', 'Kvaratskhelia'];
+          for (const formation of P.formations) {
+            const slots = P.slotsOf(formation);
+            for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) for (let c = b + 1; c < 11; c++) {
+              const players = slots.map((s, i) => ({name: long[i], grade: [a, b, c].includes(i) ? '9.75' : '7.25', role: 'titular', slot: s.code}));
+              const at = wideLayout({formation, players}), id = formation + ' ' + [a, b, c].map(i => slots[i].code);
+              if (at.length !== 11) bad.push(id + ': ' + at.length + ' jugadores');
+              if (at[0].w < 116) bad.push(id + ': camiseta de ' + Math.round(at[0].w));
+              const box = q => [[q.x - q.half, q.y, q.x + q.half, q.y + q.h], [q.x - q.name, q.y + q.h, q.x + q.name, q.y + q.h + q.line]];
+              at.forEach((p, i) => {
+                box(p).forEach(r => { if (r[0] < PITCH.l || r[2] > PITCH.r || r[1] < PITCH.t - 2 || r[3] > PITCH.b + 2) bad.push(id + ': fuera ' + p.p.slot); });
+                at.slice(i + 1).forEach(q => { for (const r of box(p)) for (const s of box(q)) if (r[0] < s[2] - 1 && s[0] < r[2] - 1 && r[1] < s[3] - 2 && s[1] < r[3] - 2) bad.push(id + ': ' + p.p.slot + ' pisa a ' + q.p.slot); });
+              });
+            }
+          }
+          return [bad.length, bad.slice(0, 25)];
+        }""")
+        assert bad[0] == 0, bad
+        assert not page.errors, page.errors
 
 
 # ESPN de verdad (Barça 3-0 Real Sociedad, 19 dic 2026), recortado a lo que lee la página.

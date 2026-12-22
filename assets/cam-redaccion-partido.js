@@ -13,7 +13,8 @@
  * Los tres mejores no salen en su línea: en su sitio va una camiseta con «?».
  *
  *  · parse(texto)            → {intro, players: [{name, grade, texto, role, code, mvp}]}
- *  · carousel(pkg, formato)  → [canvas]   · cover(pkg) → canvas 16:9
+ *  · carousel(pkg, formato)  → [canvas]   · cover(pkg) → canvas 16:9 de la web: la
+ *    cancha con las notas (Eduard, 22 dic)  · resultCover(pkg) → 16:9 del resultado, para X
  */
 (() => {
 'use strict';
@@ -488,8 +489,72 @@ function resultSlide(F, pkg, index, total) {
   pill(c, 'SWIPE PARA VER LAS NOTAS', cx, y, u, 31, true);
   return canvas;
 }
-// Portada 16:9 de la web y de X: el resultado.
+/* ---------- la portada de la web: la cancha tumbada con el once y sus notas ----------
+ * Eduard (22 dic): «que la primera foto sea la foto con las notas ya puestas… al menos en
+ * la página». Portero a la izquierda y ataque a la derecha, para que en 16:9 las camisetas
+ * salgan grandes y se lean en el teléfono. Cada puesto: [a lo largo, a lo ancho], de 0 a 1. */
+const back4 = {POR: [.088, .5], LD: [.275, .875], DFC1: [.25, .625], DFC2: [.25, .375], LI: [.275, .125]};
+const back3 = {POR: [.088, .5], DFC1: [.25, .8], DFC3: [.25, .5], DFC2: [.25, .2]};
+const back5 = {POR: [.088, .5], LD: [.38, .885], DFC1: [.25, .74], DFC3: [.25, .5], DFC2: [.25, .26], LI: [.38, .115]};
+const both = (a, b, along, off) => ({[a]: [along, .5 + off], [b]: [along, .5 - off]});
+const WIDE = {
+  '4-3-3': {...back4, MCD: [.43, .5], ...both('MC1', 'MC2', .54, .26), ...both('ED', 'EI', .75, .37), DC: [.873, .5]},
+  '4-2-3-1': {...back4, ...both('MC1', 'MC2', .5, .19), MP: [.69, .5], ...both('ED', 'EI', .715, .36), DC: [.873, .5]},
+  '4-4-2': {...back4, ...both('MC1', 'MC2', .5, .14), ...both('MD', 'MI', .6, .37), ...both('DC1', 'DC2', .86, .19)},
+  '4-1-4-1': {...back4, MCD: [.43, .5], ...both('MC1', 'MC2', .6, .18), ...both('MD', 'MI', .77, .385), DC: [.873, .5]},
+  '4-3-1-2': {...back4, MCD: [.43, .5], ...both('MC1', 'MC2', .53, .28), MP: [.66, .5], ...both('DC1', 'DC2', .86, .23)},
+  '3-5-2': {...back3, MCD: [.43, .5], ...both('MC1', 'MC2', .56, .23), ...both('MD', 'MI', .74, .385), ...both('DC1', 'DC2', .87, .15)},
+  '3-4-3': {...back3, ...both('MC1', 'MC2', .47, .16), ...both('MD', 'MI', .56, .385), ...both('ED', 'EI', .78, .3), DC: [.873, .5]},
+  '5-3-2': {...back5, MCD: [.5, .5], ...both('MC1', 'MC2', .63, .25), ...both('DC1', 'DC2', .86, .17)},
+  '5-4-1': {...back5, ...both('MC1', 'MC2', .53, .13), ...both('MD', 'MI', .67, .36), DC: [.873, .5]}
+};
+const PITCH = {l: 30, r: 1570, t: 28, b: 872};
+// Dónde va cada uno. Los que comparten línea se mueven juntos; si alguien pisa al de al
+// lado (por el laurel o un nombre largo) se separan a lo largo y, si no caben, encogen todos.
+function wideLayout(c, pkg) {
+  const spots = WIDE[pkg.formation] || WIDE['4-3-3'], best = bestOf(pkg), W = PITCH.r - PITCH.l, H = PITCH.b - PITCH.t;
+  const once = starters(pkg).filter(p => spots[p.slot]);
+  let at = [];
+  for (let k = 1; k > .55; k -= .04) {
+    at = once.map(p => {
+      const star = best.includes(p), w = (star ? 172 : 164) * k, h = w * TEE_H, line = 44 * k, [along, across] = spots[p.slot];
+      let n = fitLine(c, shortName(p.name), 290 * k, FONT.name, 36 * k, 28 * k);
+      if (/…$/.test(n.text)) n = fitLine(c, p.name.trim().split(/\s+/).at(-1), 290 * k, FONT.name, 36 * k, 22 * k);
+      c.font = FONT.name(n.size);
+      const half = star ? w * .97 : w / 2, name = c.measureText(n.text).width / 2 + n.size * .3;
+      return {p, star, w, h, line, n, half, name, along, reach: Math.max(half, name), x: PITCH.l + along * W, y: PITCH.t + across * H - (h + line) / 2};
+    });
+    const lines = [...new Set(at.map(a => a.along))].sort((a, b) => a - b).map(v => at.filter(a => a.along === v));
+    // Lo que tiene que haber entre dos: camisetas con camisetas, nombres con nombres y cruzados.
+    const need = (a, b) => {
+      const parts = q => [[q.half, q.y, q.y + q.h], [q.name, q.y + q.h, q.y + q.h + q.line]]; let most = 0;
+      for (const [ra, ta, ba] of parts(a)) for (const [rb, tb, bb] of parts(b)) if (ta < bb - 1 && tb < ba - 1) most = Math.max(most, ra + rb + 6);
+      return most;
+    };
+    const space = (l, m) => Math.max(...l.flatMap(a => m.map(b => need(a, b))));
+    const x = lines.map(l => l[0].x), side = lines.map(l => Math.max(...l.map(a => a.reach)) + 12);
+    for (let i = 0; i < lines.length; i++) { x[i] = Math.max(x[i], PITCH.l + side[i]); for (let j = 0; j < i; j++) { const s = space(lines[j], lines[i]); if (s) x[i] = Math.max(x[i], x[j] + s); } }
+    for (let i = lines.length - 1; i >= 0; i--) { x[i] = Math.min(x[i], PITCH.r - side[i]); for (let j = i + 1; j < lines.length; j++) { const s = space(lines[i], lines[j]); if (s) x[i] = Math.min(x[i], x[j] - s); } }
+    lines.forEach((l, i) => l.forEach(a => { a.x = x[i]; }));
+    if (lines.every((l, i) => x[i] >= PITCH.l + side[i] - 1)) break;
+  }
+  return at;
+}
 function cover(pkg) {
+  const F = FORMATS.web, {canvas, c} = canvasFor(F), {l, r, t, b} = PITCH, mx = (l + r) / 2, my = (t + b) / 2, k = {color: INK, width: 8};
+  c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
+  c.drawImage(chalk(F, 1, [
+    {...k, pts: [[l, t], [r, t], [r, b], [l, b], [l, t]]}, {...k, pts: [[mx, t], [mx, b]]}, {...k, pts: arcPts(mx, my, 128, 0, 360)},
+    {...k, pts: [[l, my - 235], [l + 262, my - 235], [l + 262, my + 235], [l, my + 235]]}, {...k, pts: [[r, my - 235], [r - 262, my - 235], [r - 262, my + 235], [r, my + 235]]}
+  ]), 0, 0);
+  const at = wideLayout(c, pkg);
+  c.fillStyle = NAVY; at.filter(a => a.star).forEach(a => c.fillRect(a.x - a.half - 4, a.y - 4, a.half * 2 + 8, a.h + 12));
+  at.forEach(a => shirt(c, a.x, a.y, a.w, gradeText(a.p.grade), isLow(a.p) ? 'baja' : 'oro', a.star, false));
+  at.forEach(a => { c.font = FONT.name(a.n.size); plate(c, a.n.text, a.x, a.y + a.h + a.line * .93, a.n.size, INK, .3); });
+  return canvas;
+}
+// El resultado en 16:9: la primera foto de X (la web lleva la cancha con las notas).
+function resultCover(pkg) {
   const F = FORMATS.web, {canvas, c} = canvasFor(F), m = pkg.match;
   c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
   const lh = kit.drawLogo(c, F.w / 2, 40, 150);
@@ -515,5 +580,6 @@ const slide = (pkg, kind, format, index, total) => DRAW[kind](FORMATS[format], p
 function carousel(pkg, format = 'post') { const kinds = plan(pkg); return kinds.map((k, i) => slide(pkg, k, format, i + 1, kinds.length)); }
 
 window.CamRedaccionPartido = Object.freeze({parse, place, problem, phrase, shortName, bestOf, starters, subs, coach, score, gradeOf, gradeText, slotsOf,
-  formations: Object.keys(FORMATIONS), prepare, plan, slide, carousel, cover});
+  formations: Object.keys(FORMATIONS), prepare, plan, slide, carousel, cover, resultCover,
+  _test: {wideLayout: pkg => wideLayout(canvasFor(FORMATS.web).c, pkg), PITCH}});
 })();

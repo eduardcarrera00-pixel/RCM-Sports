@@ -114,7 +114,12 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
   frase de la foto y texto de la nota de cada uno; MVP; sistema (9). «✨ Mejorar los textos»
   usa `mejorar` con `para: 'nota'` y un «## Nombre» por jugador; si a uno le cambia cifras,
   le falta el subtítulo o sale larguísimo, se queda el original. Tiene «Deshacer».
-- A X van la portada y la pizarra; a Instagram y TikTok, todas.
+- **Portada de la web** (22 dic · Eduard: «que la primera foto sea la foto con las notas ya
+  puestas… al menos en la página»): la cancha tumbada en 16:9 con el once, su nota y su
+  nombre (`cover`, puestos en `WIDE`). `wideLayout` separa las líneas si un laurel o un
+  nombre largo pisa a otro y, si no caben, encoge las camisetas.
+- A X van el resultado (`resultCover`, `x-1.jpg`) y la pizarra (`x-2.jpg`); a Instagram y
+  TikTok, todas, con el resultado primero.
 - **Zona de TikTok** (`FORMATS.tiktok`, para todas las publicaciones): el teléfono solo
   enseña el 3:4 del centro de la foto 9:16 (y 240–1680), con el buscador encima hasta
   y 352 y los botones desde x 932. Todo va entre x 90–900 e y 384–1520.

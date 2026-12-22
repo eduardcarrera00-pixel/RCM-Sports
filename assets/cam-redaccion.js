@@ -2001,7 +2001,7 @@ function paintArtBar() {
   let content;
   if (state.photo && state.pkg?.kind !== 'partido') content = [h('span', null, 'De fondo va tu foto.')];
   else if (state.pkg?.kind === 'power_rankings') content = [h('span', null, 'El ranking lleva los escudos de los equipos: no usa icono.')];
-  else if (state.pkg?.kind === 'partido') content = [h('span', null, 'La portada es el resultado: no usa icono.')];
+  else if (state.pkg?.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado.')];
   else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Dibujando el icono… (unos segundos)')];
   else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo dibujar el icono.'), ' ', button('Reintentar', generateArt)];
   else if (state.art) content = [
@@ -2250,8 +2250,8 @@ async function publish(status, button) {
     const jobs = [['web.jpg', Slides.cover(pkg, art)]];
     if (networks.includes('instagram')) Slides.carousel(pkg, 'post', art).forEach((cv, i) => jobs.push(['ig-' + (i + 1) + '.jpg', cv]));
     if (networks.includes('tiktok')) Slides.carousel(pkg, 'tiktok', art).forEach((cv, i) => jobs.push(['tt-' + (i + 1) + '.jpg', cv]));
-    // X lleva el resultado y, en las notas del partido, también la pizarra.
-    if (pkg.kind === 'partido' && networks.includes('twitter')) { const all = Partido.plan(pkg); jobs.push(['x-2.jpg', Partido.slide(pkg, 'board', 'post', all.length, all.length)]); }
+    // Notas del partido: la web abre con la cancha y las notas; X, con el resultado y después la pizarra.
+    if (pkg.kind === 'partido' && networks.includes('twitter')) { const all = Partido.plan(pkg); jobs.push(['x-1.jpg', Partido.resultCover(pkg)], ['x-2.jpg', Partido.slide(pkg, 'board', 'post', all.length, all.length)]); }
     const urls = {};
     for (let i = 0; i < jobs.length; i++) {
       step('Subiendo fotos (' + (i + 1) + ' de ' + jobs.length + ')…');
@@ -2259,7 +2259,7 @@ async function publish(status, button) {
     }
     const pick = prefix => Object.keys(urls).filter(k => k.startsWith(prefix)).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => urls[k]);
     const images = {};
-    if (networks.includes('twitter')) images.twitter = [urls['web.jpg'], urls['x-2.jpg']].filter(Boolean);
+    if (networks.includes('twitter')) images.twitter = pkg.kind === 'partido' ? [urls['x-1.jpg'], urls['x-2.jpg']] : [urls['web.jpg']];
     if (networks.includes('instagram')) images.instagram = pick('ig-');
     if (networks.includes('tiktok')) images.tiktok = pick('tt-');
     step('Publicando…');
@@ -2269,7 +2269,7 @@ async function publish(status, button) {
       // Las opiniones también salen como noticia (Me gusta, comentarios, «Sigue leyendo»).
       body: articleHtml(pkg),
       author: pkg.author, cover_url: urls['web.jpg'], sport: pkg.sport, category: pkg.category,
-      image_focus_x: 50, image_focus_y: 40, prompt: clean(pkg.kind === 'partido' ? pkg.players.map(p => p.name + ': ' + (p.grade || 's/c') + (p.mvp ? ' MVP' : '') + '\n' + clean(p.texto, NO_MAX)).join('\n\n') : state.texto, NO_MAX),
+      image_focus_x: 50, image_focus_y: pkg.kind === 'partido' ? 50 : 40, prompt: clean(pkg.kind === 'partido' ? pkg.players.map(p => p.name + ': ' + (p.grade || 's/c') + (p.mvp ? ' MVP' : '') + '\n' + clean(p.texto, NO_MAX)).join('\n\n') : state.texto, NO_MAX),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase}))
         : pkg.kind === 'partido' ? {tipo: 'partido', partido: pkg.match, sistema: pkg.formation, jugadores: pkg.players.map(p => ({nombre: p.name, nota: p.grade, papel: p.role, puesto: p.slot, mvp: Boolean(p.mvp)}))} : pkg.puntos,
