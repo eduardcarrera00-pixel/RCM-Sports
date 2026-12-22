@@ -26,6 +26,25 @@ Datos: `cam_chef_table(p_period)`, una llamada por periodo. Pinta
 `assets/community-picks.js`; estilos en `assets/cam-chefs-liga.css` (capa
 cam-display-clarity). Prueba: `tests/chefs-liga.py`.
 
+### Liga CAM: la clasificación entera · 22 dic 2026
+
+Pedido de Eduard: que la ventana «Liga CAM ›» (Picks, Quiniela NFL y Quiniela Fútbol)
+enseñe a todos con el formato del top 10, para que se vea también quién puede bajar.
+
+- **Fila:** la misma de Chefs (clases `cam-cl-*`): puesto, escudo del rango en esa liga
+  con la inicial, nombre entero, últimos 5, J · A · F y Pts. Picks, con signo y un
+  decimal; quinielas, puntos enteros y columnas algo más anchas (`data-digits`).
+- **Zonas:** verde, sube de rango; rojo, puestos de descenso (20 % de abajo), también en
+  Cobre, y quien bajaría por dos meses sin clasificar. Tocar la fila dice qué le pasaría
+  a su rango si el mes cerrara hoy y deja abrir su perfil.
+- **Por clasificar:** quien no llega al mínimo va debajo, con cuántos lleva.
+- La fila propia sale marcada; «Tu carrera este mes» va después de la tabla. Ya no se
+  repite «En zona Top 10» en cada fila: lo dice el puesto (sigue en Perfil › Rangos).
+
+Datos: `cam_league_board` y `cam_league_form` (últimos 5; si falla, la tabla sale sin
+ellos). Pinta `assets/cam-leagues.js`; los estilos comunes de las dos tablas están una
+sola vez en `assets/cam-chefs-liga.css`. Prueba: `tests/liga-cam-tabla.py`.
+
 ### Perfil · ficha de jugador · 21 dic 2026
 
 Pedido de Eduard: el perfil, ordenado como el de un videojuego. Sustituye a la

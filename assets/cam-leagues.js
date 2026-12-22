@@ -483,6 +483,113 @@ function raceContext(target,me,rows){
   if(list.children.length)target.append(list);
   else target.append(el('p','Eres el único participante clasificado de momento.','cam-rival-note'));
 }
+/* ---------- La clasificación entera (22 dic 2026, pedido de Eduard) ----------
+   Mismo formato que el top 10 de Chefs (clases cam-cl-*, hoja cam-chefs-liga.css):
+   puesto, escudo del rango en esa liga con la inicial, últimos 5, J · A · F · Pts,
+   borde verde si sube y rojo en la zona de descenso. La zona de descenso son los
+   puestos del 20 % de abajo, como en una liga; al tocar la fila se lee qué le
+   pasaría a esa persona (en Cobre, por ejemplo, no se puede bajar más). */
+const formCache=new Map();
+// Últimos 5 resultados de cada uno (cam_league_form). Es un extra: si no llega,
+// la tabla sale igual, sin los puntitos.
+async function getForm(competition){
+  const cached=formCache.get(competition);
+  if(cached&&Date.now()-cached.time<60000)return cached.data;
+  try{
+    const result=await db.rpc('cam_league_form',{p_competition:competition});
+    if(result.error||!result.data||Array.isArray(result.data))return {};
+    formCache.set(competition,{time:Date.now(),data:result.data});return result.data;
+  }catch{return {};}
+}
+function boardZone(row){
+  if(row.zone==='ascenso')return 'ascenso';
+  if(row.zone==='descenso'||row.zone==='inactividad')return 'descenso';
+  const total=Number(row.participants)||0;
+  return row.eligible&&Number(row.position)>total-Math.floor(total*.2)?'descenso':'';
+}
+// Picks, con signo y un decimal (como en Chefs); las quinielas, puntos enteros.
+function boardPoints(competition,value){
+  if(competition!=='picks')return points(value);
+  const n=Number(value)||0,shown=(Math.round(Math.abs(n)*10+1e-6)/10).toFixed(1);
+  return (shown==='0.0'?'':n>0?'+':'−')+shown;
+}
+function boardTone(competition,value){
+  if(competition!=='picks'||Math.abs(Number(value)||0)<.05)return 'even';
+  return Number(value)>0?'up':'down';
+}
+// El nombre solo puede partirse tras un guion bajo, como en Chefs.
+function boardName(name){
+  const n=el('span',null,'cam-cl-name');
+  String(name||'Aficionado').split('_').forEach((part,i)=>{
+    if(i)n.append(el('span','_','cam-cl-us'),document.createElement('wbr'));
+    if(part)n.append(el('span',part,'cam-cl-word'));
+  });
+  return n;
+}
+function boardChevron(){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','cam-pk-chevron');
+  const path=document.createElementNS(svg.namespaceURI,'path');
+  for(const [k,v] of Object.entries({d:'m6 9 6 6 6-6',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'}))path.setAttribute(k,v);
+  svg.append(path);return svg;
+}
+function boardOutcome(row,closed){
+  const before=level(row.rank_before),after=level(row.rank_after),now=closed?'Al cierre del mes, ':'Si el mes cerrara hoy, ';
+  if(!row.eligible){
+    const left=Math.max(0,Number(row.required||0)-Number(row.resolved||0));
+    return (closed?'No llegó al mínimo de resultados.':(left===1?'Le falta 1 resultado':'Le faltan '+left+' resultados')+' para clasificar.')
+      +(after<before?' '+now+(closed?'baja a ':'bajaría a ')+LEVELS[after]+' (dos meses seguidos sin clasificar).':'');
+  }
+  if(after>before)return now+(closed?'sube a ':'subiría a ')+LEVELS[after]+'.';
+  if(after<before)return now+(closed?'baja a ':'bajaría a ')+LEVELS[after]+'.';
+  if(row.zone==='leyenda')return 'Va en el 5 % mejor: si repite el mes que viene, llega a Leyenda CAM.';
+  if(boardZone(row)==='descenso'&&!before)return 'Está en zona de descenso, pero de Cobre no se puede bajar.';
+  return now+(closed?'sigue en ':'seguiría en ')+LEVELS[after]+'.';
+}
+function boardRow(row,competition,form,closed,dialog){
+  const li=el('li',null,'cam-cl-item'),zone=boardZone(row),mine=row.user_id===headerUser;
+  if(zone)li.dataset.zone=zone;
+  if(mine)li.dataset.mine='true';
+  const name=row.username||'Aficionado',rank=level(closed?row.rank_after:row.rank_before);
+  const lost=Math.max(0,Number(row.resolved||0)-Number(row.correct||0));
+  const more=el('div',null,'cam-cl-more');more.id='camLeagueRow-'+row.user_id;more.hidden=true;
+  const b=btn('','cam-cl-row',()=>{more.hidden=!more.hidden;b.setAttribute('aria-expanded',String(!more.hidden));});
+  b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',more.id);
+  const crest=el('span',null,'cam-cl-crest');crest.append(emblem(rank,firstLetter(name)));
+  const who=el('span',null,'cam-cl-who'),under=el('span',null,'cam-cl-under');
+  const recent=Array.isArray(form)?form.slice(-5):[];
+  if(!row.eligible)under.append(el('span',row.resolved+' de '+row.required+(competition==='picks'?' Picks':' partidos'),'cam-cl-need'));
+  else if(recent.length){const dots=el('span',null,'cam-cl-form');for(const x of recent)dots.append(el('i',null,x==='won'?'is-won':'is-lost'));under.append(dots);}
+  under.append(boardChevron());who.append(boardName(name),under);
+  b.append(el('span',row.eligible?row.position:'–','cam-cl-pos'),crest,who,
+    el('span',row.resolved,'cam-cl-n'),el('span',row.correct,'cam-cl-n'),el('span',lost,'cam-cl-n'),
+    el('span',boardPoints(competition,row.points),'cam-cl-pts is-'+boardTone(competition,row.points)));
+  for(const child of b.children)child.setAttribute('aria-hidden','true');
+  b.setAttribute('aria-label',(row.eligible?'Puesto '+row.position:'Sin clasificar')+': '+name+(mine?' (tú)':'')+'. '+row.resolved+' jugados, '+row.correct+' aciertos, '+lost+' fallos, '+boardPoints(competition,row.points)+' puntos'
+    +(zone==='ascenso'?', sube de rango':zone==='descenso'?', en zona de descenso':'')+(row.eligible&&recent.length?'. Últimos: '+recent.map(x=>x==='won'?'acierto':'fallo').join(', '):''));
+  const copy=el('p',null,'cam-cl-rank');copy.append(el('strong',LEVELS[rank]),' · '+boardOutcome(row,closed));
+  const open=btn('Ver perfil','cam-cl-profile',()=>{dialog.close();window.openAePublicProfile?.(row.user_id);});
+  open.setAttribute('aria-label','Ver perfil de '+name);
+  const arrow=el('span','›');arrow.setAttribute('aria-hidden','true');open.append(arrow);
+  more.append(copy,open);li.append(b,more);return li;
+}
+function boardTable(rows,competition,forms,closed,dialog){
+  const box=el('section',null,'cam-cl-board');box.setAttribute('aria-label','Clasificación de '+COMPETITIONS[competition]);
+  // Las quinielas llegan a dos y tres cifras de partidos al mes: columnas más anchas.
+  if(competition!=='picks')box.dataset.digits=rows.some(r=>Number(r.resolved)>99)?'3':'2';
+  const cols=el('div',null,'cam-cl-cols');cols.setAttribute('aria-hidden','true');
+  cols.append(el('span'),el('span',competition==='picks'?'Chef':'Usuario'));
+  for(const [short,long] of [['J','Jugados'],['A','Aciertos'],['F','Fallos']]){const n=el('abbr',short);n.title=long;cols.append(n);}
+  cols.append(el('span','Pts'));box.append(cols);
+  const put=group=>{const list=el('ol',null,'cam-cl-list');list.append(...group.map(r=>boardRow(r,competition,forms[r.user_id],closed,dialog)));box.append(list);};
+  const ranked=rows.filter(r=>r.eligible),waiting=rows.filter(r=>!r.eligible);
+  if(ranked.length)put(ranked);
+  if(waiting.length){box.append(el('h3','Por clasificar','cam-cl-group'));put(waiting);}
+  const legend=el('p',null,'cam-cl-legend');
+  const key=(cls,text)=>{const n=el('span');n.append(el('i',null,cls),text);legend.append(n);};
+  key('is-up','Sube de rango');key('is-down','Zona de descenso');
+  if(ranked.some(r=>forms[r.user_id]?.length))key('is-dot',competition==='picks'?'Últimos 5 Picks':'Últimos 5 partidos');
+  box.append(legend);return box;
+}
 // Reglas dentro de la clasificación mensual: las mismas de la pestaña «Rangos».
 function rulesDetails(){
   const d=el('details',null,'cam-league-rules');d.append(el('summary','¿Cómo funcionan los rangos?'));
@@ -502,31 +609,20 @@ async function openBoard(competition='picks'){
   const target=$('camLeagueBoard');target.replaceChildren(el('p','Cargando clasificación…','cam-league-status'));
   const ticket=++boardTicket;
   try{
-    const data=await getBoard(competition);
+    const [data,forms]=await Promise.all([getBoard(competition),getForm(competition)]);
     if(ticket!==boardTicket||!dialog.open)return;
     const rows=(Array.isArray(data.rows)?[...data.rows]:[]).sort((a,b)=>
       Number(b.eligible)-Number(a.eligible)||(a.eligible?a.position-b.position:Number(b.points)-Number(a.points)||b.correct-a.correct||b.resolved-a.resolved));
     target.replaceChildren(el('p',month(data.month)+' · '+(data.closed?'Clasificación definitiva':'Clasificación provisional'),'cam-league-status'));
     const eligible=rows.filter(x=>x.eligible);
     if(!eligible.length)target.append(el('p','Todavía no hay participantes que cumplan el mínimo de esta liga.','cam-league-status'));
+    // Primero la tabla entera; «Tu carrera» va debajo (la fila propia ya sale marcada).
+    if(rows.length)target.append(boardTable(rows,competition,forms,Boolean(data.closed),dialog));
     const myRow=headerUser&&rows.find(x=>x.user_id===headerUser);
     if(myRow){
       const race=el('section',null,'cam-league-my-race');
       race.append(el('h3','Tu carrera este mes'));
       raceContext(race,myRow,rows);target.append(race);
-    }
-    if(rows.length){
-      const list=el('ol',null,'cam-league-board-list');
-      for(const row of rows){
-        const li=el('li');li.dataset.zone=row.zone;
-        if(row.user_id===headerUser)li.classList.add('is-you');
-        const name=btn('@'+row.username,'cam-league-person',()=>{dialog.close();window.openAePublicProfile?.(row.user_id);});
-        li.append(el('b',row.eligible?'#'+row.position:'—'),emblem(data.closed?row.rank_after:row.rank_before),name,
-          el('strong',points(row.points)+' pts'));
-        const meta=el('span',row.eligible?row.correct+' aciertos · '+stateText({current:row}):row.resolved+' / '+row.required+' para clasificar','cam-league-board-meta');li.append(meta);
-        if(row.eligible&&row.position<=10)li.append(award(row,!data.closed));list.append(li);
-      }
-      target.append(list);
     }
     target.append(rulesDetails());
   }catch{
@@ -735,7 +831,7 @@ function init(){
     mountEntry(host,comp);
   }
   document.addEventListener('cam:profile-view',onProfile);
-  document.addEventListener('ae:picks-updated',()=>{cache.clear();identityCache.clear();boardCache.clear();progressBoards.clear();});
+  document.addEventListener('ae:picks-updated',()=>{cache.clear();identityCache.clear();boardCache.clear();formCache.clear();progressBoards.clear();});
   // Fotos que se pintaron antes de que llegara este archivo (con su inicial): pasan a escudo.
   for(const n of document.querySelectorAll('[data-rank-face]:not(.cam-rank-avatar)'))avatar(n,n.dataset.rankFace);
   if(!$('camProfileAvatar')?.classList.contains('cam-rank-avatar'))paintProfileFaces('none');
