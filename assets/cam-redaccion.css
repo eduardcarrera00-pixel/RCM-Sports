@@ -236,3 +236,17 @@ input[type=datetime-local]{margin-top:8px}
 .rd-style .rd-connection .rd-help{margin:0}
 .rd-style-count{justify-self:end;color:var(--muted);font-size:.78rem}
 .rd-style-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+
+/* Notas del partido (21 dic) */
+.rd-match{display:grid;gap:10px;margin:0 0 14px}
+.rd-match-row{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px}
+.rd-match-goals{text-align:center;font-weight:700;padding-left:6px!important;padding-right:6px!important}
+.rd-match-goals[aria-invalid="true"]{border-color:var(--bad)!important}
+.rd-label{font-weight:600;font-size:.9rem;margin:0 0 8px}
+#rdPartidoText{min-height:260px;padding-bottom:64px}
+.rd-players{display:grid;gap:14px;margin:16px 0 0}
+.rd-players h3{margin:10px 0 0;color:var(--gold)}
+.rd-player{display:grid;gap:8px;padding:0 0 14px;border-bottom:1px solid var(--line2)}
+.rd-player-name{font-weight:700}
+.rd-player summary{cursor:pointer;color:var(--gold);font-weight:600;padding:8px 0;min-height:44px;display:flex;align-items:center}
+@media (max-width:480px){.rd-sections{overflow-x:auto;scrollbar-width:none}.rd-section-tab{padding:9px 7px;font-size:.84rem}}

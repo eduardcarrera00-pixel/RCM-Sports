@@ -61,7 +61,7 @@ Prueba: `python3 -B tests/opinion-como-noticia.py`. Desde el 17 dic 2026 ya no h
 - Google/Gemini se quitó (no tiene nivel gratis para imágenes). La clave
   `cam_gemini_api_key` ya no se usa.
 
-## Secciones (12 dic): Notas · Power Rankings · Quiniela
+## Secciones (12 dic): Notas · Power Rankings · Quiniela · Partido (21 dic)
 Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
 - **Notas**: lo de siempre (escribir o dictar; noticia, opinión o ranking dictado).
 - **Power Rankings**: NFL o Fútbol (Champions). Empieza con el ranking vigente y la
@@ -96,6 +96,29 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
     el título de la jornada. La vista previa, la descarga y la publicación usan la misma ficha.
   - Descargar (4:5 o 9:16) o publicar: `cam_redaccion_publicar_quiniela` (kind `quiniela`,
     sin nota en la web; 4:5 a Instagram y X, 9:16 a TikTok; misma cola y «Deshacer redes»).
+
+## Partido: las notas por líneas (21 dic)
+Pestaña **Partido** (`assets/cam-redaccion-partido.js`, `kind: 'partido'`). Se escribe el
+resultado, se pegan las notas como salgan (nombre y nota en una línea, el texto debajo;
+«Suplentes» a media lista; el entrenador al final; «MVP» junto a la nota) y se elige el
+sistema. Sin función ni base nuevas: sale como noticia de Fútbol con `cam_redaccion_publicar`.
+- **Fotos**: resultado con «Swipe para ver las notas» · suplentes · portero y defensas ·
+  medios y delanteros · los tres mejores · entrenador · pizarra con el once y las notas.
+  Los tres mejores (titular o suplente, por nota) no salen antes: su hueco es una camiseta
+  con «?». Sin suplentes con nota propia o sin entrenador, esa foto no sale; con más de
+  cinco medios y delanteros se parten en dos fotos (`plan`).
+- **Diseño** (Eduard: «que no se sienta tan Claude, que sea más CAM Sports»): plano, azul
+  noche, dorado y crema; camiseta con la nota (menos de 6, solo contorno), laurel para los
+  mejores, greca al pie. Sin degradados, brillos, sombras ni perspectiva.
+- **Vista previa**: nombre, nota, puesto (al cambiarlo se intercambia con quien estaba),
+  frase de la foto y texto de la nota de cada uno; MVP; sistema (9). «✨ Mejorar los textos»
+  usa `mejorar` con `para: 'nota'` y un «## Nombre» por jugador; si a uno le cambia cifras,
+  le falta el subtítulo o sale larguísimo, se queda el original. Tiene «Deshacer».
+- A X van la portada y la pizarra; a Instagram y TikTok, todas.
+- **Zona de TikTok** (`FORMATS.tiktok`, para todas las publicaciones): el teléfono solo
+  enseña el 3:4 del centro de la foto 9:16 (y 240–1680), con el buscador encima hasta
+  y 352 y los botones desde x 932. Todo va entre x 90–900 e y 384–1520.
+- Pruebas: `test_partido`, `test_partido_otros`.
 
 ## Power Rankings como las publicaciones de los admins (17 dic)
 Pedido de Eduard (con capturas de su publicación «Power Rankings (Semana 13)» y de la de

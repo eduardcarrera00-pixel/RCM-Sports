@@ -16,6 +16,7 @@
  * Fondo de la portada y del cierre (12 dic): la foto del administrador o la
  * ilustración al óleo de la Redacción ({wide: 16:9, tall: 9:16}), con un velo
  * azul noche para que el texto se lea; el resto, el paisaje de siempre.
+ * Notas del partido (21 dic): las dibuja cam-redaccion-partido.js con las piezas de `kit`.
  * Sin colores de equipos ni verdes/rojos (regla del 3 dic): las subidas en dorado,
  * las bajadas atenuadas. Si un escudo no llega, se dibuja su abreviatura.
  */
@@ -40,9 +41,12 @@ const FONT = {
 };
 // Caja del contenido en cada formato. TikTok tapa arriba sus pestañas, abajo el
 // texto y a la derecha los botones: el contenido se queda en el centro.
+// 21 dic (capturas de Eduard: «salen cortadas»): en el teléfono TikTok enseña solo el
+// centro 3:4 de la foto (y 240–1680), con el buscador encima hasta y ≈ 352, el contador
+// arriba a la derecha y los botones desde x ≈ 932. Nada importante fuera de esta caja.
 const FORMATS = {
   post: {w: 1080, h: 1350, l: 84, r: 996, t: 72, b: 1262, foot: 1306},
-  tiktok: {w: 1080, h: 1920, l: 150, r: 900, t: 250, b: 1440, foot: 1500},
+  tiktok: {w: 1080, h: 1920, l: 90, r: 900, t: 384, b: 1468, foot: 1520},
   web: {w: 1600, h: 900, landscape: true}
 };
 
@@ -222,7 +226,7 @@ function loadCrest(url) {
   return task;
 }
 async function prepare(pkg) {
-  await Promise.all([prepareFonts(), prepareLogo()]);
+  await Promise.all([prepareFonts(), prepareLogo(), pkg?.kind === 'partido' ? window.CamRedaccionPartido.prepare() : null]);
   if (pkg?.kind === 'power_rankings') {
     await Promise.all((pkg.teams || []).map(async t => { t.crest = await loadCrest(t.logo); }));
   }
@@ -505,6 +509,7 @@ function newsPoint(c, F, pkg, u, i, total) {
 // la 3.ª) y hasta 6; con portada y cierre, 8 fotos (Instagram y TikTok aceptan 10).
 const ideas = pkg => (pkg.puntos || []).filter(p => clean(p)).slice(0, 6);
 function plan(pkg) {
+  if (pkg.kind === 'partido') return window.CamRedaccionPartido.plan(pkg);
   if (pkg.kind === 'power_rankings') return ['list', 'top:3', 'top:2', 'top:1', 'closing'];
   return ['cover', ...ideas(pkg).map((_, i) => 'point:' + i), 'closing'];
 }
@@ -543,12 +548,14 @@ function slide(pkg, kind, format, index, total, photo) {
   return canvas;
 }
 function carousel(pkg, format = 'post', photo = null) {
+  if (pkg.kind === 'partido') return window.CamRedaccionPartido.carousel(pkg, format);
   const kinds = plan(pkg);
   return kinds.map((k, i) => slide(pkg, k, format, i + 1, kinds.length, photo));
 }
 // Portada 16:9 de la nota (y de X). Con foto propia, la foto limpia: la web ya
 // pone el titular encima.
 function cover(pkg, photo = null) {
+  if (pkg.kind === 'partido') return window.CamRedaccionPartido.cover(pkg);
   const F = FORMATS.web;
   const {canvas, c} = canvasFor(F);
   let art = pickArt(photo, 'wide');
@@ -586,5 +593,7 @@ function cover(pkg, photo = null) {
   return canvas;
 }
 
-window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, slide, FORMATS, _fitWrap: fitWrap, _test: {loadCrest, sharperCrest}});
+window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, slide, FORMATS, _fitWrap: fitWrap, _test: {loadCrest, sharperCrest},
+  // Para las notas del partido (cam-redaccion-partido.js, 21 dic): las mismas letras y medidas.
+  kit: {wrap, fitWrap, fitLine, drawSpaced, spacedWidth, rounded, seeded, canvasFor, drawLogo, FONT, FORMATS, SITE}});
 })();

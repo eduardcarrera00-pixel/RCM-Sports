@@ -1252,6 +1252,145 @@ def test_sin_limite():
         assert not page.errors, page.errors
 
 
+# Notas del partido, pegadas como las escriben los admins: con y sin dos puntos, coma o
+# punto en la nota, «Suplentes» a media lista y el entrenador al final con «MVP».
+PARTIDO_TEXT = """Joan García: 8.75
+A pesar de su inicio irregular, vuelve a ser ese portero al que nada entra
+
+Jules Kounde: 9.15
+El fichaje del Barça, volver de esta manera es impresionante
+
+Cubarsí: 9.20
+Está muy normalizado lo bueno que es, como roba sin faltas
+
+Eric García 9.00
+Tiene unos aires de líder desde la anterior temporada
+
+Gerard Martín 4
+No puedes dejar al equipo con 10 tan temprano, se salva que el Barça gana 3-0.
+
+Rodri: 9,75
+Lo de este tío es distinto, el Barça se queda con 10 y se pone de central
+
+Olmo 9.85
+Desde que llegó ha madurado mucho
+
+Fermín 8.25
+Partido correcto, siempre con su buena energía
+
+Adeyemi 8
+Hace jugadas maradonianas y luego falla solo ante la portería
+
+Gordon 5.5
+No es mal partido, pero tiene que dar algo más
+
+Raphina 10
+La sangre fría para pararla en el minuto 1 delante del portero, arte
+
+Suplentes
+Cancelo: 8.50
+Golazo, pero no le salió casi nada
+
+Pedri:8
+De menos a más
+
+Gavi: 5.75
+No se encuentra en la cancha
+
+Flick: 10 MVP
+Con 10 se inventó a Rodri de central y el Barça ni lo notó
+"""
+
+
+def fill_match(page, text=PARTIDO_TEXT, score=('Barça', '3', 'Real Sociedad', '0'), system='4-2-3-1'):
+    page.click('.rd-section-tab:has-text("Partido")')
+    for key, value in zip(('home', 'hg', 'away', 'ag'), score):
+        page.fill('#rdMatch-' + key, value)
+    page.fill('#rdPartidoText', text)
+    page.get_by_label('Sistema').select_option(system)
+
+
+def match_plan(page):
+    return page.evaluate('window.CamRedaccionPartido.plan(window.camRedaccion._state().pkg)')
+
+
+def test_partido():
+    def fn(body):
+        if body.get('accion') == 'mejorar':
+            assert body['para'] == 'nota' and '## Joan García' in body['texto'], body
+            return 200, {'ok': True, 'texto': body['texto'].replace('al que nada entra', 'al que no le entra nada')}
+        return 500, {'ok': False, 'error': 'x'}
+    with page_for(setup(cloudflare=True), function=fn) as page:
+        fill_match(page)
+        page.get_by_label('Competición y jornada').fill('LaLiga, jornada 17')
+        page.get_by_label('Frase de la primera foto (opcional)').fill('Con diez, y ni lo notó')
+        no_overflow(page, 'partido 390')
+        shot(page, 'redaccion-partido-escribir')
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-slide', timeout=20000)
+        pkg = page.evaluate('window.camRedaccion._state().pkg')
+        assert pkg['kind'] == 'partido' and len(pkg['players']) == 15, len(pkg['players'])
+        by = {p['name']: p for p in pkg['players']}
+        assert [p['name'] for p in pkg['players'] if p['role'] == 'suplente'] == ['Cancelo', 'Pedri', 'Gavi'], by
+        assert by['Flick']['role'] == 'dt' and by['Flick']['mvp'] and by['Rodri']['grade'] in ('9.75', 9.75), by['Flick']
+        best = page.evaluate('window.CamRedaccionPartido.bestOf(window.camRedaccion._state().pkg).map(p => p.name)')
+        assert best == ['Raphina', 'Olmo', 'Rodri'], best
+        assert match_plan(page) == ['result', 'bench', 'back', 'front', 'best', 'coach', 'board']
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 7", timeout=20000)
+        assert page.input_value('#rdTitle') == 'Con diez, y ni lo notó: las notas del Barça 3-0 Real Sociedad', page.input_value('#rdTitle')
+        # Cambiar de puesto intercambia a los dos, y nunca quedan dos en el mismo.
+        page.get_by_label('Puesto de Adeyemi').select_option('ED')
+        slots = page.evaluate("window.camRedaccion._state().pkg.players.filter(p => p.role === 'titular').map(p => p.slot)")
+        assert len(slots) == 11 and len(set(slots)) == 11, slots
+        page.click('text=✨ Mejorar los textos')
+        page.wait_for_selector('.rd-improve-done')
+        texts = page.evaluate('window.camRedaccion._state().pkg.players.map(p => p.texto)')
+        assert 'no le entra nada' in texts[0] and all(texts), texts[0]
+        no_overflow(page, 'partido vista previa 390')
+        shot(page, 'redaccion-partido-preview')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=60000)
+        p = page.evaluate('window.__fake.published')
+        assert p['kind'] == 'noticia' and p['category'] == 'Fútbol' and p['ranking'] is None, (p['kind'], p['category'], p['ranking'])
+        assert len(p['images']['instagram']) == 7 and len(p['images']['tiktok']) == 7 and len(p['images']['twitter']) == 2, p['images']
+        assert 'Raphina' in p['body'] and 'Gerard Martín' in p['body'] and 'no le entra nada' in p['body']
+        assert p['texts']['twitter'].endswith('{enlace}') and len(page.evaluate('window.__fake.uploads')) == 16
+        assert not page.errors, page.errors
+
+
+def test_partido_otros():
+    """Sin suplentes ni entrenador, con muchos medios, y lo que falta por escribir."""
+    lines = lambda grades: '\n\n'.join(f'{n}: {g}\nHizo su partido.' for n, g in zip(
+        ['Lammens', 'Alexander-Arnold', 'Yoro', 'De Ligt', 'Dorgu', 'Mainoo', 'Bruno', 'Casemiro', 'Mbeumo', 'Cunha', 'Šeško'], grades))
+    cases = [
+        ('4-3-3', [9, 8.5, 9.5, 8.75, 5, 6, 7, 4, 6.5, 3, 7], ['result', 'back', 'mid', 'att', 'best', 'board']),
+        ('4-4-2', [6, 6, 6, 6, 5, 9, 5.5, 6, 7.5, 8, 9.5], ['result', 'back', 'front', 'best', 'board']),
+        ('3-5-2', [6, 6, 6, 5, 6, 7, 8, 'S/C', 9, 9, 6], ['result', 'back', 'front', 'best', 'board']),
+    ]
+    for system, grades, want in cases:
+        with page_for(setup()) as page:
+            fill_match(page, lines(grades), ('Manchester United', '1', 'Nottingham Forest', '1'), system)
+            page.click('text=Preparar publicación')
+            page.wait_for_selector('.rd-slide', timeout=20000)
+            assert match_plan(page) == want, (system, match_plan(page))
+            page.wait_for_function(f"document.querySelectorAll('#rdStrip img').length === {len(want)}", timeout=20000)
+            page.click('text=TikTok 9:16')
+            page.wait_for_function(f"document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === {len(want)}", timeout=20000)
+            assert not page.errors, page.errors
+    # Solo diez con nota: avisa y no pasa a la vista previa.
+    with page_for(setup()) as page:
+        fill_match(page, lines([6] * 10), ('Barça', '3', 'Real Sociedad', '0'))
+        page.click('text=Preparar publicación')
+        page.wait_for_timeout(500)
+        assert not page.query_selector('.rd-slide')
+        assert '11' in page.inner_text('body') or 'once' in page.inner_text('body')
+        assert not page.errors, page.errors
+    # TikTok: todo dentro de la zona que se ve en el teléfono (3:4 del centro).
+    with page_for(setup()) as page:
+        t = page.evaluate('window.CamRedaccionSlides.kit.FORMATS.tiktok')
+        assert t['t'] >= 370 and t['foot'] <= 1530 and t['l'] >= 80 and t['r'] <= 910, t
+
+
 if __name__ == '__main__':
     for name, fn in list(globals().items()):
         if name.startswith('test_'):
