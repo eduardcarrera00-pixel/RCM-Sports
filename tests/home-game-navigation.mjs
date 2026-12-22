@@ -30,9 +30,12 @@ for (const sport of ['football', 'nfl']) {
   const other = sport === 'nfl' ? 'football' : 'nfl';
   state[other] = [{...game, id:'other-game', kickoff:new Date(Date.now()+3600000).toISOString()}];
   w.eval(fs.readFileSync('assets/cam-home-olimpo.js','utf8'));
-  const play = [...d.querySelectorAll('.cam-ag-play')];
-  assert.deepEqual(play.map(button=>button.textContent), ['Jugar NFL','Jugar Fútbol']);
-  const button = play[sport === 'nfl' ? 0 : 1];
+  // 22 dic 2026: el botón grande va a la quiniela que cierra antes (aquí, la del otro deporte) y la otra es un enlace.
+  const names = {nfl:'Quiniela NFL',football:'Quiniela de fútbol'};
+  assert.match(d.querySelector('.cam-ag-main-note').textContent, new RegExp('^'+names[other]));
+  const links = [...d.querySelectorAll('.cam-ag-link')];
+  assert.deepEqual(links.map(link=>link.textContent), [names[sport]+' ›','Subir un Pick ›']);
+  const button = links[0];
   button.click();
   await new Promise(r=>setTimeout(r,120));
   assert.deepEqual(calls,[],sport+': wait for the calendar, not only the script');
@@ -60,4 +63,4 @@ for (const sport of ['football', 'nfl']) {
   assert.deepEqual(routes.at(-1),{kind:sport,options:undefined});
   await w.happyDOM.close();
 }
-console.log('PASS: both Home buttons open the chosen sport, wait for its calendar, focus the open match and stay in that sport when no matches are open.');
+console.log('PASS: the Home button and link open the chosen sport, wait for its calendar, focus the open match and stay in that sport when no matches are open.');

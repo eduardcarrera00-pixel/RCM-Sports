@@ -534,7 +534,7 @@
   // «Se está debatiendo» va al final de la página de Takes (21 dic 2026, pedido de Eduard).
   function debates(ctx) {
     const takes = ctx.takes.filter(ctx.inSport);
-    const open = takes.filter(t => ctx.status(t) === 'open');
+    const open = takes.filter(t => ['open', 'memory'].includes(ctx.status(t)));
     countFor(open, ctx);
     const time = t => ctx.decides(t)?.getTime() ?? Infinity;
     const debate = open.filter(t => (ctx.replies.get(String(t.id)) || 0) > 0)
@@ -602,6 +602,7 @@
     if (s === 'sealed') return ctx.verdictOf(t).outcome === 'hit' ? 'hit' : 'miss';
     if (s === 'open') return ctx.decides(t) || SEASON.test(String(t.title || '')) ? 'play' : 'debate';
     if (s === 'waiting') return 'wait';
+    if (s === 'memory') return 'debate';
     return SEASON.test(String(t.title || '')) ? 'play' : 'debate';
   }
   const STATE_LABEL = { hit: 'Se cumplió', miss: 'No se cumplió', play: 'En juego', wait: 'Falta veredicto', debate: 'Debate' };

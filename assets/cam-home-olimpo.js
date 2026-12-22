@@ -1,15 +1,13 @@
 /* CAM SPORTS · El Ágora. Inicio comparte los botones y los datos del resto del sitio.
    15 dic 2026 (diseño «D · Fusión A + B» que eligió Eduard): arriba el titular
-   «yo lo dije», una barra para escribir (o dictar) el Take y «Lo que dice la
-   afición» en carrusel (desde las 14:49, a petición de Eduard); abajo «¿Por qué competir?» con los
-   escudos sobre escalones y la Actualidad en lista. */
+   «yo lo dije» y una barra para escribir (o dictar) el Take. 22 dic 2026: debajo, un solo
+   Take para votar (cam-take-boleto.js) y «¿Por qué competir?» corto: los escudos sobre
+   escalones y un botón a la quiniela que cierra antes. Al final, la Actualidad. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const root = $('camHomeJornada');
   if (!root || root.querySelector('.cam-ag-intro')) return;
-  const takes = root.querySelector('[data-row="takes"]');
-  if (!takes) return;
   const SVG = 'http://www.w3.org/2000/svg';
 
   function node(tag, cls, text) {
@@ -64,10 +62,6 @@
   mic.setAttribute('aria-haspopup', 'dialog');
   intro.append(publish, mic);
 
-  /* ---------- Lo que dice la afición ---------- */
-  const heading = takes.querySelector('.cam-hj-heading');
-  if (heading) heading.textContent = 'Lo que dice la afición';
-
   /* ---------- ¿Por qué competir? ---------- */
   const compete = node('section', 'compete');
   const kicker = node('p', 'kicker', '¿Por qué competir?');
@@ -92,25 +86,12 @@
   const info = button('info', '', () => {
     hint.hidden = !hint.hidden;
     info.setAttribute('aria-expanded', String(!hint.hidden));
-  }, 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 7v6m0 3.5v.25');
+  }, 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 11v5.5M12 7.5v.25');
   info.setAttribute('aria-label', 'Cómo subir o bajar de rango');
   info.setAttribute('aria-controls', hint.id);
   info.setAttribute('aria-expanded', 'false');
   const top = node('div', 'copy');
   top.append(kicker, info);
-
-  const reasons = node('ul', 'reasons');
-  for (const [path, text] of [
-    ['M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM4 10h16M9 3v4m6-4v4m-6 7.5 2 2 4-4', 'Tu Take queda con tu nombre y la fecha'],
-    ['M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4.5a3 3 0 0 0 3 4M17 6h2.5a3 3 0 0 1-3 4M12 14v3m-3.5 3h7l-1-3h-5l-1 3Z', 'Sumas puntos en la quiniela y con tus Picks'],
-    ['M12 2.5l7.5 3v6c0 4.6-3.2 8.2-7.5 10-4.3-1.8-7.5-5.4-7.5-10v-6l7.5-3ZM8.6 15 12 11.6l3.4 3.4M8.6 11 12 7.6l3.4 3.4', 'Cada mes, el 20 % mejor sube de rango']
-  ]) {
-    const li = node('li', 'reason');
-    const mark = node('span', 'reason-icon');
-    mark.append(icon(path));
-    li.append(mark, node('span', 'reason-text', text));
-    reasons.append(li);
-  }
 
   const ranks = node('ol', 'ranks');
   ranks.setAttribute('aria-label', 'Rangos de CAM SPORTS, de menor a mayor');
@@ -133,18 +114,42 @@
     if (window.camHomeJornada?.playQuiniela) window.camHomeJornada.playQuiniela(sport);
     else window.camGoQuiniela?.(sport);
   };
-  const nfl = button('play', 'Jugar NFL', () => play('nfl'),
-    'M3 21c-1-5 0-10 4-14s9-5 14-4c1 5 0 10-4 14s-9 5-14 4ZM8 16l8-8M9 11l4 4m-2-6 4 4');
-  const football = button('play', 'Jugar Fútbol', () => play('football'),
-    'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7l5 3.6-2 5.4H9l-2-5.4L12 7Zm0 0V2M7 10.6l-4-1.2M17 10.6l4-1.2M9 16l-2.5 4.2M15 16l2.5 4.2');
-  const pick = button('pick', 'Subir un Pick', () => {
+  // Un botón grande a la quiniela que cierra antes; la otra y los Picks, en enlaces pequeños.
+  const QUINIELAS = { nfl: 'Quiniela NFL', football: 'Quiniela de fútbol' };
+  let soon = 'nfl';
+  const main = button('main', '', () => play(soon));
+  const mainText = node('span', 'main-text');
+  const mainNote = node('span', 'main-note');
+  const mainTitle = node('strong', 'main-title');
+  mainText.append(mainTitle, mainNote);
+  main.append(mainText, icon('M9 5l7 7-7 7'));
+  const links = node('div', 'links');
+  const other = button('link', '', () => play(soon === 'nfl' ? 'football' : 'nfl'));
+  const pick = button('link', 'Subir un Pick ›', () => {
     if (window.aeOpenPickComposer) window.aeOpenPickComposer();
     else window.filterByCategory?.('Picks');
-  }, 'M20 10a9 9 0 1 1-6-6M16 12a5 5 0 1 1-5-5m0 6L21 3m-5 5V4l3-3v4h4l-3 3Z');
-  pick.style.gridColumn = '1 / -1';
-  actions.append(nfl, football, pick);
+  });
+  links.append(other, pick);
+  actions.append(main, links);
+  function left(iso) {
+    const m = Math.max(1, Math.round((Date.parse(iso) - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+    const nb = '\u00a0';   // «2 d 11 h» no se parte en dos líneas
+    if (d >= 1) return d + nb + 'd' + (h ? nb + h + nb + 'h' : '');
+    return h >= 1 ? h + nb + 'h' + (m % 60 ? nb + (m % 60) + nb + 'min' : '') : m + nb + 'min';
+  }
+  function paintNext() {
+    const next = window.camHomeJornada?.nextQuiniela?.();
+    soon = next?.sport || 'nfl';
+    // El editor solo juega la quiniela de la NFL.
+    mainTitle.textContent = soon === 'nfl' ? '¿Le ganas al editor?' : '¿Quién gana?';
+    mainNote.textContent = QUINIELAS[soon] + (next ? ' · cierra\u00a0en\u00a0' + left(next.kickoff) : '');
+    other.textContent = QUINIELAS[soon === 'nfl' ? 'football' : 'nfl'] + ' ›';
+  }
+  paintNext();
+  document.addEventListener('cam:home-painted', paintNext);
+  setInterval(() => { if (!document.hidden && active()) paintNext(); }, 60000);
 
-  compete.append(top, lead, hint, reasons);
+  compete.append(top, lead, hint);
   if (ranks.childElementCount) compete.append(ranks, ends);
   compete.append(actions);
 
@@ -163,7 +168,8 @@
 
   /* ---------- Orden de la página ---------- */
   const news = root.querySelector('[data-row="news"]');
-  root.append(welcome, intro, takes, compete);
+  const take = root.querySelector('.cam-boleto');
+  root.append(welcome, intro, ...(take ? [take] : []), compete);
   const record = $('aeHomeTakeHistoric');
   if (record) root.append(record);
   if (news) {

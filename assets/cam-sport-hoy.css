@@ -29,7 +29,6 @@ html body[data-cam-section="nfl"][data-cam-tab="hoy"] #mainContent #camNflSemana
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy {
   --hoy-ink: #102e47; --hoy-muted: #465f73; --hoy-gold: #7a5229; --hoy-line: rgba(16, 46, 71, .16);
   --hoy-up: #2f6f45; --hoy-down: #a8432f;
-  --hoy-band: #123f6b; --hoy-paper: #fffaf1; --hoy-paper-ink: #0a2440; --hoy-page: #ece7e0;
   display: flex !important;
   flex-direction: column !important;
   gap: 36px !important;
@@ -40,7 +39,6 @@ html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy {
 html.dark body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy {
   --hoy-ink: #f6efe3; --hoy-muted: #b4c7d6; --hoy-gold: #ecca8f; --hoy-line: rgba(180, 199, 214, .2);
   --hoy-up: #93d3a8; --hoy-down: #f2a48f;
-  --hoy-paper: #fdf3e4; --hoy-page: #0c2130;
 }
 html body #camHoy [hidden] { display: none !important; }
 html body #camHoy :is(h2, h3, p, ol) { margin: 0 !important; padding: 0 !important; }
@@ -55,37 +53,6 @@ html body #camHoy .cam-hoy-more {
 html body #camHoy .cam-hoy-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 8px !important; }
 html body #camHoy .cam-hoy-title { color: var(--hoy-ink) !important; font: 600 24px/1.2 'Playfair Display', serif !important; }
 html body #camHoy .cam-hoy-edition { margin-top: 3px !important; color: var(--hoy-muted) !important; font: 400 13px/1.4 Inter, system-ui, sans-serif !important; }
-
-/* El boleto */
-html body #camHoy .cam-hoy-ticket { overflow: hidden !important; border-radius: 22px !important; background: var(--hoy-paper) !important; color: var(--hoy-paper-ink) !important; box-shadow: 0 8px 22px rgba(6, 18, 28, .12) !important; }
-html body #camHoy .cam-hoy-ticket-top {
-  display: flex !important; justify-content: space-between !important; gap: 12px !important; padding: 13px 18px !important;
-  background: var(--hoy-band) !important; border-bottom: 2px solid #d9b26a !important; color: #fdf3e4 !important; font-size: 14px !important; font-weight: 600 !important; line-height: 1.3 !important;
-}
-html body #camHoy .cam-hoy-ticket-top > span { min-width: 0 !important; overflow-wrap: anywhere !important; }
-html body #camHoy .cam-hoy-take-title {
-  padding: 20px 18px 18px !important; color: var(--hoy-paper-ink) !important; outline: 0 !important;
-  font: italic 700 21px/1.36 'Libre Baskerville', 'Playfair Display', serif !important; font-variant-numeric: lining-nums !important; overflow-wrap: anywhere !important;
-}
-html body #camHoy .cam-hoy-cut { position: relative !important; height: 18px !important; margin: 0 !important; }
-html body #camHoy .cam-hoy-cut::before { content: '' !important; position: absolute !important; left: 18px !important; right: 18px !important; top: 8px !important; border-top: 1.5px dashed #a88d62 !important; }
-html body #camHoy .cam-hoy-cut::after {
-  content: '' !important; position: absolute !important; inset: 0 -9px !important; pointer-events: none !important;
-  background: radial-gradient(circle at 9px 9px, var(--hoy-page) 9px, transparent 9.5px), radial-gradient(circle at calc(100% - 9px) 9px, var(--hoy-page) 9px, transparent 9.5px) !important;
-}
-html body #camHoy .cam-hoy-ticket-foot { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 12px 18px 18px !important; }
-html body #camHoy .cam-hoy-choices { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
-html body #camHoy .cam-hoy-choice {
-  min-height: 48px !important; margin: 0 !important; padding: 8px 6px !important; border: 1.5px solid transparent !important; border-radius: 13px !important; box-shadow: none !important;
-  color: #fff6ea !important; font-size: 15px !important; font-weight: 700 !important; line-height: 1.2 !important;
-}
-html body #camHoy .cam-hoy-choice.is-no { background: #9e2a1c !important; }
-html body #camHoy .cam-hoy-choice.is-yes { background: #0b356f !important; }
-html body #camHoy .cam-hoy-choice.is-plain { background: transparent !important; border-color: #a88d62 !important; color: var(--hoy-paper-ink) !important; }
-html body #camHoy .cam-hoy-choice:focus-visible { outline-color: #a06a1c !important; }
-html body #camHoy .cam-hoy-choice:disabled { opacity: .65 !important; }
-html body #camHoy .cam-hoy-said { color: var(--hoy-paper-ink) !important; font-size: 15px !important; font-weight: 600 !important; line-height: 1.4 !important; }
-html body #camHoy .cam-hoy-error { color: #9e2a1c !important; font-size: 14px !important; line-height: 1.4 !important; }
 
 /* Power Rankings: lista quieta */
 html body #camHoy .cam-hoy-list { display: flex !important; flex-direction: column !important; list-style: none !important; }

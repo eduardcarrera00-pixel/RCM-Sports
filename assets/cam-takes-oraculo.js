@@ -104,8 +104,15 @@
     t._decides = when;
     return when;
   }
+  // «¿Va a pasar?» solo se pregunta de lo que aún puede pasar (22 dic 2026). Los textos firmados
+  // «Editorial CAM SPORTS» que no hablan en futuro («ganará», «va a ganar») recuerdan algo que ya
+  // se vio: salen de la votación y quedan para leer y comentar. Los Takes de la gente no se tocan.
+  const FUTURE = /(?<!\p{L})(\p{L}+(rá|rán|ré|remos)|(va|van|voy|vamos) a)(?!\p{L})/iu;
+  const isEditorial = t => /Editorial CAM SPORTS\.?\s*$/i.test(t.body || '');
+  const isMemory = t => isEditorial(t) && !FUTURE.test(t.title || '');
   function status(t) {
     if (state.verdicts.get(String(t.id))?.outcome) return 'sealed';
+    if (isMemory(t)) return 'memory';
     const when = decides(t);
     if (when) return when >= startOfToday() ? 'open' : 'waiting';
     const age = (Date.now() - new Date(t.created_at).getTime()) / 864e5;
@@ -148,7 +155,7 @@
   async function countReplies() {
     const c = client();
     if (!c || typeof window.camTakeReplyCounts !== 'function') return;
-    const ids = state.takes.filter(t => status(t) === 'open').map(t => t.id);
+    const ids = state.takes.filter(t => ['open', 'memory'].includes(status(t))).map(t => t.id);
     if (!ids.length) return;
     try {
       const r = await window.camTakeReplyCounts(c, ids);
@@ -1153,8 +1160,8 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !root.hidden) load(false); });
 
-  // isOpen y shortTitle: también los usa el Take de Hoy en NFL y Fútbol (cam-sport-hoy.js).
-  window.camTakesOraculo = Object.freeze({ isOpen: t => status(t) === 'open', shortTitle: shortTitleOf, show, reload: () => load(true), openHemeroteca, _state: state });
+  // isOpen, isEditorial y shortTitle: también los usa el boleto de Inicio y de Hoy (cam-take-boleto.js).
+  window.camTakesOraculo = Object.freeze({ isOpen: t => status(t) === 'open', isEditorial, shortTitle: shortTitleOf, show, reload: () => load(true), openHemeroteca, _state: state });
   // Si la página ya abrió en Takes (?s=takes) antes de este script, se pinta ahora.
   if (document.body.classList.contains('cam-is-takes')) show();
 })();
