@@ -2735,6 +2735,23 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 
 <script defer src="assets/cam-take-cta.js?v=20261023-take-cta-unificado-1"></script>
 <link rel="stylesheet" href="assets/cam-perf-football-headings.css?v=20261104-css-consolidated-1">
+<style>
+@layer cam-display-clarity {
+ #communityPicks #cpFeedHeading #cpPickOrder{display:grid!important;grid-template-columns:1fr 1.19fr .91fr;margin:12px -4px 0;padding:4px;border:1px solid var(--pk-line);background:var(--pk-card);border-radius:15px!important;container-type:inline-size}
+ html.dark #communityPicks #cpFeedHeading #cpPickOrder{background:#0a1d2b;border-color:#385465}
+ #communityPicks #cpFeedHeading #cpPickOrder button{display:flex!important;align-items:center;justify-content:center;gap:5px!important;min-width:0!important;min-height:42px!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;border-radius:10px!important;font:700 13px/1.2 var(--pk-sans)!important;color:var(--pk-muted)!important;background:transparent!important;letter-spacing:normal!important;text-transform:none!important;cursor:pointer}
+ #communityPicks #cpFeedHeading #cpPickOrder button[aria-pressed=true]{color:#102634!important;background:linear-gradient(#f3d395,#dfaf68)!important}
+ #cpFeedHeading #cpPickOrder button:focus-visible{outline:2px solid var(--pk-accent)!important}
+ #cpFeedHeading #cpOrderHint{display:flex;align-items:center;gap:6px;color:var(--pk-muted);font:400 13px/1.4 var(--pk-sans);margin-top:10px}
+ #cpFeedHeading :is(#cpOrderHint,#cpPickOrder) svg{width:16px!important;height:16px!important;flex:none}
+ @container (max-width:310px){#cpFeedHeading #cpPickOrder button svg{display:none!important}}
+ #communityPicks #cpFeed .cam-pk-fold .cam-pk-kind .cam-pk-combo{font:700 13px/1.4 var(--pk-sans)!important;letter-spacing:normal!important;text-transform:none!important;color:var(--pk-accent)!important}
+ #communityPicks #cpFeed .cpOrderPreview{list-style:none!important;display:grid;gap:8px;margin:12px 0 2px;padding:0;counter-reset:cpChoice}
+ #communityPicks #cpFeed .cpOrderPreview li{display:flex;align-items:baseline;gap:9px;counter-increment:cpChoice;font:400 14px/1.4 var(--pk-sans);color:var(--pk-text);overflow-wrap:anywhere}
+ #communityPicks #cpFeed .cpOrderPreview li::before{content:counter(cpChoice);flex:none;display:grid;place-items:center;width:21px;height:21px;border:1px solid var(--pk-odds-line);background:var(--pk-odds-bg);color:var(--pk-odds-ink);border-radius:50%!important;font:700 12px/1 var(--pk-sans)}
+ #communityPicks #cpFeed [data-open=true] .cpOrderPreview{display:none!important}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-900 selection:bg-pitch-600 selection:text-white ae-is-home">
     <div id="camPageLoader" role="status" aria-label="Cargando CAM SPORTS" aria-live="polite">
@@ -2959,6 +2976,12 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
               <!-- Separa los platos de los últimos Picks (9 nov 2026). -->
               <header id="cpFeedHeading" class="cam-picks-latest-head">
                 <h3>Últimos Picks</h3>
+                <div id="cpPickOrder" role="group" aria-label="Orden de los últimos Picks">
+                  <button type="button" data-order="recent" aria-pressed="true" aria-controls="cpFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.6V12l3.6 2.25"/></svg>Recientes</button>
+                  <button type="button" data-order="risk" aria-pressed="false" aria-controls="cpFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.1 2c1.1 4-4.7 6.2-3.7 10.1-1.6-.7-2.3-2.3-2.5-3.6C.7 16 6.3 22 12 22c4.9 0 8.2-3.5 8.2-8.2C20.2 8.3 15.9 4 12.1 2Z"/><path d="M10 21.5c-3.1-3.6 2.3-6.1 2.5-8.8 2.4 2.3 4.5 6.3 1.5 8.8"/></svg>Arriesgados</button>
+                  <button type="button" data-order="safe" aria-pressed="false" aria-controls="cpFeed"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 20 5v6c0 5-3.1 8.3-8 11-4.9-2.7-8-6-8-11V5Z"/><path d="m8.6 11.9 2.3 2.3 4.7-4.8"/></svg>Seguros</button>
+                </div>
+                <div id="cpOrderHint" role="status"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h12M3 19h6"/></svg><span>Más recientes primero</span></div>
               </header>
               <p id="cpStatus" role="status" aria-live="polite"></p>
               <div id="cpFeed" role="region" aria-label="Últimos 20 Picks activos de la comunidad; desplázate para ver más publicaciones" aria-live="polite"></div>
@@ -5807,7 +5830,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-pick-capture.js?v=20261222-captura-pick-1"></script>
-<script src="assets/community-picks.js?v=20261222-chefs-liga-2"></script>
+<script src="assets/community-picks.js?v=20261222-orden-picks-1"></script>
 <script src="assets/username-auth.js?v=20261222-recuperacion-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
