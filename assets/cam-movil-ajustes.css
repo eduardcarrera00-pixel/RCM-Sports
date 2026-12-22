@@ -629,64 +629,11 @@ html:not(#ds):not(#ds):not(#ds) body #cpComposePanel :is(#cpComposeTitle,#cpPrev
   box-shadow:none!important;
 }
 
-/* «Cómo funcionan los Picks»: el título abre y cierra la explicación. Abierta la
-   primera vez; después plegada, para que «Subir captura» quede arriba. */
-html body dialog#cpComposePanel #cpComposeIntro .cam-pick-how > button.cam-pick-how__title {
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:10px!important;
-  width:100%!important;
-  min-height:32px!important;
-  margin:0!important;
-  padding:0!important;
-  border:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  color:var(--cp-dialog-ink)!important;
-  text-align:left!important;
-  cursor:pointer!important;
-}
-html body dialog#cpComposePanel #cpComposeIntro .cam-pick-how__chevron {
-  flex:0 0 auto;
-  width:18px;
-  height:18px;
-  fill:none;
-  stroke:var(--cp-dialog-action,#855b43);
-  stroke-width:2;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  transform:rotate(180deg);
-  transition:transform .2s ease;
-}
-html body dialog#cpComposePanel #cpComposeIntro .cam-pick-how[data-collapsed="true"] .cam-pick-how__chevron {
-  transform:none;
-}
-html body dialog#cpComposePanel #cpComposeIntro .cam-pick-how[data-collapsed="true"] > :not(.cam-pick-how__title) {
-  display:none!important;
-}
-@media (prefers-reduced-motion:reduce) {
-  html body dialog#cpComposePanel #cpComposeIntro .cam-pick-how__chevron { transition:none; }
-}
-/* Ahora es un botón: la capa de tipografía pondría la letra del texto corrido.
-   Se queda con la misma letra que tenía como título. */
-@layer cam-rounded-editorial {
-  html body dialog#cpComposePanel #cpComposeIntro .cam-pick-how > button.cam-pick-how__title {
-    font-family:Inter,system-ui,sans-serif!important;
-  }
-}
-
-/* «Publicar Pick» aparece solo cuando hay una captura válida (ae-pick-capture.css).
-   Mientras tanto, aire al final para que la tarjeta no toque el borde del diálogo. */
-html body #cpComposePanel #cpForm.cp-capture-first:not([data-imported="true"]) {
-  padding-bottom:max(18px,env(safe-area-inset-bottom))!important;
-}
-
 /* Separadores rectos: la esquina global de 14 px curvaba las líneas que solo
    tienen borde arriba o abajo (reglas de puntos, aviso de lectura, pasos de la
    lectura, comentario, apuestas sencillas, pie de publicar). */
 @layer cam-rounded-editorial {
-  html body #cpComposePanel :is(#camPickPointsRules,.cam-pick-rules__list,.cam-pick-rules__list > li,
+  html body #cpComposePanel :is(#camPickPrivacy,#camPickPointsRules,.cam-pick-rules__list,.cam-pick-rules__list > li,
     .cp-capture-privacy,.cp-capture-privacy-steps > li,.cp-capture-overlay-steps > li,
     .ae-draft-tools,.cp-compose-analysis,.cp-compose-date,.cp-singles,.cp-single,
     .cp-compose-preview dl,.cp-compose-preview dl > div,.cp-compose-ticket-choices > li) {

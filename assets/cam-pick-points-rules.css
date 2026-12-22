@@ -1,62 +1,27 @@
-/* CAM SPORTS · Reglas de puntuación en "Prepara tu Pick".
-   Disclosure nativo: sin JS, compatible con teclado y móviles. */
-html body dialog#cpComposePanel .cam-pick-rules {
-  margin: 12px 24px 0;
-  border: 0;
-  padding: 0;
-  color: var(--cp-dialog-ink);
-  font-family: Inter,system-ui,sans-serif;
+/* CAM SPORTS · Privacidad y puntos, disponibles antes de elegir la captura. */
+html body dialog#cpComposePanel #cpCaptureMore{
+ padding:0 var(--cp-gutter) max(7px,env(safe-area-inset-bottom));
 }
-html body dialog#cpComposePanel .cam-pick-rules > summary {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 9px;
-  min-height: 40px;
-  max-width: 100%;
-  padding: 9px 13px;
-  border: 1px solid var(--cp-dialog-line);
-  border-radius: 0;
-  background: rgba(133,91,67,.065);
-  color: var(--cp-dialog-action);
-  list-style: none;
-  font: 650 12px/1.35 Inter,system-ui,sans-serif;
-  letter-spacing: .005em;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color .16s ease,border-color .16s ease;
+html body dialog#cpComposePanel .cam-pick-rules{
+ margin:0;padding:0;border:0;border-top:1px solid var(--cp-rule);
+ color:var(--cp-dialog-ink);font-family:Inter,system-ui,sans-serif;
 }
-html body dialog#cpComposePanel .cam-pick-rules > summary::-webkit-details-marker {display:none}
-html body dialog#cpComposePanel .cam-pick-rules > summary::marker {content:""}
-html body dialog#cpComposePanel .cam-pick-rules > summary:hover,
-html body dialog#cpComposePanel .cam-pick-rules[open] > summary {
-  border-color: var(--cp-dialog-action);
-  background: rgba(133,91,67,.10);
+html body dialog#cpComposePanel .cam-pick-rules > summary{
+ display:flex;align-items:center;gap:10px;min-height:51px;margin:0;padding:15px 0;
+ cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent;
+ color:var(--cp-dialog-ink);font:700 13.6px/1.5 Inter,system-ui,sans-serif;
 }
-html body dialog#cpComposePanel .cam-pick-rules__trophy {
-  display:block;
-  width:17px;
-  height:17px;
-  flex:0 0 17px;
-  stroke: currentColor;
-  fill:none;
-  stroke-width:1.7;
-  stroke-linecap:round;
-  stroke-linejoin:round;
+html body dialog#cpComposePanel .cam-pick-rules > summary::-webkit-details-marker{display:none}
+html body dialog#cpComposePanel .cam-pick-rules > summary::marker{content:""}
+html body dialog#cpComposePanel .cam-pick-rules > summary svg{
+ display:block;flex:none;width:20px;height:20px;stroke:var(--cp-accent);fill:none;
+ stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
 }
-html body dialog#cpComposePanel .cam-pick-rules__chevron {
-  display:block;
-  width:14px;
-  height:14px;
-  flex:0 0 14px;
-  margin-left:3px;
-  stroke: currentColor;
-  stroke-width:2;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  fill:none;
-  transition: transform .18s ease;
+html body dialog#cpComposePanel .cam-pick-rules > summary .cam-pick-rules__chevron{
+ width:17px;height:17px;margin-left:auto;transition:transform .18s ease;
+}
+html body dialog#cpComposePanel .cam-pick-privacy-copy p{
+ margin:0 0 12px;font:400 14px/1.55 Inter,system-ui,sans-serif;color:var(--cp-lead);
 }
 html body dialog#cpComposePanel .cam-pick-rules[open] .cam-pick-rules__chevron {transform:rotate(180deg)}
 html body dialog#cpComposePanel .cam-pick-rules__panel {
@@ -64,7 +29,7 @@ html body dialog#cpComposePanel .cam-pick-rules__panel {
   width:100%;
   min-width:0;
   padding:16px;
-  margin:9px 0 0;
+  margin:0 0 14px;
   border:1px solid var(--cp-dialog-line);
   border-left:3px solid var(--cp-dialog-action);
   background: var(--cp-dialog-field);
@@ -103,13 +68,6 @@ html:not(.dark) body dialog#cpComposePanel .cam-pick-rules__result--void {color:
 html.dark body dialog#cpComposePanel .cam-pick-rules__result--won {color:#a5d8b9}
 html.dark body dialog#cpComposePanel .cam-pick-rules__result--lost {color:#f0b0a6}
 html.dark body dialog#cpComposePanel .cam-pick-rules__result--void {color:#c2cdd2}
-html.dark body dialog#cpComposePanel .cam-pick-rules > summary {
-  background:rgba(212,174,131,.07);
-}
-html.dark body dialog#cpComposePanel .cam-pick-rules > summary:hover,
-html.dark body dialog#cpComposePanel .cam-pick-rules[open] > summary {
-  background:rgba(212,174,131,.12);
-}
 html body dialog#cpComposePanel .cam-pick-rules__example {
   margin:11px 0 0;
   color:var(--cp-dialog-muted);
@@ -117,9 +75,10 @@ html body dialog#cpComposePanel .cam-pick-rules__example {
 }
 html body dialog#cpComposePanel .cam-pick-rules__example strong {color:var(--cp-dialog-ink);font-weight:700}
 @media(max-width:520px) {
-  html body dialog#cpComposePanel .cam-pick-rules {margin:10px 16px 0}
-  html body dialog#cpComposePanel .cam-pick-rules > summary {min-height:42px;padding:9px 11px;font-size:12px}
   html body dialog#cpComposePanel .cam-pick-rules__panel {padding:12px}
+}
+@media(max-width:360px){
+  html body dialog#cpComposePanel .cam-pick-rules > summary{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce) {
   html body dialog#cpComposePanel .cam-pick-rules :is(summary,.cam-pick-rules__chevron) {transition:none}

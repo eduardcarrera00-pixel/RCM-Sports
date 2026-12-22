@@ -1312,6 +1312,8 @@ function buildComposer(){
   previewTitle.textContent=singles?singles.length+' apuestas sencillas':'Tu apuesta, lista para revisar';
   if(singles)previewNote.textContent='Cada apuesta se publica como un Pick propio. Desmarca las que no quieras publicar y revisa la fecha de cada partido.';
   $('cpComposeIntro').hidden=!!imported;
+  $('cpCaptureMore').hidden=!!imported;
+  if(!imported)$('cpComposePanel').scrollTop=0;
   preview.hidden=!imported;
   if(!imported){previewKey='';previewLegs.replaceChildren();}
   calculate();
@@ -1624,23 +1626,12 @@ function closePickComposer(force=false){
  if(dialog?.open)dialog.close();
  syncPickComposer();
 }
-// «Cómo funcionan los Picks» se ve abierto la primera vez; después queda plegado
-// para que «Subir captura» quede arriba. El título lo abre y lo cierra.
-const PICK_HOW_SEEN='cam_pick_how_seen_v1';
-function setPickHowOpen(open){
- const how=document.querySelector('#cpComposeIntro .cam-pick-how');if(!how)return;
- how.dataset.collapsed=String(!open);
- how.querySelector('.cam-pick-how__title')?.setAttribute('aria-expanded',String(open));
-}
-function preparePickHow(){
- let seen=false;
- try{seen=localStorage.getItem(PICK_HOW_SEEN)==='1';}catch{}
- setPickHowOpen(!seen);
- if(!seen){try{localStorage.setItem(PICK_HOW_SEEN,'1');}catch{}}
-}
 async function showPickComposer(){
  const dialog=$('cpComposePanel');if(!dialog)return;
- if(!dialog.open)preparePickHow();
+ if(!dialog.open){
+  for(const detail of dialog.querySelectorAll('#cpCaptureMore details'))detail.open=false;
+  dialog.scrollTop=0;
+ }
  await window.aeDraftGuard?.restore('pick');
  // A publication CTA can originate outside Picks; return to the correct
  // section only AFTER authentication has been completed.
@@ -1659,9 +1650,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  buildComposer();
  $('cpPublishCta')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openPickComposer();});
  $('cpComposeClose')?.addEventListener('click',()=>closePickComposer());
- document.querySelector('#cpComposeIntro .cam-pick-how__title')?.addEventListener('click',event=>{
-  setPickHowOpen(event.currentTarget.closest('.cam-pick-how')?.dataset.collapsed==='true');
- });
  $('cpComposePanel')?.addEventListener('close',syncPickComposer);
  $('cpComposePanel')?.addEventListener('cancel',e=>{if(posting)e.preventDefault();});
  renderCommunityPicksVisibility();load();

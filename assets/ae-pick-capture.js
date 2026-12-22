@@ -1,4 +1,4 @@
-/* Capturas efímeras: OCR local, sin subidas, previews, caché de imágenes ni texto OCR persistido. */
+/* Lectura local con opción de lectura avanzada. Descartamos la copia temporal al finalizar. */
 (() => {
  'use strict';
  const scriptUrl=document.currentScript?.src||new URL('assets/ae-pick-capture.js',location.href).href;
@@ -52,7 +52,7 @@
   const copy={
    reading:['Leyendo tu apuesta','Buscamos el partido, tu pronóstico y el momio en la captura.'],
    discarding:['Borrando tu captura','Eliminamos la imagen de esta página. Solo nos quedamos con los datos de tu pick.'],
-   complete:['Captura eliminada','No guardamos la imagen. Tu foto original sigue solo en tu dispositivo.'],
+   complete:['Captura eliminada','Borramos nuestra copia. La original sigue en tu dispositivo.'],
    failed:['No pudimos leer la captura','Prueba con otra captura más nítida.'],
    unconfirmed:['No pudimos confirmar el borrado','Recarga la página antes de volver a intentarlo para cerrar el lector por completo.']
   };
@@ -177,11 +177,15 @@
  function mount({form,getPicks,applyImport,onChange=()=>{}}){
   let result=null,signature='',active=null,sequence=0,usedAi=false;
   const fingerprint=()=>JSON.stringify({picks:getPicks().map(p=>({sport:p.sport,event:p.event,selection:p.selection,odds:Number(p.odds)}))});
-  const panel=node('section',null,'cp-capture');panel.setAttribute('aria-labelledby','cpCaptureTitle');
-  const title=node('h3','Sube tu apuesta real','cp-capture-title');title.id='cpCaptureTitle';
+  const panel=node('section',null,'cp-capture');panel.setAttribute('aria-label','Captura de tu apuesta');
+  const title=node('h3',null,'cp-capture-title');title.id='cpCaptureTitle';
   const intro=node('p',null,'cp-capture-intro');
-  intro.textContent='Apuesta confirmada, selección y cuota visibles.';intro.id='cpCaptureIntro';
-  const picker=node('button','Subir captura de mi apuesta','cp-capture-picker'),input=document.createElement('input');picker.type='button';picker.setAttribute('aria-describedby','cpCaptureIntro cpCaptureStatus');
+  intro.textContent='Deja visibles tu selección y la cuota.';intro.id='cpCaptureIntro';
+  const picker=node('button',null,'cp-capture-picker'),input=document.createElement('input');
+  const pickerLabel=node('span','Elegir captura');
+  picker.type='button';picker.setAttribute('aria-describedby','cpCaptureIntro cpCaptureChoice cpCaptureStatus');
+  picker.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.4" cy="8.4" r="1.7"/><path d="m21 15-4.1-4.1a2 2 0 0 0-2.8 0L4.6 20.3"/></svg>';
+  picker.append(pickerLabel);
   input.type='file';input.id='cpCaptureFile';input.accept='image/png,image/jpeg,image/webp';input.multiple=true;input.hidden=true;picker.addEventListener('click',()=>input.click());
   const status=node('p','','cp-capture-status');status.id='cpCaptureStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const privacy=node('div',null,'cp-capture-privacy');privacy.hidden=true;privacy.setAttribute('role','status');privacy.setAttribute('aria-live','polite');privacy.setAttribute('aria-atomic','true');
@@ -196,11 +200,8 @@
   const progressBar=node('span',null,'cp-capture-progress-bar');progress.append(progressBar);
   const summary=node('ul',null,'cp-capture-readings');summary.hidden=true;
   const cancel=node('button','Cancelar lectura','cp-capture-cancel');cancel.type='button';cancel.hidden=true;
-  // El comprobante es temporal. Que la foto se borra ya lo dice el paso 03 de «Cómo funcionan los Picks»:
-  // aquí no se repite.
-  const proof=node('p',null,'cp-capture-proof');
-  proof.textContent='Tu captura respalda el Pick.';
-  panel.append(title,intro,picker,input,shot,progress,privacy,status,summary,cancel,proof);
+  const choice=node('p','Tú decides si publicas tu Pick.','cp-capture-choice');choice.id='cpCaptureChoice';
+  panel.append(title,intro,picker,input,shot,progress,privacy,status,summary,cancel,choice);
   form.prepend(panel);form.classList.add('cp-capture-first');
   const overlay=makeOverlay(form.closest('dialog')||document.body,()=>clear('Lectura cancelada.',true));
   const isCurrent=job=>active===job&&!job.cancelled;
@@ -248,9 +249,9 @@
    if(state==='complete'){overlay.show(readFailed?'failed':'complete');overlay.hide(readFailed?2600:1700);}else overlay.show(state);
    if(readFailed&&state==='complete'){
     privacySteps.children[0].textContent='Sin lectura';privacySteps.children[0].dataset.state='error';privacySteps.children[2].textContent='Descartada';
-    privacyText.textContent='La imagen no se ha subido ni guardado. Prueba con otra captura para preparar tu pick.';
+    privacyText.textContent='CAM Sports descartó la imagen. Prueba con otra captura para preparar tu Pick.';
    }
-   // Terminado el descarte, el aviso no se queda en pantalla: el paso 03 ya lo explica.
+   // Tras el descarte, el aviso se cierra y la explicación sigue disponible en el formulario.
    // Mientras se lee sí se ve (dice si la imagen va al lector de Google) y también si el descarte falla.
    if(state==='complete')privacy.hidden=true;
   }
@@ -274,9 +275,9 @@
    input.value='';input.disabled=false;picker.disabled=false;cancel.hidden=true;cancel.disabled=false;panel.removeAttribute('aria-busy');
    return job;
   }
-  function clear(message='Elige una captura para importar tu apuesta y su momio.',showDiscard=false){
+  function clear(message='',showDiscard=false){
    const job=stop(),revision=++sequence;if(!(showDiscard&&job))overlay.hide();result=null;signature='';summary.hidden=true;summary.replaceChildren();privacy.hidden=true;
-   input.value='';picker.textContent='Subir captura de mi apuesta';title.textContent='Sube tu apuesta real';panel.dataset.state='empty';status.textContent=message;shotImage.removeAttribute('src');shot.hidden=true;progress.hidden=true;progressBar.style.width='0%';applyImport(null);onChange();
+   input.value='';pickerLabel.textContent='Elegir captura';title.textContent='';panel.dataset.state='empty';status.textContent=message;shotImage.removeAttribute('src');shot.hidden=true;progress.hidden=true;progressBar.style.width='0%';applyImport(null);onChange();
    if(showDiscard&&job){
     showPrivacy('discarding');
     void dispose(job).then(discarded=>{if(sequence===revision&&!active)showPrivacy(discarded?'complete':'unconfirmed');});
@@ -378,7 +379,7 @@
      if(discarded&&!prepared&&failure)overlay.setNote(failure);
      if(discarded&&prepared){
       result=prepared;applyImport(result);signature=fingerprint();
-      panel.dataset.state='matched';title.textContent='Captura leída';status.textContent=prepared.singles?prepared.readings.length+' apuestas sencillas leídas: se publicará un Pick por cada una.':prepared.eventDate?'Fecha del evento completada automáticamente. Revisa los datos y publica tu Pick.':'Revisa tu pick e indica la fecha del evento para publicar.';picker.textContent='Cambiar captura';
+      panel.dataset.state='matched';title.textContent='Captura leída';status.textContent=prepared.singles?prepared.readings.length+' apuestas sencillas leídas: se publicará un Pick por cada una.':prepared.eventDate?'Fecha del evento completada automáticamente. Revisa los datos y publica tu Pick.':'Revisa tu pick e indica la fecha del evento para publicar.';pickerLabel.textContent='Cambiar captura';
       summary.replaceChildren(...prepared.readings.map((r,i)=>{
        const item=node('li');
        item.append(node('small',(r.selectionCount?r.selectionCount+' selecciones · ':prepared.singles?'Apuesta '+(i+1)+' · ':prepared.readings.length>1?'Selección '+(i+1)+' · ':'')+(r.sport||'Otros')),node('strong',r.event),node('span',r.selection),node('span',(r.originalBeforeBoost?'Momio original, sin boost · ':'Momio automático · ')+(r.odds>0?'+':'')+r.odds,'cp-capture-odds'));
@@ -390,7 +391,7 @@
        if(panel.dataset.state==='matched'&&!preview.hidden&&dialog?.open){dialog.scrollTop=0;preview.querySelector('h3')?.focus({preventScroll:true});}
       });
      }else{
-      result=null;panel.dataset.state='error';title.textContent='No pudimos preparar tu pick';picker.textContent='Intentar otra captura';status.textContent=discarded?'Lectura incompleta. '+failure:'No pudimos cerrar el lector. Recarga la página antes de volver a intentarlo.';
+      result=null;panel.dataset.state='error';title.textContent='No pudimos preparar tu pick';pickerLabel.textContent='Intentar otra captura';status.textContent=discarded?'Lectura incompleta. '+failure:'No pudimos cerrar el lector. Recarga la página antes de volver a intentarlo.';
      }
      onChange();
     }

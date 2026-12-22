@@ -1,11 +1,27 @@
 /* Cotejo de capturas, limitado al compositor de Cocina Picks. */
-html body #cpComposePanel #cpForm .cp-capture {
- grid-column:1/-1;display:block;min-width:0;margin:4px 0;padding:17px;
- border:1px solid #55707c;border-left:3px solid #be926c;background:#102b3e;color:#f4e8db;
+html body #cpComposePanel #cpForm .cp-capture{
+ display:block;grid-column:1/-1;min-width:0;margin:0;padding:0;border:0;background:transparent;
+ color:var(--cp-dialog-ink);
 }
-html body #cpComposePanel #cpForm .cp-capture-title {margin:0 0 8px;font:600 23px/1.15 Newsreader,Georgia,serif;color:inherit;}
-html body #cpComposePanel #cpForm .cp-capture-intro {margin:0 0 12px;font:13px/1.5 Inter,system-ui,sans-serif;color:#d1d9dd;}
-html body #cpComposePanel #cpForm .cp-capture-picker {display:block;box-sizing:border-box;max-width:100%;min-height:44px;margin:0 0 5px;padding:9px 15px;border:1px solid #be926c;background:#274250;font:600 12px/1.4 Inter,system-ui,sans-serif;color:#f4e8db;cursor:pointer;}
+html body #cpComposePanel #cpForm .cp-capture-title{margin:0 0 10px;font:600 19px/1.3 Georgia,serif}
+html body #cpComposePanel #cpForm .cp-capture-title:empty{display:none}
+html body #cpComposePanel #cpForm .cp-capture-intro,
+html body #cpComposePanel #cpForm .cp-capture-choice{
+ margin:0 0 10px;font:400 13px/1.5 Inter,system-ui,sans-serif;color:var(--cp-dialog-muted);text-align:center;
+}
+html body #cpComposePanel #cpForm .cp-capture-choice{margin:11px 0 0;font-size:12.5px}
+html body #cpComposePanel #cpForm button.cp-capture-picker{
+ display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;
+ padding:8px 10px;margin:0;border:0!important;border-radius:100px!important;
+ background:linear-gradient(110deg,#eac89f,#d9ad7e)!important;color:#102737!important;
+ box-shadow:0 3px 12px #0002,inset 0 1px #ffffff4a;font:700 15px/1.25 Inter,system-ui,sans-serif!important;
+}
+html body #cpComposePanel #cpForm .cp-capture-picker svg{
+ flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;
+}
+@media(max-width:360px){
+ html body #cpComposePanel #cpForm .cp-capture :is(.cp-capture-intro,.cp-capture-choice){font-size:12px}
+}
 html body #cpComposePanel #cpForm .cp-capture-picker:disabled {opacity:.6;cursor:wait;}
 html body #cpComposePanel #cpForm .cp-capture-help {margin:9px 0;font:11px/1.5 Inter,system-ui,sans-serif;color:#c5cdd2;}
 html body #cpComposePanel #cpForm .cp-capture-status {margin:11px 0 0;font:500 13px/1.5 Inter,system-ui,sans-serif;color:#e5c6a5;overflow-wrap:anywhere;}
@@ -16,15 +32,11 @@ html body #cpComposePanel #cpForm .cp-capture-cancel {display:block;min-height:4
 html body #cpComposePanel #cpForm .cp-capture :is(input,button):focus-visible {outline:2px solid #e5b981;outline-offset:3px;}
 html body #cpComposePanel #cpForm .cp-capture [hidden] {display:none!important;}
 html body #cpComposePanel #cpForm .cp-capture-confirm[hidden] {display:none!important;}
-html body #cpComposePanel #cpForm .cp-capture[data-state="matched"] {border-left-color:#97bcb2;}
 html body #cpComposePanel #cpForm .cp-capture[data-state="error"] .cp-capture-status {color:#ffc8ad;}
-html:not(.dark) body #cpComposePanel #cpForm .cp-capture {border-color:#c9b49c;border-left-color:#855b43;background:#f7f2e9;color:#273b49;}
 html:not(.dark) body #cpComposePanel #cpForm .cp-capture :is(.cp-capture-intro,.cp-capture-help) {color:#566876;}
-html:not(.dark) body #cpComposePanel #cpForm .cp-capture-picker {border-color:#855b43;background:#efe1cf;color:#273b49;}
 html:not(.dark) body #cpComposePanel #cpForm .cp-capture :is(.cp-capture-status,.cp-capture-cancel) {color:#855b43;}
 html:not(.dark) body #cpComposePanel #cpForm .cp-capture-readings {border-color:#c9b49c;}
 html:not(.dark) body #cpComposePanel #cpForm .cp-capture[data-state="error"] .cp-capture-status {color:#8f3e24;}
-@media(max-width:760px){html body #cpComposePanel #cpForm .cp-capture {padding:13px;}html body #cpComposePanel #cpForm .cp-capture-title {font-size:21px;}}
 /* La captura define las selecciones: no hay controles manuales para reasignar cuotas. */
 html body #cpComposePanel #cpForm.cp-capture-first :is(.cp-compose-modes,.cp-compose-add,.cp-compose-remove){display:none!important;}
 html body #cpComposePanel #cpForm .cp-legs[hidden]{display:none!important;}
@@ -69,7 +81,6 @@ html body #cpComposePanel #cpForm .cp-capture[data-state="matched"] :is(.cp-capt
 html body #cpComposePanel #cpForm .cp-compose-preview{padding:18px;border:1px solid var(--cp-dialog-line);border-top:3px solid var(--cp-dialog-action);background:var(--cp-dialog-field);color:var(--cp-dialog-ink);min-width:0;}
 html body #cpComposePanel #cpForm .cp-compose-preview[hidden]{display:none!important;}
 html body #cpComposePanel #cpForm[data-capture-step="review"] .cp-capture{display:none!important;}
-html body #cpComposePanel #cpComposeIntro[hidden]{display:none!important;}
 html body #cpComposePanel #cpForm .cp-compose-change-capture{margin:12px 0;background:transparent!important;color:var(--cp-dialog-action)!important;border-color:var(--cp-dialog-line)!important;}
 html body #cpComposePanel #cpForm .cp-capture[data-state="error"] .cp-capture-intro{display:none;}
 html body #cpComposePanel #cpForm .cp-capture-privacy-steps li[data-state="error"]{border-color:#dfad90;}
@@ -110,9 +121,7 @@ html body #cpComposePanel #cpForm .cp-compose-description-count{display:block;te
 html body #cpComposePanel #cpForm .cp-compose-analysis{margin-top:16px;padding-top:15px;border-top:1px solid var(--cp-dialog-line)}
 html body #cpComposePanel #cpForm .cp-compose-preview{box-shadow:inset 0 2px 0 #be926c}
 html body #cpComposePanel #cpForm .cp-compose-preview dd{overflow-wrap:anywhere}
-html body #cpComposePanel #cpForm[data-capture-step="capture"] .cp-capture{max-height:min(460px,calc(100dvh - 330px));overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:520px){
- html body #cpComposePanel #cpForm[data-capture-step="capture"] .cp-capture{max-height:clamp(220px,calc(100dvh - 335px),430px)}
  html body #cpComposePanel #cpForm .cp-compose-footer{margin:0 -16px!important;padding:12px 16px max(14px,env(safe-area-inset-bottom))!important}
  html body #cpComposePanel #cpForm .cp-compose-footer button[type="submit"]{min-height:54px}
 }
@@ -240,22 +249,3 @@ html body #cpComposePanel #cpForm .cp-single-date{width:auto!important;min-heigh
 html body #cpComposePanel #cpForm .cp-single-date:invalid:not(:disabled){border-color:#c9805f!important;}
 html body #cpComposePanel #cpForm[data-singles="true"] .cp-compose-preview dl,
 html body #cpComposePanel #cpForm[data-singles="true"] .cp-compose-date{display:none!important;}
-
-/* CAM SPORTS · Evidencia justo debajo del botón de subir. */
-html body dialog#cpComposePanel #cpForm .cp-capture .cp-capture-proof{
- display:flex!important;flex-wrap:wrap!important;gap:3px 6px!important;align-items:baseline!important;
- box-sizing:border-box!important;margin:8px 0 2px!important;padding:9px 10px!important;
- background:rgba(223,179,125,.065)!important;border-left:2px solid #d2ad7d!important;
- font:500 11px/1.5 Inter,system-ui,sans-serif!important;color:#d2dee0!important
-}
-html body dialog#cpComposePanel #cpForm .cp-capture .cp-capture-proof strong{
- font:800 11px/1.45 Inter,system-ui,sans-serif!important;color:#f0cca2!important
-}
-html body dialog#cpComposePanel #cpForm .cp-capture .cp-capture-proof span{color:inherit!important}
-html:not(.dark) body dialog#cpComposePanel #cpForm .cp-capture .cp-capture-proof{
- background:rgba(145,102,62,.085)!important;border-left-color:#855b43!important;color:#546370!important
-}
-html:not(.dark) body dialog#cpComposePanel #cpForm .cp-capture .cp-capture-proof strong{color:#734b30!important}
-@media(max-width:560px){
- html body dialog#cpComposePanel #cpForm .cp-capture .cp-capture-proof{padding:8px 9px!important}
-}

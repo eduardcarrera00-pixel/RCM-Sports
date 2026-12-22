@@ -32,9 +32,16 @@ function upload(type='image/png',size=10){const transfer=new w.DataTransfer();tr
 assert.throws(()=>controller.proof(),/captura/);assert.equal(workers,0,'OCR is lazy');
 assert.equal(parserLoads,0,'No parser request is made before the reader selects an image');
 assert.equal(form.firstElementChild,panel,'Screenshot comes before the form fields');
+const picker=panel.querySelector('.cp-capture-picker');
+assert.equal(picker.textContent,'Elegir captura');
+assert.equal(panel.querySelector('.cp-capture-intro').textContent,'Deja visibles tu selección y la cuota.');
+assert.equal(d.getElementById('cpCaptureChoice').textContent,'Tú decides si publicas tu Pick.');
+assert.equal(picker.type,'button');
+let fileClicks=0;input.addEventListener('click',()=>fileClicks++);
+picker.click();assert.equal(fileClicks,1);assert.equal(workers,0,'Opening the file picker cannot start OCR');
 assert.equal(privacy.hidden,true,'No cleanup claim before an image is selected');
 upload();for(let i=0;i<16&&panel.dataset.state==='reading';i++)await settle();assert.equal(parserLoads,1,'The OCR parser downloads once on first use');assert.equal(panel.dataset.state,'matched','OCR must reach matched after async parser load: '+panel.dataset.state+' / '+d.getElementById('cpCaptureStatus')?.textContent);assert.equal(input.files.length,0);assert.ok(canvases.every(c=>c.width===1&&c.height===1));assert.equal(terminated,1);assert.equal(closed,1);
-assert.equal(privacy.dataset.state,'complete');assert.equal(privacy.hidden,true,'Once discarded, step 03 is the only note on screen');assert.match(privacy.textContent,/Captura descartada/);assert.match(privacy.textContent,/solo guardamos los datos de tu pick/);assert.ok(Array.from(privacy.querySelectorAll('li')).every(step=>step.dataset.state==='complete'));
+assert.equal(privacy.dataset.state,'complete');assert.equal(privacy.hidden,true,'The cleanup status disappears after disposal');assert.match(privacy.textContent,/Captura descartada/);assert.match(privacy.textContent,/solo guardamos los datos de tu pick/);assert.ok(Array.from(privacy.querySelectorAll('li')).every(step=>step.dataset.state==='complete'));
 assert.equal(picks[0].odds,150,'Odds were imported without any typed inputs');assert.equal(picks[0].sport,'NBA');assert.equal(controller.hasImport(),true);
 assert.equal(d.querySelector('#cpCaptureConfirm'),null,'Publishing a reviewed ticket needs no separate confirmation checkbox');
 assert.equal(controller.isConfirmed(),true);
@@ -57,6 +64,10 @@ assert.equal(privacy.dataset.state,'complete','An unreadable receipt is still di
 assert.match(panel.querySelector('.cp-capture-title').textContent,/No pudimos preparar/);assert.match(privacy.textContent,/Sin lectura/);assert.doesNotMatch(privacy.textContent,/Completado/);
 nextData=valid;let releaseRead;delayRead=new Promise(r=>{releaseRead=r;});upload();await settle();d.querySelector('.cp-capture-cancel').click();releaseRead();delayRead=null;await settle();assert.equal(panel.dataset.state,'empty');assert.throws(()=>controller.proof(),/captura/);
 let releaseInit;delayInit=new Promise(r=>{releaseInit=r;});const before=terminated;upload();await settle();d.querySelector('.cp-capture-cancel').click();releaseInit(makeWorker());delayInit=null;await settle();assert.equal(terminated,before+1,'Late workers must terminate');assert.equal(input.files.length,0);
+controller.clear();
+assert.equal(picker.textContent,'Elegir captura');
+assert.equal(picker.querySelectorAll('svg').length,1,'Changing a screenshot keeps the image icon');
+assert.equal(d.getElementById('cpCaptureStatus').textContent,'');
 const beforeInvalid=workers;upload('image/gif');await settle();assert.equal(workers,beforeInvalid);assert.match(d.getElementById('cpCaptureStatus').textContent,/PNG/);
 assert.equal(privacy.hidden,true,'An invalid file does not pretend to have completed OCR cleanup');
 let releaseTerminate;delayTerminate=new Promise(r=>{releaseTerminate=r;});upload();await settle();
@@ -86,4 +97,9 @@ nextData={text:'Parlay GANADO\nMomios +590',confidence:95};upload();await settle
 assert.equal(panel.dataset.state,'error');assert.equal(aiCalls,1,'Do not send an already resolved ticket to the provider again');
 assert.match(d.getElementById('cpCaptureStatus').textContent,/resuelto/);
 assert.match(d.querySelector('.cp-capture-overlay-text').textContent,/resuelto/);
+w.db.functions.invoke=async()=>({data:{ok:false,reason:'Sin lectura'}});
+nextData={text:'unreadable receipt',confidence:95};upload();await settle();
+assert.equal(panel.dataset.state,'error');
+assert.match(privacy.textContent,/CAM Sports descartó la imagen/);
+assert.doesNotMatch(privacy.textContent,/no se ha subido/i,'An advanced read may have sent the image');
 await w.happyDOM.close();console.log('PASS: screenshot-first import, automatic odds, immutable bet binding, publish-as-confirmation, real disposal progress, termination failure, decoder cleanup, cancellation and stale-job isolation.');
