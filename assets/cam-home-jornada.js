@@ -295,8 +295,43 @@
   }
 
   /* ---------- Últimas noticias (las que la portada ya cargó) ---------- */
-  function newsCard(a) {
-    const card = el('article', null, 'cam-hj-card cam-hj-news');
+  /* 22 dic 2026: la publicación más nueva va en grande y pide opinión. La pregunta sale
+     del tipo de nota (sin campos nuevos): cualquier nota publicada la trae desde el primer
+     minuto. Tocar una respuesta abre los comentarios con la frase empezada. */
+  function newsAsk(a) {
+    const title = String(a.title || '');
+    if (/power\s+rankings?/i.test(title)) return { q: '¿Cambiarías algo de este ranking?', yes: ['Así está bien', 'Así está bien: '], no: ['Cambiaría algo', 'Yo cambiaría '] };
+    if (/(^|[\s:])notas\s+del?\s/i.test(title)) return { q: '¿Estás de acuerdo con las notas?', yes: ['De acuerdo', 'De acuerdo: '], no: ['No con todas', 'No estoy de acuerdo con '] };
+    // Solo un nombre y apellido se tutea; los usuarios y «CAM SPORTS» no.
+    const first = /^(\p{Lu}\p{Ll}+)\s+\p{Lu}\p{Ll}/u.exec(String(a.author || '').trim())?.[1];
+    return { q: first ? '¿Estás de acuerdo con ' + first + '?' : '¿Estás de acuerdo?', yes: ['De acuerdo', 'De acuerdo: '], no: ['No lo veo así', 'No lo veo así: '] };
+  }
+  function answerNews(a, start) {
+    if (typeof window.openArticleModal !== 'function') return;
+    window.openArticleModal(a.id, { focusComments: true });
+    const box = document.getElementById('commentText');
+    if (!box) return;
+    // No pisar lo que la persona ya había escrito; sí cambiar un comienzo sin terminar.
+    if (box.value.trim() && box.value !== box.dataset.camStart) return;
+    box.value = start; box.dataset.camStart = start;
+    requestAnimationFrame(() => requestAnimationFrame(() => box.setSelectionRange(start.length, start.length)));
+  }
+  function askBlock(a) {
+    const ask = newsAsk(a);
+    const box = el('div', null, 'cam-hj-ask', { role: 'group', 'aria-label': ask.q });
+    box.append(el('p', ask.q, 'cam-hj-ask-q'));
+    const row = el('div', null, 'cam-hj-ask-row');
+    for (const [label, start] of [ask.no, ask.yes]) {
+      const b = el('button', label, 'cam-hj-ask-btn', { type: 'button', 'aria-label': label + '. Escribir mi opinión' });
+      b.addEventListener('click', () => answerNews(a, start));
+      row.append(b);
+    }
+    box.append(row, el('p', 'Elige y cuéntanos por qué', 'cam-hj-ask-hint'));
+    return box;
+  }
+  function newsCard(a, index) {
+    const lead = index === 0;
+    const card = el('article', null, 'cam-hj-card cam-hj-news' + (lead ? ' is-lead' : ''));
     const read = el('button', null, 'cam-hj-news-open', { type: 'button' });
     const media = el('span', null, 'cam-hj-media');
     if (/^https?:\/\//i.test(String(a.image || ''))) {
@@ -321,6 +356,7 @@
     const actions = el('div');
     actions.innerHTML = window.renderArticleInteractions(a);
     card.append(actions.firstElementChild);
+    if (lead) card.append(askBlock(a));
     return card;
   }
   function paintNews() {

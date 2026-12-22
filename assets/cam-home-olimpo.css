@@ -396,6 +396,41 @@
     }
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-news-interaction i {font-size:13px}
   }
+  /* ---------- Actualidad: la publicación más nueva en grande y con su pregunta (22 dic 2026) ---------- */
+  html body .cam-hj-ask {display:none!important}
+  html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-ask {
+    display:flex!important;flex-direction:column!important;gap:12px!important;grid-column:1/-1!important;
+    margin:0!important;padding:16px 18px 14px!important;border-top:1px solid var(--ag-card-line)!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-hj-ask-q {margin:0!important;color:var(--ag-ink)!important;font:600 16px/1.35 Inter,system-ui,sans-serif!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-row {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-btn {
+    min-height:48px!important;height:auto!important;padding:8px 10px!important;margin:0!important;border-radius:14px!important;
+    border:1.5px solid var(--ag-gold-line)!important;background:var(--ag-gold-bg)!important;color:var(--ag-ink)!important;
+    font:600 15px/1.2 Inter,system-ui,sans-serif!important;text-align:center!important;cursor:pointer!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-hj-ask-btn:focus-visible {outline:3px solid var(--ag-action)!important;outline-offset:2px!important}
+  @media(min-width:761px){html body.cam-agora #camHomeJornada .cam-hj-ask-row {max-width:520px!important}}
+  @media(hover:hover){html body.cam-agora #camHomeJornada .cam-hj-ask-btn:hover {border-color:var(--ag-action)!important}}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-hint {margin:0!important;color:var(--ag-muted)!important;font:400 13px/1.4 Inter,system-ui,sans-serif!important}
+  @media(max-width:760px){
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead {
+      margin:0 0 10px!important;padding:0!important;overflow:hidden!important;
+      background:var(--ag-card)!important;border:1px solid var(--ag-card-line)!important;border-radius:22px!important;box-shadow:var(--ag-card-shadow)!important;
+    }
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-open {display:flex!important;flex-direction:column!important;gap:0!important;align-items:stretch!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-media {width:100%!important;height:auto!important;aspect-ratio:16/9!important;border-radius:0!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-media.is-empty {display:none!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {gap:7px!important;padding:16px 18px 4px!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font-size:22px!important;line-height:1.24!important;-webkit-line-clamp:4!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-summary {
+      display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:3!important;overflow:hidden!important;
+      margin:0!important;color:var(--ag-muted)!important;font:400 14.5px/1.45 Inter,system-ui,sans-serif!important;
+    }
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-news-interactions {position:static!important;padding:0 12px 6px!important}
+  }
+  /* Los números de la tipografía de titulares, a la altura de las letras («3-0» se leía «3-o»). */
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-card-title {font-variant-numeric:lining-nums!important}
   /* Escritorio: la Actualidad de antes (miniatura a la izquierda y controles a la derecha). */
   @media(min-width:761px){
     html body.cam-agora #camHomeJornada [data-row="news"] .cam-hj-row {display:grid!important;grid-template-columns:1fr!important;gap:14px!important}
