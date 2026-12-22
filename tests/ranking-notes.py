@@ -15,7 +15,9 @@ UCL = {'id': 'ucl-1', 'title': 'Power Rankings Champions Jornada 2', 'category':
 FAKE = FIX + ";window.__fake.tables.articles.push(%s);try{sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1','1')}catch(e){}" % json.dumps(UCL)
 
 def hover(page, track, team_id, click=False):
-    page.evaluate("s=>{document.querySelector(s).scrollIntoView({block:'center'});window.scrollBy(0,-120)}", track)
+    if track == '#camHoyRankList': page.mouse.move(2, 2)   # que el ratón de prueba no abra otra nota al desplazar
+    # La lista del teléfono es más alta que la pantalla: se centra el equipo, no la lista.
+    page.evaluate("s=>{document.querySelector(s).scrollIntoView({block:'center',behavior:'instant'});window.scrollBy({top:-120,behavior:'instant'})}", f'{track} li[data-team-id="{team_id}"]' if track == '#camHoyRankList' else track)
     # Con el equipo buscado en el centro de su franja, para apuntar sin carreras.
     # 22 dic 2026: la cinta ya no se mueve sola; en el teléfono se desliza y en el ordenador se ven los diez.
     page.evaluate("""([s,id])=>{const t=document.querySelector(s),view=t.parentElement;
@@ -31,37 +33,43 @@ def hover(page, track, team_id, click=False):
     (page.mouse.click if click else page.mouse.move)(x, y); page.wait_for_timeout(500)
     return page.locator('#aeRankNote')
 
+# En el teléfono los Power Rankings son la lista de Hoy (22 dic 2026: ya no hay pestaña Noticias).
+TOP10 = "() => { camSportHoy.openRanking(); }"
 for width in (1366, 390):
+    phone = width < 600
+    nfl, ucl = ('#camHoyRankList',) * 2 if phone else ('#rankingTrack', '#championsTrack')
     with fp.full_page(fake_js=FAKE, width=width) as page:
         page.evaluate("filterByCategory('NFL')"); page.wait_for_timeout(1200)
-        note = hover(page, '#rankingTrack', 'KC', click=width < 600)
+        page.evaluate(TOP10); page.wait_for_timeout(300)
+        note = hover(page, nfl, 'KC', click=width < 600)
         assert note.count() == 1, 'Aparece la vista previa'
         text = note.inner_text()
         assert 'Kansas City Chiefs' in text and 'N.º 2' in text and 'Mahomes' in text and 'La defensiva' in text, text
         assert 'Buffalo' not in text, 'Solo el apartado de ese equipo'
-        assert page.evaluate("document.getElementById('rankingTrack').matches('.ae-note-hold, :hover')"), 'El movimiento se detiene'
+        assert phone or page.evaluate("document.getElementById('rankingTrack').matches('.ae-note-hold, :hover')"), 'El movimiento se detiene'
         page.mouse.move(2, 2); page.keyboard.press('Escape'); page.wait_for_timeout(400)
         assert page.locator('#aeRankNote').count() == 0, 'Se cierra'
-        note = hover(page, '#rankingTrack', 'SF', click=True)
+        note = hover(page, nfl, 'SF', click=True)
         assert 'Kittle' in note.inner_text(), 'El encabezado «San Francisco» identifica a los 49ers'
         page.locator('.ae-rank-note-read').click(); page.wait_for_timeout(800)
         assert page.evaluate("document.getElementById('articleModal') && !document.getElementById('articleModal').classList.contains('hidden')") or page.evaluate("location.search.includes('6a922625')"), 'Abre la publicación'
-        page.keyboard.press('Escape'); page.wait_for_timeout(400)
-        note = hover(page, '#rankingTrack', 'CHI', click=True)
+        page.mouse.move(2, 2); page.keyboard.press('Escape'); page.wait_for_timeout(400)
+        note = hover(page, nfl, 'CHI', click=True)
         assert 'aún no explica' in note.inner_text(), 'Sin texto inventado si la publicación no menciona al equipo'
         page.keyboard.press('Escape')
         sr = page.evaluate("[...document.querySelectorAll('#rankingList .ae-rank-note-sr')].map(p=>p.parentElement.dataset.teamId)")
         assert sr == ['SF', 'KC', 'BUF', 'MIN', 'JAX'], sr
         page.evaluate("filterByCategory('Fútbol')"); page.wait_for_timeout(1200)
-        note = hover(page, '#championsTrack', '50037', click=width < 600)
+        page.evaluate(TOP10); page.wait_for_timeout(300)
+        note = hover(page, ucl, '50037', click=width < 600)
         t = note.inner_text()
         assert 'Bayern München' in t and 'Kane no falla.' in t and 'presión alta' in t and 'Mbappé' not in t, t
         page.mouse.move(2, 2); page.keyboard.press('Escape'); page.wait_for_timeout(300)
-        assert 'Mbappé' in hover(page, '#championsTrack', '50051', click=True).inner_text(), 'Real Madrid (en negrita)'
+        assert 'Mbappé' in hover(page, ucl, '50051', click=True).inner_text(), 'Real Madrid (en negrita)'
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
-        assert 'Texto general' not in hover(page, '#championsTrack', '52265', click=True).inner_text(), 'Real Betis no hereda el texto de Real Madrid'
+        assert 'Texto general' not in hover(page, ucl, '52265', click=True).inner_text(), 'Real Betis no hereda el texto de Real Madrid'
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
-        leader = page.locator('#championsRankOneList li[data-rank-sport]')
+        leader = page.locator('#camHoyRankList li' if phone else '#championsRankOneList li[data-rank-sport]').first
         leader.focus(); page.keyboard.press('Enter'); page.wait_for_timeout(400)
         assert 'El campeón domina' in page.locator('#aeRankNote').inner_text(), 'Teclado: el número uno abre su explicación'
         assert not page.errors, page.errors

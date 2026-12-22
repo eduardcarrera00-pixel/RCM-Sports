@@ -136,6 +136,7 @@
     top.append(el('h3', label, 'cam-hj-heading', { id: 'camHj-' + key }));
     if (more) {
       const b = el(more.href ? 'a' : 'button', more.text, 'cam-hj-more', { 'aria-label': more.aria || more.text });
+      if (more.archive) b.dataset.aeNewsCategory = more.archive;   // «Todas las noticias», como el enlace del pie
       if (more.href) b.href = more.href;
       else { b.type = 'button'; b.addEventListener('click', more.action); }
       top.append(b);
@@ -146,7 +147,7 @@
     return { section, list };
   }
   const rows = {
-    news: row('news', 'Últimas noticias', { text: 'Ver todas ›', aria: 'Ver todas las noticias', href: '?s=opiniones' }),
+    news: row('news', 'Últimas noticias', { text: 'Ver todas ›', aria: 'Ver todas las noticias', href: '#todas-las-noticias', archive: 'Todas' }),
     takes: row('takes', 'Takes de la comunidad')
   };
   // El Ágora añade la firma y los accesos a la competición en Inicio.

@@ -161,6 +161,7 @@ assert.doesNotMatch(d.querySelector('#camSportDebatedList').textContent, /No pud
 d.body.className = 'ae-is-home'; await settle();
 assert.equal(d.getElementById('camSportNewsCommunity').hidden, true);
 assert.ok(html.includes('assets/cam-sport-news-community.js'));
-assert.ok(fs.readFileSync('assets/ae-football-mobile-redesign.js', 'utf8').includes("moveTo(byId('camSportNewsCommunity'), stage)"));
+// Desde el 22 dic 2026 cierra la pestaña Takes, dentro de #freeTakes.
+assert.ok(html.indexOf('id="camSportNewsCommunity"') > html.indexOf('<section id="freeTakes"') && html.indexOf('id="camSportNewsCommunity"') < html.indexOf('id="freeTakesTitle"'));
 await w.happyDOM.close();
 console.log('PASS: sport separation, football competitions, ranked replies, paginated leaders, stale responses, votes, auth, top-five carousels, profile rank shields and retries.');

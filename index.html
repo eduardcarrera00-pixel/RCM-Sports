@@ -2731,7 +2731,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 <script src="assets/ae-site-images.js?v=20261215-iconos-picks-1"></script>
 <script src="assets/cam-site-texts.js?v=20261110-branded-loading-1"></script>
 <script defer src="assets/cam-mobile-bottom-nav.js?v=20261218-takes-oraculo-1"></script>
-<link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261222-hoy-2">
+<link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261222-sin-noticias-1">
 
 <script defer src="assets/cam-take-cta.js?v=20261023-take-cta-unificado-1"></script>
 <link rel="stylesheet" href="assets/cam-perf-football-headings.css?v=20261104-css-consolidated-1">
@@ -3123,17 +3123,6 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                     <!-- Cards JS Injected -->
                 </section>
                 <div id="aeSportAllNewsFooter" class="ae-sport-news-footer" hidden></div>
-                <div id="camSportNewsCommunity" hidden aria-label="Conversaciones de este deporte">
-                  <section aria-labelledby="camSportDebatedTitle">
-                    <header class="cam-snc-heading"><h2 id="camSportDebatedTitle">Takes más debatidos</h2></header>
-                    <div id="camSportDebatedList" aria-live="polite"></div>
-                  </section>
-                  <section aria-labelledby="camSportLeadersTitle">
-                    <header class="cam-snc-heading"><h2 id="camSportLeadersTitle">Opinadores distinguidos</h2></header>
-                    <div id="camSportLeadersList" aria-live="polite"></div>
-                  </section>
-                  <p id="camSportCommunityStatus" role="status" aria-live="polite"></p>
-                </div>
                 <div id="aeHomeAllNewsActions" class="ae-home-news-actions" hidden>
                   <button id="aeHomeAllNewsButton" type="button" class="ae-news-all-button" data-ae-news-category="Todas" aria-label="Abrir todas las noticias de CAM SPORTS">
                     Todas las noticias <span aria-hidden="true">→</span>
@@ -3347,6 +3336,18 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
               </section>
             </div>
           </section>
+          <!-- 22 dic 2026: NFL y Fútbol sin noticias; las conversaciones que iban debajo cierran la pestaña Takes. -->
+          <div id="camSportNewsCommunity" hidden aria-label="Conversaciones de este deporte">
+            <section aria-labelledby="camSportDebatedTitle">
+              <header class="cam-snc-heading"><h2 id="camSportDebatedTitle">Takes más debatidos</h2></header>
+              <div id="camSportDebatedList" aria-live="polite"></div>
+            </section>
+            <section aria-labelledby="camSportLeadersTitle">
+              <header class="cam-snc-heading"><h2 id="camSportLeadersTitle">Opinadores distinguidos</h2></header>
+              <div id="camSportLeadersList" aria-live="polite"></div>
+            </section>
+            <p id="camSportCommunityStatus" role="status" aria-live="polite"></p>
+          </div>
           <div class="ae-takes-head"><h2 id="freeTakesTitle">Demuestra tu conocimiento</h2><p>Tu opinión queda guardada.</p><button id="aeSportTakePublish" onclick="event.stopImmediatePropagation(); if(typeof window.aeOpenTakeComposer==='function'){window.aeOpenTakeComposer();}else{const modal=document.getElementById('aeTakeComposerDialog');if(modal&&!modal.open)modal.showModal();}" type="button" class="ae-participate-cta ae-sport-take-publish cam-take-cta-option7" aria-controls="aeTakeComposerDialog" aria-haspopup="dialog"><span class="cam-take-cta-text">Publicar mi Take</span><span class="cam-take-cta-arrow" aria-hidden="true">→</span></button></div>
           <!-- Pick de campeon: debajo de las clasificaciones (Respira/Vende Humos o Savant/Rookie). -->
           <section id="aeSeasonPredictions" class="ae-season-predictions" aria-labelledby="aeSeasonTitle" hidden>
@@ -4613,11 +4614,12 @@ currentUser = {
 
         function openNflTopTen() {
             filterByCategory('NFL');
-            window.camSectionTabs?.select?.('noticias', {scroll:false});
+            if (window.camSportHoy?.openRanking?.()) return;
             document.getElementById('nflRankings').scrollIntoView({block:'start', behavior:'instant'});
         }
         function openChampionsTopTen() {
             filterByCategory('Fútbol');
+            if (window.camSportHoy?.openRanking?.()) return;
             document.getElementById('championsRankings').scrollIntoView({block:'start', behavior:'instant'});
         }
 
@@ -4780,7 +4782,10 @@ currentUser = {
                 document.body.classList.remove('ae-is-home');
                 return;
             }
-            document.querySelector('.editorial-layout').hidden = false;
+            // 22 dic 2026 (pedido de Eduard): NFL y Fútbol no llevan noticias. Se leen en Inicio, en
+            // «Todas las noticias» y en la búsqueda. cam-sport-hoy.css oculta el bloque entero.
+            const isSportPage = ['NFL','Fútbol'].includes(currentCategory) && !currentSearchQuery;
+            document.querySelector('.editorial-layout').hidden = isSportPage;
             if(typeof refreshAeSportTopTakes==='function')refreshAeSportTopTakes();
             document.getElementById('editorialBottom').hidden = currentCategory !== 'Todos' || Boolean(currentSearchQuery);
             document.querySelector('.editorial-trending').hidden = currentCategory !== 'Todos' || Boolean(currentSearchQuery);
@@ -4788,6 +4793,14 @@ currentUser = {
             if (typeof renderChampionsVisibility === 'function') renderChampionsVisibility();
             document.getElementById('footballTeams').classList.toggle('hidden', currentCategory !== 'Fútbol');
             document.querySelectorAll('[data-team]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.team === currentTeam)));
+            if (isSportPage) {
+                document.getElementById('heroSection').hidden = true;
+                document.getElementById('noResults').hidden = true;
+                document.getElementById('articlesGrid').hidden = true;
+                document.getElementById('articlesGrid').replaceChildren();
+                document.body.classList.remove('ae-is-home');
+                return;
+            }
             const filtered = articles.filter(art => {
                 const matchesCat = currentCategory === 'Todos' || categoryKey(art.category) === currentCategory;
                 const matchesSearch = art.title.toLowerCase().includes(currentSearchQuery.toLowerCase()) ||
@@ -6718,7 +6731,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-liga-entera-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-sin-noticias-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261221-grupo-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261222-hoy-1"></script>
@@ -6741,30 +6754,30 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-admin-news-editor-loader.js?v=20261118-power-rankings-cajas-1"></script>
 
 <script src="assets/ae-mobile-compact-home.js?v=20261016-top3-swipe-v1"></script>
-<script src="assets/ae-football-mobile-redesign.js?v=20261112-take-arriba-1"></script>
+<script src="assets/ae-football-mobile-redesign.js?v=20261222-sin-noticias-1"></script>
 <script src="assets/ae-home-weekly-layout.js?v=20261215-rangos-1"></script>
 <script src="assets/ae-notifications.js?v=20261203-notificaciones-horizontal-1"></script>
 <script src="assets/cam-analytics.js?v=20261218-takes-oraculo-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->
-<script src="assets/cam-mobile-sections.js?v=20261222-hoy-2"></script>
+<script src="assets/cam-mobile-sections.js?v=20261222-sin-noticias-1"></script>
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->
 <script src="assets/cam-section-swipe.js?v=20261222-hoy-1"></script>
 <!-- Guía opcional de Inicio y tarjetas de primera visita para NFL, Fútbol, Picks y Actualidad. -->
-<script src="assets/cam-bienvenida.js?v=20261222-hoy-1"></script>
+<script src="assets/cam-bienvenida.js?v=20261222-sin-noticias-1"></script>
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
-<script src="assets/cam-home-jornada.js?v=20261222-porque-1"></script>
+<script src="assets/cam-home-jornada.js?v=20261222-sin-noticias-1"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
 <script src="assets/cam-home-olimpo.js?v=20261218-quinielas-1"></script>
 <!-- NFL y Fútbol · La semana (4 nov, teléfono; desde el 8 nov también en escritorio, en columnas). Power Rankings en Noticias. -->
 <!-- 13 nov: El marcador como menú vertical (El marcador · Clasificación · Mejores anotadores / Goleadores) en NFL y las 4 ligas. -->
 <script src="assets/cam-sport-tables.js?v=20261113-marcador-menu-1"></script>
-<script src="assets/cam-nfl-semana.js?v=20261222-hoy-1"></script>
+<script src="assets/cam-nfl-semana.js?v=20261222-sin-noticias-1"></script>
 <script src="assets/cam-football-semana.js?v=20261222-hoy-1"></script>
-<!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings → Noticias. -->
-<script src="assets/cam-sport-hoy.js?v=20261222-hoy-2"></script>
+<!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings. -->
+<script src="assets/cam-sport-hoy.js?v=20261222-sin-noticias-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->
-<script defer src="assets/cam-escritorio.js?v=20261217-cabecera-admin-1"></script>
-<script defer src="assets/cam-sport-news-community.js?v=20261218-margen-1"></script>
+<script defer src="assets/cam-escritorio.js?v=20261222-sin-noticias-1"></script>
+<script defer src="assets/cam-sport-news-community.js?v=20261222-sin-noticias-1"></script>
 
 <script id="ae-home-news-carousel-motion">
 /* Movimiento ligero y reversible: sin clones, sin alterar enlaces, votos o artículos. */

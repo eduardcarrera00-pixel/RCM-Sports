@@ -1,17 +1,17 @@
-/* Noticias NFL/Fútbol: the approved Actualidad ranking and quote cards.
+/* Takes de NFL/Fútbol (hasta el 22 dic 2026, en Noticias): the approved Actualidad ranking and quote cards.
    Scoped to this module; the original conversations and handlers stay intact. */
 @layer cam-banners {
   html body #camSportNewsCommunity {
     display:grid!important;
     gap:32px!important;
     min-width:0!important;
-    margin:28px 0 0!important;
+    margin:28px 0!important;
     color:var(--cam-calm-ink)!important;
     font:400 14px/1.55 Inter,system-ui,sans-serif!important;
   }
   html body #camSportNewsCommunity[hidden],
   html body #camSportNewsCommunity [hidden],
-  html body[data-cam-tabs="sport"]:not([data-cam-tab="noticias"]) #camSportNewsCommunity { display:none!important; }
+  html body[data-cam-tabs="sport"]:not([data-cam-tab="takes"]) #camSportNewsCommunity { display:none!important; }
   html body #camSportNewsCommunity > section { min-width:0!important; }
   html body #camSportNewsCommunity .cam-snc-heading {
     display:flex!important; align-items:center!important; gap:14px!important;

@@ -325,22 +325,15 @@ html body nav.ae-sport-nav svg.cam-mobile-nav-symbol {
      The same selectors live in cam-mobile-sections.js (OWNERS) to reveal the
      right tab when a script scrolls to something inside another tab. */
   /* NFL and Fútbol */
-  /* Team Power Rankings lead Noticias; fan standings (Savant · Rookie) close Takes. */
-  html body[data-cam-tabs="sport"]:not([data-cam-tab="noticias"]) #championsRankings,
-  html body[data-cam-tabs="sport"]:not([data-cam-tab="noticias"]):not([data-cam-tab="hoy"]) :is(#heroSection,#aeNewsHeadingRow,#aeSportLatestNews,#articlesGrid,#aeSportAllNewsFooter,#aeMoreNews,#aeNflLatestComments,#mainContent > .editorial-layout,#aeFootballMobileStage > .editorial-trending) {
-    display: none !important;
-  }
-  html body[data-cam-tabs="sport"][data-cam-tab="noticias"] #freeTakes {
+  /* 22 dic 2026: sin noticias (cam-sport-hoy.css). En el teléfono, los Power Rankings son la
+     lista de Hoy (#camHoyRank); el módulo completo es de escritorio. */
+  html body[data-cam-tabs="sport"] :is(#nflRankings,#championsRankings) {
     display: none !important;
   }
   html body[data-cam-tabs="sport"][data-cam-tab="takes"] #freeTakes > :is(#camNflQuiniela,#camFootballQuiniela,#aeSeasonPredictions) {
     display: none !important;
   }
   html body[data-cam-tabs="sport"][data-cam-tab="quiniela"] #freeTakes > :not(#camNflQuiniela):not(#camFootballQuiniela):not(#aeSeasonPredictions) {
-    display: none !important;
-  }
-  /* NFL: el único módulo Power Rankings pertenece a Noticias. */
-  html body[data-cam-tabs="sport"]:not([data-cam-tab="noticias"]) #nflRankings {
     display: none !important;
   }
   html body[data-cam-section="nfl"][data-cam-tab="semana"] #freeTakes > :not(#camNflSemana):not(#camNflQuiniela):not(#camNflScore):not(#aeSeasonPredictions) {

@@ -102,20 +102,11 @@
         main.insertBefore(stage, layout);
       }
 
-      const grid = byId('articlesGrid');
-      const newsHeading = byId('aeNewsHeadingRow');
       const ranking = byId('championsRankings');
 
       // La clasificación encabeza siempre la categoría Fútbol en móvil.
       placedBefore = null;
       moveTo(ranking, stage);
-      moveTo(byId('heroSection'), stage);
-      moveTo(newsHeading, stage);
-      moveTo(byId('aeSportLatestNews'), stage);
-      moveTo(grid, stage);
-      // The same footer follows the mobile news grid.
-      moveTo(byId('aeSportAllNewsFooter'), stage);
-      moveTo(byId('camSportNewsCommunity'), stage);
       moveTo(byId('freeTakes'), stage);
       // El bloque real de opiniones se muestra debajo de "Demuestra tu
       // conocimiento" y antes de los últimos Takes; nunca en la barra lateral.
@@ -127,13 +118,6 @@
          (leaders.parentElement!==footballFeed||leaders.nextElementSibling!==before)){
         footballFeed.insertBefore(leaders,before);
       }
-      moveTo(byId('aeNflLatestComments'), stage);
-      // Los destacados globales conservan su ubicación; el bloque de noticias tiene sus propios datos de Fútbol.
-      const trending = document.querySelector('.editorial-trending');
-      moveTo(trending, stage);
-      if (trending) trending.hidden = false;
-
-      // El título interactivo lo actualiza renderArticlesFeed; no reemplazar su botón.
       if (byId('aeSportGeniosTitle')) byId('aeSportGeniosTitle').textContent = 'Takes populares';
       if (byId('aeSportAnoetosTitle')) byId('aeSportAnoetosTitle').textContent = 'Takes impopulares';
 

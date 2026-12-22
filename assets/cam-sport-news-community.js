@@ -1,4 +1,4 @@
-/* Sport-specific conversations below NFL/Fútbol news. Public reads reuse the
+/* Sport-specific conversations at the end of NFL/Fútbol Takes. Public reads reuse the
    existing comment totals and Take RPCs; votes keep their original records. */
 (() => {
   'use strict';
@@ -12,7 +12,7 @@
   const client = () => typeof db !== 'undefined' ? db : window.db;
   const sportNow = () => document.body.classList.contains('ae-is-nfl') ? 'nfl'
     : document.body.classList.contains('ae-is-football') ? 'futbol' : '';
-  const active = () => sportNow() && (!document.body.dataset.camTabs || document.body.dataset.camTab === 'noticias');
+  const active = () => sportNow() && (!document.body.dataset.camTabs || document.body.dataset.camTab === 'takes');
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
     if (text != null) n.textContent = String(text);
