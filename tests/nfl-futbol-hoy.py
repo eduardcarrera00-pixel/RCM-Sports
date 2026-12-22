@@ -28,7 +28,8 @@ window.__camIntroTest = true;
   const tk = (n, sport, competition, title, up, down) => ({id: '70000000-0000-4000-8000-00000000000' + n, author_id: '88f58f66-b74f-4aa2-8b92-23845678cec' + n, author: 'aficion_' + n, sport, competition,
     title, body: 'Porque sí.', created_at: new Date(Date.now() - 864e5).toISOString(), upvotes: up, downvotes: down, my_vote: null});
   const list = [tk(1, 'nfl', 'NFL', 'Buffalo ganará la AFC esta temporada', 11, 2), tk(2, 'nfl', 'NFL', 'Un corredor será el MVP', 2, 3),
-    tk(3, 'football', 'Champions League', 'El Arsenal llegará más lejos que el City en esta Champions', 7, 3), tk(4, 'nfl', 'NFL', 'Este ya se selló', 40, 2)];
+    tk(3, 'football', 'champions', 'El Arsenal llegará más lejos que el City en esta Champions', 7, 3), tk(4, 'nfl', 'NFL', 'Este ya se selló', 40, 2),
+    tk(5, 'champions', 'champions', 'Joselu, el fichaje que acabaría llevando al Madrid a Wembley', 30, 3), tk(6, 'nfl', 'NFL', 'La apuesta que salió mal con Aaron Rodgers y los Jets', 30, 3)];
   F.rpc.ae_public_take_feed = a => ({data: list.filter(t => !a?.p_sport || a.p_sport === 'all' || t.sport === a.p_sport).map(t => ({...t})), error: null});
   F.rpc.ae_public_take_verdicts = () => ({data: [{take_id: list[3].id, outcome: 'hit'}], error: null});
   F.rpc.ae_vote_free_take = a => ({data: a.p_value, error: null});
@@ -41,7 +42,7 @@ STATE = """() => {
     tab: document.body.dataset.camTab, tabs: [...document.querySelectorAll('.cam-section-tab')].map(b => b.textContent),
     order: [sem + ' .cam-ns-sides', '.cam-hoy-ticket', '#camHoyRankList', '#aeNewsHeadingRow', '#aeSportLatestNews'].map(top),
     hidden: ['#nflRankings', '#championsRankings', '#camSportNewsCommunity', '#camNflScore', '#camFootballScore', '#freeTakesFeed', '#camNflQuiniela', '#camFootballQuiniela'].filter(s => top(s) != null),
-    take: document.querySelector('.cam-hoy-take-title')?.textContent, trend: [...document.querySelectorAll('#camHoyRankList .ae-rank-trend')].map(n => n.textContent),
+    take: document.querySelector('.cam-hoy-take-title')?.textContent, league: document.querySelector('.cam-hoy-ticket-top > :last-child')?.textContent, trend: [...document.querySelectorAll('#camHoyRankList .ae-rank-trend')].map(n => n.textContent),
     pct: /\\d+ ?%/.test(document.querySelector('.cam-hoy-take')?.textContent || ''),
     small: [...document.querySelectorAll('#camHoy button')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 44).map(b => b.textContent),
     over: document.documentElement.scrollWidth - innerWidth
@@ -65,6 +66,7 @@ for width, dark in ((320, False), (390, True)):
             assert None not in st['order'] and st['order'] == sorted(st['order']), f'{where}: orden {st["order"]}'
             assert not st['hidden'], f'{where}: sobra {st["hidden"]}'
             assert st['take'] == take and not st['pct'], f'{where}: {st["take"]}'
+            assert st['league'] == ('NFL' if category == 'NFL' else 'Champions'), f'{where}: liga {st["league"]}'
             if trend: assert st['trend'] == trend, f'{where}: flechas {st["trend"]}'
             assert st['over'] <= 0 and not st['small'], f'{where}: {st}'
             if SHOTS: page.screenshot(path=str(SHOTS / f'hoy-{width}-{category}.png'), full_page=True)

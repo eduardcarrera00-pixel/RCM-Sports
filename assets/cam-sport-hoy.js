@@ -59,12 +59,17 @@
     } catch { /* Sin conexión: el Take no sale y el resto de Hoy sigue igual. */ }
     finally { state.loading = false; paintTake(); }
   }
+  // «¿Va a pasar?» solo se pregunta de lo que aún puede pasar: el título tiene que hablar en futuro
+  // («ganará», «va a ganar»). Los que recuerdan algo ya visto siguen en la sección Takes.
+  const FUTURE = /(?<!\p{L})(\p{L}+(rá|rán|ré|remos)|(va|van|voy|vamos) a)(?!\p{L})/iu;
+  const LEAGUES = { nfl: 'NFL', football: 'Fútbol', futbol: 'Fútbol', champions: 'Champions', laliga: 'LaLiga', premier: 'Premier', ligamx: 'Liga MX' };
+  const leagueOf = (t, sport) => LEAGUES[String(t.competition || '').toLowerCase()] || t.competition || (sport === 'nfl' ? 'NFL' : 'Fútbol');
   const votes = t => (Number(t.upvotes) || 0) + (Number(t.downvotes) || 0);
   function choose(sport) {
     const me = viewer()?.id;
     const open = window.camTakesOraculo?.isOpen;
     const list = (state.takes || []).filter(t => SPORTS[sport].takes.includes(t.sport) && !state.sealed.has(String(t.id)) &&
-      (!open || open(t)) && !(Number(t.my_vote) || 0) && !(me && String(t.author_id) === String(me)));
+      FUTURE.test(t.title || '') && (!open || open(t)) && !(Number(t.my_vote) || 0) && !(me && String(t.author_id) === String(me)));
     const fresh = list.filter(t => !state.skipped.has(String(t.id)));
     return (fresh.length ? fresh : list).sort((a, b) => votes(b) - votes(a) || Date.parse(b.created_at) - Date.parse(a.created_at))[0] || null;
   }
@@ -102,7 +107,7 @@
     head.append(el('h2', 'cam-hoy-title', SPORTS[sport].title, { id: 'camHoyTakeTitle' }), button('cam-hoy-more', 'Ver más ›', openTakes, { 'aria-label': 'Ver más Takes' }));
     const card = el('article', 'cam-hoy-ticket');
     const top = el('div', 'cam-hoy-ticket-top');
-    top.append(el('span', null, '@' + String(t.author || 'aficionado').replace(/^@+/, '')), el('span', null, t.competition || (sport === 'nfl' ? 'NFL' : 'Fútbol')));
+    top.append(el('span', null, '@' + String(t.author || 'aficionado').replace(/^@+/, '')), el('span', null, leagueOf(t, sport)));
     const title = el('h3', 'cam-hoy-take-title', window.camTakesOraculo?.shortTitle?.(t) || t.title || 'Take', { tabindex: '-1' });
     const cut = el('div', 'cam-hoy-cut', null, { 'aria-hidden': 'true' });
     const foot = el('div', 'cam-hoy-ticket-foot');
