@@ -32,7 +32,7 @@ for (const sport of ['football', 'nfl']) {
   w.eval(fs.readFileSync('assets/cam-home-olimpo.js','utf8'));
   // 22 dic 2026: el botón grande va a la quiniela que cierra antes (aquí, la del otro deporte) y la otra es un enlace.
   const names = {nfl:'Quiniela NFL',football:'Quiniela de fútbol'};
-  assert.match(d.querySelector('.cam-ag-main-note').textContent, new RegExp('^'+names[other]));
+  assert.match(d.querySelector('.cam-ag-band-name').textContent, new RegExp('^'+names[other]));
   const links = [...d.querySelectorAll('.cam-ag-link')];
   assert.deepEqual(links.map(link=>link.textContent), [names[sport]+' ›','Subir un Pick ›']);
   const button = links[0];

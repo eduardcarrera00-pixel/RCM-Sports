@@ -387,11 +387,17 @@
     read.append(body);
     read.setAttribute('aria-label', (a.category ? a.category + ': ' : '') + (a.title || 'Noticia'));
     read.addEventListener('click', () => { if (typeof window.openArticleModal === 'function') window.openArticleModal(a.id); });
+    if (lead) {
+      // El boleto de Inicio: quién firma y de qué va arriba; la respuesta, bajo la línea de corte.
+      const band = el('div', null, 'cam-hj-band');
+      band.append(el('span', a.author || 'CAM SPORTS'), el('span', a.category || 'Actualidad'));
+      card.append(band);
+    }
     card.append(read);
     const actions = el('div');
     actions.innerHTML = window.renderArticleInteractions(a);
     card.append(actions.firstElementChild);
-    if (lead) card.append(askBlock(a));
+    if (lead) card.append(el('div', null, 'cam-hj-cut', { 'aria-hidden': 'true' }), askBlock(a));
     return card;
   }
   // Repintar quitaría el foco (y el teclado) a quien está escribiendo: se espera a que termine.

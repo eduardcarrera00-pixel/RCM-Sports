@@ -1,8 +1,8 @@
 /* CAM SPORTS · El Ágora. Inicio comparte los botones y los datos del resto del sitio.
    15 dic 2026 (diseño «D · Fusión A + B» que eligió Eduard): arriba el titular
    «yo lo dije» y una barra para escribir (o dictar) el Take. 22 dic 2026: debajo, un solo
-   Take para votar (cam-take-boleto.js) y «¿Por qué competir?» corto: los escudos sobre
-   escalones y un botón a la quiniela que cierra antes. Al final, la Actualidad. */
+   Take para votar (cam-take-boleto.js) y «Ahora, demuéstralo»: un boleto con los escudos
+   sobre una escalera y un botón a la quiniela que cierra antes. Al final, la Actualidad. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -62,12 +62,12 @@
   mic.setAttribute('aria-haspopup', 'dialog');
   intro.append(publish, mic);
 
-  /* ---------- ¿Por qué competir? ---------- */
+  /* ---------- Ahora, demuéstralo ---------- */
   const compete = node('section', 'compete');
-  const kicker = node('p', 'kicker', '¿Por qué competir?');
+  const heading = node('h2', 'heading', 'Ahora, demuéstralo');
+  heading.id = 'camAgoraCompete';
+  compete.setAttribute('aria-labelledby', heading.id);
   const lead = node('h3', 'lead');
-  lead.id = 'camAgoraCompete';
-  compete.setAttribute('aria-labelledby', lead.id);
   lead.append('Opinar es fácil. ', node('em', 'emphasis', 'Acertar te sube.'));
   const hint = node('div', 'hint');
   const rules = [
@@ -83,15 +83,23 @@
   }
   hint.id = 'camAgoraInfo';
   hint.hidden = true;
-  const info = button('info', '', () => {
+  const info = button('info', 'Cómo subir ›', () => {
     hint.hidden = !hint.hidden;
     info.setAttribute('aria-expanded', String(!hint.hidden));
-  }, 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 11v5.5M12 7.5v.25');
+    info.textContent = hint.hidden ? 'Cómo subir ›' : 'Ocultar';
+    info.setAttribute('aria-label', hint.hidden ? 'Cómo subir o bajar de rango' : 'Ocultar cómo subir o bajar de rango');
+  });
   info.setAttribute('aria-label', 'Cómo subir o bajar de rango');
   info.setAttribute('aria-controls', hint.id);
   info.setAttribute('aria-expanded', 'false');
-  const top = node('div', 'copy');
-  top.append(kicker, info);
+  const top = node('div', 'head');
+  top.append(heading, info);
+  // La banda del boleto dice qué quiniela es y cuándo cierra.
+  const band = node('div', 'band');
+  band.id = 'camAgoraNext';
+  const bandName = node('span', 'band-name');
+  const bandTime = node('span', 'band-time');
+  band.append(bandName, bandTime);
 
   const ranks = node('ol', 'ranks');
   ranks.setAttribute('aria-label', 'Rangos de CAM SPORTS, de menor a mayor');
@@ -109,7 +117,6 @@
   const startEnd = node('span', 'end-start', 'Cobre · empiezas aquí');
   ends.append(startEnd, node('span', 'end-top', 'Leyenda CAM'));
 
-  const actions = node('div', 'actions');
   const play = sport => {
     if (window.camHomeJornada?.playQuiniela) window.camHomeJornada.playQuiniela(sport);
     else window.camGoQuiniela?.(sport);
@@ -119,10 +126,13 @@
   let soon = 'nfl';
   const main = button('main', '', () => play(soon));
   const mainText = node('span', 'main-text');
-  const mainNote = node('span', 'main-note');
+  const mainNote = node('span', 'main-note', 'Elige quién gana cada partido');
   const mainTitle = node('strong', 'main-title');
   mainText.append(mainTitle, mainNote);
-  main.append(mainText, icon('M9 5l7 7-7 7'));
+  const go = node('span', 'go');
+  go.append(icon('M9 5l7 7-7 7'));
+  main.append(mainText, go);
+  main.setAttribute('aria-describedby', band.id);
   const links = node('div', 'links');
   const other = button('link', '', () => play(soon === 'nfl' ? 'football' : 'nfl'));
   const pick = button('link', 'Subir un Pick ›', () => {
@@ -130,7 +140,6 @@
     else window.filterByCategory?.('Picks');
   });
   links.append(other, pick);
-  actions.append(main, links);
   function left(iso) {
     const m = Math.max(1, Math.round((Date.parse(iso) - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
     const nb = '\u00a0';   // «2 d 11 h» no se parte en dos líneas
@@ -142,23 +151,31 @@
     soon = next?.sport || 'nfl';
     // El editor solo juega la quiniela de la NFL.
     mainTitle.textContent = soon === 'nfl' ? '¿Le ganas al editor?' : '¿Quién gana?';
-    mainNote.textContent = QUINIELAS[soon] + (next ? ' · cierra\u00a0en\u00a0' + left(next.kickoff) : '');
+    bandName.textContent = QUINIELAS[soon];
+    bandTime.textContent = next ? 'Cierra en ' + left(next.kickoff) : '';
     other.textContent = QUINIELAS[soon === 'nfl' ? 'football' : 'nfl'] + ' ›';
   }
   paintNext();
   document.addEventListener('cam:home-painted', paintNext);
   setInterval(() => { if (!document.hidden && active()) paintNext(); }, 60000);
 
-  compete.append(top, lead, hint);
-  if (ranks.childElementCount) compete.append(ranks, ends);
-  compete.append(actions);
+  const ticket = node('article', 'ticket');
+  const cut = node('div', 'cut');
+  cut.setAttribute('aria-hidden', 'true');
+  ticket.append(band, lead);
+  if (ranks.childElementCount) ticket.append(ranks, ends);
+  ticket.append(cut, main);
+  compete.append(top, hint, ticket, links);
 
   // El escalón propio sale del escudo de la cabecera (sin sesión: Cobre).
   const headerRank = $('camHeaderRank');
   function syncMine() {
     const key = headerRank && !headerRank.hidden ? headerRank.dataset.rank : '';
     const index = leagues ? ['cobre', 'bronce', 'plata', 'oro', 'platino', 'diamante', 'leyenda'].indexOf(key) : -1;
-    for (const step of ranks.children) step.classList.toggle('is-mine', index >= 0 && step.dataset.rank === key);
+    [...ranks.children].forEach((step, i) => {
+      step.classList.toggle('is-mine', index >= 0 && step.dataset.rank === key);
+      step.classList.toggle('is-here', i === Math.max(0, index));   // el escalón dorado: el tuyo o, sin rango, Cobre
+    });
     startEnd.textContent = index > 0 ? 'Cobre' : 'Cobre · empiezas aquí';
     const mine = ranks.querySelector('.is-mine');
     ranks.setAttribute('aria-label', 'Rangos de CAM SPORTS, de menor a mayor' + (mine ? '. Tu rango: ' + mine.title : ''));

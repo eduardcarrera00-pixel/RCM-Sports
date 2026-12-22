@@ -116,6 +116,35 @@ queda marcado «Take histórico» y tocarlo otra vez lo quita. Base de datos:
 `cam_take_records.featured` y `ae_set_sport_take_historic(p_sport, p_take_id)`.
 Prueba: `tests/take-historico-admin.py`.
 
+### Inicio unificado: el boleto es la única pieza · 22 dic 2026
+
+Lo aprobó Eduard («Aplícalo») sobre el lienzo «CAM Sports · Inicio unificado».
+Sustituye a la tarjeta «¿Por qué competir?» y a los colores de Inicio de abajo.
+
+- **Una sola pieza.** «El Take del día», «Ahora, demuéstralo» y la noticia más
+  nueva de «Actualidad» son boletos: banda azul (quién a la izquierda, de qué a
+  la derecha), filete dorado de 2 px, contenido, línea de corte con dos muescas y
+  la acción debajo. Radio 22 px; botones 14 px.
+- **De noche, el papel crema es «te toca a ti»**: escribir, votar, jugar la
+  quiniela y responder. Lo que solo se lee va en azul marino. De día todo es papel.
+- **Colores planos**, los de la cancha y de Instagram: marino `#021b43`, banda
+  `#0f3566`, dorado `#fabc55`, crema `#f3ebdd`, teja `#9e2a1c`. Página `#061426`
+  de noche y `#f3ebdd` de día; papel de día `#fffbf4`; texto dorado de día
+  `#7a5229`. Sin degradados, brillos, sombras ni puntitos de fondo.
+- **Dos letras**: Playfair Display (títulos y Takes) e Inter (lo demás).
+- **Mismo encabezado** en cada sección: título Playfair de 24 px (21 en 320–360)
+  y enlace dorado a la derecha. «Cómo subir ›» abre las reglas de rango.
+- **Rangos en una sola escalera** con el borde dorado; el escalón propio (o Cobre,
+  sin rango) va con la huella dorada gruesa.
+- La barra de abajo toma estos colores solo mientras se está en Inicio: en NFL,
+  Fútbol, Picks y Takes sigue igual que sus pestañas de arriba.
+- En el ordenador, los mismos boletos; en el de la noticia, la foto va a la
+  izquierda y el titular a la derecha.
+
+Todo en `assets/cam-home-olimpo.css` (variables `--ag-*` en `body.cam-agora`),
+`cam-home-olimpo.js` y `cam-home-jornada.js`. El boleto de Hoy en NFL y Fútbol
+(`cam-take-boleto.css`) no cambia. Prueba: `tests/inicio-unificado.py`.
+
 ### Últimos Takes · mismo selector que Últimos Picks · 22 dic 2026
 
 En NFL y Fútbol › Takes, bajo «Últimos Takes»: Recientes · Amados ·
