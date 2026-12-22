@@ -98,7 +98,7 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await page.evaluate(()=>window.__commentOpens),['take-1'],'Comments remain linked to the Take');
   await page.locator('#freeTakesFeed [data-take-id="take-1"] .ae-take-author-link').click();
   assert.equal(await page.evaluate(()=>window.__profileOpened),'other-1','Author profiles remain clickable');
-  await page.locator('#freeTakesMore').click();
+  await page.locator('#aeTakesMoreButton').click();
   assert.equal(await page.locator('#freeTakesFeed > article.ae-free-take-card').count(),40,'Older Takes load on request');
   assert.deepEqual(errors,[]);
   console.log('PASS: Fútbol compact Take cards, own vote totals, comments, profile navigation, older Takes and responsive layout in both themes. QA screenshots '+qa);

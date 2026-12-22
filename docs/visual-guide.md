@@ -155,6 +155,10 @@ Si empatan, el más reciente va antes. Votar no mueve la tarjeta. Al cambiar de
 deporte vuelve a Recientes. Sin Takes, no sale. Por debajo de unos 355 px los
 botones van sin icono.
 
+La lista enseña 20. Debajo, «Ver N Takes anteriores ›» (en Amados y
+Controversiales, «Ver N Takes más ›») trae el resto de 20 en 20 en el mismo
+orden y lleva al primero de los nuevos (`#aeTakesMore`). Sin más Takes, no sale.
+
 ### Inicio «D · Fusión A + B» · 15 dic 2026
 
 Lo eligió Eduard entre las propuestas A, B y C. Arriba, sin rótulo, “¿Cuántas

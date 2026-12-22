@@ -9,6 +9,8 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
     contra (empate: más a favor). Si siguen igual, el más reciente va antes.
   · El orden cuenta todos los Takes del deporte, no solo los 20 que se ven.
   · Votar no mueve la tarjeta; cambiar de deporte vuelve a Recientes.
+  · «Ver N Takes…» bajo la lista (18:31, «Porfavor»): trae el resto en el orden elegido,
+    lleva la lista al primero de los nuevos y desaparece cuando ya están todos.
   · Mismo aspecto que el de Picks (medidas, letra y colores), sin texto cortado:
     320, 390 y 1366 px, noche y día. Sin Takes, el selector no sale.
 
@@ -65,6 +67,11 @@ STATE = """() => {
     // Texto cortado: el contenido no puede ser más ancho que su botón ni partirse en dos líneas.
     cut: [...bar.querySelectorAll('button')].filter(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), c = b.getBoundingClientRect(); return t.width > c.width - 4 || t.height > 24; }).map(b => b.textContent.trim()),
     boxes: {heading: box(q('#aeTakesFeedHeading')), bar: box(bar), hint: box(q('#aeTakesOrderHint')), feed: box(q('#freeTakesFeed'))},
+    more: q('#aeTakesMoreButton').getClientRects().length ? q('#aeTakesMoreButton').textContent.trim() : '',
+    moreBox: box(q('#aeTakesMoreButton')), moreCut: q('#aeTakesMoreButton').scrollWidth > q('#aeTakesMoreButton').clientWidth,
+    // Primera tarjeta a la vista dentro de la lista, y dónde está el foco.
+    top: (() => { const f = q('#freeTakesFeed').getBoundingClientRect(), c = cards.find(c => c.getBoundingClientRect().bottom > f.top + 40); return c ? Number(c.dataset.takeId.slice(0, 8)) : 0; })(),
+    focus: Number(document.activeElement?.closest('#freeTakesFeed > article')?.dataset.takeId.slice(0, 8) || 0),
     scroll: q('#freeTakesFeed').scrollTop, over: document.documentElement.scrollWidth - innerWidth
   };
 }"""
@@ -133,10 +140,41 @@ def run(width, dark):
         st = press(page, 'recent')
         assert st['ids'] == list(range(1, 21)), f'{where}: vuelta a recientes'
 
+        # Ver el resto
+        assert st['more'] == 'Ver 4 Takes anteriores ›' and not st['moreCut'], f'{where}: botón {st["more"]!r}'
+        m, f = st['moreBox'], st['boxes']['feed']
+        assert f[3] <= m[2] <= f[3] + 40 and m[3] - m[2] >= 44 and abs(m[0] - f[0]) <= 1 and abs(m[1] - f[1]) <= 1, f'{where}: sitio del botón {m} {f}'
+        page.evaluate("document.getElementById('aeTakesMore').scrollIntoView({block:'center'})")
+        page.wait_for_timeout(250)
+        if SHOTS: page.screenshot(path=str(SHOTS / f'ver-mas-{width}-{"noche" if dark else "dia"}.png'))
+        page.locator('#aeTakesMoreButton').click()
+        page.wait_for_timeout(900)
+        st = page.evaluate(STATE)
+        assert st['ids'] == list(range(1, 25)) and st['more'] == '', f'{where}: tras ver más {st["ids"]} {st["more"]!r}'
+        # En el teléfono la lista tiene su propio desplazamiento; en el ordenador crece hacia abajo.
+        seen = page.evaluate("() => { const c = document.querySelectorAll('#freeTakesFeed > article')[20].getBoundingClientRect(), b = document.querySelector('#camSectionTabs').getBoundingClientRect(); return c.top >= b.bottom && c.top + 60 < innerHeight; }")
+        assert st['focus'] == 0 and seen and (width > 760 or st['top'] == 21), f'{where}: debía ir al 21 y va al {st["top"]} (foco {st["focus"]}, a la vista {seen})'
+        if SHOTS: page.screenshot(path=str(SHOTS / f'ver-mas-despues-{width}-{"noche" if dark else "dia"}.png'))
+        # Cambiar de orden vuelve a los 20 primeros, con el resto a un toque.
+        st = press(page, 'disputed')
+        assert len(st['ids']) == 20 and st['more'] == 'Ver 4 Takes más ›', f'{where}: {len(st["ids"])} {st["more"]!r}'
+        page.locator('#aeTakesMoreButton').focus()
+        page.keyboard.press('Enter')
+        page.wait_for_timeout(500)
+        st = page.evaluate(STATE)
+        assert st['focus'] == st['ids'][20], f'{where}: con teclado, foco en {st["focus"]}'
+        assert len(st['ids']) == 24 and st['down'] == sorted(st['down'], reverse=True), f'{where}: controversiales enteros {st["down"]}'
+        for tab in ('semana', 'quiniela'):
+            page.evaluate(f"window.camSectionTabs?.select?.({tab!r})")
+            page.wait_for_timeout(300)
+            if width < 761: assert not page.evaluate(STATE)['shown'] and not page.evaluate(STATE)['more'], f'{where}: el selector o el botón salen en {tab}'
+        page.evaluate("window.camSectionTabs?.select?.('takes')")
+        page.wait_for_timeout(300)
+
         press(page, 'loved')
         go(page, 'Fútbol', width)
         st = page.evaluate(STATE)
-        assert st['pressed'] == ['Recientes'] and st['ids'] == [31, 32, 33], f'{where}: Fútbol {st}'
+        assert st['pressed'] == ['Recientes'] and st['ids'] == [31, 32, 33] and st['more'] == '', f'{where}: Fútbol {st}'
         assert press(page, 'loved')['ids'] == [32, 31, 33] and press(page, 'disputed')['ids'] == [32, 31, 33], f'{where}: Fútbol'
 
         takes = page.evaluate(LOOK, '#aeTakesPickOrder')
@@ -151,7 +189,8 @@ def run(width, dark):
 def empty():
     with fp.full_page('window.__fake.noTakes=true;' + DATA, dark=True, width=390, height=900, touch=True) as page:
         go(page, 'NFL', 390)
-        assert not page.evaluate(STATE)['shown'], 'sin Takes, el selector no debe salir'
+        st = page.evaluate(STATE)
+        assert not st['shown'] and not st['more'], 'sin Takes, ni el selector ni el botón deben salir'
         assert not page.errors, page.errors
         print('ok sin Takes', flush=True)
 

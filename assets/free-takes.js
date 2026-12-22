@@ -128,18 +128,21 @@
    // Sin Takes no hay nada que ordenar.
    const order=$('aeTakesOrder');if(order)order.hidden=!sorted.length;
    if(!sorted.length){
-     const more=$('freeTakesMore');if(more)more.hidden=true;
+     const more=$('aeTakesMore');if(more)more.hidden=true;
      const text=activeSection==='NFL'
        ? 'Todavía no hay Takes publicados en NFL. Sé el primero en abrir el debate.'
        : 'Todavía no hay Takes publicados en Fútbol.';
      area.append(el('p',text,'ae-take-empty'));
      return;
    }
-   const more=$('freeTakesMore');
+   const more=$('aeTakesMore');
    if(more){
      const remaining=Math.max(0,sortedSectionTakes().length-sorted.length);
      more.hidden=!remaining;
-     if(remaining)more.textContent='Ver '+Math.min(20,remaining)+(feedOrder==='recent'?' Takes anteriores →':' Takes más →');
+     if(remaining){
+       const next=Math.min(20,remaining),one=next===1;
+       $('aeTakesMoreButton').textContent='Ver '+next+' '+(one?'Take':'Takes')+' '+(feedOrder==='recent'?(one?'anterior':'anteriores'):'más')+' ›';
+     }
    }
    // Fútbol y NFL comparten la misma tarjeta: Take, extracto, votos y respuesta rápida.
    for(const t of sorted)area.append(buildCard(t));
@@ -570,13 +573,27 @@
    $('aeTakeComposerDialog')?.addEventListener('cancel',event=>event.preventDefault());
    $('freeTakesSportFilter')?.addEventListener('change',e=>{filter=e.target.value;footballVisibleCount=20;load();});
    $('aeTakesPickOrder')?.addEventListener('click',event=>setOrder(event.target.closest('button[data-order]')?.dataset.order));
-   $('freeTakesMore')?.addEventListener('click',()=>{
+   $('aeTakesMoreButton')?.addEventListener('click',event=>{
      if(activeSection!=='Fútbol'&&activeSection!=='NFL')return;
-     const scroll=$('freeTakesFeed')?.scrollTop||0;
+     const area=$('freeTakesFeed');if(!area)return;
+     const scroll=area.scrollTop,shown=area.querySelectorAll(':scope > article').length;
      footballVisibleCount+=20;
      render();
-     const area=$('freeTakesFeed');
-     if(area)area.scrollTop=scroll;
+     area.scrollTop=scroll;
+     // La lista tiene su propio desplazamiento: se va al primero de los nuevos, que si no
+     // quedarían al final sin que nada cambiara a la vista.
+     const first=area.querySelectorAll(':scope > article')[shown];
+     if(first){
+       const top=area.scrollTop+first.getBoundingClientRect().top-area.getBoundingClientRect().top;
+       const near=Math.abs(top-area.scrollTop)<=area.clientHeight*2&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+       area.scrollTo({top,behavior:near?'smooth':'auto'});
+       // Que el primero no quede tapado por la barra Hoy · Quiniela · Takes.
+       const bar=document.querySelector('#camSectionTabs')?.getBoundingClientRect();
+       const hiddenBy=(bar?.height?bar.bottom:70)+10-Math.max(first.getBoundingClientRect().top,area.getBoundingClientRect().top);
+       if(hiddenBy>0)window.scrollBy({top:-hiddenBy,behavior:near?'smooth':'auto'});
+       // Con el teclado, el foco sigue en la lista (el botón puede haber desaparecido).
+       if(!event.detail)first.querySelector('.cam-tk-title button')?.focus({preventScroll:true});
+     }
      void loadReplyCounts(request);
    });
    db?.auth.onAuthStateChange(()=>setTimeout(()=>{if(typeof currentCategory!=='undefined'&&(currentCategory==='Fútbol'||currentCategory==='NFL'))load();},150));

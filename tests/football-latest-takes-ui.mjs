@@ -12,7 +12,7 @@ d.body.innerHTML=`
  <select id="freeTakesSportFilter"><option value="all">Todos</option><option value="nfl">NFL</option></select>
  <div id="freeTakesFilterWrap"></div><div id="aeNflFeedFilterWrap"></div>
  <select id="aeNflFeedDivision"></select>
- <button id="freeTakesMore" hidden></button>
+ <div id="aeTakesMore" hidden><button id="aeTakesMoreButton"></button></div>
 </section>`;
 const posts=Array.from({length:42},(_,i)=>({
  id:'take-'+i,author_id:i===0?'current-user':'other-'+i,
@@ -80,18 +80,18 @@ await tick();
 assert.equal(voteCalls,1,'Vote follows existing authenticated RPC exactly once');
 assert.equal(d.querySelectorAll('[data-take-id="take-1"] .cam-football-vote-count')[0].textContent,'3','Changing votes removes the prior upvote');
 assert.equal(d.querySelectorAll('[data-take-id="take-1"] .cam-football-vote-count')[1].textContent,'2','Changing votes increases downvotes');
-assert.equal(d.getElementById('freeTakesMore').hidden,false,'Older Takes can be discovered');
-d.getElementById('freeTakesMore').click();
+assert.equal(d.getElementById('aeTakesMore').hidden,false,'Older Takes can be discovered');
+d.getElementById('aeTakesMoreButton').click();
 await tick();
 assert.equal(d.querySelectorAll('#freeTakesFeed .ae-free-take-card').length,40,'Second batch adds 20');
-d.getElementById('freeTakesMore').click();
+d.getElementById('aeTakesMoreButton').click();
 await tick();
 assert.equal(d.querySelectorAll('#freeTakesFeed .ae-free-take-card').length,42,'No take silently lost');
 assert.equal(d.querySelector('#freeTakesFeed .ae-free-take-card:last-child').dataset.takeId,'take-41');
-assert.equal(d.getElementById('freeTakesMore').hidden,true,'Pagination ends only when all fetched Takes are shown');
+assert.equal(d.getElementById('aeTakesMore').hidden,true,'Pagination ends only when all fetched Takes are shown');
 w.currentCategory='NFL';w.renderFreeTakesVisibility();await tick();
 assert.equal(d.querySelectorAll('#freeTakesFeed .ae-free-take-card').length,1);
-assert.equal(d.getElementById('freeTakesMore').hidden,true);
+assert.equal(d.getElementById('aeTakesMore').hidden,true);
 // NFL usa ya la misma tarjeta: votos visibles (el propio Take no se puede votar) y «Responder».
 assert.equal(d.querySelectorAll('#freeTakesFeed .cam-football-vote').length,2,'NFL shares the Football card');
 assert(voteButtons(d.querySelector('#freeTakesFeed .ae-free-take-card')).every(button=>button.disabled),'NFL self-voting remains forbidden');
