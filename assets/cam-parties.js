@@ -554,7 +554,7 @@ function renderParty() {
   setTab(S.tab, false);
 }
 /* Compartir (3 dic 2026): cam-standings-share.js se descarga al tocar el botón. */
-const SHARE_SRC = new URL('cam-standings-share.js?v=20261221-grupo-1', document.currentScript?.src || new URL('assets/', location.href)).href;
+const SHARE_SRC = new URL('cam-standings-share.js?v=20261222-escudos-1', document.currentScript?.src || new URL('assets/', location.href)).href;
 let shareLoading = null;
 function loadShare() {
   if (window.CamStandingsShare) return Promise.resolve(window.CamStandingsShare);

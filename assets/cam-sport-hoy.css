@@ -69,9 +69,9 @@ html body #camHoy .cam-hoy-list > .rcm-team {
 }
 html body #camHoy .cam-hoy-list > .rcm-team::before, html body #camHoy .cam-hoy-list > .rcm-team::after { content: none !important; }
 html body #camHoy .cam-hoy-list > .rcm-team > strong { color: var(--hoy-gold) !important; font: 600 21px/1 'Playfair Display', serif !important; font-variant-numeric: lining-nums !important; text-align: left !important; }
-html body #camHoy .cam-hoy-list .ae-team-emblem { position: relative !important; display: grid !important; place-items: center !important; width: 34px !important; height: 34px !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html body #camHoy .cam-hoy-list .ae-team-emblem { position: relative !important; display: grid !important; place-items: center !important; width: 34px !important; height: 34px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; background: none !important; box-shadow: none !important; }
 html body #camHoy .cam-hoy-list .ae-team-emblem > * { grid-area: 1 / 1 !important; }
-html body #camHoy .cam-hoy-list .ae-team-emblem img { width: 32px !important; height: 32px !important; object-fit: contain !important; }
+html body #camHoy .cam-hoy-list .ae-team-emblem img { position: static !important; width: 32px !important; height: 32px !important; max-width: none !important; margin: 0 !important; padding: 0 !important; object-fit: contain !important; }
 html body #camHoy .cam-hoy-list .ae-logo-initials { color: var(--hoy-muted) !important; font: 700 12px/1 Inter, system-ui, sans-serif !important; }
 html body #camHoy .cam-hoy-list .ae-logo-loaded .ae-logo-initials { visibility: hidden !important; }
 html body #camHoy .cam-hoy-list .ae-team-name { color: var(--hoy-ink) !important; font: 600 16px/1.25 Inter, system-ui, sans-serif !important; white-space: normal !important; text-align: left !important; }

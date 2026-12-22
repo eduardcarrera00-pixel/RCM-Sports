@@ -126,7 +126,7 @@ let crestsBlocked = false;
 function loadCrest(url) {
   if (!url || crestsBlocked) return Promise.resolve(null);
   if (crests.has(url)) return crests.get(url);
-  const task = new Promise(resolve => {
+  const load = src => new Promise(resolve => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
@@ -135,8 +135,11 @@ function loadCrest(url) {
     img.onload = () => done(img.naturalWidth ? img : null);
     img.onerror = () => done(null);
     // Entrada de caché propia: la versión sin CORS de la web no sirve al lienzo.
-    img.src = url + (url.includes('?') ? '&' : '?') + 'cam-share=1';
+    img.src = src + (src.includes('?') ? '&' : '?') + 'cam-share=1';
   });
+  // La ficha es siempre azul noche: primero el escudo para fondo oscuro (cam-escudos.js).
+  const night = window.camEscudos?.nightOf(url);
+  const task = (async () => (night && await load(night)) || load(url))();
   crests.set(url, task);
   return task;
 }

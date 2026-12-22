@@ -23,7 +23,7 @@
 
   // Compartir (3 dic 2026): la ficha se dibuja en cam-standings-share.js, que
   // solo se descarga al tocar el botón.
-  const shareSrc=new URL('cam-standings-share.js?v=20261221-grupo-1',document.currentScript?.src||new URL('assets/',location.href)).href;
+  const shareSrc=new URL('cam-standings-share.js?v=20261222-escudos-1',document.currentScript?.src||new URL('assets/',location.href)).href;
   let shareLoading=null;
   function loadShare(){
     if(window.CamStandingsShare)return Promise.resolve(window.CamStandingsShare);
