@@ -1,5 +1,25 @@
 # AE SPORTS · Guía visual v1
 
+### Archivo de noticias por mes · 22 dic 2026
+
+Pedido de Eduard: que «Ver todas» se vea mejor y más ordenado.
+
+- **La más nueva, en grande:** portada, título, resumen y fecha completa. Las demás, en
+  lista sin cajas, agrupadas por mes («Diciembre 2026»), con título y día.
+- **La portada va entera:** 16:9, la medida de la Redacción. Nunca recortada a lo alto ni
+  a medio llenar.
+- **Poca letra:** fuera «Archivo editorial de CAM Sports», la frase de debajo y el deporte
+  repetido en cada nota; el deporte solo se dice en «Todas».
+- **Teléfono:** pantalla completa, con el título y cerrar siempre arriba. Al abrir, el foco
+  va al título: ni aro en la × ni teclado. El buscador mide 16 px para que iOS no amplíe.
+- **Buscar:** sin nota principal, con el recuento. Un deporte sin notas (hoy, Picks) no
+  sale en los filtros hasta que tenga alguna.
+- **Ordenador:** la principal en horizontal y la lista a dos columnas.
+
+Mismos colores y letra que «Últimas noticias» de Hoy. Pinta `assets/ae-news-archive.js`;
+estilos en `assets/ae-news-archive-cta.css` (capa cam-display-clarity). Prueba:
+`tests/archivo-noticias.py`.
+
 ### Quinielas NFL y Fútbol: la tabla de Chefs y El Olimpo · 22 dic 2026
 
 Pedido de Eduard: que las clasificaciones de las quinielas se vean igual que la de Picks,
