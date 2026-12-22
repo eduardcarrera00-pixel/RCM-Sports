@@ -4880,8 +4880,8 @@ currentUser = {
                 document.body.classList.remove('ae-is-home');
                 return;
             }
-            // 22 dic 2026 (pedido de Eduard): NFL y Fútbol no llevan noticias. Se leen en Inicio, en
-            // «Todas las noticias» y en la búsqueda. cam-sport-hoy.css oculta el bloque entero.
+            // 22 dic 2026 (pedido de Eduard): NFL y Fútbol no llevan este bloque de noticias, solo las tres
+            // últimas al final de Hoy (cam-sport-hoy.js). cam-sport-hoy.css oculta el bloque entero.
             const isSportPage = ['NFL','Fútbol'].includes(currentCategory) && !currentSearchQuery;
             document.querySelector('.editorial-layout').hidden = isSportPage;
             if(typeof refreshAeSportTopTakes==='function')refreshAeSportTopTakes();
@@ -4897,6 +4897,7 @@ currentUser = {
                 document.getElementById('articlesGrid').hidden = true;
                 document.getElementById('articlesGrid').replaceChildren();
                 document.body.classList.remove('ae-is-home');
+                window.camSportHoy?.refresh?.();   // «Últimas noticias», al final de Hoy
                 return;
             }
             const filtered = articles.filter(art => {
@@ -6829,7 +6830,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-quinielas-olimpo-2">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-quinielas-olimpo-3">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261221-grupo-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261222-quinielas-olimpo-1"></script>
@@ -6872,10 +6873,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-sport-tables.js?v=20261113-marcador-menu-1"></script>
 <script src="assets/cam-nfl-semana.js?v=20261222-sin-noticias-1"></script>
 <script src="assets/cam-football-semana.js?v=20261222-hoy-1"></script>
-<!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings. -->
-<script src="assets/cam-sport-hoy.js?v=20261222-sin-noticias-1"></script>
+<!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings → Últimas noticias. -->
+<script src="assets/cam-sport-hoy.js?v=20261222-ultimas-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->
-<script defer src="assets/cam-escritorio.js?v=20261222-sin-noticias-1"></script>
+<script defer src="assets/cam-escritorio.js?v=20261222-ultimas-1"></script>
 <script defer src="assets/cam-sport-news-community.js?v=20261222-sin-noticias-1"></script>
 
 <script id="ae-home-news-carousel-motion">

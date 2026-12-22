@@ -1,7 +1,7 @@
 """NFL y Fútbol, pestaña «Hoy» (22 dic 2026, pedido de Eduard).
 
-  · las dos abren en Hoy con el mismo orden: ¿Quién gana? → Take → Power Rankings;
-  · sin noticias en las dos, ni en el teléfono ni en escritorio; Inicio, la búsqueda y «Todas las noticias» las conservan;
+  · las dos abren en Hoy con el mismo orden: ¿Quién gana? → Take → Power Rankings → Últimas noticias;
+  · sin el bloque grande de noticias: solo las tres últimas de ese deporte, al final de Hoy y de la página de escritorio;
   · Fútbol abre en la liga del próximo partido abierto y respeta la que elige la persona;
   · Power Rankings de Champions: guardar dos veces la misma lista no borra las flechas;
   · ninguna cinta de Power Rankings se mueve sola y la ventana de sección no sale sola (queda en la «i»);
@@ -42,7 +42,7 @@ STATE = """() => {
   const sem = document.body.dataset.camSection === 'nfl' ? '#camNflSemana' : '#camFootballSemana';
   return {
     tab: document.body.dataset.camTab, tabs: [...document.querySelectorAll('.cam-section-tab')].map(b => b.textContent),
-    order: [sem + ' .cam-ns-sides', '#camHoy .cam-boleto:not([hidden]) .cam-boleto-card', '#camHoyRankList'].map(top),
+    order: [sem + ' .cam-ns-sides', '#camHoy .cam-boleto:not([hidden]) .cam-boleto-card', '#camHoyRankList', '#camSportNews'].map(top),
     hidden: ['#nflRankings', '#championsRankings', '#camSportNewsCommunity', '#camNflScore', '#camFootballScore', '#freeTakesFeed', '#camNflQuiniela', '#camFootballQuiniela'].filter(s => top(s) != null),
     take: document.querySelector('#camHoy .cam-boleto:not([hidden]) .cam-boleto-title')?.textContent, league: document.querySelector('#camHoy .cam-boleto:not([hidden]) .cam-boleto-top > :last-child')?.textContent, trend: [...document.querySelectorAll('#camHoyRankList .ae-rank-trend')].map(n => n.textContent),
     pct: /\\d+ ?%/.test(document.querySelector('#camHoy .cam-boleto:not([hidden])')?.textContent || ''),
@@ -52,6 +52,7 @@ STATE = """() => {
 }"""
 NEWS = """() => ['#aeNewsHeadingRow', '#aeSportLatestNews', '#articlesGrid', '#heroSection', '#noResults', '#aeTrendingPortada', '#aeMoreNews', '.editorial-layout']
   .filter(s => document.querySelector(s)?.getClientRects().length)"""
+LATEST = """() => [...document.querySelectorAll('#camSportNews .cam-sn-open')].filter(b => b.getClientRects().length).map(b => (articles.find(a => a.title === b.textContent) || {}).category)"""
 MOVING = "() => ['#rankingTrack', '#championsTrack'].map(s => getComputedStyle(document.querySelector(s)).animationName)"
 LEAGUE = "() => window.camFootballQuiniela.snapshot().competition"
 votes = "() => window.__fake.calls.filter(c => c.rpc === 'ae_vote_free_take').map(c => c.args)"
@@ -70,6 +71,8 @@ for width, dark in ((320, False), (390, True)):
             assert None not in st['order'] and st['order'] == sorted(st['order']), f'{where}: orden {st["order"]}'
             assert not st['hidden'], f'{where}: sobra {st["hidden"]}'
             assert not page.evaluate(NEWS), f'{where}: noticias {page.evaluate(NEWS)}'
+            latest = page.evaluate(LATEST)
+            assert 1 <= len(latest) <= 3 and set(latest) == {category}, f'{where}: últimas noticias {latest}'
             assert st['take'] == take and not st['pct'], f'{where}: {st["take"]}'
             assert st['league'] == ('NFL' if category == 'NFL' else 'Champions'), f'{where}: liga {st["league"]}'
             if trend: assert st['trend'] == trend, f'{where}: flechas {st["trend"]}'
@@ -90,7 +93,7 @@ for width, dark in ((320, False), (390, True)):
         for tab, sel in (('quiniela', '#camFootballQuiniela'), ('takes', '#freeTakesFeed'), ('takes', '#camSportNewsCommunity')):
             go(page, 'Fútbol', tab)
             assert page.locator(sel).is_visible() and not page.locator('#camHoy').is_visible(), tab
-            assert not page.evaluate(NEWS), f'{tab}: noticias {page.evaluate(NEWS)}'
+            assert not page.evaluate(NEWS) and not page.evaluate(LATEST), f'{tab}: noticias {page.evaluate(NEWS)}'
         page.evaluate("() => camSectionTabs.select('noticias')"); page.wait_for_timeout(300)
         assert page.evaluate("() => [document.body.dataset.camTab, location.search]") == ['hoy', '?s=futbol&v=hoy'], '?v=noticias abre Hoy'
         # «Ver Top 10»: la lista de Hoy, con los diez y a la vista.
@@ -105,6 +108,13 @@ for width, dark in ((320, False), (390, True)):
         page.evaluate("() => document.documentElement.classList.add('cam-global-edit-active')")
         assert page.locator('.cam-hoy-edit').is_visible(), 'editar en modo edición'
         page.evaluate("() => document.documentElement.classList.remove('cam-global-edit-active')")
+        # Hoy: el titular abre la nota y «Ver todas», las de ese deporte.
+        go(page, 'Fútbol'); page.locator('#camSportNews .cam-sn-open').first.click(); page.wait_for_timeout(500)
+        assert page.evaluate("() => !document.getElementById('articleModal').classList.contains('hidden')"), 'el titular no abre la nota'
+        page.keyboard.press('Escape'); page.wait_for_timeout(400)
+        page.click('#camSportNews .cam-sn-more'); page.wait_for_timeout(900)
+        assert page.evaluate("() => document.getElementById('aeNewsArchiveDialog').open && document.getElementById('aeNewsArchiveTitle').textContent") == 'Noticias de Fútbol', '«Ver todas» de Fútbol'
+        page.click('#aeNewsArchiveClose')
         # Inicio: «Ver todas» abre «Todas las noticias».
         go(page, 'Todos'); page.click('[data-ae-news-category="Todas"].cam-hj-more'); page.wait_for_timeout(900)
         assert page.evaluate("() => document.getElementById('aeNewsArchiveDialog').open && document.querySelectorAll('.ae-news-archive-card').length > 0"), '«Ver todas» no abre las noticias'
@@ -146,6 +156,7 @@ with fp.full_page(BASE + DATA + USER, dark=True, width=1366) as page:
         assert page.evaluate(MOVING) == ['none', 'none']
         assert not page.evaluate(NEWS), f'escritorio {category}: noticias {page.evaluate(NEWS)}'
         assert page.locator('#camSportNewsCommunity').is_visible() and page.locator('#nflRankings' if category == 'NFL' else '#championsRankings').is_visible(), category
+        assert set(page.evaluate(LATEST)) == {category} and page.evaluate("() => document.getElementById('camDeskMain').lastElementChild.id") == 'camSportNews', f'escritorio {category}: últimas noticias al final'
         assert page.evaluate("() => document.documentElement.scrollWidth - innerWidth") <= 0
         if SHOTS: page.screenshot(path=str(SHOTS / f'hoy-1366-{category}.png'))
 print('nfl-futbol-hoy: OK')

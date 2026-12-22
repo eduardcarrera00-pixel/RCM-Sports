@@ -1,11 +1,12 @@
 /* CAM SPORTS · NFL y Fútbol, pestaña «Hoy» (22 dic 2026). Ver assets/cam-sport-hoy.js.
-   ¿Quién gana? → el Take → Power Rankings, igual en los dos deportes. Va en cam-display-clarity, la primera capa: con !important es la que manda.
+   ¿Quién gana? → el Take → Power Rankings → Últimas noticias, igual en los dos deportes. Va en cam-display-clarity, la primera capa: con !important es la que manda.
    En Fútbol, el teléfono mete la sección en #aeFootballMobileStage; con display:contents sus
    partes se ordenan igual que las de NFL. */
 @layer cam-display-clarity {
 html body #camHoy { display: none !important; }
 
-/* NFL y Fútbol no llevan noticias en ninguna pantalla (22 dic 2026, pedido de Eduard). Al buscar,
+/* NFL y Fútbol no llevan el bloque grande de noticias (22 dic 2026, pedido de Eduard); solo la lista
+   «Últimas noticias» del final (#camSportNews). Al buscar,
    index.html quita .ae-is-nfl / .ae-is-football y los resultados sí salen. */
 html body:is(.ae-is-nfl, .ae-is-football) #mainContent :is(#heroSection, .editorial-layout, #aeNewsHeadingRow, #aeSportLatestNews, #articlesGrid, #aeSportAllNewsFooter, #aeMoreNews, #noResults, #aeTrendingPortada) { display: none !important; }
 
@@ -17,6 +18,7 @@ html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > * { order: 9
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > nav#camSectionTabs { order: 0 !important; flex: none !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #freeTakes { order: 1 !important; min-height: 0 !important; margin: 0 !important; padding-bottom: 0 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy { order: 2 !important; }
+html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camSportNews { order: 3 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #aeFootballMobileStage { display: contents !important; }
 
 /* De la quiniela, solo el duelo; el resto está en su pestaña. */
@@ -77,4 +79,38 @@ html body #camHoy .cam-hoy-list .ae-rank-trend { min-width: 0 !important; height
 html body #camHoy .cam-hoy-list .ae-rank-up { color: var(--hoy-up) !important; }
 html body #camHoy .cam-hoy-list .ae-rank-down { color: var(--hoy-down) !important; }
 html body #camHoy .cam-hoy-list .ae-rank-new { color: var(--hoy-gold) !important; }
+
+/* Últimas noticias: el final de Hoy en el teléfono y de la página en escritorio. */
+html body #camSportNews { display: none !important; }
+html body:is([data-cam-tabs="sport"][data-cam-tab="hoy"], [data-cam-sport-page]) #mainContent #camSportNews:not([hidden]) {
+  --sn-ink: #102e47; --sn-muted: #465f73; --sn-gold: #7a5229; --sn-line: rgba(16, 46, 71, .16); --sn-empty: #dfd5c6;
+  display: block !important; margin: 0 0 36px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--sn-ink) !important; font-family: Inter, system-ui, sans-serif !important;
+}
+html.dark body:is([data-cam-tabs="sport"][data-cam-tab="hoy"], [data-cam-sport-page]) #mainContent #camSportNews:not([hidden]) {
+  --sn-ink: #f6efe3; --sn-muted: #b4c7d6; --sn-gold: #ecca8f; --sn-line: rgba(180, 199, 214, .2); --sn-empty: #16374d;
+}
+html body #mainContent #camSportNews :is(h2, h3, ul, li, button) { border-radius: 0 !important; }
+html body #mainContent #camSportNews :is(h2, h3, ul, li) { margin: 0 !important; padding: 0 !important; list-style: none !important; }
+html body #mainContent #camSportNews .cam-sn-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 8px !important; }
+html body #mainContent #camSportNews .cam-sn-title { color: var(--sn-ink) !important; font: 600 24px/1.2 'Playfair Display', serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #mainContent #camSportNews button { cursor: pointer !important; -webkit-tap-highlight-color: transparent; }
+html body #mainContent #camSportNews button:focus-visible { outline: 3px solid var(--sn-gold) !important; outline-offset: 2px !important; }
+html body #mainContent #camSportNews .cam-sn-more {
+  min-height: 44px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--sn-gold) !important; font: 600 14px/1.3 Inter, system-ui, sans-serif !important; white-space: nowrap !important;
+}
+html body #mainContent #camSportNews .cam-sn-item { display: grid !important; grid-template-columns: 72px minmax(0, 1fr) !important; align-items: center !important; gap: 14px !important; padding: 14px 0 !important; border-top: 1px solid var(--sn-line) !important; }
+html body #mainContent #camSportNews .cam-sn-media { display: block !important; width: 72px !important; height: 72px !important; overflow: hidden !important; border-radius: 16px !important; background: var(--sn-empty) !important; cursor: pointer !important; }
+html body #mainContent #camSportNews .cam-sn-media img { display: block !important; width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: var(--ae-image-focus, 50% 50%) !important; }
+html body #mainContent #camSportNews .cam-sn-copy { min-width: 0 !important; }
+html body #mainContent #camSportNews .cam-sn-open {
+  display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 3 !important; overflow: hidden !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 2px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--sn-ink) !important; font: 600 17px/1.3 'Playfair Display', serif !important; font-variant-numeric: lining-nums !important; letter-spacing: 0 !important; text-transform: none !important; text-align: left !important; overflow-wrap: anywhere !important;
+}
+html body #mainContent #camSportNews .cam-news-interactions { display: flex !important; justify-content: flex-start !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html body #mainContent #camSportNews .cam-news-interaction {
+  display: inline-flex !important; align-items: center !important; gap: 6px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--sn-muted) !important; font: 500 13px/1 Inter, system-ui, sans-serif !important;
+}
 }

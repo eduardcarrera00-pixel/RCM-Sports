@@ -4,7 +4,9 @@
      2. El Take: un solo Take abierto de ese deporte (cam-take-boleto.js).
      3. Power Rankings: los cinco primeros en una lista quieta; el resto, al tocar «Ver los diez».
         Con el modo edición encendido, los admins tienen aquí «Editar ranking».
-   Sin noticias (pedido de Eduard, mismo día): se leen en Inicio.
+     4. Últimas noticias: las tres más nuevas de ese deporte, en lista (#camSportNews). La pestaña
+        Noticias y el bloque grande se quitaron el mismo día (pedidos de Eduard). En escritorio
+        cierran la página (cam-escritorio.js las coloca).
    Este archivo solo pinta el enlace a la quiniela, el hueco del Take y la lista (#camHoy). El orden y lo
    que se ve en cada pestaña están en cam-sport-hoy.css. La lista copia el ranking publicado
    (#rankingList / #championsList): ni otra consulta ni posiciones propias. */
@@ -42,7 +44,9 @@
   const rankBox = el('section', 'cam-hoy-rank', null, { id: 'camHoyRank', 'aria-labelledby': 'camHoyRankTitle' });
   rankBox.hidden = true;
   root.append(all, ...Object.values(boletos).map(b => b.node), rankBox);
-  takesRoot.after(root);
+  const newsBox = el('section', 'cam-sn', null, { id: 'camSportNews', 'aria-labelledby': 'camSportNewsTitle' });
+  newsBox.hidden = true;
+  takesRoot.after(root, newsBox);
 
   const state = { ranksOpen: {} };
   function showTake() {
@@ -99,6 +103,48 @@
     return true;
   }
 
+  /* ---------- Últimas noticias ---------- */
+  const NEWS = { nfl: 'NFL', futbol: 'Fútbol' };
+  let newsKey = '';
+  function paintNews() {
+    const sport = document.body.dataset.camSportPage || sportNow();
+    if (!NEWS[sport]) return;
+    const all = typeof articles !== 'undefined' && Array.isArray(articles) ? articles : [];
+    const shown = all.filter(a => a?.remote && a.id && a.title && categoryKey(a.category) === NEWS[sport])
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 3);
+    newsBox.hidden = !shown.length;
+    // Solo se repinta si cambian las notas: los me gusta y comentarios los actualiza syncArticleInteractions.
+    const key = JSON.stringify([sport, shown.map(a => [a.id, a.title, a.image])]);
+    if (key === newsKey) return;
+    newsKey = key;
+    const head = el('div', 'cam-sn-head');
+    const more = el('button', 'cam-sn-more', 'Ver todas ›', { type: 'button', 'data-ae-news-category': NEWS[sport], 'aria-label': 'Ver todas las noticias de ' + NEWS[sport] });
+    head.append(el('h2', 'cam-sn-title', 'Últimas noticias', { id: 'camSportNewsTitle' }), more);
+    const list = el('ul', 'cam-sn-list');
+    for (const a of shown) {
+      const item = el('li', 'cam-sn-item');
+      const open = () => window.openArticleModal?.(a.id);
+      const media = el('span', 'cam-sn-media', null, { 'aria-hidden': 'true' });
+      if (/^https?:\/\//i.test(String(a.image || ''))) {
+        const img = el('img', null, null, { alt: '', loading: 'lazy', decoding: 'async' });
+        window.setImageFocus?.(img, a);
+        img.addEventListener('error', () => img.remove());
+        img.src = a.image;
+        media.append(img);
+      }
+      media.addEventListener('click', open);
+      const copy = el('div', 'cam-sn-copy');
+      const title = el('h3', 'cam-sn-name');
+      title.append(button('cam-sn-open', a.title, open));
+      copy.append(title);
+      copy.insertAdjacentHTML('beforeend', window.renderArticleInteractions(a));
+      item.append(media, copy);
+      list.append(item);
+    }
+    newsBox.replaceChildren(head, list);
+    if (typeof syncArticleInteractions === 'function') syncArticleInteractions();
+  }
+
   /* ---------- Cuándo se pinta ---------- */
   let queued = false;
   function schedule() {
@@ -106,11 +152,12 @@
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
+      paintNews();
       if (!sportNow()) return;
       showTake(); paintRank();
     });
   }
-  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['data-cam-tab', 'data-cam-section'] });
+  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['data-cam-tab', 'data-cam-section', 'data-cam-sport-page'] });
   for (const { list, edit } of Object.values(SPORTS)) {
     const source = document.getElementById(list);
     if (source) new MutationObserver(schedule).observe(source, { childList: true });
