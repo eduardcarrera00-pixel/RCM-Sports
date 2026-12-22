@@ -20,8 +20,9 @@ const pickLeagueImpact=p=>{
  if(p.outcome!=='pending')return '';
  const odds=Number(p.american_odds);
  if(!Number.isFinite(odds)||Math.abs(odds)<100)return '';
- const score=(Math.abs(odds)/100).toFixed(2).replace('.',',');
- return 'Liga +'+score+' / −'+score+' pts';
+ // Cada Pick vale 1: acertar suma lo que paga el momio y fallar resta 1.
+ const gain=(odds>0?odds/100:100/Math.abs(odds)).toFixed(2).replace('.',',');
+ return 'Liga +'+gain+' / −1 pts';
 };
 const resultLabel=p=>p.outcome==='won'?'Acertado · +'+Math.abs(Number(p.result_points||0)).toFixed(2)+' pts':
  p.outcome==='lost'?'Fallado · −'+Math.abs(Number(p.result_points||0)).toFixed(2)+' pts':
@@ -689,211 +690,205 @@ async function load(){
  }catch(e){if(seq!==request)return;$('cpFeed').dataset.camContentState='error';$('cpFeed').replaceChildren();sizeFeedWindow();$('cpStatus').textContent='No pudimos cargar los Picks. '+message(e);}
  finally{finishEntrance?.();}
 }
-let currentRank='month';
-let currentWorstRank='month';
-let worstRankingRequest=0;
 function row(label,cls){const li=el('li',null,cls||'ae-cp-leader');li.append(el('span',label));return li;}
-// Show exactly four ranking entries inside each scroll viewport, while retaining
-// the full top ten. Actual row heights vary with screen width and font loading.
-function sizeChefRankingWindows(){
- for(const id of ['cpLeaderboard','cpWorstLeaderboard']){
-   const list=$(id);if(!list)return;
-   const entries=Array.from(list.children).filter(e=>e.classList?.contains('ae-cp-leader')&&!e.classList?.contains('ae-cp-leader-empty'));
-   const height=entries.slice(0,4).reduce((sum,item)=>sum+item.getBoundingClientRect().height,0);
-   if(height>0)list.style.setProperty('--ae-four-chefs-height',Math.ceil(height)+'px');
-   else list.style.removeProperty('--ae-four-chefs-height');
-   list.tabIndex=entries.length>4?0:-1;
- }
-}
-const torontoMonth=date=>{
- const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit'}).formatToParts(new Date(date));
- const find=type=>parts.find(p=>p.type===type)?.value||'';
- return find('year')+'-'+find('month');
+/* ---------- Chefs: tabla de liga y El Olimpo (22 dic 2026) ----------
+   Una llamada por periodo (cam_chef_table): los diez primeros, los diez últimos,
+   los tres del Olimpo con sus mejores Picks y la situación de quien mira.
+   Mejores / Peores no pide nada nuevo; Mes / Histórico guarda lo ya leído. */
+let chefPeriod='month',chefView='best',chefGod=0,chefRequestId=0,chefChosen=false;
+const chefTables=new Map(),openChefRows=new Set();
+const chefPoints=value=>{
+ const n=Number(value)||0,shown=(Math.round(Math.abs(n)*10+1e-6)/10).toFixed(1);
+ return (shown==='0.0'?'':n>0?'+':'−')+shown;
 };
-let voidResultCache=null;
-// Ranking RPCs include voided Picks in total_resolved; a void must NOT count
-// as a failed prediction when calculating win percentage. The public Picks
-// feed exposes settled outcomes already, so no database permissions change.
-async function voidCountsForPeriod(period){
- if(!voidResultCache||Date.now()-voidResultCache.at>30000){
-   const pending=(async()=>{
-     const results=[];
-     for(let start=0;start<10000;start+=1000){
-       const {data,error}=await db.from('ae_pick_feed').select('user_id,settled_at')
-         .eq('moderation_status','approved').eq('outcome','void')
-         .not('settled_at','is',null).order('settled_at',{ascending:false})
-         .range(start,start+999);
-       if(error)throw error;
-       results.push(...(data||[]));
-       if((data||[]).length<1000)break;
-     }
-     return results;
-   })();
-   voidResultCache={at:Date.now(),pending};
- }
- let voids;
- try{voids=await voidResultCache.pending;}
- catch(error){voidResultCache=null;throw error;}
- const counts=new Map(),thisMonth=torontoMonth(new Date());
- for(const pick of voids){
-   if(period==='month'&&torontoMonth(pick.settled_at)!==thisMonth)continue;
-   counts.set(pick.user_id,(counts.get(pick.user_id)||0)+1);
- }
- return counts;
+const chefTone=value=>Math.abs(Number(value)||0)<.05?'even':Number(value)>0?'up':'down';
+const chefMonth=value=>{
+ const name=new Intl.DateTimeFormat('es',{month:'long',timeZone:'UTC'}).format(new Date(String(value||todayToronto()).slice(0,10)+'T12:00:00Z'));
+ return name.charAt(0).toLocaleUpperCase('es')+name.slice(1);
+};
+const chefDay=value=>value?new Intl.DateTimeFormat('es',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(String(value).slice(0,10)+'T12:00:00Z')).replace('.',''):'';
+// El nombre se lee por palabras: el guion bajo va atenuado y es el único sitio
+// por donde puede partirse, así nunca queda «madridista_en_…» ni una letra suelta.
+function chefName(name,cls='cam-cl-name'){
+ const n=el('span',null,cls);
+ String(name||'Aficionado').split('_').forEach((part,i)=>{
+   if(i){n.append(el('span','_','cam-cl-us'),document.createElement('wbr'));}
+   if(part)n.append(el('span',part,'cam-cl-word'));
+ });
+ return n;
 }
-function chefAccuracy(record,voids){
- if(!voids)return null;
- const decided=Math.max(0,Number(record.total_resolved||0)-(voids.get(record.user_id)||0));
- const correct=Math.max(0,Number(record.correct_picks||0));
- return decided>0?Math.round(100*correct/decided):null;
+function chefCrest(record,cls){
+ const n=el('span',String(record.username||'A').charAt(0).toLocaleUpperCase('es'),cls);
+ n.setAttribute('aria-hidden','true');
+ n.dataset.rankFace=String(record.user_id||'');window.CamLeagues?.avatar?.(n,record.user_id);
+ return n;
 }
-// Both Chef rankings show only the numeric accuracy percentage.
-// Above 50% is a winning rate, below 50% is a losing rate; 50% and
-// unavailable data remain neutral. The points figure is unchanged.
-function chefRankingScore(record,voids){
- const label=el('strong',null,'ae-chef-score');
- const points=Number(record.points||0);
- label.append(el('span',(points>0?'+':'')+points.toFixed(2).replace('-','−'),'ae-chef-score-points '+(points>0?'is-positive':points<0?'is-negative':'is-neutral')));
- const accuracy=chefAccuracy(record,voids);
- const tone=accuracy===null?'is-unknown':accuracy>50?'is-positive':accuracy<50?'is-negative':'is-neutral';
- label.append(el('span',' · ','ae-chef-score-separator'));
- label.append(el('span',accuracy===null?'—':accuracy+'%','ae-chef-accuracy '+tone));
- return label;
+function chefPickLink(pick,label){
+ const a=el('a',null,'cam-cl-pick');
+ a.href=link(pick.id);
+ a.addEventListener('click',event=>{
+   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
+   event.preventDefault();open(pick.id);
+ });
+ const choices=ticketChoices(pick),combo=choices.length>1;
+ const name=combo?choices.map(({leg,selection})=>pickSelectionDisplay(selection,leg.sport).choice.replace(/^Gana\s+/,'').replace(/\s+gana$/i,'')).filter(Boolean).join(' + '):plateName(pick,choices).replace(/^(.+?)\s+gana$/i,'Gana $1');
+ const copy=el('span',null,'cam-cl-pick-copy');
+ if(label)copy.append(el('small',label,'cam-cl-pick-label'));
+ copy.append(el('strong',name||pick.title||'Pronóstico','cam-cl-pick-name'));
+ const meta=el('small',null,'cam-cl-pick-meta');
+ meta.append([combo?'Combinada':String(choices[0]?.leg?.event||'').trim(),chefDay(pick.event_date)].filter(Boolean).join(' · '));
+ copy.append(meta);
+ a.append(copy,el('span',momioText(pick.american_odds),'cam-cl-odds'));
+ a.setAttribute('aria-label',(label?label+': ':'')+(name||pick.title)+', momio '+momioText(pick.american_odds)+', '+chefPoints(pick.points)+' puntos. Abrir Pick');
+ return a;
 }
-// Link every Chef to a public profile and to an actual settled Pick
-// from the selected period. Rankings aggregate Picks, so the Pick link
-// selects a representative result without inventing a 1:1 relationship.
-async function rankingRepresentativePicks(records,period,kind){
- const ids=[...new Set(records.map(x=>x.user_id).filter(Boolean))];
- const chosen=new Map();
- if(!ids.length)return chosen;
- const {data,error}=await db.from('ae_pick_feed')
-   .select('id,user_id,title,outcome,result_points,settled_at,created_at')
-   .in('user_id',ids).eq('moderation_status','approved').in('outcome',['won','lost'])
-   .order('settled_at',{ascending:false}).limit(1000);
- if(error)return chosen;
- const month=torontoMonth(new Date());
- for(const p of data||[]){
-   if(!p.id||!p.user_id||period==='month'&&(!p.settled_at||torontoMonth(p.settled_at)!==month))continue;
-   const previous=chosen.get(p.user_id);
-   const preferred=kind==='best'?'won':'lost';
-   const relevance=q=>[
-     q.outcome===preferred?1:0,
-     kind==='best'?Number(q.result_points||0):-Number(q.result_points||0),
-     new Date(q.settled_at||q.created_at).getTime()||0
-   ];
-   if(!previous){chosen.set(p.user_id,p);continue;}
-   const now=relevance(p),old=relevance(previous);
-   if(now[0]>old[0]||now[0]===old[0]&&
-      (now[1]>old[1]||now[1]===old[1]&&now[2]>old[2]))chosen.set(p.user_id,p);
- }
- return chosen;
+function chefForm(results){
+ const n=el('span',null,'cam-cl-form');
+ for(const result of results||[])n.append(el('i',null,result==='won'?'is-won':'is-lost'));
+ return n;
 }
-function chefRankingEntry(record,index,voids,kind,picks){
- const li=el('li',null,'ae-cp-leader'+(kind==='worst'?' ae-worst-chef-row':''));
- const name=record.username||'Aficionado';
- const person=el('div',null,'ae-chef-ranking-person');
- if(record.user_id){
-   const profile=button(name,()=>{
-     if(typeof window.openAePublicProfile==='function')window.openAePublicProfile(record.user_id);
-   });
-   profile.className='ae-take-name ae-chef-profile-link';
-   profile.setAttribute('aria-label','Ver perfil y Picks de '+name);
-   profile.title='Perfil de '+name;
-   window.CamLeagues?.markAuthor(profile,record.user_id,'picks');
-   person.append(profile);
- }else{
-   person.append(el('span',name,'ae-take-name'));
- }
- const selected=picks.get(record.user_id);
- if(selected){
-   const pick=el('a','Ver Pick','ae-chef-ranked-pick-link');
-   const chevron=el('span','›','cam-chevron');
-   chevron.setAttribute('aria-hidden','true');
-   pick.append(chevron);
-   pick.href=link(selected.id);
-   pick.title=selected.title||'Abrir Pick del aficionado';
-   pick.setAttribute('aria-label','Abrir Pick de '+name+': '+(selected.title||'Pronóstico'));
-   pick.addEventListener('click',event=>{
-     if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-     event.preventDefault();
-     open(selected.id);
-   });
-   person.append(pick);
- }
- li.append(el('span',String(index+1),'ae-take-number'),
-   person,chefRankingScore(record,voids));
+function chefRow(record){
+ const li=el('li',null,'cam-cl-item');
+ if(record.zone)li.dataset.zone=record.zone;
+ if(record.mine)li.dataset.mine='true';
+ const name=record.username||'Aficionado',key=chefView+record.user_id;
+ const b=button('',null);b.className='cam-cl-row';
+ const who=el('span',null,'cam-cl-who'),under=el('span',null,'cam-cl-under');
+ under.append(chefForm(record.form),chevronIcon());
+ who.append(chefName(name),under);
+ b.append(el('span',record.position,'cam-cl-pos'),chefCrest(record,'cam-cl-crest'),who,
+   el('span',record.played,'cam-cl-n'),el('span',record.won,'cam-cl-n'),el('span',record.lost,'cam-cl-n'),
+   el('span',chefPoints(record.points),'cam-cl-pts is-'+chefTone(record.points)));
+ for(const child of b.children)child.setAttribute('aria-hidden','true');
+ b.setAttribute('aria-label','Puesto '+record.position+': '+name+(record.mine?' (tú)':'')+'. '+record.played+' jugados, '+record.won+' aciertos, '+record.lost+' fallos, '+chefPoints(record.points)+' puntos'+
+   (record.zone==='ascenso'?', sube de rango':record.zone==='descenso'?', en zona de descenso':'')+'. Últimos: '+(record.form||[]).map(x=>x==='won'?'acierto':'fallo').join(', '));
+ const more=el('div',null,'cam-cl-more');more.id='camChef-'+record.user_id;
+ const pick=chefView==='worst'?record.burnt:record.best?.[0];
+ if(pick)more.append(chefPickLink(pick,chefView==='worst'?'El que se le quemó':'Su mejor Pick'));
+ const profile=button('Ver perfil',()=>window.openAePublicProfile?.(record.user_id));
+ profile.className='cam-cl-profile';profile.setAttribute('aria-label','Ver perfil de '+name);
+ const chevron=el('span','›');chevron.setAttribute('aria-hidden','true');profile.append(chevron);
+ more.append(profile);
+ const setOpen=value=>{b.setAttribute('aria-expanded',String(value));more.hidden=!value;value?openChefRows.add(key):openChefRows.delete(key);};
+ b.setAttribute('aria-controls',more.id);
+ b.onclick=()=>setOpen(more.hidden);
+ setOpen(openChefRows.has(key));
+ li.append(b,more);
  return li;
 }
-// Las dos tablas comparten la misma actualización para evitar resultados
- // mezclados cuando cambian los puntos o el periodo seleccionado.
- let chefRankingRequest=0;
- async function loadRanking(){
-  const bestList=$('cpLeaderboard'),worstList=$('cpWorstLeaderboard');
-  if(!bestList||!worstList||!db)return;
-  const seq=++chefRankingRequest,bestPeriod=currentRank,worstPeriod=currentWorstRank;
-  const month=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Toronto',month:'long',year:'numeric'}).format(new Date());
-  for(const label of document.querySelectorAll('.cam-chef-period-label')){
-    label.textContent=bestPeriod==='month'?'Clasificación mensual · '+month:'Clasificación histórica · Todos los resultados';
-  }
-  const [best, bestVoids, worstVoids]=await Promise.all([
-    db.rpc('ae_pick_result_ranking',{p_period:bestPeriod}),
-    voidCountsForPeriod(bestPeriod).catch(()=>null),
-    voidCountsForPeriod(worstPeriod).catch(()=>null)
-  ]);
-  if(seq!==chefRankingRequest)return;
-  if(best.error){
-    bestList.replaceChildren(row('No fue posible cargar el ranking de resultados.','ae-cp-leader ae-cp-leader-empty'));
-    worstList.replaceChildren(row('No fue posible cargar la clasificación de Peores Chefs.','ae-cp-leader ae-cp-leader-empty'));
-    sizeChefRankingWindows();
-    return;
-  }
-  // Primero seleccionamos el top 10 real. El ID (no el nombre) determina
-  // quién debe quedar excluido de la clasificación de Peores Chefs.
-  // A negative balance belongs in Peores Chefs, never in Mejores Chefs.
-  const bestRecords=(best.data||[]).filter(record=>Number(record.points)>0).slice(0,10);
-  const bestIds=new Set(bestRecords.map(record=>String(record.user_id||'')).filter(Boolean));
-  // La exclusión se aplica EN SQL antes del LIMIT 10. Así entran los
-  // siguientes usuarios elegibles, no sólo los primeros diez originales.
-  const worst=await db.rpc('ae_pick_result_ranking_worst_eligible',{
-    p_period:worstPeriod,
-    p_excluded_user_ids:[...bestIds]
-  });
-  if(seq!==chefRankingRequest)return;
-  const worstRecords=[];
-  if(!worst.error){
-    const used=new Set(bestIds);
-    for(const record of worst.data||[]){
-      const id=String(record.user_id||'');
-      if(!id||used.has(id)||Number(record.points)>=0)continue;
-      used.add(id);
-      worstRecords.push(record);
-      if(worstRecords.length>=10)break;
-    }
-  }
-  const [bestPicks,worstPicks]=await Promise.all([
-    rankingRepresentativePicks(bestRecords,bestPeriod,'best').catch(()=>new Map()),
-    worst.error?Promise.resolve(new Map()):rankingRepresentativePicks(worstRecords,worstPeriod,'worst').catch(()=>new Map())
-  ]);
-  if(seq!==chefRankingRequest)return;
-  // Reemplazar ambas tablas en una misma actualización sin duplicaciones
-  // transitorias; no se cambia ningún punto ni elemento visual.
-  bestList.replaceChildren();
-  if(!bestRecords.length)bestList.append(row(bestPeriod==='month'?'Aún no hay chefs con saldo positivo este mes. Se llenará con los resultados confirmados.':'Aún no hay chefs con saldo positivo confirmado.','ae-cp-leader ae-cp-leader-empty'));
-  bestRecords.forEach((record,index)=>bestList.append(chefRankingEntry(record,index,bestVoids,'best',bestPicks)));
-
-  worstList.replaceChildren();
-  if(worst.error){
-    worstList.append(row('No fue posible cargar la clasificación de Peores Chefs.','ae-cp-leader ae-cp-leader-empty'));
-  }else if(!worstRecords.length){
-    worstList.append(row(worstPeriod==='month'?'Aún no hay chefs con saldo negativo este mes. Se llenará con los resultados confirmados.':'Aún no hay chefs con saldo negativo confirmado.','ae-cp-leader ae-cp-leader-empty'));
-  }else{
-    worstRecords.forEach((record,index)=>worstList.append(chefRankingEntry(record,index,worstVoids,'worst',worstPicks)));
-  }
-  sizeChefRankingWindows();
+function paintChefMe(data){
+ const target=$('cpChefMe');if(!target)return;
+ const listed=[...$('cpLeaderboard').children].some(li=>li.dataset.mine);
+ const mine=(data.rows||[]).find(r=>r.mine);
+ target.replaceChildren();target.hidden=listed;
+ if(listed)return;
+ if(mine){const list=el('ol',null,'cam-cl-list');list.append(chefRow(mine));target.append(list);return;}
+ const left=Math.max(1,Number(data.required||5)-Number(data.me?.played||0));
+ const copy=el('span',null,'cam-cl-me-copy');
+ copy.append(el('strong',data.me?'Tú':'¿Y tú?'),
+   el('small',data.me?(left===1?'Te falta 1 Pick resuelto':'Te faltan '+left+' Picks resueltos')+' para entrar':'Con '+left+' Picks resueltos entras en la tabla'));
+ const cta=button('Cocinar mi Pick',()=>window.aeOpenPickComposer?.());cta.className='cam-cl-me-cta';
+ target.append(copy,cta);
+}
+function paintOlimpo(data){
+ const section=$('camOlimpo');if(!section)return;
+ const gods=(data.rows||[]).filter(r=>r.position<=3);
+ section.hidden=gods.length<3;
+ if(section.hidden)return;
+ $('camOlimpoSub').textContent=chefPeriod==='month'?'Los tres mejores Chefs de '+chefMonth(data.month).toLocaleLowerCase('es'):'Los tres mejores Chefs de siempre';
+ const stage=$('camOlimpoStage');
+ const label=(record,cls)=>{
+   const b=button('',()=>window.openAePublicProfile?.(record.user_id));b.className='cam-ol-label '+cls;
+   b.append(chefName(record.username,'cam-cl-name'),el('span',chefPoints(record.points)+' pts','cam-ol-pts'));
+   b.setAttribute('aria-label',record.position+'.º '+(record.username||'Aficionado')+', '+chefPoints(record.points)+' puntos. Ver perfil');
+   return b;
+ };
+ const columns=gods.map((record,i)=>{
+   const b=button('',()=>{chefGod=i;paintGod(gods);});b.className='cam-ol-god is-'+(i+1);
+   const head=el('span',null,'cam-ol-head');
+   if(i===0)head.append(laurelMark());
+   head.append(chefCrest(record,'cam-ol-crest'));
+   const column=el('span',null,'cam-ol-column');
+   column.append(el('span',['I','II','III'][i],'cam-ol-roman'),el('span',momioText(record.best?.[0]?.american_odds),'cam-ol-odds'));
+   b.append(head,el('span',null,'cam-ol-capital'),column);
+   for(const child of b.children)child.setAttribute('aria-hidden','true');
+   b.setAttribute('aria-label','Mejores Picks de '+(record.username||'Aficionado')+', '+record.position+'.º');
+   return b;
+ });
+ stage.replaceChildren(label(gods[0],'is-1'),...columns,el('span',null,'cam-ol-base'),label(gods[1],'is-2'),label(gods[2],'is-3'));
+ paintGod(gods);
+}
+function paintGod(gods){
+ const record=gods[chefGod]||gods[0];
+ document.querySelectorAll('#camOlimpoStage .cam-ol-god').forEach((b,i)=>b.setAttribute('aria-pressed',String(gods[i]===record)));
+ document.querySelectorAll('#camOlimpoStage .cam-ol-label').forEach(n=>n.classList.toggle('is-on',n.classList.contains('is-'+record.position)));
+ const title=$('camOlimpoPicksTitle');title.replaceChildren('Los mejores Picks de ',chefName(record.username,'cam-cl-name is-inline'));
+ $('camOlimpoPicks').replaceChildren(...(record.best||[]).map(p=>{const li=el('li');li.append(chefPickLink(p));return li;}));
+}
+function laurelMark(){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 120 112');svg.setAttribute('class','cam-ol-laurel');
+ for(let i=0;i<11;i++){
+   const t=(-155+i*13)*Math.PI/180,line=document.createElementNS(ns,'line');
+   const at=r=>[60+r*Math.cos(t),62+r*Math.sin(t)].map(v=>v.toFixed(1));
+   const [x1,y1]=at(50),[x2,y2]=at(60);
+   for(const [k,v] of Object.entries({x1,y1,x2,y2,class:'cam-ol-ray'}))line.setAttribute(k,v);
+   svg.append(line);
  }
- // Al recargar Peores Chefs también se actualiza primero Mejores Chefs.
- async function loadWorstRanking(){return loadRanking();}
+ for(const side of [1,-1])for(let i=0;i<7;i++){
+   const deg=116+i*18,t=deg*Math.PI/180,x=(60+side*40*Math.cos(t)).toFixed(1),y=(62+40*Math.sin(t)).toFixed(1);
+   const leaf=document.createElementNS(ns,'ellipse');
+   for(const [k,v] of Object.entries({cx:x,cy:y,rx:8,ry:3.2,transform:'rotate('+(side*(deg+118))+' '+x+' '+y+')',class:'cam-ol-leaf'}))leaf.setAttribute(k,v);
+   svg.append(leaf);
+ }
+ return svg;
+}
+function paintChefTable(){
+ const list=$('cpLeaderboard'),state=chefTables.get(chefPeriod);
+ if(!list)return;
+ for(const b of document.querySelectorAll('[data-chef-period]'))b.setAttribute('aria-pressed',String(b.dataset.chefPeriod===chefPeriod));
+ for(const b of document.querySelectorAll('[data-chef-view]'))b.setAttribute('aria-pressed',String(b.dataset.chefView===chefView));
+ $('cpRankMonth').textContent=chefMonth(state?.data?.month);
+ const legend=$('cpChefLegend'),cols=$('cpChefCols'),me=$('cpChefMe'),olimpo=$('camOlimpo');
+ if(!state)return;
+ if(state.error){
+   list.dataset.camContentState='error';
+   const li=row('No pudimos cargar la clasificación.','cam-cl-empty');li.append(button('Reintentar',()=>void loadRanking(true)));
+   list.replaceChildren(li);legend.hidden=cols.hidden=me.hidden=true;if(olimpo)olimpo.hidden=true;return;
+ }
+ const data=state.data,rows=data.rows||[],total=Number(data.total)||0;
+ list.dataset.camContentState=rows.length?'ready':'empty';
+ list.setAttribute('aria-label',(chefView==='best'?'Mejores':'Peores')+' Chefs, '+(chefPeriod==='month'?chefMonth(data.month).toLocaleLowerCase('es'):'histórico'));
+ const shown=chefView==='best'?rows.filter(r=>r.position<=10):rows.filter(r=>r.position>total-10).sort((a,b)=>b.position-a.position);
+ cols.hidden=!shown.length;legend.hidden=!shown.length;
+ for(const n of legend.querySelectorAll('[data-legend]'))n.hidden=chefPeriod!=='month';
+ if(shown.length)list.replaceChildren(...shown.map(chefRow));
+ else{
+   const li=row(chefPeriod==='month'?'En '+chefMonth(data.month).toLocaleLowerCase('es')+' todavía nadie llega a '+data.required+' Picks resueltos.':'Todavía nadie llega a '+data.required+' Picks resueltos.','cam-cl-empty');
+   if(chefPeriod==='month')li.append(button('Ver el histórico',()=>setChefPeriod('all')));
+   list.replaceChildren(li);
+ }
+ paintChefMe(data);paintOlimpo(data);
+}
+function setChefPeriod(period){
+ chefPeriod=period;chefChosen=true;chefGod=0;
+ if(chefTables.has(period))paintChefTable();
+ void loadRanking();
+}
+async function loadRanking(force=false){
+ if(!$('cpLeaderboard')||!db)return;
+ const seq=++chefRequestId,period=chefPeriod,hit=chefTables.get(period);
+ if(!force&&hit?.data&&Date.now()-hit.at<15000)return;
+ const result=await db.rpc('cam_chef_table',{p_period:period});
+ if(seq!==chefRequestId)return;
+ const data=result.data&&Array.isArray(result.data.rows)?result.data:null;
+ // Un corte al refrescar no borra una tabla que ya se estaba leyendo.
+ if(!data&&hit?.data)return;
+ chefTables.set(period,data?{at:Date.now(),data}:{at:0,error:result.error||Error('Tabla no disponible')});
+ // A principios de mes casi nadie llega al mínimo: se abre el histórico.
+ if(data&&!chefChosen&&period==='month'&&Number(data.total)<3){chefPeriod='all';return loadRanking();}
+ paintChefTable();
+}
  /* Clasificación editorial basada en votos netos reales, separada de los
    puntos de la liga semanal. Sólo pronósticos aprobados de esta semana. */
 let chefRequest=0;
@@ -1718,7 +1713,7 @@ window.aeOpenPickDetail=(id)=>{
   history.pushState({pick:id},'',url.toString());
   void showDetail(String(id));
 };
-window.renderCommunityPicksVisibility=()=>{const root=$('communityPicks');if(!root)return;root.hidden=currentCategory!=='Picks';if(!root.hidden){if(!loaded)load();else requestAnimationFrame(()=>{sizeFeedWindow();sizeChefRankingWindows();sizePlateWindow($('picksPopular'));sizePlateWindow($('picksQuestioned'));});}};
+window.renderCommunityPicksVisibility=()=>{const root=$('communityPicks');if(!root)return;root.hidden=currentCategory!=='Picks';if(!root.hidden){if(!loaded)load();else requestAnimationFrame(()=>{sizeFeedWindow();sizePlateWindow($('picksPopular'));sizePlateWindow($('picksQuestioned'));});}};
 function syncPickComposer(){
  const open=Boolean($('cpComposePanel')?.open);
  $('cpPublishCta')?.setAttribute('aria-expanded',String(open));
@@ -1758,25 +1753,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('cpComposePanel')?.addEventListener('close',syncPickComposer);
  $('cpComposePanel')?.addEventListener('cancel',e=>{if(posting)e.preventDefault();});
  renderCommunityPicksVisibility();load();
- const resize=()=>{sizeFeedWindow();sizeChefRankingWindows();sizePlateWindow($('picksPopular'));sizePlateWindow($('picksQuestioned'));};
+ const resize=()=>{sizeFeedWindow();sizePlateWindow($('picksPopular'));sizePlateWindow($('picksQuestioned'));};
  window.addEventListener('resize',resize,{passive:true});
  if(document.fonts?.ready)document.fonts.ready.then(resize);
  $('cpReload')?.addEventListener('click',load);
- $('cpWorstReload')?.addEventListener('click',loadWorstRanking);
  $('cpViewAll')?.addEventListener('click',()=>{const dlg=$('cpArchiveDialog');if(dlg&&!dlg.open)dlg.showModal();archiveLimit=30;loadArchive();});
  $('cpArchiveClose')?.addEventListener('click',closeArchive);
  $('cpArchiveMore')?.addEventListener('click',()=>{archiveLimit+=30;loadArchive();});
- for(const button of document.querySelectorAll('[data-chef-period]')){
-   const mode=button.dataset.chefPeriod;
-   button.addEventListener('click',()=>{
-     currentRank=currentWorstRank=mode;
-     for(const periodButton of document.querySelectorAll('[data-chef-period]')){
-       periodButton.setAttribute('aria-pressed',String(mode===periodButton.dataset.chefPeriod));
-     }
-     void loadRanking();
-   });
- }
-const id=new URL(location.href).searchParams.get('pick');if(id)showDetail(id);if(db)db.auth.onAuthStateChange(()=>setTimeout(()=>{load();const id=new URL(location.href).searchParams.get('pick');if(id)showDetail(id);},0));});
+ for(const b of document.querySelectorAll('[data-chef-period]'))b.addEventListener('click',()=>setChefPeriod(b.dataset.chefPeriod));
+ for(const b of document.querySelectorAll('[data-chef-view]'))b.addEventListener('click',()=>{chefView=b.dataset.chefView;paintChefTable();});
+const id=new URL(location.href).searchParams.get('pick');if(id)showDetail(id);if(db)db.auth.onAuthStateChange(()=>setTimeout(()=>{chefTables.clear();load();const id=new URL(location.href).searchParams.get('pick');if(id)showDetail(id);},0));});
 // An already open Pick or profile must not remain visible after a rejection.
 // Initial exclusion is server/query-side; focus and a low-frequency foreground
 // refresh reconcile tabs that were already open at the time of moderation.

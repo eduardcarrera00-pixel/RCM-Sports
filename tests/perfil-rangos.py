@@ -12,7 +12,7 @@ tests/fake-supabase.js (sin red). Cubre, a 320, 390 y 1366 px, de día y de noch
     progreso con su barra y lo que falta; las tres tarjetas por modalidad con
     «X / N resultados · faltan M»; la escalera de Cobre a Leyenda CAM con el
     rango actual marcado y el resto en gris; «¿Cómo funcionan los rangos?» en
-    desplegables con las reglas del código (10 Picks, 20 %, 5 %, 10 %…);
+    desplegables con las reglas del código (5 Picks, 20 %, 5 %, 10 %…);
   · progreso con rango y puesto reales (zona de ascenso, puestos y puntos que
     faltan, Diamante → Leyenda, Leyenda, pausa, inactividad);
   · perfil ajeno con ?tab=rangos y textos en tercera persona;
@@ -219,7 +219,7 @@ def own_provisional(width, dark, tag):
         shot(page, f'{tag}-rangos')
         page.click('#camProfileRanks .cam-rk-how-item:nth-child(2) summary'); page.wait_for_timeout(200)
         body = page.inner_text('#camProfileRanks .cam-rk-how-item:nth-child(2)')
-        check('10 Picks resueltos' in body and 'la mitad de los partidos' in body and 'cada 15 minutos' in body, f'{t}: clasificar «{body}»')
+        check('Picks: 5 Picks resueltos' in body and 'la mitad de los partidos' in body and 'cada 15 minutos' in body, f'{t}: clasificar «{body}»')
         page.click('#camProfileRanks .cam-rk-how-item:nth-child(3) summary'); page.wait_for_timeout(200)
         body = page.inner_text('#camProfileRanks .cam-rk-how-item:nth-child(3)')
         for part in ('20 % mejor sube un rango', '20 % de abajo baja uno', 'día 1 a las 12:00', 'Dos meses seguidos sin clasificar', '5 % mejor', '10 % mejor'):

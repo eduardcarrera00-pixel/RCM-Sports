@@ -14,8 +14,8 @@ Comprueba en 360/390/900/1366 px, día y noche:
   · sin desplazamiento horizontal y sin errores; Inicio sigue con la tarjeta de siempre.
   · Picks desplegables (11 nov): cada Pick empieza recogido y «Detalles» (o tocar el
     pronóstico) despliega selecciones con su cuota, Liga de Chefs, análisis y ficha;
-  · Chefs: Mejores y Peores Chefs primero (gorro con check / cruz, sin «Por resultados»
-    ni la fila de columnas), luego Mis grupos, sin el feed de Picks;
+  · Chefs: la clasificación primero (su detalle, en chefs-liga.py), luego Mis grupos,
+    sin el feed de Picks;
   · momios en azul cielo; las combinadas se abren con «Ver las N selecciones».
 Sustituye a picks-feed-scroll-browser.cjs (la ventana con scroll interno ya no existe).
 """
@@ -188,16 +188,13 @@ def check(width, dark):
         assert st3['bestShown'] == len(BEST) and st3['moreText'] == 'Ver menos', f'{where}: «Ver los N» despliega'
         # Inicio, archivo y perfil siguen con la tarjeta de siempre.
         assert page.evaluate("window.renderCamPickCard(" + json.dumps(FEED[0]) + ").classList.contains('cam-ticket-card')")
-        # Chefs: Mejores y Peores Chefs primero, luego Mis grupos; los Picks no se cuelan.
+        # Chefs: la clasificación primero, luego Mis grupos; los Picks no se cuelan.
         page.goto(page.url.split('?')[0] + '?s=picks&v=chefs', wait_until='load'); page.wait_for_timeout(1500)
         chefs = page.evaluate("""() => { const vis = e => !!e && e.getClientRects().length > 0, top = e => e.getBoundingClientRect().top;
           const d = document.querySelector('#communityPicks > .ae-chefs-dual-standings'), g = document.getElementById('camPartyEntryPicks');
-          const heads = [...document.querySelectorAll('.ae-chefs-art-heading')].map(h => h.style.getPropertyValue('--cam-banner-art'));
           return [vis(d), vis(g), vis(d) && vis(g) && top(d) < top(g), ['cpFeed', 'cpFeedHeading', 'cpFeedFooter', 'cpPublishCta', 'camPickSampleTitle'].some(id => vis(document.getElementById(id))),
-                  heads.length === 2 && /cam-banner-best-chef[.]svg/.test(heads[0]) && /cam-banner-worst-chef[.]svg/.test(heads[1]),
-                  [...document.querySelectorAll('.ae-chefs-dual-standings .ae-chefs-table-cols, .ae-chefs-dual-standings .cam-metric-label')].length,
-                  /Por resultados|AFICIONADO/.test(d.innerText)]; }""")
-        assert chefs == [True, True, True, False, True, 0, False], f'{where}: Chefs: Mejores y Peores Chefs primero, gorro con check/cruz, sin «Por resultados» ni columnas, sin Picks {chefs}'
+                  vis(document.querySelector('#camChefsLiga .cam-cl-board'))]; }""")
+        assert chefs == [True, True, True, False, True], f'{where}: Chefs: la clasificación primero, luego Mis grupos, sin Picks {chefs}'
         if SHOTS:
             page.evaluate("window.scrollTo(0,document.getElementById('communityPicks').getBoundingClientRect().top+scrollY-80)")
             page.wait_for_timeout(300)

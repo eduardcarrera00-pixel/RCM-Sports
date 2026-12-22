@@ -1,5 +1,31 @@
 # AE SPORTS · Guía visual v1
 
+### Chefs: tabla de liga y El Olimpo · 22 dic 2026
+
+Pedido de Eduard. Picks › Chefs deja los dos tableros (Mejores / Peores Chefs) por
+una clasificación como la de una liga de fútbol y, debajo, «El Olimpo».
+
+- **Tabla:** selector Mejores / Peores (diez y diez; en Peores, del último hacia
+  arriba con su puesto real), mes en curso / Histórico y «Liga CAM ›». Cada fila:
+  puesto, escudo de rango con la inicial, nombre, últimos 5 (lleno = acierto, aro =
+  fallo), J · A · F y Pts con un decimal. Borde verde: sube de rango (20 % mejor);
+  rojo: zona de descenso (20 % peor); solo en el mes. Tocar la fila despliega su
+  mejor Pick (en Peores, «El que se le quemó») y «Ver perfil». Al pie, tu puesto o
+  lo que te falta para entrar.
+- **Nombres:** siempre enteros. Inter 600 de 13 a 17 px según el ancho de la tabla
+  (`cqi`), guion bajo atenuado y único punto por donde se parten. Nunca «…».
+- **El Olimpo:** los tres primeros sobre columnas acanaladas (I al centro, con
+  laurel y rayos; II a la izquierda; III a la derecha) delante del monte. En la
+  columna, el momio de su mejor Pick; tocarla enseña los tres que más pagaron.
+  Menos de tres clasificados: no sale. Escritorio: al lado de la tabla.
+- **Puntos:** cada Pick vale 1. Acierto = lo que paga el momio; fallo = −1. Mínimo
+  de 5 Picks resueltos para la tabla y para los rangos de Picks. Si en el mes hay
+  menos de tres clasificados, la sección abre en Histórico.
+
+Datos: `cam_chef_table(p_period)`, una llamada por periodo. Pinta
+`assets/community-picks.js`; estilos en `assets/cam-chefs-liga.css` (capa
+cam-display-clarity). Prueba: `tests/chefs-liga.py`.
+
 ### Perfil · ficha de jugador · 21 dic 2026
 
 Pedido de Eduard: el perfil, ordenado como el de un videojuego. Sustituye a la

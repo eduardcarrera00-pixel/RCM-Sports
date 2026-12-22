@@ -2970,29 +2970,42 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 </header>
                 <div id="cpSettleHistory" role="region" aria-label="Historial de Picks resueltos" aria-live="polite"><p class="ae-pick-history-empty">Cargando resultados…</p></div>
               </section>
-              <div class="ae-chefs-dual-standings ae-chefs-classical" role="group" aria-label="Clasificaciones de Mejores y Peores Chefs">
-              <section class="ae-takes-side ae-inline-chefs-board" aria-labelledby="picksRankingTitle">
-
-                <header class="ae-chefs-art-heading"><h3 id="picksRankingTitle">Mejores Chefs</h3></header>
-                <div class="ae-takes-tabs cam-chef-period" role="group" aria-label="Periodo de Mejores Chefs">
-                  <button id="cpRankMonth" data-chef-period="month" type="button" aria-pressed="true" aria-controls="cpLeaderboard cpWorstLeaderboard">Mensual</button>
-                  <button id="cpRankHistory" data-chef-period="all" type="button" aria-pressed="false" aria-controls="cpLeaderboard cpWorstLeaderboard">Histórico</button>
+              <!-- Chefs (22 dic 2026): tabla de liga y, debajo, El Olimpo con los tres primeros. Los pinta community-picks.js con cam_chef_table. -->
+              <div id="camChefsLiga" class="ae-chefs-dual-standings cam-chefs-liga" role="group" aria-label="Clasificación de Chefs">
+              <section class="cam-cl-board" aria-labelledby="picksRankingTitle">
+                <header class="cam-cl-head"><h3 id="picksRankingTitle">Clasificación de Chefs</h3><span class="cam-cl-hat" aria-hidden="true"></span></header>
+                <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
+                  <button data-chef-view="best" type="button" aria-pressed="true" aria-controls="cpLeaderboard">Mejores</button>
+                  <button data-chef-view="worst" type="button" aria-pressed="false" aria-controls="cpLeaderboard">Peores</button>
                 </div>
-                <p class="cam-chef-period-label">Clasificación mensual · Hora de Toronto</p>
-                <ol id="cpLeaderboard" class="ae-take-leaderboard-list" role="region" aria-label="Ranking de Mejores Chefs; desplázate para consultar más puestos" aria-live="polite"><li class="ae-cp-leader ae-cp-leader-empty">Cargando clasificación mensual…</li></ol>
-                <details class="ae-chefs-scoring-info"><summary>¿Cómo se calculan los puntos?</summary>
-                <p class="ae-picks-ranking-intro"><strong>¡Atención: fallar resta puntos!</strong> Publicar más Picks no da puntos por sí solo. Cada acierto suma el valor absoluto de la cuota americana ÷ 100; cada fallo resta esa misma cantidad; si se anula, 0 puntos. Ejemplo: una cuota +250 suma 2,50 puntos al acertar y resta 2,50 al fallar. Las selecciones de <strong>¿Quién será campeón?</strong> también cuentan: al acertar sumas los puntos indicados junto al escudo; si fallas, sumas 0. <strong>Ranking mensual:</strong> empieza de cero el día 1 de cada mes (hora de Toronto, según la fecha de confirmación). <strong>Ranking histórico:</strong> conserva todos los resultados.</p>
+                <div class="cam-cl-bar">
+                  <div class="cam-cl-period" role="group" aria-label="Periodo">
+                    <button id="cpRankMonth" data-chef-period="month" type="button" aria-pressed="true" aria-controls="cpLeaderboard">Mes</button>
+                    <button id="cpRankHistory" data-chef-period="all" type="button" aria-pressed="false" aria-controls="cpLeaderboard">Histórico</button>
+                  </div>
+                  <span class="cam-cl-league" data-cam-league-slot="picks"></span>
+                </div>
+                <div id="cpChefCols" class="cam-cl-cols" aria-hidden="true"><span></span><span>Chef</span><abbr title="Jugados">J</abbr><abbr title="Aciertos">A</abbr><abbr title="Fallos">F</abbr><span>Pts</span></div>
+                <ol id="cpLeaderboard" class="cam-cl-list" aria-label="Mejores Chefs"><li class="cam-cl-empty">Cargando clasificación…</li></ol>
+                <div id="cpChefMe" class="cam-cl-me" hidden></div>
+                <p id="cpChefLegend" class="cam-cl-legend" hidden><span data-legend="zones"><i class="is-up"></i>Sube de rango</span><span data-legend="zones-down"><i class="is-down"></i>Zona de descenso</span><span><i class="is-dot"></i>Últimos 5 Picks</span></p>
+                <details class="cam-cl-rules"><summary>¿Cómo se calculan los puntos?</summary>
+                  <ul>
+                    <li><strong>Cada Pick vale 1.</strong> Si aciertas, sumas lo que paga el momio: +213 suma 2.13 y −150 suma 0.67.</li>
+                    <li><strong>Si fallas, restas 1.</strong> Si se anula, 0.</li>
+                    <li>Para entrar en la tabla hacen falta 5 Picks resueltos.</li>
+                    <li>El mes empieza de cero el día 1 (hora de Toronto). El histórico guarda todos.</li>
+                    <li>Al cerrar el mes, el 20&nbsp;% mejor sube de rango y el 20&nbsp;% peor baja. Nadie baja de Cobre.</li>
+                  </ul>
                 </details>
               </section>
-              <section class="ae-takes-side ae-inline-chefs-board ae-worst-chefs-board" aria-labelledby="cpWorstRankingTitle">
-
-                <header class="ae-chefs-art-heading"><h3 id="cpWorstRankingTitle">Peores Chefs</h3></header>
-                <div class="ae-takes-tabs cam-chef-period" role="group" aria-label="Periodo de Peores Chefs">
-                  <button id="cpWorstRankMonth" data-chef-period="month" type="button" aria-pressed="true" aria-controls="cpLeaderboard cpWorstLeaderboard">Mensual</button>
-                  <button id="cpWorstRankHistory" data-chef-period="all" type="button" aria-pressed="false" aria-controls="cpLeaderboard cpWorstLeaderboard">Histórico</button>
+              <section id="camOlimpo" class="cam-cl-olimpo" aria-labelledby="camOlimpoTitle" hidden>
+                <header class="cam-ol-title"><h3 id="camOlimpoTitle">El Olimpo</h3><p id="camOlimpoSub"></p></header>
+                <div class="cam-ol-scene">
+                  <svg class="cam-ol-sky" viewBox="0 0 340 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path class="cam-ol-mount" d="M0 250 38 184 66 208 118 116 146 74 170 42 196 78 226 128 270 204 302 176 340 250Z"/><g class="cam-ol-cloud"><rect x="2" y="206" width="86" height="16" rx="8"/><rect x="92" y="226" width="70" height="14" rx="7"/><rect x="196" y="212" width="60" height="14" rx="7"/><rect x="258" y="226" width="80" height="14" rx="7"/></g></svg>
+                  <div id="camOlimpoStage" class="cam-ol-stage"></div>
                 </div>
-                <p class="cam-chef-period-label">Clasificación mensual · Hora de Toronto</p>
-                <ol id="cpWorstLeaderboard" class="ae-take-leaderboard-list" role="region" aria-label="Ranking de Peores Chefs; desplázate para consultar más puestos" aria-live="polite"><li class="ae-cp-leader ae-cp-leader-empty">Cargando clasificación mensual…</li></ol>
+                <div class="cam-ol-picks" aria-live="polite"><h4 id="camOlimpoPicksTitle"></h4><ol id="camOlimpoPicks"></ol></div>
               </section>
               </div>
                 <section id="aeHomePickHistoric" class="ae-home-take-feature" aria-labelledby="aeHomePickHistoricTitle" data-cam-optional>
@@ -3499,13 +3512,13 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
      <svg class="cam-pick-rules__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
     </summary>
     <div class="cam-pick-rules__panel">
-     <p class="cam-pick-rules__lead">El momio marca los puntos cuando se confirma el resultado.</p>
+     <p class="cam-pick-rules__lead">Cada Pick vale 1. Si aciertas, sumas lo que paga el momio.</p>
      <ul class="cam-pick-rules__list" aria-label="Puntuación con un momio de más 250">
       <li><span class="cam-pick-rules__name"><span class="cam-pick-rules__dot" aria-hidden="true"></span>Acierto</span><strong class="cam-pick-rules__result cam-pick-rules__result--won">+2,50 pts</strong></li>
-      <li><span class="cam-pick-rules__name"><span class="cam-pick-rules__dot" aria-hidden="true"></span>Fallo</span><strong class="cam-pick-rules__result cam-pick-rules__result--lost">−2,50 pts</strong></li>
+      <li><span class="cam-pick-rules__name"><span class="cam-pick-rules__dot" aria-hidden="true"></span>Fallo</span><strong class="cam-pick-rules__result cam-pick-rules__result--lost">−1 pt</strong></li>
       <li><span class="cam-pick-rules__name"><span class="cam-pick-rules__dot" aria-hidden="true"></span>Anulado</span><strong class="cam-pick-rules__result cam-pick-rules__result--void">0 pts</strong></li>
      </ul>
-     <p class="cam-pick-rules__example"><strong>Momio +250:</strong> suma 2,50 si aciertas, resta 2,50 si fallas y queda en 0 si se anula.</p>
+     <p class="cam-pick-rules__example"><strong>Momio +250:</strong> suma 2,50 si aciertas y resta 1 si fallas. Con −150 sumas 0,67 y también restas 1. Si se anula, 0.</p>
     </div>
    </details>
  </div>
@@ -5772,7 +5785,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261110-branded-loading-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261118-power-rankings-cajas-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261222-captura-pick-1"></script>
-<script src="assets/community-picks.js?v=20261222-historial-dias-1"></script>
+<script src="assets/community-picks.js?v=20261222-chefs-liga-2"></script>
 <script src="assets/username-auth.js?v=20261112-auth-greek-simple-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
@@ -5908,7 +5921,7 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 <script src="assets/cam-profile-overview.js?v=20261221-ficha-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261110-navigation-loading-1"></script>
 <script src="assets/ae-profile.js?v=20261221-ficha-1"></script>
-<script src="assets/cam-leagues.js?v=20261221-ficha-1"></script>
+<script src="assets/cam-leagues.js?v=20261222-chefs-liga-1"></script>
 <style id="cam-nfl-quiniela-theme">
 /* ===========================================================================
    CAM SPORTS · La Quiniela NFL — lenguaje visual curvo, editorial y compacto.
@@ -6705,7 +6718,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-historial-dias-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-chefs-liga-2">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261221-grupo-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261221-liguilla-1"></script>

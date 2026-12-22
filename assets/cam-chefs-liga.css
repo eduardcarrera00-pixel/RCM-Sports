@@ -1,0 +1,171 @@
+/* CAM SPORTS · Chefs: tabla de liga y El Olimpo (22 dic 2026, pedido de Eduard).
+   Sustituye a los tableros Mejores / Peores Chefs. La tabla se lee como la de una
+   liga (puesto, escudo de rango, J · A · F · Pts, últimos 5) y debajo los tres
+   primeros van sobre columnas. Markup en index.html; lo pinta community-picks.js.
+   Va en la capa cam-display-clarity porque es la primera declarada: su !important
+   manda sobre las hojas antiguas de #communityPicks. */
+@layer cam-display-clarity {
+html body #mainContent #communityPicks #camChefsLiga {
+  --cl-ink:#102e47!important; --cl-muted:#465f73!important; --cl-gold:#7a5526!important; --cl-line:#d3dde5!important;
+  --cl-bg:#fffefa!important; --cl-edge:#c4d1db!important; --cl-soft:#eef3f7!important;
+  --cl-seg:#e6eff7!important; --cl-on:#123e67!important; --cl-on-ink:#fff9ee!important;
+  --cl-up:#2f6f45!important; --cl-down:#a8432f!important; --cl-up-mark:#3d8b57!important; --cl-down-mark:#c2563f!important;
+  --cl-blue-bg:#e8f3fb!important; --cl-blue-line:#b5d7ee!important; --cl-blue:#0b5689!important;
+  --cl-cta:#123e67!important; --cl-cta-ink:#fff9ee!important;
+  --ol-sky:#e6eff7!important; --ol-mount:#c5d7e6!important; --ol-cloud:#f7fafc!important;
+  --ol-col:#fbf4e8!important; --ol-col-off:#ebe1d1!important; --ol-flute:#c9b28c!important; --ol-col-edge:#b0803f!important;
+  --ol-cap:#b88a45!important; --ol-cap-2:#8d6a33!important; --ol-leaf:#b0803f!important; --ol-col-ink:#13324d!important;
+  width:100%!important; min-width:0!important; margin:0!important; padding:0!important; gap:16px!important;
+  grid-template-columns:minmax(0,1fr)!important; align-items:start!important;
+  background:none!important; border:0!important; box-shadow:none!important; border-radius:0!important;
+  overflow:visible!important; max-height:none!important; height:auto!important;
+  color:var(--cl-ink)!important; font-family:Inter,system-ui,sans-serif!important;
+}
+html.dark body #mainContent #communityPicks #camChefsLiga {
+  --cl-ink:#f4e8db!important; --cl-muted:#b4c7d6!important; --cl-gold:#e8bf79!important; --cl-line:#2b4557!important;
+  --cl-bg:#0f2738!important; --cl-edge:#36505f!important; --cl-soft:#16324a!important;
+  --cl-seg:#0b1c29!important; --cl-on:#e3c081!important; --cl-on-ink:#0e1f2c!important;
+  --cl-up:#8fd19e!important; --cl-down:#f39f8f!important; --cl-up-mark:#5fbf86!important; --cl-down-mark:#e07a6b!important;
+  --cl-blue-bg:rgba(126,200,245,.12)!important; --cl-blue-line:rgba(126,200,245,.45)!important; --cl-blue:#a3d9f8!important;
+  --cl-cta:#e3c081!important; --cl-cta-ink:#0e1f2c!important;
+  --ol-sky:#0b2233!important; --ol-mount:#173b58!important; --ol-cloud:#234d6b!important;
+  --ol-col:#f4e8db!important; --ol-col-off:#c3b7a8!important; --ol-flute:#a8906c!important; --ol-col-edge:transparent!important;
+  --ol-cap:#e8bf79!important; --ol-cap-2:#a88a4d!important; --ol-leaf:#e8bf79!important; --ol-col-ink:#0b2233!important;
+}
+html body #mainContent #communityPicks #camChefsLiga :is(section,header,div,ol,ul,li,p,h3,h4,span,strong,small,i,abbr) { box-sizing:border-box!important; }
+html body #mainContent #communityPicks #camChefsLiga > section {
+  position:relative!important; display:block!important; width:100%!important; min-width:0!important; margin:0!important;
+  padding:18px 14px 14px!important; background:var(--cl-bg)!important; border:1px solid var(--cl-edge)!important;
+  border-radius:20px!important; box-shadow:none!important; overflow:hidden!important; container-type:inline-size;
+}
+html body #mainContent #communityPicks #camChefsLiga button {
+  font-family:Inter,system-ui,sans-serif!important; text-transform:none!important; letter-spacing:normal!important;
+  box-shadow:none!important; cursor:pointer!important; margin:0!important; min-width:0!important;
+}
+html body #mainContent #communityPicks #camChefsLiga :is(button,a,summary):focus-visible { outline:2px solid var(--cl-gold)!important; outline-offset:2px!important; }
+
+/* ---------- Cabecera, Mejores / Peores y periodo ---------- */
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-head { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; margin:0 2px 14px!important; padding:0!important; background:none!important; border:0!important; min-height:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-head h3 { margin:0!important; padding:0!important; font:700 24px/1.2 "Playfair Display",Georgia,serif!important; color:var(--cl-ink)!important; text-align:left!important; letter-spacing:-.2px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-hat { flex:none!important; width:40px!important; height:28px!important; background:var(--cl-gold)!important; border-radius:0!important; -webkit-mask:url("cam-banner-chef-hat.svg") center/contain no-repeat; mask:url("cam-banner-chef-hat.svg") center/contain no-repeat; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-seg { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:0!important; padding:3px!important; background:var(--cl-seg)!important; border-radius:14px!important; border:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-seg button { min-height:44px!important; padding:0 12px!important; border:0!important; border-radius:11px!important; background:transparent!important; color:var(--cl-muted)!important; font-weight:600!important; font-size:15px!important; line-height:1.2!important; text-align:center!important; text-decoration:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-seg button[aria-pressed="true"] { background:var(--cl-on)!important; color:var(--cl-on-ink)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-bar { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:8px!important; margin:4px 0 0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-period { display:flex!important; gap:4px!important; padding:0!important; border:0!important; background:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-period button { min-height:44px!important; padding:0 8px!important; border:0!important; background:none!important; color:var(--cl-muted)!important; font-weight:600!important; font-size:14px!important; text-decoration:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-period button[aria-pressed="true"] { color:var(--cl-gold)!important; text-decoration:underline!important; text-decoration-thickness:2px!important; text-underline-offset:7px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-league .cam-league-entry { min-height:44px!important; margin:0!important; padding:0 6px!important; border:0!important; background:none!important; color:var(--cl-muted)!important; font-weight:600!important; font-size:13px!important; white-space:nowrap!important; }
+
+/* ---------- Tabla ---------- */
+html body #mainContent #communityPicks #camChefsLiga :is(.cam-cl-cols,.cam-cl-row) { display:grid!important; grid-template-columns:24px minmax(0,1fr) 21px 21px 21px 46px!important; align-items:center!important; column-gap:0!important; width:100%!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 21px 21px 21px 46px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-cols { padding:6px 0!important; border:0!important; color:var(--cl-muted)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-cols > * { font:500 12px/1.3 Inter,system-ui,sans-serif!important; color:inherit!important; text-align:center!important; text-decoration:none!important; border:0!important; cursor:default!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-cols > :nth-child(2) { text-align:left!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-cols > :last-child { text-align:right!important; padding-right:4px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-list { display:block!important; width:100%!important; height:auto!important; max-height:none!important; margin:0!important; padding:0!important; list-style:none!important; overflow:visible!important; background:none!important; border:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-item { position:relative!important; display:block!important; margin:0!important; padding:0!important; border:0!important; border-top:1px solid var(--cl-line)!important; border-radius:0!important; background:none!important; list-style:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-item[data-zone]::before { content:""!important; position:absolute!important; left:0!important; top:8px!important; bottom:8px!important; width:3px!important; border-radius:2px!important; background:var(--cl-up-mark)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-item[data-zone="descenso"]::before { background:var(--cl-down-mark)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-item[data-mine] { background:var(--cl-soft)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-row { min-height:62px!important; padding:9px 0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--cl-ink)!important; text-align:center!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pos { padding-left:3px!important; letter-spacing:-.5px!important; font:600 16px/1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; color:var(--cl-gold)!important; text-align:center!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-crest { display:grid!important; place-items:center!important; width:28px!important; height:33px!important; margin:0!important; padding:0!important; background:none!important; border:0!important; border-radius:0!important; font:700 13px/1 "Playfair Display",serif!important; color:var(--cl-ink)!important; overflow:visible!important; }
+html body #mainContent #communityPicks #camChefsLiga :is(.cam-cl-crest,.cam-ol-crest) .cam-rank-emblem { display:block!important; width:100%!important; height:100%!important; margin:0!important; background:none!important; border:0!important; }
+html body #mainContent #communityPicks #camChefsLiga :is(.cam-cl-crest,.cam-ol-crest) .cam-rank-emblem svg { display:block!important; width:100%!important; height:100%!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-who { display:block!important; min-width:0!important; padding:0 4px 0 3px!important; text-align:left!important; }
+/* El nombre, entero: baja de cuerpo con la tabla y solo se parte tras un guion bajo. */
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-name { display:block!important; margin:0!important; padding:0!important; font:600 clamp(13px,4.65cqi,17px)/1.25 Inter,system-ui,sans-serif!important; letter-spacing:-.15px!important; color:var(--cl-ink)!important; white-space:normal!important; overflow:visible!important; text-overflow:clip!important; overflow-wrap:anywhere!important; text-wrap:balance; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-name :is(.cam-cl-word,.cam-cl-us) { display:inline!important; margin:0!important; padding:0!important; font:inherit!important; letter-spacing:inherit!important; color:inherit!important; background:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-name .cam-cl-us { opacity:.38!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-under { display:flex!important; align-items:center!important; gap:6px!important; margin:5px 0 0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-form { display:flex!important; gap:4px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-form i, html body #mainContent #communityPicks #camChefsLiga .cam-cl-legend i.is-dot { display:block!important; width:8px!important; height:8px!important; border-radius:50%!important; background:var(--cl-up-mark)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-form i.is-lost { background:transparent!important; box-shadow:inset 0 0 0 1.5px var(--cl-down-mark)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-row .cam-pk-chevron { width:14px!important; height:14px!important; color:var(--cl-muted)!important; transition:transform .2s ease!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-row[aria-expanded="true"] .cam-pk-chevron { transform:rotate(180deg)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-n { font:500 14px/1 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; color:var(--cl-muted)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pts { font:700 15px/1 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; text-align:right!important; padding-right:4px!important; color:var(--cl-ink)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pts.is-up { color:var(--cl-up)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pts.is-down { color:var(--cl-down)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-more { display:grid!important; gap:2px!important; margin:0 0 10px 27px!important; padding:0 4px 0 0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pick { display:flex!important; align-items:center!important; gap:12px!important; min-height:44px!important; padding:8px 0!important; color:var(--cl-ink)!important; text-decoration:none!important; background:none!important; border:0!important; border-radius:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pick-copy { display:grid!important; gap:2px!important; min-width:0!important; text-align:left!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pick :is(.cam-cl-pick-label,.cam-cl-pick-meta) { font:400 12px/1.35 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-pick-name { font:600 14px/1.35 Inter,system-ui,sans-serif!important; color:var(--cl-ink)!important; overflow-wrap:anywhere!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-odds { flex:none!important; margin-left:auto!important; padding:5px 9px!important; font:600 14px/1.2 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; color:var(--cl-blue)!important; background:var(--cl-blue-bg)!important; border:1px solid var(--cl-blue-line)!important; border-radius:9px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-profile { justify-self:start!important; display:inline-flex!important; align-items:center!important; gap:6px!important; min-height:44px!important; padding:0!important; border:0!important; background:none!important; color:var(--cl-gold)!important; font-weight:600!important; font-size:13px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-empty { display:grid!important; justify-items:start!important; gap:10px!important; padding:18px 4px!important; border:0!important; background:none!important; font:400 14px/1.5 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; list-style:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-empty button { min-height:44px!important; padding:0 16px!important; border:1px solid var(--cl-edge)!important; border-radius:12px!important; background:none!important; color:var(--cl-gold)!important; font-weight:600!important; font-size:14px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-me { display:flex!important; align-items:center!important; gap:12px!important; margin:8px 0 0!important; padding:10px 12px!important; background:var(--cl-soft)!important; border:1px solid var(--cl-edge)!important; border-radius:14px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-me:has(> .cam-cl-list) { padding:0 0 0 2px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-me .cam-cl-item { border:0!important; background:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-me-copy { display:grid!important; gap:2px!important; min-width:0!important; text-align:left!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-me-copy strong { font:600 15px/1.3 Inter,system-ui,sans-serif!important; color:var(--cl-ink)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-me-copy small { font:400 13px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-me-cta { flex:none!important; margin-left:auto!important; min-height:44px!important; padding:0 14px!important; border:0!important; border-radius:12px!important; background:var(--cl-cta)!important; color:var(--cl-cta-ink)!important; font-weight:600!important; font-size:14px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-legend { display:flex!important; flex-wrap:wrap!important; gap:6px 16px!important; margin:12px 4px 0!important; padding:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-legend span { display:inline-flex!important; align-items:center!important; gap:6px!important; font:400 12px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-legend i { display:block!important; width:3px!important; height:14px!important; border-radius:2px!important; background:var(--cl-up-mark)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-legend i.is-down { background:var(--cl-down-mark)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-rules { margin:8px 0 0!important; padding:0 4px!important; border:0!important; background:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-rules summary { display:flex!important; align-items:center!important; min-height:44px!important; padding:0!important; font:600 13px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-gold)!important; cursor:pointer!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-rules ul { display:grid!important; gap:8px!important; margin:0 0 8px!important; padding:0 0 0 18px!important; list-style:disc!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-rules li { display:list-item!important; font:400 14px/1.5 Inter,system-ui,sans-serif!important; color:var(--cl-ink)!important; background:none!important; border:0!important; padding:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-cl-rules li strong { font:inherit!important; font-weight:600!important; color:inherit!important; }
+
+/* ---------- El Olimpo ---------- */
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-title { display:block!important; margin:0!important; padding:0!important; text-align:center!important; background:none!important; border:0!important; min-height:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-title h3 { margin:0!important; padding:0!important; font:600 26px/1.15 Cinzel,Georgia,serif!important; letter-spacing:.02em!important; color:var(--cl-gold)!important; text-align:center!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-title p { margin:4px 0 0!important; font:400 13px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; text-align:center!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-scene { position:relative!important; margin:14px -14px 0!important; padding:0 14px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-sky { position:absolute!important; left:0!important; right:0!important; bottom:74px!important; width:100%!important; height:min(260px,calc(100% - 100px))!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-mount { fill:var(--ol-mount)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-cloud { fill:var(--ol-cloud)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-stage { position:relative!important; display:grid!important; grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr)!important; grid-template-areas:"one one one" "g2 g1 g3" "base base base" "n2 n2 n3"!important; align-items:end!important; max-width:440px!important; margin:0 auto!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-god { position:relative!important; display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:flex-end!important; min-height:44px!important; padding:0!important; border:0!important; background:none!important; border-radius:12px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-1 { grid-area:g1!important; } html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-2 { grid-area:g2!important; } html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-3 { grid-area:g3!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-head { position:relative!important; display:grid!important; place-items:center!important; margin:0 0 5px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-1 .cam-ol-head { width:120px!important; height:112px!important; margin:0 -18px -9px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-laurel { position:absolute!important; inset:0!important; width:120px!important; height:112px!important; overflow:visible!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-leaf { fill:var(--ol-leaf)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-ray { stroke:var(--ol-leaf)!important; stroke-width:1.6!important; stroke-linecap:round!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-crest { position:relative!important; display:grid!important; place-items:center!important; width:40px!important; height:47px!important; margin:0!important; padding:0!important; background:none!important; border:0!important; border-radius:0!important; overflow:visible!important; font:700 18px/1 "Playfair Display",serif!important; color:var(--cl-ink)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-1 .cam-ol-crest { width:48px!important; height:56px!important; margin-top:10px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-capital { position:relative!important; display:block!important; width:82px!important; height:12px!important; background:linear-gradient(var(--ol-cap) 0 58%,transparent 58%)!important; border-radius:0!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-capital::after { content:""!important; position:absolute!important; left:5px!important; right:5px!important; bottom:0!important; height:5px!important; background:var(--ol-cap-2)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-column { display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:5px!important; width:68px!important; height:78px!important; border-radius:0!important; border:solid var(--ol-col-edge)!important; border-width:0 1px!important;
+  background:linear-gradient(90deg,transparent 4px,var(--ol-flute) 4px 5px,transparent 5px 9px,var(--ol-flute) 9px 10px,transparent 10px calc(100% - 10px),var(--ol-flute) calc(100% - 10px) calc(100% - 9px),transparent calc(100% - 9px) calc(100% - 5px),var(--ol-flute) calc(100% - 5px) calc(100% - 4px),transparent calc(100% - 4px)),var(--ol-col-off)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-1 .cam-ol-column { height:112px!important; } html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-3 .cam-ol-column { height:62px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-god[aria-pressed="true"] .cam-ol-column { background-color:var(--ol-col)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-roman { font:600 17px/1 Cinzel,Georgia,serif!important; color:var(--ol-col-ink)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-god.is-1 .cam-ol-roman { font-size:23px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-odds { font:700 14px/1 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; color:#0a4570!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-base { grid-area:base!important; display:block!important; height:12px!important; margin:0 -6px!important; background:linear-gradient(var(--ol-cap) 0 50%,transparent 50%)!important; border-radius:0!important; position:relative!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-base::after { content:""!important; position:absolute!important; left:-8px!important; right:-8px!important; bottom:0!important; height:6px!important; background:var(--ol-cap-2)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-label { position:relative!important; display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:3px!important; min-height:62px!important; padding:8px 4px!important; border:0!important; background:none!important; color:var(--cl-ink)!important; text-align:center!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-label.is-1 { grid-area:one!important; justify-self:center!important; min-height:48px!important; padding:0 8px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-label.is-2 { grid-column:1/2!important; grid-row:4!important; width:calc(100% + 42px)!important; padding-right:24px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-label.is-3 { grid-column:3/4!important; grid-row:4!important; justify-self:end!important; width:calc(100% + 42px)!important; padding-left:24px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-label .cam-cl-name { font-size:clamp(13px,4.8cqi,17px)!important; text-align:center!important; text-wrap:balance; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-label.is-1 .cam-cl-name { font:700 clamp(19px,6.4cqi,24px)/1.2 "Playfair Display",Georgia,serif!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-label.is-on .cam-cl-name { color:var(--cl-gold)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-pts { font:600 13px/1.2 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; color:var(--cl-up)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-picks { margin:8px 0 0!important; padding:12px 14px 4px!important; background:var(--cl-soft)!important; border:1px solid var(--ol-cap-2)!important; border-radius:14px!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-picks h4 { margin:0 0 4px!important; padding:0!important; font:400 13px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; text-align:left!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-picks .cam-cl-name.is-inline { display:inline!important; font:600 13px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-gold)!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-picks ol { display:block!important; margin:0!important; padding:0!important; list-style:none!important; }
+html body #mainContent #communityPicks #camChefsLiga .cam-ol-picks li { display:block!important; margin:0!important; padding:0!important; border:0!important; border-top:1px solid var(--cl-line)!important; border-radius:0!important; background:none!important; list-style:none!important; }
+
+/* Ordenador, pestaña Chefs: la tabla y El Olimpo, lado a lado. En Picks › Picks van en
+   la columna derecha, uno debajo del otro. */
+@media (min-width:1000px) {
+  html body[data-cam-tab="chefs"] #mainContent #communityPicks #camChefsLiga { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important; gap:20px!important; }
+}
+
+/* Lo oculto, oculto: va al final para ganar a los display de arriba. */
+html body #mainContent #communityPicks #camChefsLiga > section[hidden], html body #mainContent #communityPicks #camChefsLiga [hidden][hidden][hidden] { display:none!important; }
+
+@media (prefers-reduced-motion:reduce) { html body #mainContent #communityPicks #camChefsLiga .cam-pk-chevron { transition:none!important; } }
+}

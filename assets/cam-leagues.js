@@ -85,8 +85,8 @@ function topRank(ranks){
    Las reglas son las de supabase/migrations/20261108134701_cam_monthly_leagues.sql
    (cam_league_outcome y refresh_month) y los mínimos de cam_league_competitions.
    =========================================================================== */
-// cam_league_competitions.minimum (comprobado en producción el 11 nov 2026).
-const MINIMUM={picks:10,nfl:1,football:1};
+// cam_league_competitions.minimum (Picks: 5 desde el 22 dic 2026).
+const MINIMUM={picks:5,nfl:1,football:1};
 const SHORT={picks:'Picks',nfl:'NFL',football:'Fútbol'};
 const clamp01=x=>Math.max(0,Math.min(1,Number(x)||0));
 let profileId=null,profileTab='perfil',profileOwn=false,profileData=null,profileTicket=0,selected=null,progressTicket=0;
@@ -376,7 +376,7 @@ const HOW=[
     'Quinielas: pronosticar al menos la mitad de los partidos ya terminados del mes (como mínimo '+MINIMUM.nfl+'). Como cada semana terminan más partidos, la cifra crece durante el mes.',
     'Solo quien clasifica entra en la lucha por subir. La clasificación del mes se actualiza cada 15 minutos.']],
   ['¿Cómo se sube y se baja?',[
-    'Picks: cada acierto suma y cada fallo resta; un Pick vale el momio absoluto / 100. Quinielas: cada acierto suma 2 y fallar vale 0; el partido bonus de cada semana suma 5 más si aciertas lo que menos gente eligió, y el laurel NFL duplica el acierto. Anulados y empates NFL: 0.',
+    'Picks: cada Pick vale 1; acertar suma lo que paga el momio (+213 suma 2.13 y −150 suma 0.67) y fallar resta 1. Quinielas: cada acierto suma 2 y fallar vale 0; el partido bonus de cada semana suma 5 más si aciertas lo que menos gente eligió, y el laurel NFL duplica el acierto. Anulados y empates NFL: 0.',
     'El mes cierra el día 1 a las 12:00 (hora de Toronto). Entre los clasificados, el 20 % mejor sube un rango y el 20 % de abajo baja uno; el resto se queda igual. Las plazas para subir se redondean hacia arriba y las de bajar, hacia abajo.',
     'En empate a puntos deciden los aciertos, el porcentaje de acierto y quién tuvo antes su primer resultado.',
     'Dos meses seguidos sin clasificar bajan un rango. Los meses sin partidos (en pausa) no cuentan. Nadie baja de Cobre.',
@@ -664,6 +664,9 @@ function mountEntry(host,comp){
     }
     return;
   }
+  // Chefs (22 dic 2026): el enlace va en su sitio, junto al periodo.
+  const slot=document.querySelector('[data-cam-league-slot="'+comp+'"]');
+  if(slot){if(!slot.firstChild)slot.append(btn('Liga CAM ›','cam-league-entry',()=>openBoard(comp)));return;}
   if(host.querySelector(':scope > .cam-league-entry'))return;
   const link=btn('Liga CAM ›','cam-league-entry',()=>openBoard(comp));
   if(host.tagName==='OL'){if(!host.previousElementSibling?.classList.contains('cam-league-entry'))host.before(link);}else host.prepend(link);

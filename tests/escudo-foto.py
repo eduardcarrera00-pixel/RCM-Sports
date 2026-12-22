@@ -12,7 +12,7 @@ tests/fake-supabase.js (sin red). Comprueba:
   · Mientras llega el rango: escudo neutro del mismo tamaño, ya con la inicial.
   · «Editar perfil»: el mismo escudo con su nombre y el texto nuevo.
   · Resto de la web, cada persona con el escudo de su rango y su inicial en el centro:
-    Picks (tarjetas y detalle), Chefs (escudo junto al nombre, del rango de la
+    Picks (tarjetas y detalle), Chefs (escudo de cada fila, del rango de la
     persona), Inicio · clasificación de Takes, Últimos Takes y la conversación
     de un Take (autor y respuestas). Sin cuenta detrás: escudo neutro.
   · Una sola llamada cam_league_identities por tanda (≤ 50 personas), sin
@@ -234,7 +234,7 @@ SITE = base(0) + ('window.__fake.tables = Object.assign(window.__fake.tables || 
                   'window.__fake.rpc.ae_home_take_point_extremes = () => ({data: ' + json.dumps(RANKING) + ', error: null});'
                   'window.__fake.rpc.ae_take_comment_thread = () => ({data: ' + json.dumps(REPLIES) + ', error: null});'
                   'window.__fake.rpc.cam_nfl_leaderboard = () => ({data: ' + json.dumps(QUINIELA) + ', error: null});'
-                  'window.__fake.rpc.ae_pick_result_ranking = () => ({data: [{user_id: "' + U(8) + '", username: "greenbay_12", points: 9, won: 3, lost: 1, resolved: 4}], error: null});')
+                  'window.__fake.rpc.cam_chef_table = () => ({data: {period: "month", month: "2026-12-01", required: 5, total: 3, me: null, rows: [{position: 1, user_id: "' + U(8) + '", username: "greenbay_12", points: 9, played: 6, won: 4, lost: 2, form: ["won"], best: []}]}, error: null});')
 
 FACES = """sel => [...document.querySelectorAll(sel)].filter(n => n.getClientRects().length).map(n => {
   const em = n.querySelector('.cam-rank-emblem'), cs = getComputedStyle(n);
@@ -296,12 +296,11 @@ def site_case(width, dark, tag):
         faces_ok(page, '#cpDialog .cp-feed-initial', tag + ' detalle del Pick')
         shot(page, f'{tag}-pick-detalle')
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
-        # Chefs: sin foto, el escudo va junto al nombre y es el rango de la persona (Oro).
+        # Chefs (22 dic 2026): tabla de liga, cada fila con el escudo de su rango y la inicial.
         page.goto(base_url + '?s=picks&v=chefs', wait_until='load'); page.wait_for_timeout(1800)
-        chef = page.evaluate("""() => [...document.querySelectorAll('.ae-chef-profile-link .cam-author-rank .cam-rank-emblem')].filter(n => n.getClientRects().length)
-          .map(n => [n.dataset.rank, n.parentElement.title])""")
-        if chef:
-            check(all(r == 'oro' and title == 'Rango Oro' for r, title in chef), f'{tag} Chefs: {chef}')
+        chef = page.evaluate("""() => [...document.querySelectorAll('#cpLeaderboard .cam-cl-crest')].filter(n => n.getClientRects().length)
+          .map(n => [n.dataset.rank, n.textContent.trim()])""")
+        check(chef == [['oro', 'G']], f'{tag} Chefs: {chef}')
         # Últimos Takes (Fútbol) y su conversación.
         page.goto(base_url + '?s=futbol&v=takes', wait_until='load'); page.wait_for_timeout(1800)
         page.evaluate("document.getElementById('freeTakesFeed')?.scrollIntoView({block: 'start'})"); page.wait_for_timeout(700)
