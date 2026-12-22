@@ -19,7 +19,7 @@ const settled=[
  {id:'s1',title:'América gana',author:'ana',event_date:'2026-10-19',american_odds:120,outcome:'won',settled_at:'2026-10-20T03:00:00Z',result_points:2.2},
  {id:'s2',title:'Chivas gana',author:'leo',event_date:'2026-10-19',american_odds:150,outcome:'lost',settled_at:'2026-10-20T02:00:00Z',result_points:0}];
 const checks=[{pick_id:'p-wait',status:'waiting',reason:'No encontramos el partido.'},{pick_id:'p-review',status:'needs_review',reason:'Mercado no reconocido.'},{pick_id:'s1',status:'settled'}];
-const q=(table)=>{const f={};const b={select(){return b;},order(){return b;},limit(){return b;},range(){return b;},or(){return b;},
+const q=(table)=>{const f={};const b={select(){return b;},order(){return b;},limit(){return b;},range(){return b;},or(v){if(v.includes('won,lost,void'))f.outcome=['won'];return b;},
  eq(k,v){f[k]=v;return b;},in(k,v){f[k]=v;return b;},neq(){return b;},gte(){return b;},lte(){return b;},is(){return b;},not(){return b;},maybeSingle(){return b;},single(){return b;},
  then(res,rej){let data=[];
   if(table==='ae_pick_feed')data=Array.isArray(f.outcome)?settled:(f.outcome==='pending'?pending:[]);
@@ -40,7 +40,7 @@ with sync_playwright() as p:
         settle = page.inner_text('#cpSettleList')
         assert 'Pick raro' in settle and 'Santos vs Pumas' not in settle and 'Pick nuevo' not in settle
         assert '2 Picks en espera' in settle
-    assert 'América gana' in hist and 'Acertó' in hist and 'Falló' in hist
-    assert 'Resultado confirmado' in hist and 'Verificado automáticamente' not in hist
+    assert 'América gana' in hist and '1 acierto' in hist and '1 fallo' in hist, hist
+    assert 'Verificado automáticamente' not in hist
     assert not [e for e in errors if 'community' in e.lower() or 'settle' in e.lower()], errors
     print('OK', errors[:3]); br.close()

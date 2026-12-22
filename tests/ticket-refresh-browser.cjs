@@ -72,7 +72,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#picksPopular .cam-plato').first().screenshot({path:path.join(qa,'mejores-platos-'+(dark?'noche':'dia')+'.png')});
    await card.screenshot({path:path.join(qa,'parlay-'+(dark?'noche':'dia')+'.png')});
    await page.locator('#aeHomePickHistoricPick .cam-historic-record').screenshot({path:path.join(qa,'pick-historico-'+(dark?'noche':'dia')+'.png')});
-   await page.locator('#cpSettleHistory .ae-pick-history-card').first().screenshot({path:path.join(qa,'recetario-'+(dark?'noche':'dia')+'.png')});
+   await page.locator('#cpSettleHistory .cam-hist-day').first().screenshot({path:path.join(qa,'recetario-'+(dark?'noche':'dia')+'.png')});
   }
  }
  await page.evaluate(()=>{document.documentElement.style.scrollBehavior='auto';document.body.style.scrollBehavior='auto';document.querySelector('#picksPopular .cam-plato').scrollIntoView({behavior:'instant',block:'center'});});

@@ -1,0 +1,217 @@
+/* CAM SPORTS · Picks › Historial por días (22 dic 2026).
+   Marcado: historyDay() y historyRow() de assets/community-picks.js.
+   Filtros (deporte; Recientes, Más o Menos probables) → día (fecha, aciertos y fallos) → filas con ✓/✕, pronóstico, marcador y
+   momio. Sin caja dentro de caja ni scroll propio: se desplaza la página.
+   Colores: los de cam-picks-moderno.css (--pk-*), día y noche. */
+@layer cam-header {
+
+/* ---------- la sección sin marcos ---------- */
+html body[data-cam-tab="historial"] #mainContent #footballTakes > .ae-picks-layout,
+html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks,
+html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #cpSettleHistorySection,
+html body[data-cam-tab="historial"] #mainContent #footballTakes #cpSettleHistorySection > #cpSettleHistory {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  max-height: none !important;
+}
+html body[data-cam-tab="historial"] #mainContent #footballTakes > .ae-picks-layout::before,
+html body[data-cam-tab="historial"] #mainContent #footballTakes > .ae-picks-layout::after,
+html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks::before,
+html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks::after,
+html body[data-cam-tab="historial"] #mainContent #footballTakes #cpSettleHistorySection::before,
+html body[data-cam-tab="historial"] #mainContent #footballTakes #cpSettleHistorySection::after {
+  content: none !important;
+}
+html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #cpSettleHistorySection {
+  width: 100% !important;
+  max-width: 1040px !important;
+  margin: 0 auto !important;
+}
+html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #cpSettleHistorySection > .ae-pick-history-heading {
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks #cpSettleHistorySection h3#cpSettleHistoryTitle {
+  margin: 0 !important;
+  color: var(--pk-ink) !important;
+  font-size: 24px !important;
+  line-height: 1.25 !important;
+}
+
+/* ---------- filtros ---------- */
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-filters {
+  display: flex !important;
+  gap: 8px !important;
+  margin: 0 0 6px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-chip {
+  flex: 0 0 auto !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 18px !important;
+  border: 1px solid var(--pk-line) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--pk-muted) !important;
+  font: 600 14px/1 var(--pk-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-chip[aria-pressed="true"] {
+  border-color: var(--pk-accent) !important;
+  background: var(--pk-soft) !important;
+  color: var(--pk-accent) !important;
+}
+
+/* Debajo de los deportes: Recientes · Más probables · Menos probables. */
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-views {
+  display: flex !important;
+  gap: 20px !important;
+  margin: 0 0 22px !important;
+  border-bottom: 1px solid var(--pk-line) !important;
+  border-radius: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-view {
+  flex: 0 0 auto !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 2px 0 0 !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--pk-muted) !important;
+  font: 500 14px/1 var(--pk-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  cursor: pointer !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-view[aria-pressed="true"] {
+  border-bottom-color: var(--pk-accent) !important;
+  color: var(--pk-ink) !important;
+  font-weight: 600 !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory :is(.cam-hist-chip, .cam-hist-view, .cam-hist-more, .cam-hist-older):focus-visible { outline: 2px solid var(--pk-accent) !important; outline-offset: -2px !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-results { border-radius: 0 !important; transition: opacity .15s ease !important; }
+html body #mainContent #footballTakes #cpSettleHistory.is-switching .cam-hist-results { opacity: .5 !important; }
+
+/* ---------- un día ---------- */
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-day { margin: 0 0 28px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-day-head {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 4px 14px !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-day-head > h4 {
+  margin: 0 !important;
+  color: var(--pk-ink) !important;
+  font: 600 18px/1.3 var(--pk-serif) !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-tally {
+  display: flex !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  font: 600 13px/1.4 var(--pk-sans) !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-tally > .is-won { color: var(--pk-up) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-tally > .is-lost { color: var(--pk-down) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-list {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+  overflow: hidden !important;
+  border: 1px solid var(--pk-line) !important;
+  border-radius: 16px !important;
+  background: var(--pk-card) !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-row {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-row + .cam-hist-row { border-top: 1px solid var(--pk-line) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-link {
+  display: grid !important;
+  grid-template-columns: 28px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  border-radius: 0 !important;
+  color: var(--pk-text) !important;
+  text-decoration: none !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-link:focus-visible { outline: 2px solid var(--pk-accent) !important; outline-offset: -3px !important; }
+@media (hover: hover) {
+  html body #mainContent #footballTakes #cpSettleHistory .cam-hist-link:hover { background: var(--pk-soft) !important; }
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-mark {
+  display: grid !important;
+  place-items: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  background: var(--pk-soft) !important;
+  color: var(--pk-muted) !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-mark > svg { width: 16px !important; height: 16px !important; fill: none !important; stroke: currentColor !important; stroke-width: 2.4 !important; stroke-linecap: round !important; stroke-linejoin: round !important; border-radius: 0 !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-row[data-outcome="won"] .cam-hist-mark { background: var(--pk-up-soft) !important; color: var(--pk-up) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-row[data-outcome="lost"] .cam-hist-mark { background: var(--pk-down-soft) !important; color: var(--pk-down) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-body { display: grid !important; gap: 2px !important; min-width: 0 !important; border-radius: 0 !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-body > span { border-radius: 0 !important; overflow-wrap: anywhere !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-author { color: var(--pk-accent) !important; font: 500 12px/1.4 var(--pk-sans) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-choice { color: var(--pk-ink) !important; font: 600 15px/1.35 var(--pk-sans) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-result { display: flex !important; flex-wrap: wrap !important; column-gap: 14px !important; color: var(--pk-muted) !important; font: 400 13px/1.4 var(--pk-sans) !important; font-variant-numeric: tabular-nums !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-odds { color: var(--pk-ink) !important; font: 700 15px/1 var(--pk-sans) !important; font-variant-numeric: tabular-nums !important; }
+
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-odds { text-align: right !important; border-radius: 0 !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-chance { display: block !important; margin: 6px 0 0 !important; color: var(--pk-muted) !important; font: 500 13px/1 var(--pk-sans) !important; border-radius: 0 !important; }
+
+/* ---------- botones y vacío ---------- */
+html body #mainContent #footballTakes #cpSettleHistory :is(.cam-hist-more, .cam-hist-older) {
+  display: block !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  margin: 6px 0 0 !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--pk-accent) !important;
+  font: 600 14px/1 var(--pk-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  cursor: pointer !important;
+}
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-older { border: 1px solid var(--pk-line) !important; }
+html body #mainContent #footballTakes #cpSettleHistory .cam-hist-empty { margin: 0 !important; padding: 32px 16px !important; color: var(--pk-muted) !important; font: 400 15px/1.5 var(--pk-sans) !important; text-align: center !important; }
+
+/* Ordenador: dos columnas de filas. */
+@media (min-width: 900px) {
+  html body #mainContent #footballTakes #cpSettleHistory .cam-hist-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html body #mainContent #footballTakes #cpSettleHistory .cam-hist-row:nth-child(2) { border-top: 0 !important; }
+  html body #mainContent #footballTakes #cpSettleHistory .cam-hist-row:nth-child(even) { border-left: 1px solid var(--pk-line) !important; }
+}
+}

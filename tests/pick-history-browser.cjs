@@ -40,13 +40,17 @@ const server=http.createServer((req,res)=>{
  });
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
  await page.evaluate(()=>document.getElementById('footballTakes').hidden=false);
- await page.waitForSelector('#cpSettleHistory .ae-pick-history-entry');
+ await page.waitForSelector('#cpSettleHistory .cam-hist-row');
  for(const admin of [false,true]){
   await page.evaluate(async admin=>{window.currentAdmin=admin?{id:'editor'}:null;await Promise.all(Array.from({length:12},()=>window.updateAePicksAdmin()));},admin);
-  assert.equal(await page.locator('#cpSettleHistory .ae-pick-history-entry').count(),20);
-  assert.equal(await page.locator('#cpSettleHistory .ae-pick-history-summary').count(),0);
-  assert.equal(await page.locator('#cpSettleHistory .ae-pick-history-card').count(),20);
-  assert.equal(await page.locator('#cpSettleHistory .ae-pick-history-prediction').count(),20);
+  // Historial por días (22 dic 2026): seis filas y «Ver los 20» despliega el día entero.
+  if(await page.locator('#cpSettleHistory .cam-hist-more').innerText()==='Ver los 20'){
+   assert.equal(await page.locator('#cpSettleHistory .cam-hist-row').count(),6);
+   await page.locator('#cpSettleHistory .cam-hist-more').click();
+  }
+  assert.equal(await page.locator('#cpSettleHistory .cam-hist-row').count(),20);
+  assert.equal(await page.locator('#cpSettleHistory .cam-hist-day').count(),1);
+  assert.equal(await page.locator('#cpSettleHistory .cam-hist-tally').innerText().then(t=>t.replace(/\s+/g,' ')),'7 aciertos 7 fallos');
   for(const width of [360,390,640,768,910,911,1366])for(const dark of [false,true]){
    await page.setViewportSize({width,height:1000});await page.evaluate(dark=>document.documentElement.classList.toggle('dark',dark),dark);
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -57,18 +61,13 @@ const server=http.createServer((req,res)=>{
    });
    assert.deepEqual(layout,{separate:true,afterPlates:true,beforeChefs:true,fits:true,noOverflow:true},JSON.stringify({width,dark,admin,layout}));
    const grid=await page.evaluate(()=>{
-    const list=document.querySelector('#cpSettleHistory .ae-pick-history-grid');
-    const cards=[...list.querySelectorAll('.ae-pick-history-card')];
-    // 8 nov: ninguna tarjeta se monta sobre otra y todas miden lo mismo (datos de igual largo).
-    const boxes=cards.map(card=>card.getBoundingClientRect());
+    const list=document.querySelector('#cpSettleHistory .cam-hist-list'),rows=[...list.querySelectorAll('.cam-hist-row')];
+    const boxes=rows.map(row=>row.getBoundingClientRect());
     const separate=boxes.every((a,i)=>boxes.every((b,j)=>j<=i||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
-    const even=new Set(boxes.map(b=>Math.round(b.height))).size===1;
-    const footerDown=cards.every(card=>{const f=card.querySelector('.ae-pick-history-card-bottom').getBoundingClientRect(),c=card.getBoundingClientRect();return c.bottom-f.bottom<20;});
-    return {columns:getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length,scrolls:list.scrollHeight>list.clientHeight+10,hasLinks:cards.every(card=>card.href.includes('pick=')),hasOdds:cards.every(card=>card.querySelector('.ae-pick-history-odds')),noOverflow:list.scrollWidth<=list.clientWidth+1,visible:cards[0].getBoundingClientRect().width>0,separate,even,footerDown};
+    const controls=[...document.querySelectorAll('#cpSettleHistory [data-field]')].map(b=>b.getBoundingClientRect().height);
+    return {columns:new Set(boxes.map(b=>Math.round(b.left))).size,ownScroll:list.scrollHeight>list.clientHeight+2,hasLinks:rows.every(row=>row.querySelector('a').href.includes('pick=')),hasOdds:rows.every(row=>row.querySelector('.cam-hist-odds').textContent==='+240'),noOverflow:list.scrollWidth<=list.clientWidth+1,separate,touch:Math.min(...controls)>=44};
    });
-   const expectedColumns=width<=600?1:width<=720?2:width<=1050?3:4;
-   assert.equal(grid.columns,expectedColumns,JSON.stringify({width,dark,admin,grid}));
-   assert(grid.scrolls&&grid.hasLinks&&grid.hasOdds&&grid.noOverflow&&grid.visible&&grid.separate&&grid.even&&grid.footerDown,JSON.stringify({width,dark,admin,grid}));
+   assert.deepEqual(grid,{columns:width<900?1:2,ownScroll:false,hasLinks:true,hasOdds:true,noOverflow:true,separate:true,touch:true},JSON.stringify({width,dark,admin,grid}));
    const record=await page.evaluate(()=>{
     const el=document.getElementById('aeHomePickHistoric'),r=el.getBoundingClientRect(),c=document.querySelector('.ae-chefs-dual-standings').getBoundingClientRect();
     const card=document.querySelector('#cpFeed > .cp-card'),b=card.getBoundingClientRect();
@@ -83,6 +82,6 @@ const server=http.createServer((req,res)=>{
   }
  }
  assert.deepEqual(errors,[]);
- console.log('PASS: twenty deduplicated historic cards, internal grid scroll, 1–4 columns, even non-overlapping cards, linked selections, no overflow at 360–1366px in day/night. QA: '+qa);
+ console.log('PASS: twenty deduplicated history rows by day, no inner scroll, 1–2 columns, linked Picks, 44px filters, no overflow at 360–1366px in day/night. QA: '+qa);
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
