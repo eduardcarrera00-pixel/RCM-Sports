@@ -103,7 +103,9 @@
 
   // ---------- Lo que se mueve ----------
   function movers(ctx) {
-    return [...ctx.root.children].filter(el => el !== ctx.bar && el.getClientRects().length > 0);
+    // En Hoy de Fútbol, #aeFootballMobileStage no tiene caja propia (display:contents): se mueven sus partes.
+    return [...ctx.root.children].flatMap(el => el !== ctx.bar && getComputedStyle(el).display === 'contents' ? [...el.children] : [el])
+      .filter(el => el !== ctx.bar && el.getClientRects().length > 0);
   }
   const saved = new WeakMap();   // estilos en línea que ya tenía cada bloque, para devolverlos tal cual
   function remember(el) {

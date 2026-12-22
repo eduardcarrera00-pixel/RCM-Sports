@@ -1153,7 +1153,8 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !root.hidden) load(false); });
 
-  window.camTakesOraculo = Object.freeze({ show, reload: () => load(true), openHemeroteca, _state: state });
+  // isOpen y shortTitle: también los usa el Take de Hoy en NFL y Fútbol (cam-sport-hoy.js).
+  window.camTakesOraculo = Object.freeze({ isOpen: t => status(t) === 'open', shortTitle: shortTitleOf, show, reload: () => load(true), openHemeroteca, _state: state });
   // Si la página ya abrió en Takes (?s=takes) antes de este script, se pinta ahora.
   if (document.body.classList.contains('cam-is-takes')) show();
 })();

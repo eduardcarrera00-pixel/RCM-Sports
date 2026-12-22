@@ -326,6 +326,7 @@
     const li = target?.closest?.('li[data-rank-sport]');
     if (!li) return null;
     const cfg = SCOPES[li.dataset.rankSport];
+    if (li.closest('#camHoyRankList')) return li;
     return cfg && li.closest(cfg.section) && cfg.lists.some(sel => li.closest(sel)) ? li : null;
   };
 
@@ -371,6 +372,8 @@
     const group = track.querySelector('.rcm-track-group');
     const width = group?.getBoundingClientRect().width || 0;
     const trackStyle = getComputedStyle(track);
+    // 22 dic 2026: la cinta ya no se mueve sola; el dedo la desliza y se queda donde la dejas.
+    if (trackStyle.animationName === 'none') return;
     trackDurations.set(track, parseFloat(trackStyle.animationDuration) || 40);
     const transform = trackStyle.transform;
     const offset = transform === 'none' ? 0 : -new DOMMatrixReadOnly(transform).m41;

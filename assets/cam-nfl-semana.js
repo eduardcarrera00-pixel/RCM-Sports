@@ -487,7 +487,9 @@
     const mode = phase(weekGames);
     root.dataset.phase = mode;
     fragment.append(header(snap, week, weekGames));
-    const duel = chooseDuel(weekGames, rankIds);
+    // 22 dic 2026: mientras quede algún partido por elegir, el duelo es uno de esos (no uno ya cerrado).
+    const pickable = weekGames.filter(g => q.isOpen?.(g));
+    const duel = chooseDuel(pickable.length ? pickable : weekGames, rankIds);
     paintPrompt(snap, duel, rankIds[0]);
     const score = scoreBlock(snap, games, season, week, rankIds, mode);
     const scoreWeek = score?.dataset.week ? Number(score.dataset.week) : null;
@@ -571,7 +573,7 @@
 
   window.camNflSemana = Object.freeze({ render, _ui: ui, _choose: chooseDuel, _phase: phase });
   function refreshLive() {
-    if (active() && !document.hidden && (document.body.dataset.camTab === 'semana' || document.body.dataset.camSportPage) && ui.liveOpen)
+    if (active() && !document.hidden && (['hoy','semana'].includes(document.body.dataset.camTab) || document.body.dataset.camSportPage) && ui.liveOpen)
       void quiniela()?.refreshLive?.();
   }
   setInterval(refreshLive, 60000);

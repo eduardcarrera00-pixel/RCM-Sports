@@ -64,8 +64,10 @@ SAFE_Y = """(area) => {
   const tops = [document.getElementById('camSectionTabs'), document.getElementById('aeOpinionsTabs')]
     .filter(Boolean).map(e => e.getBoundingClientRect().bottom);
   for (let y = Math.max(120, ...tops) + 30; y < innerHeight - 90; y += 14) {
-    const el = document.elementFromPoint(innerWidth / 2, y);
-    if (el && r.contains(el) && !side(el) && !el.closest('input,textarea,select,[contenteditable],dialog,[role=slider],iframe,video,canvas')) return y;
+    // Con margen: justo al lado de una fila que se desliza, el navegador le da el gesto a la fila.
+    const ok = at => { const el = document.elementFromPoint(innerWidth / 2, at);
+      return el && r.contains(el) && !side(el) && !el.closest('input,textarea,select,[contenteditable],dialog,[role=slider],iframe,video,canvas'); };
+    if (ok(y) && ok(y - 9) && ok(y + 9)) return y;
   }
   return null;
 }"""
@@ -262,7 +264,7 @@ def phone(width, dark):
         page.wait_for_timeout(600)
 
         open_area(page, 'NFL')
-        loop(page, cdp, 'sec', ['noticias', 'semana', 'takes'], f'{where} NFL', url=True)
+        loop(page, cdp, 'sec', ['hoy', 'semana', 'takes', 'noticias'], f'{where} NFL', url=True)
         # Arrastre lento y largo («arrastrar»), y gesto rápido corto: los dos cambian.
         w = page.evaluate('innerWidth')
         before = state(page)['tab']
@@ -278,7 +280,7 @@ def phone(width, dark):
         drag_feel(page, cdp, 'sec', f'{where} NFL', 'Takes', SHOTS / f'{where}-nfl-arrastrando.png' if SHOTS else None)
 
         open_area(page, 'Fútbol')
-        loop(page, cdp, 'sec', ['noticias', 'semana', 'takes'], f'{where} Fútbol', url=True)
+        loop(page, cdp, 'sec', ['hoy', 'semana', 'takes', 'noticias'], f'{where} Fútbol', url=True)
 
         open_area(page, 'Picks')
         loop(page, cdp, 'sec', ['picks', 'chefs', 'historial'], f'{where} Picks', url=True)

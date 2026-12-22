@@ -255,7 +255,7 @@ def choose_quiniela():
         assert page.evaluate("currentCategory") == 'NFL', 'lleva a la NFL'
         st = never_opens(page, 'tarjeta de NFL tras elegir la quiniela', 3500)
         assert st['tab'] == 'semana', f'abre La semana, donde vive la quiniela: {st["tab"]}'
-        assert st['seen'].get('nfl') and not page.locator('#camAgoraWelcome').is_visible()
+        assert not page.locator('#camAgoraWelcome').is_visible()
         assert not page.errors, page.errors
     print('  ok · cuadro de la quiniela: va a la quiniela NFL sin otra ventana encima')
 
@@ -283,7 +283,9 @@ def sections(dark):
     js = ON + DATA + "try{localStorage.setItem('cam_intro_seen_v1', JSON.stringify({bienvenida:'2026-11-18'}))}catch(e){}"
     with fp.full_page(fake_js=js, dark=dark, width=390, height=844, touch=True) as page:
         never_opens(page, 'Inicio ya vista', 2500)
-        go(page, 'NFL')
+        # 22 dic 2026: en NFL y Fútbol la tarjeta no sale sola; se abre con la «i».
+        go(page, 'NFL'); never_opens(page, 'NFL', 2500)
+        page.click('#camSectionTabs > .cam-intro-info')
         st = wait_open(page, f'NFL {tag}')
         assert st['card'] == 'nfl' and st['title'] == 'La NFL, semana a semana', st
         cards(st, ['¿Le ganas al editor?', 'Publica tu Take', 'Lee las noticias'])
@@ -298,7 +300,8 @@ def sections(dark):
         assert st['card'] == 'nfl', st
         page.keyboard.press('Escape'); wait_closed(page, 'Escape')
 
-        go(page, 'Fútbol')
+        go(page, 'Fútbol'); never_opens(page, 'Fútbol', 2500)
+        page.click('#camSectionTabs > .cam-intro-info')
         st = wait_open(page, f'Fútbol {tag}')
         assert st['card'] == 'futbol' and st['title'] == 'El fútbol, jornada a jornada', st
         cards(st, ['Juega la jornada', 'Publica tu Take', 'Lee las noticias'])
@@ -327,10 +330,10 @@ def sections(dark):
         shot(page, f'actualidad-{tag}')
         page.click('#camIntro .cam-intro-close'); wait_closed(page, 'la ×')
 
-        # Ya vistas: volver a NFL no la repite.
+        # Volver a NFL tampoco la saca.
         go(page, 'NFL'); never_opens(page, 'NFL otra vez', 2500)
         st = state(page)
-        assert all(st['seen'].get(k) for k in ('nfl', 'futbol', 'picks', 'actualidad')), st['seen']
+        assert all(st['seen'].get(k) for k in ('picks', 'actualidad')), st['seen']
         assert not page.errors, page.errors
     print(f'  ok · tarjetas de sección {tag}: datos reales, botones, «i» y cierres')
 
@@ -349,9 +352,9 @@ def swipe_down(page):
 def deep_link_and_swipe_hint():
     with fp.full_page(fake_js=ON + DATA, width=390, height=844, touch=True) as page:
         base = page.url.split('?')[0]
-        page.goto(base + '?s=nfl', wait_until='load'); page.wait_for_timeout(600)
-        st = wait_open(page, 'enlace a NFL')
-        assert st['card'] == 'nfl', f'con enlace a una sección sale su tarjeta, no la bienvenida: {st["card"]}'
+        page.goto(base + '?s=picks', wait_until='load'); page.wait_for_timeout(600)
+        st = wait_open(page, 'enlace a Picks')
+        assert st['card'] == 'picks', f'con enlace a una sección sale su tarjeta, no la bienvenida: {st["card"]}'
         page.wait_for_timeout(2500)
         assert not state(page)['swipeHint'], 'el aviso de «desliza» no sale encima de la tarjeta'
         page.click('#camIntro .cam-intro-secondary'); wait_closed(page, 'Ahora no')

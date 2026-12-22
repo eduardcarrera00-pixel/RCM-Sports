@@ -39,16 +39,18 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
 })();
 """
 
-SPORT_TABS = ['semana', 'takes', 'noticias']
+SPORT_TABS = ['hoy', 'semana', 'takes', 'noticias']
 # Módulos que deben verse (True) u ocultarse (False) en cada pestaña.
 SPORT_EXPECT = {
+    'hoy': {'#camFootballSemana': True, '#aeSportLatestNews': True, '#QUINIELA': False, '#freeTakesFeed': False, '#aeSportTakeRanking': False, '#RANK': False},
     'noticias': {'#articlesGrid': True, '#aeSportLatestNews': True, '#freeTakes': False, '#RANK': True},
     'takes': {'#freeTakesTitle': True, '#aeSportTakeLeaders': True, '#freeTakesFeed': True, '#aeSportTakeRanking': True, '#aeNflTwinRankings': True,
               '#QUINIELA': False, '#aeSeasonPredictions': False, '#articlesGrid': False, '#RANK': False},
     'semana': {'#camFootballSemana': True, '#QUINIELA': True, '#freeTakesTitle': False, '#aeSportTakeRanking': False, '#articlesGrid': False, '#RANK': False},
 }
-NFL_TABS = ['semana', 'takes', 'noticias']
+NFL_TABS = ['hoy', 'semana', 'takes', 'noticias']
 NFL_EXPECT = {
+    'hoy': {'#camNflSemana': True, '#aeSportLatestNews': True, '#QUINIELA': False, '#freeTakesFeed': False, '#aeSportTakeRanking': False, '#RANK': False},
     'semana': {'#camNflSemana': True, '#QUINIELA': True, '#freeTakesTitle': False, '#aeSportTakeRanking': False, '#articlesGrid': False, '#RANK': False},
     'takes': {**SPORT_EXPECT['takes'], '#camNflSemana': False},
     'noticias': {'#articlesGrid': True, '#aeSportLatestNews': True, '#freeTakes': False, '#camNflSemana': False, '#RANK': True},

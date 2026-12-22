@@ -16,10 +16,11 @@ FAKE = FIX + ";window.__fake.tables.articles.push(%s);try{sessionStorage.setItem
 
 def hover(page, track, team_id, click=False):
     page.evaluate("s=>{document.querySelector(s).scrollIntoView({block:'center'});window.scrollBy(0,-120)}", track)
-    # Carrusel quieto, con el equipo buscado en el centro de su franja, para apuntar sin carreras.
-    page.evaluate("""([s,id])=>{const t=document.querySelector(s);t.style.animation='none';t.style.transform='none';
-      const li=t.querySelector('li[data-team-id="'+id+'"]'),v=t.parentElement.getBoundingClientRect(),r=li.getBoundingClientRect();
-      t.style.transform='translateX('+Math.round((v.left+v.width/2)-(r.left+r.width/2))+'px)'}""", [track, team_id])
+    # Con el equipo buscado en el centro de su franja, para apuntar sin carreras.
+    # 22 dic 2026: la cinta ya no se mueve sola; en el teléfono se desliza y en el ordenador se ven los diez.
+    page.evaluate("""([s,id])=>{const t=document.querySelector(s),view=t.parentElement;
+      const li=t.querySelector('li[data-team-id="'+id+'"]'),v=view.getBoundingClientRect(),r=li.getBoundingClientRect();
+      view.scrollLeft+=Math.round((r.left+r.width/2)-(v.left+v.width/2))}""", [track, team_id])
     page.wait_for_timeout(300)
     vw = page.viewport_size['width']
     boxes = [b for b in (l.bounding_box() for l in page.locator(f'{track} li[data-team-id="{team_id}"]').all()) if b]

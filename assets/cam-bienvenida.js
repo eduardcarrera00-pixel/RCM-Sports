@@ -563,7 +563,8 @@
     if (dialog?.open) return;
     let kind = '';
     if (where === 'inicio') kind = welcomeEligible && !seen('bienvenida') ? 'bienvenida' : '';
-    else if (where && !seen(where)) kind = where;
+    // 22 dic 2026: en NFL y Fútbol ya no sale sola (la pestaña Hoy enseña lo mismo); queda en la «i».
+    else if (where && !['nfl', 'futbol'].includes(where) && !seen(where)) kind = where;
     if (!kind) return;
     plan = { kind, area: where, until: 0, timer: 0 };
     arm();

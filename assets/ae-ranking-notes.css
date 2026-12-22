@@ -138,13 +138,24 @@ html.dark .ae-rank-note-body .ae-rank-note-figure{
       animation-play-state:paused!important;
     }
   }
-  @media (prefers-reduced-motion:reduce) {
-    :is(#rankingTrack,#championsTrack).rcm-track {
-      animation:none!important;
-      transform:none!important;
+  /* 22 dic 2026 (pedido de Eduard): los Power Rankings no se mueven solos. En el teléfono la
+     tira se desliza con el dedo; en el ordenador se ven los diez en dos filas. */
+  :is(#rankingTrack,#championsTrack).rcm-track {
+    animation:none!important;
+    transform:none!important;
+    will-change:auto!important;
+  }
+  :is(#rankingTrack,#championsTrack) > .rcm-track-group:nth-child(2),
+  #rankingPause {
+    display:none!important;
+  }
+  @media (min-width:761px) {
+    :is(#rankingViewport,#championsViewport).rcm-ticker {height:auto!important;max-height:none!important;overflow:visible!important}
+    :is(#rankingTrack,#championsTrack).rcm-track {display:block!important;width:100%!important;min-width:0!important;height:auto!important}
+    :is(#rankingTrack,#championsTrack) > .rcm-track-group:first-child {
+      display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%!important;min-width:0!important;height:auto!important;
     }
-    :is(#rankingTrack,#championsTrack) > .rcm-track-group:nth-child(2) {
-      display:none!important;
-    }
+    :is(#rankingTrack,#championsTrack) > .rcm-track-group:first-child > .rcm-team {width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:66px!important;padding:6px 10px!important;gap:8px!important}
+    :is(#rankingTrack,#championsTrack) > .rcm-track-group:first-child .ae-team-name {display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;font-size:13px!important;line-height:1.25!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important;padding-right:7px!important;-webkit-line-clamp:none!important}
   }
 }

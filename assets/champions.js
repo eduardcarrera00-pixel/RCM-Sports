@@ -187,12 +187,15 @@
             if (!db) throw new Error('Sin conexión con los datos publicados.');
             const [editionResult, clubsResult] = await Promise.all([
                 db.from('champions_rankings').select('id,edition,team_ids,published_at,season')
-                    .eq('season', SEASON).order('published_at', {ascending:false}).range(0,1),
+                    .eq('season', SEASON).order('published_at', {ascending:false}).range(0,9),
                 db.from('champions_clubs').select('id,name,logo,season').eq('season', SEASON)
             ]);
             if (editionResult.error || clubsResult.error) throw editionResult.error || clubsResult.error;
             latest = editionResult.data?.[0] || null;
-            previousTeamIds = editionResult.data?.[1]?.team_ids || null;
+            // Volver a guardar la misma lista (una corrección) no es una edición nueva: se compara
+            // con la última que era distinta, como en la NFL (rankingPreviousEdition).
+            const same = ids => Array.isArray(ids) && Array.isArray(latest?.team_ids) && ids.join(',') === latest.team_ids.join(',');
+            previousTeamIds = (editionResult.data || []).slice(1).find(row => Array.isArray(row.team_ids) && row.team_ids.length === 10 && !same(row.team_ids))?.team_ids || null;
             clubs = new Map((clubsResult.data || []).map(c => [String(c.id), c]));
             render();
         } catch(error) {

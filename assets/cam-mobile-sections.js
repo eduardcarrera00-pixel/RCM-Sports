@@ -1,8 +1,8 @@
 /* CAM SPORTS — phone section tabs and addresses.
-   Inside NFL: Noticias · La semana · Takes (4 nov 2026: La semana holds the
+   Inside NFL: Hoy · Quiniela · Takes · Noticias (4 nov 2026: La semana, now «Quiniela», holds the
    quiniela, the duel of the week and the scores; Power Rankings lives in Noticias;
    ?v=quiniela still works and opens it).
-   Inside Fútbol: Noticias · La semana · Takes, with the same saved quiniela
+   Inside Fútbol: Hoy · Quiniela · Takes · Noticias, with the same saved quiniela
    and its competition selector. Both scoreboards close La semana.
    Inside Picks: Picks · Chefs · Historial (9 nov 2026, pedido del dueño).
    A sticky bar at the top of the section shows one part at a time (the hiding
@@ -19,8 +19,9 @@
   if (!main || typeof window.filterByCategory !== 'function' || !window.matchMedia) return;
 
   const mobile = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
-  // NFL y Fútbol: Noticias abre la sección; Power Rankings pertenece a Noticias.
-  const NFL_TABS = [['noticias', 'Noticias'], ['semana', 'La semana'], ['takes', 'Takes']];
+  // 22 dic 2026 (pedido de Eduard): NFL y Fútbol abren en Hoy, con el mismo orden en las dos:
+  // ¿Quién gana? → el Take → Power Rankings → Noticias (assets/cam-sport-hoy.js). Lo demás sigue en su pestaña.
+  const NFL_TABS = [['hoy', 'Hoy'], ['semana', 'Quiniela'], ['takes', 'Takes'], ['noticias', 'Noticias']];
   // Old addresses keep working: ?v=clasificacion now opens Takes.
   const OLD_TABS = { clasificacion: 'takes' };
   const SECTIONS = {
@@ -59,6 +60,9 @@
       picks: '#aePicksTopPair, #aeWeeklyPickAdmin, #camWeeklyResultsAdmin, #communityPicks'
     }
   };
+
+  // Hoy enseña partes que también viven en otra pestaña: si ya se ven, no hace falta cambiar.
+  const HOY = '#camHoy, #camNflSemana, #camFootballSemana, #heroSection, #aeNewsHeadingRow, #aeSportLatestNews, #articlesGrid, #aeSportAllNewsFooter';
 
   const chosen = new Map();   // section → last tab chosen in this visit
   let applyingUrl = false;
@@ -255,6 +259,7 @@
     const cat = category();
     const section = sectionOf(cat);
     if (!section || !(element instanceof Element) || (!mobile.matches && section.group === 'sport')) return;
+    if (tabOf(cat) === 'hoy' && element.closest(HOY)) return;
     const owners = OWNERS[section.owners || section.group];
     for (const [tab, selector] of Object.entries(owners)) {
       if (element.closest(selector)) {

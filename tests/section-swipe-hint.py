@@ -5,7 +5,7 @@ caso abre un navegador nuevo: es como alguien que llega por primera vez.
 
 Cubre:
   · teléfono táctil (390 px, día y noche): al entrar en NFL, tras 1,5 s sin
-    tocar nada, el contenido amaga hacia la izquierda y asoma «La semana ›»
+    tocar nada, el contenido amaga hacia la izquierda y asoma «Quiniela ›»
     (NFL y Fútbol abren en Noticias desde el 14 nov); luego
     todo vuelve a su sitio, sin estilos en línea ni desbordamiento lateral;
   · en la misma visita no se repite antes de 45 s (Picks después no lo enseña);
@@ -116,7 +116,7 @@ def first_visit(dark):
         st = page.evaluate(STATE)
         assert not st['hinting'], f'{where}: salió antes de 1,5 s'
         st = wait_hint(page, where)
-        assert st['peek'] and 'La semana' in st['peek']['text'] and not st['peek']['ready'], f'{where}: aviso {st["peek"]}'
+        assert st['peek'] and 'Quiniela' in st['peek']['text'] and not st['peek']['ready'], f'{where}: aviso {st["peek"]}'
         assert st['moved'] and all(-30 <= m['x'] <= -4 for m in st['moved']), f'{where}: el contenido no amagó {st["moved"]}'
         if SHOTS: page.screenshot(path=str(SHOTS / f'{where.replace(" ", "-")}-nfl.png'))
         st = clean(page, where)
@@ -151,7 +151,7 @@ def interactions():
         page.wait_for_timeout(1100)
         assert not page.evaluate(STATE)['hinting'], 'tocar no retrasó el aviso'
         st = wait_hint(page, 'tras bajar la página', within=3000)
-        assert st['peek'] and 'La semana' in st['peek']['text'], st
+        assert st['peek'] and 'Quiniela' in st['peek']['text'], st
         # Tocar durante el amago lo quita al momento.
         touch(cdp, 'touchStart', [(200, 420)])
         page.wait_for_timeout(60)
@@ -159,7 +159,7 @@ def interactions():
         assert not st['hinting'] and not st['moved'] and not st['peek'], f'tocar no quitó el aviso {st}'
         touch(cdp, 'touchEnd', [])
         page.wait_for_timeout(300)
-        assert page.evaluate("document.body.dataset.camTab") == 'noticias', 'el toque cambió de apartado'
+        assert page.evaluate("document.body.dataset.camTab") == 'hoy', 'el toque cambió de apartado'
         assert not page.errors, page.errors
         print('ok toques')
 
@@ -229,7 +229,7 @@ def returning():
     with fp.full_page(fake_js=seed(js), width=390, height=800, touch=True, clock=True) as page:
         open_area(page, 'NFL')
         st = wait_hint(page, 'vuelve y ya sabe')
-        assert st['peek'] and 'La semana' in st['peek']['text'] and st['moved'], f'vuelve y ya sabe: {st}'
+        assert st['peek'] and 'Quiniela' in st['peek']['text'] and st['moved'], f'vuelve y ya sabe: {st}'
         if SHOTS: page.screenshot(path=str(SHOTS / 'vuelve-otro-dia.png'))
         st = clean(page, 'vuelve y ya sabe')
         assert st['shown']['count'] == 4 and st['visit']['n'] == 2 and st['learned'] == '1', f'vuelve y ya sabe: {st}'
@@ -249,7 +249,7 @@ def returning():
     with fp.full_page(fake_js=seed(js), width=390, height=800, touch=True) as page:
         open_area(page, 'Fútbol')
         st = wait_hint(page, 'pestaña de ayer')
-        assert st['peek'] and 'La semana' in st['peek']['text'], f'pestaña de ayer: {st}'
+        assert st['peek'] and 'Quiniela' in st['peek']['text'], f'pestaña de ayer: {st}'
         st = clean(page, 'pestaña de ayer')
         assert st['visit']['n'] == 2 and st['shown']['count'] == 3, f'pestaña de ayer: {st}'
         print('ok pestaña abierta desde ayer (al recargar)')
@@ -265,7 +265,7 @@ def returning():
         no_hint(page, 'sin recargar · antes de volver', wait=2500)
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")   # vuelve a la pestaña
         st = wait_hint(page, 'sin recargar · al día siguiente')
-        assert st['peek'] and 'La semana' in st['peek']['text'], f'sin recargar: {st}'
+        assert st['peek'] and 'Quiniela' in st['peek']['text'], f'sin recargar: {st}'
         st = clean(page, 'sin recargar · al día siguiente')
         assert st['shown']['count'] == 3 and st['visit']['n'] == 2, f'sin recargar: {st}'
         # Volver otra vez el mismo día: nada.
@@ -285,7 +285,7 @@ def last_time():
         no_hint(page, '45 s · a los 30 s', wait=2500)
         page.clock.fast_forward('00:20')
         st = wait_hint(page, '45 s · última vez')
-        assert st['peek'] and 'La semana' in st['peek']['text'] and st['moved'], f'45 s: {st}'
+        assert st['peek'] and 'Quiniela' in st['peek']['text'] and st['moved'], f'45 s: {st}'
         st = clean(page, '45 s · última vez')
         assert st['visit']['n'] == 2 and st['shown']['count'] == 1, f'45 s: la última vez no debe contar como otra visita {st}'
         page.clock.fast_forward('06:00')
@@ -304,7 +304,7 @@ def last_time():
         no_hint(page, '45 s · en Inicio', wait=2500)
         open_area(page, 'Fútbol')
         st = wait_hint(page, '45 s · al volver a entrar')
-        assert st['peek'] and 'La semana' in st['peek']['text'], f'45 s al volver: {st}'
+        assert st['peek'] and 'Quiniela' in st['peek']['text'], f'45 s al volver: {st}'
         clean(page, '45 s · al volver a entrar')
         print('ok última vez al volver')
 

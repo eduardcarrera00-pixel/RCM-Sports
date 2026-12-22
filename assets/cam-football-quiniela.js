@@ -85,7 +85,9 @@
   };
 
   let games=[],teams=new Map(),user=null,mine=new Map(),draft=new Map();
-  // Fútbol abre en la Liga MX (primera del selector y la de la Liguilla); si no tiene partidos, la primera que tenga.
+  // 22 dic 2026: Fútbol abre en la liga del próximo partido abierto (una liga ya terminada no da nada que jugar).
+  // Si la persona elige una liga, se respeta. Sin partidos abiertos: Liga MX o la primera que tenga calendario.
+  let leagueChosen=false;
   let competition='ligamx',season=seasonGuess(),matchday=1,dayKey=null;
   let scope='all',showAll=false,loading=false,loaded=false,saving=false,request=0,rankingRequest=0;
   let loadError='',changingCompetition=false,competitionRequest=0,mineRequest=0;
@@ -149,6 +151,11 @@
       if(ticket!==request)return;
       games=fixtures||[];
       teams=new Map((squads||[]).map(team=>[team.id,team]));
+      if(!leagueChosen){
+        const next=games.filter(g=>isOpen(g)&&COMPETITIONS.some(c2=>c2.id===g.competition))
+          .sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff))[0];
+        if(next)competition=next.competition;
+      }
       if(!games.some(g=>g.competition===competition))
         competition=COMPETITIONS.find(c2=>games.some(g=>g.competition===c2.id))?.id||competition;
       if(games.length&&!seasons().includes(season))season=seasons()[0]||season;
@@ -240,6 +247,7 @@
   }
   async function selectCompetition(id){
     if(!COMPETITIONS.some(c=>c.id===id))return false;
+    leagueChosen=true;
     if(competition===id&&!changingCompetition)return true;
     const finishEntrance=window.camPageLoader?.begin?.();
     const ticket=++competitionRequest;
