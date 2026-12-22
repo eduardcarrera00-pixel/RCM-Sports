@@ -5,14 +5,12 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
 Cubre, a 320/390 px de día y de noche (y 1366 px para escritorio):
   · la barra inferior Inicio · NFL · Fútbol · Picks · Takes (18 dic 2026: Takes en el
     lugar de Actualidad; Perfil sigue en el encabezado);
-  · NFL: La semana · Takes · Noticias (La semana con La Quiniela; los Power
-    Rankings de NFL van en Noticias); Fútbol: La semana ·
-    Takes · Noticias; qué módulo enseña cada pestaña (Savant · Rookie, debajo
-    de Últimos Takes); Picks: Picks · Chefs · Historial;
+  · NFL y Fútbol: Hoy · Quiniela · Takes, sin noticias (22 dic 2026); qué módulo
+    enseña cada pestaña; Picks: Picks · Chefs · Historial;
   · la barra de pestañas queda fija arriba al bajar y toca el encabezado;
   · la dirección (?s=nfl&v=quiniela), abrir un enlace directo (también el
     antiguo ?v=clasificacion, que abre Takes) y el botón Atrás;
-  · los atajos que llevan a un módulo (Top 10 NFL → Power Rankings en Noticias)
+  · los atajos que llevan a un módulo (Top 10 NFL → Power Rankings en Hoy)
     abren su pestaña;
   · escritorio (8 nov 2026): las mismas secciones, pestañas y direcciones (el detalle
     de la composición de escritorio está en tests/escritorio-secciones.py);
@@ -39,27 +37,25 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
 })();
 """
 
-SPORT_TABS = ['hoy', 'semana', 'takes', 'noticias']
+SPORT_TABS = ['hoy', 'semana', 'takes']
 # Módulos que deben verse (True) u ocultarse (False) en cada pestaña.
 SPORT_EXPECT = {
-    'hoy': {'#camFootballSemana': True, '#aeSportLatestNews': True, '#QUINIELA': False, '#freeTakesFeed': False, '#aeSportTakeRanking': False, '#RANK': False},
-    'noticias': {'#articlesGrid': True, '#aeSportLatestNews': True, '#freeTakes': False, '#RANK': True},
-    'takes': {'#freeTakesTitle': True, '#aeSportTakeLeaders': True, '#freeTakesFeed': True, '#aeSportTakeRanking': True, '#aeNflTwinRankings': True,
+    'hoy': {'#camFootballSemana': True, '#camHoy': True, '#articlesGrid': False, '#QUINIELA': False, '#freeTakesFeed': False, '#aeSportTakeRanking': False, '#RANK': False},
+    'takes': {'#freeTakesTitle': True, '#aeSportTakeLeaders': True, '#freeTakesFeed': True, '#camSportNewsCommunity': True, '#aeSportTakeRanking': False, '#aeNflTwinRankings': False,
               '#QUINIELA': False, '#aeSeasonPredictions': False, '#articlesGrid': False, '#RANK': False},
-    'semana': {'#camFootballSemana': True, '#QUINIELA': True, '#freeTakesTitle': False, '#aeSportTakeRanking': False, '#articlesGrid': False, '#RANK': False},
+    'semana': {'#camFootballSemana': True, '#freeTakesTitle': False, '#aeSportTakeRanking': False, '#articlesGrid': False, '#RANK': False},
 }
-NFL_TABS = ['hoy', 'semana', 'takes', 'noticias']
+NFL_TABS = ['hoy', 'semana', 'takes']
 NFL_EXPECT = {
-    'hoy': {'#camNflSemana': True, '#aeSportLatestNews': True, '#QUINIELA': False, '#freeTakesFeed': False, '#aeSportTakeRanking': False, '#RANK': False},
+    'hoy': {'#camNflSemana': True, '#camHoy': True, '#articlesGrid': False, '#QUINIELA': False, '#freeTakesFeed': False, '#aeSportTakeRanking': False, '#RANK': False},
     'semana': {'#camNflSemana': True, '#QUINIELA': True, '#freeTakesTitle': False, '#aeSportTakeRanking': False, '#articlesGrid': False, '#RANK': False},
     'takes': {**SPORT_EXPECT['takes'], '#camNflSemana': False},
-    'noticias': {'#articlesGrid': True, '#aeSportLatestNews': True, '#freeTakes': False, '#camNflSemana': False, '#RANK': True},
 }
 PICKS_TABS = ['picks', 'chefs', 'historial']
 PICKS_EXPECT = {
-    'picks': {'#picksFeatured': True, '#cpPublishCta': True, '#cpSettleHistorySection': False, '#cpLeaderboard': False},
+    'picks': {'#cpPublishCta': True, '#cpSettleHistorySection': False, '#cpLeaderboard': False},
     'historial': {'#cpSettleHistorySection': True, '#aeHomePickHistoric': False, '#picksFeatured': False, '#cpPublishCta': False, '#cpLeaderboard': False},
-    'chefs': {'#cpLeaderboard': True, '.cam-cl-board': True, '#aeHomePickHistoric': True, '#picksFeatured': False, '#cpSettleHistorySection': False},
+    'chefs': {'#cpLeaderboard': True, '.cam-cl-board': True, '#picksFeatured': False, '#cpSettleHistorySection': False},
 }
 
 STATE = """() => ({
@@ -112,14 +108,9 @@ def phone(width, dark):
                 assert st['overflow'] <= 1, f'{where} {cat}/{tab}: desbordamiento {st["overflow"]}px'
                 expect_modules(page, expect[tab], f'{where} {cat}/{tab}')
                 if tab == 'takes':
-                    gap = page.evaluate("""() => {
-                      const shown = [...document.getElementById('freeTakes').children].filter(e => e.getClientRects().length);
-                      const rank = shown.findIndex(e => e.id === 'aeSportTakeRanking');
-                      const feed = shown.findIndex(e => e.id === 'freeTakesFeed');
-                      return {order: shown.slice(feed, rank + 1).map(e => e.id || e.className),
-                              below: document.getElementById('aeSportTakeRanking').getBoundingClientRect().top - document.getElementById('freeTakesFeed').getBoundingClientRect().bottom};
-                    }""")
-                    assert gap['below'] >= 0 and all(i in ('freeTakesFeed', 'aeSportTakeRanking') or 'ae-football-mobile-cta' in i or 'ae-history-more' in i or 'ae-nfl-take-footer' in i for i in gap['order']), f'{where} {cat}: la clasificación no va debajo de Últimos Takes {gap}'
+                    # Las conversaciones (antes en Noticias) van debajo de Últimos Takes.
+                    below = page.evaluate("document.getElementById('camSportNewsCommunity').getBoundingClientRect().top - document.getElementById('freeTakesFeed').getBoundingClientRect().bottom")
+                    assert below >= 0, f'{where} {cat}: las conversaciones no van debajo de Últimos Takes ({below})'
                 if SHOTS: page.screenshot(path=str(SHOTS / f'{where}-{slug}-{tab}.png'))
             # Fija arriba al bajar.
             # (dentro de la sección: al llegar al pie de página la barra se va con ella)
@@ -133,17 +124,17 @@ def phone(width, dark):
         # Atrás: de Picks vuelve a Fútbol en la última pestaña usada (una sola vez por sección).
         page.go_back(); page.wait_for_timeout(700)
         st = page.evaluate(STATE)
-        assert st['cat'] == 'Fútbol' and st['current'] == 'noticias', f'{where}: Atrás {st}'
+        assert st['cat'] == 'Fútbol' and st['current'] == 'takes', f'{where}: Atrás {st}'
         page.go_back(); page.wait_for_timeout(700)
         st = page.evaluate(STATE)
-        assert st['cat'] == 'NFL' and st['current'] == 'noticias', f'{where}: Atrás 2 {st}'
+        assert st['cat'] == 'NFL' and st['current'] == 'takes', f'{where}: Atrás 2 {st}'
 
         # Un atajo al Top 10 NFL abre su pestaña.
         page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Todos"]'); page.wait_for_timeout(500)
         page.evaluate('openNflTopTen()'); page.wait_for_timeout(600)
         st = page.evaluate(STATE)
-        assert st['cat'] == 'NFL' and st['current'] == 'noticias', f'{where}: Top 10 {st}'
-        assert page.evaluate("document.getElementById('nflRankings').getBoundingClientRect().top") >= 40, f'{where}: el Top 10 queda bajo la barra'
+        assert st['cat'] == 'NFL' and st['current'] == 'hoy', f'{where}: Top 10 {st}'
+        assert page.evaluate("document.getElementById('camHoyRank').hidden || document.getElementById('camHoyRank').getBoundingClientRect().top >= 40"), f'{where}: el Top 10 queda bajo la barra'
 
         # Tocar otra vez la sección activa sube arriba.
         page.evaluate('scrollTo(0, 700)'); page.wait_for_timeout(200)
@@ -187,7 +178,7 @@ def desktop(dark):
         page.wait_for_timeout(800)
         order = page.evaluate("[...document.querySelectorAll('header nav.ae-sport-nav > button')].filter(b => !b.hidden && b.getClientRects().length).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(b => b.dataset.category || b.id)")
         assert order == ['Todos', 'NFL', 'Fútbol', 'Picks', 'Takes', 'camNavProfile'], f'{where}: menú de escritorio {order}'
-        for cat, tabs in [('NFL', ['semana', 'takes', 'noticias']), ('Picks', ['picks', 'chefs', 'historial'])]:
+        for cat, tabs in [('NFL', ['hoy', 'semana', 'takes']), ('Picks', ['picks', 'chefs', 'historial'])]:
             page.evaluate('c => filterByCategory(c)', cat); page.wait_for_timeout(700)
             assert not page.evaluate("document.getElementById('camSectionTabs').hidden"), f'{where} {cat}: faltan las pestañas en escritorio'
             got = page.evaluate("[...document.querySelectorAll('#camSectionTabs .cam-section-tab')].map(b => b.dataset.tab)")

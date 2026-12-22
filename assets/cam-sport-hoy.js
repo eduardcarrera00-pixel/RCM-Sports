@@ -3,7 +3,8 @@
      1. ¿Quién gana?: el duelo de cam-nfl-semana.js / cam-football-semana.js, sin tocar.
      2. El Take: un solo Take abierto de ese deporte (cam-take-boleto.js).
      3. Power Rankings: los cinco primeros en una lista quieta; el resto, al tocar «Ver los diez».
-     4. Noticias del deporte (las de siempre).
+        Con el modo edición encendido, los admins tienen aquí «Editar ranking».
+   Sin noticias (pedido de Eduard, mismo día): se leen en Inicio.
    Este archivo solo pinta el enlace a la quiniela, el hueco del Take y la lista (#camHoy). El orden y lo
    que se ve en cada pestaña están en cam-sport-hoy.css. La lista copia el ranking publicado
    (#rankingList / #championsList): ni otra consulta ni posiciones propias. */
@@ -14,8 +15,8 @@
   if (!main || !takesRoot || document.getElementById('camHoy')) return;
 
   const SPORTS = {
-    nfl: { title: 'El Take de la NFL', takes: ['nfl'], list: 'rankingList', edition: 'rankingEdition', ranking: 'Power Rankings' },
-    futbol: { title: 'El Take del fútbol', takes: ['football', 'laliga', 'premier', 'ligamx', 'champions'], list: 'championsList', edition: 'championsEdition', ranking: 'Power Rankings' }
+    nfl: { title: 'El Take de la NFL', takes: ['nfl'], list: 'rankingList', edition: 'rankingEdition', edit: 'rankingEditButton', ranking: 'Power Rankings' },
+    futbol: { title: 'El Take del fútbol', takes: ['football', 'laliga', 'premier', 'ligamx', 'champions'], list: 'championsList', edition: 'championsEdition', edit: 'championsEditButton', ranking: 'Power Rankings' }
   };
   const el = (tag, cls, text, attrs) => {
     const n = document.createElement(tag);
@@ -38,7 +39,7 @@
   // Un boleto por deporte (cam-take-boleto.js); solo se ve el de la sección abierta.
   const boletos = Object.fromEntries(Object.entries(SPORTS).map(([key, cfg]) =>
     [key, window.camTakeBoleto?.create({ id: 'camHoyTake-' + key, title: cfg.title, sports: cfg.takes, active: () => sportNow() === key })]).filter(([, b]) => b));
-  const rankBox = el('section', 'cam-hoy-rank', null, { 'aria-labelledby': 'camHoyRankTitle' });
+  const rankBox = el('section', 'cam-hoy-rank', null, { id: 'camHoyRank', 'aria-labelledby': 'camHoyRankTitle' });
   rankBox.hidden = true;
   root.append(all, ...Object.values(boletos).map(b => b.node), rankBox);
   takesRoot.after(root);
@@ -74,6 +75,7 @@
       const copy = row.cloneNode(true);
       copy.removeAttribute('id');
       copy.classList.remove('ae-rank-note-anchor');
+      copy.tabIndex = 0;   // con teclado, Enter abre la nota del equipo (ae-ranking-notes.js)
       for (const img of copy.querySelectorAll('img')) {
         const emblem = img.closest('.ae-team-emblem');
         img.addEventListener('load', () => emblem?.classList.add('ae-logo-loaded'));
@@ -83,6 +85,18 @@
       list.append(copy);
     }
     rankBox.replaceChildren(head, list);
+    // El editor de siempre: solo existe para admins y cam-global-edit.css lo enseña en modo edición.
+    const edit = document.getElementById(cfg.edit);
+    if (edit && !edit.classList.contains('hidden')) rankBox.append(button('cam-hoy-more cam-hoy-edit', edit.textContent.trim(), () => edit.click()));
+  }
+  // Los accesos al Top 10 («Ver Top 10», la «i») llegan aquí en el teléfono, con los diez abiertos.
+  function openRanking() {
+    if (!document.body.dataset.camTabs || !SPORTS[document.body.dataset.camSection]) return false;
+    window.camSectionTabs?.select('hoy', { scroll: false });
+    state.ranksOpen[document.body.dataset.camSection] = true;
+    paintRank();
+    if (!rankBox.hidden) rankBox.scrollIntoView({ block: 'start' });
+    return true;
   }
 
   /* ---------- Cuándo se pinta ---------- */
@@ -97,10 +111,12 @@
     });
   }
   new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['data-cam-tab', 'data-cam-section'] });
-  for (const { list } of Object.values(SPORTS)) {
+  for (const { list, edit } of Object.values(SPORTS)) {
     const source = document.getElementById(list);
     if (source) new MutationObserver(schedule).observe(source, { childList: true });
+    const editor = document.getElementById(edit);
+    if (editor) new MutationObserver(schedule).observe(editor, { attributes: true, attributeFilter: ['class'] });
   }
-  window.camSportHoy = Object.freeze({ refresh: schedule, _state: state });
+  window.camSportHoy = Object.freeze({ refresh: schedule, openRanking, _state: state });
   schedule();
 })();

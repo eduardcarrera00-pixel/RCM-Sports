@@ -5,8 +5,7 @@ toques reales enviados por el protocolo del navegador: el gesto pasa por el
 mismo camino que en un teléfono, con el desplazamiento de la página incluido.
 
 Cubre, a 390 px de día y de noche y a 320 px:
-  · NFL y Fútbol: Noticias → La semana → Takes → Noticias (vuelta) y hacia atrás
-    (abren en Noticias desde el 14 nov);
+  · NFL y Fútbol: Hoy → Quiniela → Takes → Hoy (vuelta) y hacia atrás;
   · Picks: Picks → Chefs → Historial → Picks; Actualidad: Todas → NFL → Fútbol →
     Colegial → Ciclismo → Todas, y hacia atrás;
   · la dirección (?s=nfl&v=takes) cambia igual que al tocar la pestaña;
@@ -59,7 +58,7 @@ STATE = """() => {
 SAFE_Y = """(area) => {
   const r = area === 'act' ? document.getElementById('aeOpinions') : document.getElementById('mainContent');
   const side = el => { for (let e = el; e; e = e.parentElement) {
-    if (e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true;
+    if (e.matches('.cam-football-leagues') || e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true;   // la fila de ligas se desliza en los teléfonos estrechos
     if (e === r) break; } return false; };
   const tops = [document.getElementById('camSectionTabs'), document.getElementById('aeOpinionsTabs')]
     .filter(Boolean).map(e => e.getBoundingClientRect().bottom);
@@ -231,6 +230,7 @@ def drag_feel(page, cdp, area, where, expect_label=None, shot=None):
 
 def repaint_mid_gesture(page, cdp, area, where):
     """El bloque bajo el dedo se repinta (sale de la página) a mitad del gesto: el gesto termina bien."""
+    page.evaluate("scrollTo(0, 0)")   # con datos de prueba, Hoy es corta y podía quedar en el pie
     w = page.evaluate('innerWidth')
     before = state(page)['tab']
     x0 = w * 0.8
@@ -259,14 +259,13 @@ def repaint_mid_gesture(page, cdp, area, where):
 
 def phone(width, dark):
     where = f'{width}-{"noche" if dark else "dia"}'
-    with fp.full_page(fake_js=FAKE, dark=dark, width=width, height=800, touch=True) as page:
-        cdp = page.context.new_cdp_session(page)
-        page.wait_for_timeout(600)
+    w = width
 
+    # Una página nueva por sección: tras muchos toques simulados seguidos, Chromium empieza a quedárselos.
+    def nfl(page, cdp):
         open_area(page, 'NFL')
-        loop(page, cdp, 'sec', ['hoy', 'semana', 'takes', 'noticias'], f'{where} NFL', url=True)
+        loop(page, cdp, 'sec', ['hoy', 'semana', 'takes'], f'{where} NFL', url=True)
         # Arrastre lento y largo («arrastrar»), y gesto rápido corto: los dos cambian.
-        w = page.evaluate('innerWidth')
         before = state(page)['tab']
         swipe(page, cdp, w * 0.75, start_y(page, 'sec'), -max(110, w * 0.3), ms=1100, steps=30)
         st = settled(page, f'{where} NFL · lento'); assert st['tab'] != before, f'{where} NFL: arrastre lento no cambió'
@@ -279,14 +278,17 @@ def phone(width, dark):
         page.evaluate("camSectionTabs.select('semana')"); page.wait_for_timeout(300)
         drag_feel(page, cdp, 'sec', f'{where} NFL', 'Takes', SHOTS / f'{where}-nfl-arrastrando.png' if SHOTS else None)
 
+    def futbol(page, cdp):
         open_area(page, 'Fútbol')
-        loop(page, cdp, 'sec', ['hoy', 'semana', 'takes', 'noticias'], f'{where} Fútbol', url=True)
+        loop(page, cdp, 'sec', ['hoy', 'semana', 'takes'], f'{where} Fútbol', url=True)
 
+    def picks(page, cdp):
         open_area(page, 'Picks')
         loop(page, cdp, 'sec', ['picks', 'chefs', 'historial'], f'{where} Picks', url=True)
         page.evaluate("camSectionTabs.select('historial')"); page.wait_for_timeout(300)
         drag_feel(page, cdp, 'sec', f'{where} Picks (vuelta)', 'Picks', SHOTS / f'{where}-picks-vuelta.png' if SHOTS else None)
 
+    def actualidad(page, cdp):
         open_area(page, 'Opiniones')
         tabs = page.evaluate("[...document.querySelectorAll('#aeOpinionsTabs [role=tab]')].map(b => b.dataset.sport)")
         assert tabs == ['todas', 'nfl', 'futbol', 'colegial', 'ciclismo'], f'{where} Actualidad: pestañas {tabs}'
@@ -298,14 +300,20 @@ def phone(width, dark):
         page.wait_for_timeout(400)
         drag_feel(page, cdp, 'act', f'{where} Actualidad', None, SHOTS / f'{where}-actualidad-arrastrando.png' if SHOTS else None)
 
+    def inicio(page, cdp):
         # Inicio no tiene apartados: deslizar no hace nada.
         open_area(page, 'Todos')
         swipe(page, cdp, w * 0.8, 400, -w * 0.55)
         st = settled(page, f'{where} Inicio')
         assert page.evaluate('currentCategory') == 'Todos', f'{where} Inicio: cambió de sección'
 
-        assert not page.errors, f'{where}: errores {page.errors}'
-        print(f'ok {where}')
+    for area in (nfl, futbol, picks, actualidad, inicio):
+        with fp.full_page(fake_js=FAKE, dark=dark, width=width, height=800, touch=True) as page:
+            cdp = page.context.new_cdp_session(page)
+            page.wait_for_timeout(600)
+            area(page, cdp)
+            assert not page.errors, f'{where}: errores {page.errors}'
+    print(f'ok {where}')
 
 
 def reduced():

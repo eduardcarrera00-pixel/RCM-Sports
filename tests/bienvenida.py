@@ -288,7 +288,7 @@ def sections(dark):
         page.click('#camSectionTabs > .cam-intro-info')
         st = wait_open(page, f'NFL {tag}')
         assert st['card'] == 'nfl' and st['title'] == 'La NFL, semana a semana', st
-        cards(st, ['¿Le ganas al editor?', 'Publica tu Take', 'Lee las noticias'])
+        cards(st, ['¿Le ganas al editor?', 'Publica tu Take', 'Mira los Power Rankings'])
         assert st['choices'][0]['text'] == 'Va con los Lions. ¿Y tú?', f'el dato del editor en el cuadro destacado: {st["choices"][0]}'
         shot(page, f'nfl-{tag}')
         page.click('#camIntro .cam-intro-choice.is-featured')
@@ -304,7 +304,7 @@ def sections(dark):
         page.click('#camSectionTabs > .cam-intro-info')
         st = wait_open(page, f'Fútbol {tag}')
         assert st['card'] == 'futbol' and st['title'] == 'El fútbol, jornada a jornada', st
-        cards(st, ['Juega la jornada', 'Publica tu Take', 'Lee las noticias'])
+        cards(st, ['Juega la jornada', 'Publica tu Take', 'Mira los Power Rankings'])
         assert st['choices'][0]['text'].replace('\u00a0', ' ').startswith('LaLiga · cierra en 2 d'), f'cuenta atrás de la liga: {st["choices"][0]}'
         shot(page, f'futbol-{tag}')
         page.mouse.click(195, 60)   # fuera de la hoja

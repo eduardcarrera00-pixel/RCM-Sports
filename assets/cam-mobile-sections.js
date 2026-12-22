@@ -1,8 +1,7 @@
 /* CAM SPORTS — phone section tabs and addresses.
-   Inside NFL: Hoy · Quiniela · Takes · Noticias (4 nov 2026: La semana, now «Quiniela», holds the
-   quiniela, the duel of the week and the scores; Power Rankings lives in Noticias;
-   ?v=quiniela still works and opens it).
-   Inside Fútbol: Hoy · Quiniela · Takes · Noticias, with the same saved quiniela
+   Inside NFL: Hoy · Quiniela · Takes (4 nov 2026: La semana, now «Quiniela», holds the
+   quiniela, the duel of the week and the scores; ?v=quiniela still works and opens it).
+   Inside Fútbol: Hoy · Quiniela · Takes, with the same saved quiniela
    and its competition selector. Both scoreboards close La semana.
    Inside Picks: Picks · Chefs · Historial (9 nov 2026, pedido del dueño).
    A sticky bar at the top of the section shows one part at a time (the hiding
@@ -20,14 +19,16 @@
 
   const mobile = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
   // 22 dic 2026 (pedido de Eduard): NFL y Fútbol abren en Hoy, con el mismo orden en las dos:
-  // ¿Quién gana? → el Take → Power Rankings → Noticias (assets/cam-sport-hoy.js). Lo demás sigue en su pestaña.
-  const NFL_TABS = [['hoy', 'Hoy'], ['semana', 'Quiniela'], ['takes', 'Takes'], ['noticias', 'Noticias']];
+  // ¿Quién gana? → el Take → Power Rankings (assets/cam-sport-hoy.js). Lo demás sigue en su pestaña.
+  // El mismo día quitó las noticias de las dos: se leen en Inicio; ?v=noticias abre Hoy.
+  const NFL_TABS = [['hoy', 'Hoy'], ['semana', 'Quiniela'], ['takes', 'Takes']];
+  const SPORT_ALIASES = { quiniela: 'semana', noticias: 'hoy' };
   // Old addresses keep working: ?v=clasificacion now opens Takes.
   const OLD_TABS = { clasificacion: 'takes' };
   const SECTIONS = {
     // ?s=nfl&v=quiniela (atajos de Inicio, perfil, enlaces viejos) abre La semana.
-    NFL: { key: 'nfl', group: 'sport', owners: 'nfl', label: 'NFL', tabs: NFL_TABS, aliases: { quiniela: 'semana' } },
-    'Fútbol': { key: 'futbol', group: 'sport', owners: 'football', label: 'Fútbol', tabs: NFL_TABS, aliases: { quiniela: 'semana' } },
+    NFL: { key: 'nfl', group: 'sport', owners: 'nfl', label: 'NFL', tabs: NFL_TABS, aliases: SPORT_ALIASES },
+    'Fútbol': { key: 'futbol', group: 'sport', owners: 'football', label: 'Fútbol', tabs: NFL_TABS, aliases: SPORT_ALIASES },
     Picks: { key: 'picks', group: 'picks', label: 'Picks', tabs: [['picks', 'Picks'], ['chefs', 'Chefs'], ['historial', 'Historial']] }
   };
   // Address of each top-level page (Inicio has none).
@@ -39,19 +40,16 @@
   // Which tab owns each part (kept in step with the CSS hiding rules).
   const OWNERS = {
     sport: {
-      noticias: '#nflRankings, #championsRankings, #heroSection, #aeNewsHeadingRow, #aeSportLatestNews, #articlesGrid, #aeSportAllNewsFooter, #camSportNewsCommunity, #aeMoreNews, #aeNflLatestComments, #mainContent > .editorial-layout, #aeFootballMobileStage > .editorial-trending',
       quiniela: '#camNflQuiniela, #camFootballQuiniela, #aeSeasonPredictions',
       takes: '#freeTakes'
     },
-    // La quiniela vive dentro de #freeTakes; el ranking completo encabeza Noticias.
+    // La quiniela vive dentro de #freeTakes.
     nfl: {
       semana: '#camNflSemana, #camNflQuiniela, #camNflScore, #aeSeasonPredictions',
-      noticias: '#nflRankings, #heroSection, #aeNewsHeadingRow, #aeSportLatestNews, #articlesGrid, #aeSportAllNewsFooter, #camSportNewsCommunity, #aeMoreNews, #aeNflLatestComments, #mainContent > .editorial-layout',
       takes: '#freeTakes'
     },
     football: {
       semana: '#camFootballSemana, #camFootballQuiniela, #camFootballScore, #aeSeasonPredictions',
-      noticias: '#championsRankings, #heroSection, #aeNewsHeadingRow, #aeSportLatestNews, #articlesGrid, #aeSportAllNewsFooter, #camSportNewsCommunity, #aeMoreNews, #mainContent > .editorial-layout, #aeFootballMobileStage > .editorial-trending',
       takes: '#freeTakes'
     },
     picks: {
@@ -62,7 +60,7 @@
   };
 
   // Hoy enseña partes que también viven en otra pestaña: si ya se ven, no hace falta cambiar.
-  const HOY = '#camHoy, #camNflSemana, #camFootballSemana, #heroSection, #aeNewsHeadingRow, #aeSportLatestNews, #articlesGrid, #aeSportAllNewsFooter';
+  const HOY = '#camHoy, #camNflSemana, #camFootballSemana';
 
   const chosen = new Map();   // section → last tab chosen in this visit
   let applyingUrl = false;
@@ -203,7 +201,7 @@
       chosen.set(cat, tab);
       render();
       if (options.scroll !== false) requestAnimationFrame(() => {
-        const selector = tab === 'noticias' ? '#aeNewsHeadingRow' : tab === 'takes' ? '#freeTakes' : '#cam' + (cat === 'NFL' ? 'Nfl' : 'Football') + (askedTab === 'quiniela' ? 'Quiniela' : 'Semana');
+        const selector = tab === 'takes' ? '#freeTakes' : '#cam' + (cat === 'NFL' ? 'Nfl' : 'Football') + (askedTab === 'quiniela' ? 'Quiniela' : 'Semana');
         document.querySelector(selector)?.scrollIntoView({block:'start', behavior:'instant'});
       });
       if (options.url !== false) syncUrl({replace:true});

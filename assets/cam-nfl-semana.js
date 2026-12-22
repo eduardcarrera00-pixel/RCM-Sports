@@ -543,10 +543,10 @@
     requestAnimationFrame(() => { queued = false; render(); });
   }
 
-  /* ---------- «Ver Top 10» abre Noticias y enfoca el módulo completo ---------- */
+  /* ---------- «Ver Top 10»: la lista de Hoy en el teléfono; el módulo completo en escritorio ---------- */
   window.openNflTopTen = function camSemanaTopTen() {
     if (typeof window.filterByCategory === 'function') window.filterByCategory('NFL');
-    window.camSectionTabs?.select?.('noticias', { scroll: false });
+    if (window.camSportHoy?.openRanking?.()) { anchor('camHoyRank'); return; }
     anchor('nflRankings');
     requestAnimationFrame(() => {
       const rankings = document.getElementById('nflRankings');
@@ -562,7 +562,7 @@
   document.addEventListener('cam:section-tab', event => {
     if (event.detail?.section !== 'nfl') return;
     // A delayed data repaint must not undo the visitor's next tab choice.
-    if ((anchorId === 'nflRankings' && event.detail.tab !== 'noticias') ||
+    if ((anchorId === 'camHoyRank' && event.detail.tab !== 'hoy') ||
         (anchorId === 'camNflQuiniela' && event.detail.tab !== 'semana')) release();
     schedule();
   });

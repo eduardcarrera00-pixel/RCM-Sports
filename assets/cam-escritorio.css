@@ -1033,12 +1033,9 @@
     html body[data-cam-desk].ae-is-home #camDeskMain :is(#aeNewsHeadingRow,#aeSportLatestNews,#articlesGrid,#aeSportAllNewsFooter,#aeHomeAllNewsActions,#noResults,#aeHomeTakesSectionHeading,#aeHomeSidebarFeatures,.editorial-community) { display:none!important; }
     html body[data-cam-desk].ae-is-home #camDeskMain #aeHomeTopTakes .ae-top-takes-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
 
-    /* Sport pages: news, quiniela and Takes all remain available. The week and
+    /* Sport pages: quiniela and Takes all remain available; no news since 22 Dec 2026. The week and
        the score column can repaint independently without stretching each other. */
     html body[data-cam-sport-page] #mainContent > #camSectionTabs { display:none!important; }
-    html body[data-cam-sport-page] #camDeskMain > .editorial-layout { display:block!important; }
-    html body[data-cam-sport-page] #camDeskMain > .editorial-layout > div { width:100%!important; max-width:none!important; margin:0!important; }
-    html body[data-cam-sport-page] #camDeskMain > .editorial-layout > aside { display:none!important; }
     html body[data-cam-sport-page] #camDeskMain > :is(#camNflSemana,#camFootballSemana) { display:block!important; }
     html body[data-cam-sport-page] .cam-ns-head {
       display:flex!important; align-items:center!important; justify-content:space-between!important;
@@ -1064,19 +1061,6 @@
     html body[data-cam-sport-page] #freeTakesFeed > .ae-free-take-card { width:auto!important; min-width:0!important; max-width:none!important; }
     html body[data-cam-sport-page] :is(#camNflQuiniela,#camFootballQuiniela):not([hidden]) { width:100%!important; margin:0!important; }
     html body[data-cam-sport-page] #aeNflTwinRankings:not([hidden]) { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:20px!important; }
-    html body[data-cam-sport-page] #aeNewsHeadingRow { margin:0 0 16px!important; }
-    html body[data-cam-sport-page] #aeSportLatestNews .cam-sport-latest-card { min-height:280px!important; }
-    html body[data-cam-sport-page] #aeSportLatestNews .cam-sport-latest-copy { padding:24px!important; }
-    html body[data-cam-sport-page] #articlesGrid.ae-sport-news-carousel:not(.hidden):not([hidden]) {
-      display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important;
-      gap:18px!important; padding:0!important; overflow:visible!important;
-    }
-    html body[data-cam-sport-page] #articlesGrid.ae-sport-news-carousel > article {
-      width:auto!important; min-width:0!important; flex:none!important; max-width:none!important; margin:0!important;
-    }
-    html body[data-cam-sport-page] #articlesGrid > article .p-5 { padding:16px!important; }
-    html body[data-cam-sport-page] #articlesGrid > article h3 { font-size:19px!important; }
-    html body[data-cam-sport-page] #articlesGrid > article > div:first-child { height:150px!important; }
     html body[data-cam-sport-page] #camDeskAside #aeSportTakeLeaders .ae-sport-takes-grid { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:24px!important; }
 
     /* The football news sidebar is the shared reference: artwork, thumbnails,
@@ -1125,7 +1109,6 @@
   }
   @media (min-width:761px) and (max-width:1100px) {
     html body[data-cam-desk] #mainContent { --dk-pad:20px; --dk-rail:152px; --dk-aside:280px; --dk-gap:20px; }
-    html body[data-cam-sport-page] #articlesGrid.ae-sport-news-carousel:not(.hidden):not([hidden]) { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
   }
   @media (min-width:761px) and (max-width:1200px) {
     html body[data-cam-desk] #camDeskLayout { grid-template-columns:minmax(0,1fr)!important; }

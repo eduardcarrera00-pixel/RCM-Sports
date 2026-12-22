@@ -1,9 +1,13 @@
 /* CAM SPORTS · NFL y Fútbol, pestaña «Hoy» (22 dic 2026). Ver assets/cam-sport-hoy.js.
-   ¿Quién gana? → el Take → Power Rankings → Noticias, igual en los dos deportes.   Va en cam-display-clarity, la primera capa: con !important es la que manda.
+   ¿Quién gana? → el Take → Power Rankings, igual en los dos deportes. Va en cam-display-clarity, la primera capa: con !important es la que manda.
    En Fútbol, el teléfono mete la sección en #aeFootballMobileStage; con display:contents sus
    partes se ordenan igual que las de NFL. */
 @layer cam-display-clarity {
 html body #camHoy { display: none !important; }
+
+/* NFL y Fútbol no llevan noticias en ninguna pantalla (22 dic 2026, pedido de Eduard). Al buscar,
+   index.html quita .ae-is-nfl / .ae-is-football y los resultados sí salen. */
+html body:is(.ae-is-nfl, .ae-is-football) #mainContent :is(#heroSection, .editorial-layout, #aeNewsHeadingRow, #aeSportLatestNews, #articlesGrid, #aeSportAllNewsFooter, #aeMoreNews, #noResults, #aeTrendingPortada) { display: none !important; }
 
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent {
   display: flex !important;
@@ -13,14 +17,12 @@ html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > * { order: 9
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > nav#camSectionTabs { order: 0 !important; flex: none !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #freeTakes { order: 1 !important; min-height: 0 !important; margin: 0 !important; padding-bottom: 0 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy { order: 2 !important; }
-html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > :is(#heroSection,.editorial-layout) { order: 3 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #aeFootballMobileStage { display: contents !important; }
-html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #aeFootballMobileStage > :not(#freeTakes) { order: 3 !important; min-width: 0 !important; margin-bottom: 11px !important; }
 
 /* De la quiniela, solo el duelo; el resto está en su pestaña. */
 html body[data-cam-section="nfl"][data-cam-tab="hoy"] #mainContent #freeTakes > :not(#camNflSemana),
 html body[data-cam-section="futbol"][data-cam-tab="hoy"] #mainContent #freeTakes > :not(#camFootballSemana),
-html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent :is(#nflRankings,#championsRankings,#camSportNewsCommunity,#aeNflLatestComments,#aeMoreNews,.editorial-trending),
+html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent :is(#nflRankings,#championsRankings),
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent :is(#camNflSemana,#camFootballSemana) .cam-ns-head > :is(.cam-ns-title,.cam-ns-rule),
 html body[data-cam-section="nfl"][data-cam-tab="hoy"] #mainContent #camNflSemana .cam-ns-head {
   display: none !important;
@@ -53,6 +55,8 @@ html body #camHoy .cam-hoy-more {
 html body #camHoy .cam-hoy-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 8px !important; }
 html body #camHoy .cam-hoy-title { color: var(--hoy-ink) !important; font: 600 24px/1.2 'Playfair Display', serif !important; }
 html body #camHoy .cam-hoy-edition { margin-top: 3px !important; color: var(--hoy-muted) !important; font: 400 13px/1.4 Inter, system-ui, sans-serif !important; }
+
+html:not(.cam-global-edit-active) body #camHoy .cam-hoy-edit { display: none !important; }
 
 /* Power Rankings: lista quieta */
 html body #camHoy .cam-hoy-list { display: flex !important; flex-direction: column !important; list-style: none !important; }

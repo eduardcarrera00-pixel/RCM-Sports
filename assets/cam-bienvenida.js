@@ -132,7 +132,7 @@
   const ICON = {
     take: '<path d="M4 5.5h16v10.5H10.5L5.5 20v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     week: '<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
-    news: '<path d="M5 4.5h11v15H6.5A1.5 1.5 0 0 1 5 18z"/><path d="M16 8.5h3v9.5a1.5 1.5 0 0 1-3 0M8 8.5h5M8 12h5M8 15.5h3"/>',
+    rank: '<path d="M3.5 19.5h17M4.5 19.5v-5.5h5M9.5 19.5V6.5h5v13M14.5 11h5v8.5"/>',
     cup: '<path d="M7.5 4.5h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.5H5a2.5 2.5 0 0 0 2.6 3M16.5 6.5H19a2.5 2.5 0 0 1-2.6 3M12 13.5v3.5M8.5 19.5h7"/>',
     quiniela: '<rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M7.8 9.2l1.4 1.4 2.4-2.6M7.8 15.2l1.4 1.4 2.4-2.6M14 9.5h2.6M14 15.5h2.6"/>',
     camera: '<path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20v10H4z"/><circle cx="12" cy="13" r="3.3"/>',
@@ -344,7 +344,7 @@
       return { kicker: 'NFL', title: 'La NFL, semana a semana', body: choices([
         ['week', '¿Le ganas al editor?', editorChallenge() || countdown('nfl') || 'Elige quién gana cada partido', () => goTab('semana')],
         ['take', 'Publica tu Take', 'Lo que crees que va a pasar', () => window.aeOpenTakeComposer?.('NFL')],
-        ['news', 'Lee las noticias', 'Y los Power Rankings de CAM', () => goTab('noticias')]
+        ['rank', 'Mira los Power Rankings', 'Los diez mejores, según CAM', () => window.openNflTopTen?.()]
       ]), primary: null, secondary: later };
     }
     if (card === 'futbol') {
@@ -353,7 +353,7 @@
       const take = ['take', 'Publica tu Take', 'Lo que ves y los demás todavía no', () => window.aeOpenTakeComposer?.('Fútbol')];
       const list = phase === 'mis8' ? [['cup', 'Elige a tus 8', '¿Quién clasifica a la Liguilla?', () => { window.camGoLiguilla?.(); openQualifiers(); }], jornada, take]
         : phase === 'cuadro' ? [['cup', 'Arma tu cuadro', 'La Liguilla, de cuartos a campeón', () => window.camGoLiguilla?.()], jornada, take]
-        : [jornada, take, ['news', 'Lee las noticias', 'Y el Power Ranking de cada liga', () => goTab('noticias')]];
+        : [jornada, take, ['rank', 'Mira los Power Rankings', 'Los diez mejores de la Champions', () => window.openChampionsTopTen?.()]];
       return { kicker: 'Fútbol', title: 'El fútbol, jornada a jornada', body: choices(list), primary: null, secondary: later };
     }
     if (card === 'picks') {
