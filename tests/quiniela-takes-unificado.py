@@ -144,7 +144,7 @@ def quiniela(page, sport, where):
 
 def takes(page, sport, where):
     visit(page, sport, 'takes'); read = lambda: page.evaluate(TAKES); s = read()
-    assert s['titles'] == ['¿Qué crees que va a pasar?', 'Jala la cuerda', 'Opinadores distinguidos', 'Últimos Takes'] and not s['old'], f'{where}: {s["titles"]} {s["old"]}'
+    assert s['titles'] == ['¿Qué crees que va a pasar?', 'Jala la cuerda', 'Opinadores distinguidos', 'Te faltan por votar'] and not s['old'], f'{where}: {s["titles"]} {s["old"]}'
     assert s['tabs'] == ['Populares*', 'Impopulares', 'Debatidos'] and s['rope'] == 1 and s['votes12'] == ['1 voto · 6 %', '15 votos · 94 %'], f'{where}: cuerda {s}'
     look = page.evaluate(LOOK); assert not look, f'{where}: {look}'
     shot(page, where.replace(' ', '-') + '-takes')
@@ -160,7 +160,6 @@ def takes(page, sport, where):
     # Se pasan de lado: cuántos van y las flechas (los gestos, en tests/takes-ultimos-orden.py).
     assert s['next'] == ['1 de 16']; tap(page, '#aeTakesNext', 900); s = read(); assert s['next'] == ['2 de 16'], f'{where}: carrusel {s["next"]}'
     assert not page.evaluate(LOOK), f'{where}: segundo Take {page.evaluate(LOOK)}'
-    tap(page, '#aeTakesPickOrder [data-order=loved]'); assert read()['next'] == ['1 de 16'], f'{where}: otro orden vuelve al primero'
     assert s['leaders'] == 1 and s['leaderTabs'] == ['Más apoyados', 'Más cuestionados'], f'{where}: opinadores {s["leaders"]}'
     # Sin «1 de 5» a la vista en ninguno de los dos carruseles.
     assert page.evaluate("() => [...document.querySelectorAll('.cam-snc-carousel-count, #aeTakesCount')].every(n => getComputedStyle(n).clipPath !== 'none')"), f'{where}: el contador se ve'

@@ -388,7 +388,11 @@
       read(c?.auth?.getSession?.())
     ]);
     if (sport !== state.sport) return;
-    if (verdicts && !verdicts.error) state.verdicts = new Set((verdicts.data || []).filter(v => v.outcome).map(v => String(v.take_id)));
+    if (verdicts && !verdicts.error) {
+      const sealed = new Set((verdicts.data || []).filter(v => v.outcome).map(v => String(v.take_id))), more = [...sealed].some(id => !state.verdicts.has(id));
+      state.verdicts = sealed;
+      if (more) document.dispatchEvent(new CustomEvent('cam:takes-sellados'));   // el carrusel de abajo sigue la misma regla
+    }
     if (replies && !replies.error && replies.data) {
       state.replies = new Map([...replies.data].map(([id, n]) => [String(id), count(n)]));
     }
@@ -410,6 +414,6 @@
   function loading(sport) { if (sport !== state.sport) { state.takes = new Map(); state.lists = null; state.status = 'loading'; paint(); } }
   function fail() { if (!state.takes.size) { state.status = 'error'; paint(); } }
 
-  window.camCuerda = Object.freeze({ show, loading, fail, _state: state });
+  window.camCuerda = Object.freeze({ show, loading, fail, inPlay, _state: state });
   paint();
 })();

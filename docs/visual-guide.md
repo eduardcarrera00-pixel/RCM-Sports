@@ -440,13 +440,19 @@ en `cam-sport-quiniela-takes.css`, con las piezas y los colores de `cam-home-oli
 - **Takes**: «Jala la cuerda» (desde el 23 dic, apartado propio más arriba); los últimos
   Takes, boletos con «No va a pasar / Va a pasar» («En contra / A favor» si ya no
   está abierto).
-- **Últimos Takes en carrusel** (23 dic 2026, pedido de Eduard): se pasan de lado y encajan uno a uno;
+- **Te faltan por votar** (23 dic 2026, pedido de Eduard: que la cuerda y los Takes de abajo no se confundan y que se
+  participe en los demás). Teléfono: el carrusel ya no repite la cuerda. Primero los Takes que nadie ha votado, luego los demás
+  sin tu voto y al final los que ya votaste, los tuyos y los que ya no pueden pasar; el tuyo recién publicado sale el primero
+  durante una hora. Sin selector Recientes / Amados / Controversiales (en el ordenador sigue). Debajo del título, cuántos no
+  tienen ningún voto. Con todo votado, el título vuelve a «Últimos Takes». El puesto se fija al cargar.
+- **El carrusel** (23 dic 2026, pedido de Eduard): se pasan de lado y encajan uno a uno;
   asoma el siguiente. Todos miden lo mismo, así los botones no cambian de sitio. Debajo, dos flechas, sin
   «3 de 28» a la vista (lo quitó Eduard, también en «Opinadores distinguidos»; queda para lectores de pantalla). Los siguientes se añaden solos; sin «Ver más». Votar o
-  recibir datos nuevos no cambia de Take; cambiar de orden vuelve al primero.
+  recibir datos nuevos no cambia de Take.
 - **Barra de votos** (23 dic 2026, pedido de Eduard): bajo los dos botones de cada Take, rojo a la
   izquierda («20 % 2 en contra») y azul a la derecha («8 a favor 80 %»), cada color bajo su botón.
-  Debajo, el total («10 votos»), compartir y las respuestas. Sin votos: barra vacía y «Aún sin votos».
+  Debajo, el total («10 votos»), compartir y las respuestas. Sin votos: barra vacía,
+  «Sé el primero en votar» en el sitio de los porcentajes (así los botones no se mueven al votar).
 - **Nombres enteros** en la lista del templo desde 320 px, también «Bournemouth» y
   «Commanders» (`cam-templo.css`). Nunca una palabra partida.
 

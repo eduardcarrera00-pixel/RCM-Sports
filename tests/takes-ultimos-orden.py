@@ -11,8 +11,9 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
   · Votar no mueve la tarjeta; cambiar de deporte vuelve a Recientes.
   · «Ver N Takes…» bajo la lista (18:31, «Porfavor»): trae el resto en el orden elegido,
     lleva la lista al primero de los nuevos y desaparece cuando ya están todos.
-  · En escritorio, mismo aspecto que el de Picks (medidas, letra y colores). En el teléfono son boletos:
-    tres por orden y «Ver 10 Takes más ›» (ver también quiniela-takes-unificado.py).
+  · En escritorio, mismo aspecto que el de Picks (medidas, letra y colores).
+  · En el teléfono (23 dic 2026) no hay selector: «Te faltan por votar», un carrusel de boletos que empieza por los que
+    nadie ha votado, sigue con los demás y deja al final los que ya votaste (ver también quiniela-takes-unificado.py).
   · Sin texto cortado: 320, 360, 390 y 1366 px, noche y día. Sin Takes, el selector no sale.
 
 Uso: python3 -B tests/takes-ultimos-orden.py [--shots DIR]
@@ -57,9 +58,10 @@ STATE = """() => {
   const cards = [...document.querySelectorAll('#freeTakesFeed > article')];
   const count = (c, way, words) => { const n = c.querySelector('[data-vote=' + way + '] .cam-football-vote-count'); if (n) return Number(n.textContent);
     return Number(([...c.querySelectorAll('.cam-tkb-legend span span')].map(x => x.textContent).find(x => words.test(x)) || '0').replace(/\\D/g, '')); };
+  const say = n => n.getClientRects().length ? n.textContent.trim() : '';
   const box = n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]; };
   return {
-    shown: bar.getClientRects().length > 0,
+    shown: bar.getClientRects().length > 0, title: say(q('#aeTakesFeedHeading')), says: say(q('#aeTakesOrderHint')),
     pressed: [...bar.querySelectorAll('button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.textContent.trim()),
     labels: [...bar.querySelectorAll('button')].map(b => b.textContent.trim()),
     hint: q('#aeTakesOrderHint').textContent.trim(),
@@ -202,12 +204,13 @@ def phone(width, dark):
     with fp.full_page(DATA, dark=dark, width=width, height=900, touch=True, reduced_motion=True) as page:
         go(page, 'NFL', width)
         st = page.evaluate(STATE); b = st['boxes']; car = page.evaluate(CAR)
-        assert st['shown'] and st['labels'] == ['Recientes', 'Amados', 'Controversiales'] and st['pressed'] == ['Recientes'], f'{where}: {st}'
-        assert st['ids'] == list(range(1, 21)) and st['more'] == '', f'{where}: recientes {st["ids"]} {st["more"]!r}'
+        assert not st['shown'] and st['title'] == 'Te faltan por votar' and st['says'] == '2 todavía no tienen ningún voto.', f'{where}: {st}'
+        # Primero los que nadie ha votado; luego los demás, por fecha.
+        order = [5, 22] + [n for n in range(1, 25) if n not in (5, 22)]
+        assert st['ids'] == order[:20] and st['more'] == '', f'{where}: orden {st["ids"]} {st["more"]!r}'
         assert car['count'] == '1 de 24' and not car['seen'] and car['off'] == [True, False] and car['at'] == 1 and len(car['heights']) == 1 and 15 < car['peek'] < 40, f'{where}: carrusel {car}'
-        assert b['heading'][3] <= b['bar'][2] and b['bar'][3] < b['feed'][2], f'{where}: orden en pantalla {b}'
-        assert not st['cut'] and st['over'] <= 0, f'{where}: cortado {st["cut"]} {st["over"]}'
-        shot(page, f'recientes-{width}-{"noche" if dark else "dia"}')
+        assert b['heading'][3] <= b['hint'][2] + 24 and b['hint'][3] < b['feed'][2] and st['over'] <= 0, f'{where}: orden en pantalla {b} {st["over"]}'
+        shot(page, f'faltan-{width}-{"noche" if dark else "dia"}')
         # Con el dedo: un gesto, un Take; no cambia de apartado. En vertical, la página baja.
         page.evaluate("document.getElementById('freeTakesFeed').scrollIntoView({block:'center', behavior:'instant'})"); page.wait_for_timeout(300)
         r = page.evaluate("() => { const r = document.querySelector('#freeTakesFeed > article').getBoundingClientRect(); return [r.left + r.width * .75, r.top + r.height * .3]; }")
@@ -224,37 +227,36 @@ def phone(width, dark):
         assert car['count'] == '1 de 24' and page.evaluate("document.body.dataset.camTab") == 'takes', f'{where}: hacia atrás {car}'
         y = page.evaluate('scrollY'); swipe(0, -160)
         assert page.evaluate('scrollY') > y + 60 and page.evaluate(CAR)['count'] == '1 de 24', f'{where}: en vertical la página no baja'
-        # El orden cuenta todos los Takes y vuelve al primero. Votar no mueve el carrusel.
+        # Votar no mueve el carrusel ni los botones (aunque aparezcan los porcentajes) y la cuenta baja.
         page.locator('#aeTakesNext').click(); page.wait_for_timeout(300)
-        st = press(page, 'loved'); assert page.evaluate(CAR)['count'] == '1 de 24'
-        assert st['pressed'] == ['Amados'] and st['ids'][:3] == [24, 7, 1] and st['up'][:3] == [13, 6, 6] and st['replies'] == '5', f'{where}: amados {st["ids"]} {st["up"]} {st["replies"]}'
-        for _ in range(2): page.locator('#aeTakesNext').click(); page.wait_for_timeout(300)
-        page.locator('#freeTakesFeed > article').nth(2).locator('[data-vote=up]').click()
-        page.wait_for_timeout(400)
-        voted = page.evaluate(STATE)
-        assert voted['ids'] == st['ids'] and voted['up'][2] == 7 and page.evaluate(CAR)['count'] == '3 de 24' and page.evaluate(CAR)['at'] == 3, f'{where}: al votar {voted["ids"]} {voted["up"]} {page.evaluate(CAR)}'
+        card, top = page.locator('#freeTakesFeed > article').nth(1), "() => document.querySelectorAll('#freeTakesFeed > article')[1].querySelector('[data-vote=up]').getBoundingClientRect().top"
+        assert 'Sé el primero en votar' in card.inner_text(), f'{where}: sin votos no invita'
+        card.locator('[data-vote=up]').scroll_into_view_if_needed(); page.wait_for_timeout(200); was = page.evaluate(top)
+        card.locator('[data-vote=up]').click(); page.wait_for_timeout(400)
+        voted, car = page.evaluate(STATE), page.evaluate(CAR)
+        assert voted['ids'] == st['ids'] and voted['up'][1] == 1 and car['count'] == '2 de 24' and car['at'] == 2 and abs(page.evaluate(top) - was) < 1, f'{where}: al votar {voted["ids"]} {voted["up"]} {car} {page.evaluate(top) - was}'
+        assert voted['says'] == 'Uno todavía no tiene ningún voto.', f'{where}: cuenta {voted["says"]}'
         # Una lectura nueva puede cambiar el orden: se sigue en el mismo Take.
         page.evaluate("document.dispatchEvent(new CustomEvent('ae:takes-updated', {detail: {source: 'live'}}))"); page.wait_for_timeout(600)
         now, car = page.evaluate(STATE)['ids'], page.evaluate(CAR)
-        assert now[car['at'] - 1] == st['ids'][2] == 1, f'{where}: al actualizarse cambia de Take {now[:4]} {car}'
-        st = press(page, 'disputed')
-        assert st['pressed'] == ['Controversiales'] and st['ids'][:3] == [9, 2, 1] and st['down'] == sorted(st['down'], reverse=True), f'{where}: controversiales {st["ids"]} {st["down"]}'
+        assert now[car['at'] - 1] == st['ids'][1] == 22, f'{where}: al actualizarse cambia de Take {now[:4]} {car}'
         # Cerca del final se añaden los que faltan; en el último, la flecha se apaga.
-        assert press(page, 'recent')['ids'] == list(range(1, 21)), f'{where}: vuelta a recientes'
-        for _ in range(23): page.locator('#aeTakesNext').click(); page.wait_for_timeout(120)
+        for _ in range(22): page.locator('#aeTakesNext').click(); page.wait_for_timeout(120)
         page.wait_for_timeout(300); st = page.evaluate(STATE); car = page.evaluate(CAR)
-        assert st['ids'] == list(range(1, 25)) and car['count'] == '24 de 24' and car['off'] == [False, True] and car['at'] == 24 and len(car['heights']) == 1, f'{where}: al final {st["ids"]} {car}'
+        assert st['ids'] == order and car['count'] == '24 de 24' and car['off'] == [False, True] and car['at'] == 24 and len(car['heights']) == 1, f'{where}: al final {st["ids"]} {car}'
         for tab in ('semana', 'hoy'):
             page.evaluate(f"window.camSectionTabs?.select?.({tab!r})")
             page.wait_for_timeout(300)
-            assert not page.evaluate(STATE)['shown'] and not page.evaluate(CAR)['count'], f'{where}: el selector o el carrusel salen en {tab}'
-        page.evaluate("window.camSectionTabs?.select?.('takes')")
-        page.wait_for_timeout(300)
-        press(page, 'loved')
+            assert not page.evaluate(STATE)['title'] and not page.evaluate(CAR)['count'], f'{where}: el título o el carrusel salen en {tab}'
         go(page, 'Fútbol', width)
         st = page.evaluate(STATE)
-        assert st['pressed'] == ['Recientes'] and st['ids'] == [31, 32, 33] and page.evaluate(CAR)['count'] == '1 de 3', f'{where}: Fútbol {st} {page.evaluate(CAR)}'
-        assert press(page, 'loved')['ids'] == [32, 31, 33], f'{where}: Fútbol'
+        assert st['ids'] == [33, 31, 32] and page.evaluate(CAR)['count'] == '1 de 3', f'{where}: Fútbol {st} {page.evaluate(CAR)}'
+        # Al volver, el que votaste (y el voto que traigas de otro día) va al final. Con todo votado, cambia el título.
+        page.evaluate("() => { for (const t of window.__fake.takes) if (t.id.startsWith('00000022')) t.my_vote = 1; }")
+        go(page, 'NFL', width); assert page.evaluate(STATE)['ids'][:3] == [5, 1, 2] and 22 not in page.evaluate(STATE)['ids'], f'{where}: el votado no va al final {page.evaluate(STATE)["ids"]}'
+        page.evaluate("() => { for (const t of window.__fake.takes) t.my_vote = 1; }")
+        go(page, 'Fútbol', width); st = page.evaluate(STATE)
+        assert st['title'] == 'Últimos Takes' and st['says'] == 'Ya votaste todos los que siguen en juego.', f'{where}: todo votado {st["title"]} {st["says"]}'
         assert not page.errors, page.errors
         print('ok', where, flush=True)
 
@@ -263,7 +265,7 @@ def empty():
     with fp.full_page('window.__fake.noTakes=true;' + DATA, dark=True, width=390, height=900, touch=True) as page:
         go(page, 'NFL', 390)
         st = page.evaluate(STATE)
-        assert not st['shown'] and not st['more'] and not page.evaluate("document.querySelector('#aeTakesNav').getClientRects().length"), 'sin Takes, ni el selector ni el botón ni el carrusel deben salir'
+        assert not st['shown'] and not st['says'] and not st['more'] and not page.evaluate("document.querySelector('#aeTakesNav').getClientRects().length"), 'sin Takes, ni el selector ni el botón ni el carrusel deben salir'
         assert not page.errors, page.errors
         print('ok sin Takes', flush=True)
 

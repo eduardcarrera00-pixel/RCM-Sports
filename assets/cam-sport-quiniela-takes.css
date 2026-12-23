@@ -115,11 +115,9 @@ html body[data-cam-tabs="sport"] #mainContent #freeTakes #camSportNewsCommunity 
 /* ---------- Últimos Takes: cada uno, un boleto, en carrusel (23 dic 2026) ---------- */
 html body[data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #aeTakesFeedHeading { display: flex !important; align-items: center !important; min-height: 44px !important; margin: 0 0 -22px !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--ag-ink) !important; font: 700 24px/1.25 'Playfair Display', Georgia, serif !important; letter-spacing: -.4px !important; text-align: left !important; text-transform: none !important; }
 html body[data-cam-tabs="sport"] #mainContent #freeTakes > #aeTakesOrder { margin: 0 0 -12px !important; padding: 0 !important; }
-html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesPickOrder { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
-html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesPickOrder button { display: flex !important; align-items: center !important; justify-content: center !important; width: auto !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 2px solid var(--ag-body) !important; border-radius: 14px !important; background: var(--ag-body) !important; box-shadow: none !important; color: var(--ag-muted) !important; font: 700 12.5px/16px Inter, system-ui, sans-serif !important; letter-spacing: normal !important; white-space: nowrap !important; }
-html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesPickOrder button[aria-pressed="true"] { border-color: var(--ag-gold) !important; background: var(--ag-band) !important; color: var(--ag-band-ink) !important; }
-html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesPickOrder svg { display: none !important; }
-html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesOrderHint { position: absolute !important; width: 1px !important; height: 1px !important; margin: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important; }
+html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesPickOrder { display: none !important; }
+html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesOrderHint { display: block !important; margin: 0 !important; padding: 0 !important; color: var(--ag-muted) !important; font: 400 14.5px/20px Inter, system-ui, sans-serif !important; text-align: left !important; }
+html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesOrderHint svg { display: none !important; }
 html body[data-cam-tabs="sport"] #mainContent #freeTakes > .ae-takes-status:empty { display: none !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #freeTakesFeed { display: flex !important; flex-direction: row !important; align-items: stretch !important; gap: 10px !important; width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0 -16px !important; padding: 0 16px !important; overflow: auto hidden !important; touch-action: auto !important; overscroll-behavior: contain auto !important; scroll-snap-type: x mandatory !important; scroll-padding: 0 16px !important; scrollbar-width: none !important; border: 0 !important; border-radius: 0 !important; background: none !important; mask: none !important; -webkit-mask: none !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #freeTakesFeed::-webkit-scrollbar { display: none !important; }
@@ -141,6 +139,7 @@ html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legen
 html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legend strong { font: 700 19px/22px Inter, system-ui, sans-serif !important; letter-spacing: -.3px !important; font-variant-numeric: tabular-nums !important; }
 html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legend > .is-no strong { color: var(--ag-no) !important; }
 html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legend > .is-yes strong { color: var(--ag-band) !important; }
+html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legend > .is-first { color: var(--ag-paper-muted) !important; font: 500 13.5px/22px Inter, system-ui, sans-serif !important; }
 html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legend span span { color: var(--ag-paper-muted) !important; font: 400 13px/18px Inter, system-ui, sans-serif !important; }
 @media (max-width: 359px) {
 html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legend, html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-tkb .cam-tkb-legend > span { gap: 4px !important; }
@@ -216,14 +215,10 @@ html body[data-cam-tabs="sport"] #mainContent #freeTakes #camSportLeadersList .c
 html body[data-cam-tabs="sport"] #mainContent #freeTakes #camSportLeadersList .cam-snc-empty { margin: 0 !important; padding: 16px 18px !important; color: var(--ag-muted) !important; font: 400 15px/1.45 Inter, system-ui, sans-serif !important; text-align: left !important; }
 
 /* Teléfonos estrechos: los nombres caben enteros (Commanders, Bournemouth, marcoramireztrejo12). */
-@media (max-width: 385px) {
-  html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesPickOrder button { font-size: 12px !important; letter-spacing: -.1px !important; }
-}
 @media (max-width: 360px) {
   html body[data-cam-tabs="sport"] #mainContent #freeTakes :is(.cam-ns-take .cam-ns-step-title, #camSportNewsCommunity .cam-snc-heading h2) { font-size: 21px !important; }
   html body[data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #aeTakesFeedHeading { font-size: 21px !important; }
   html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-nfl-week-actions button:not([hidden]) { padding: 8px 4px !important; font-size: 13.5px !important; }
-  html body[data-cam-tabs="sport"] #mainContent #freeTakes #aeTakesPickOrder button { font-size: 11.5px !important; letter-spacing: -.25px !important; }
 }
 @media (max-width: 350px) {
   html body[data-cam-tabs="sport"] #mainContent #freeTakes .cam-nfl-week-actions button:not([hidden]) { font-size: 13px !important; letter-spacing: -.2px !important; white-space: normal !important; }

@@ -10,6 +10,10 @@
  const onPhone=()=>document.body.dataset.camTabs==='sport';
  const PAGE=20;
  let footballVisibleCount=PAGE;
+ // Teléfono (23 dic 2026, pedido de Eduard): la cuerda enseña los más votados; el carrusel, los que
+ // te faltan. Primero los que nadie ha votado, luego los demás sin tu voto y al final lo ya votado.
+ // El puesto se fija al cargar: votar no mueve la tarjeta.
+ let turn=null;
  // Orden de «Últimos Takes» (22 dic 2026), como el de «Últimos Picks».
  // Amados: más votos a favor (▲); si empatan, el que tiene menos en contra.
  // Controversiales: más votos en contra (▼); si empatan, el que tiene más a favor (más dividido).
@@ -71,8 +75,27 @@
   return r.data.user;
 }
  function sortedSectionTakes(){
-   return items.filter(t=>activeSection==='NFL'?(t.sport==='nfl'&&(!window.aeNflTakes||window.aeNflTakes.matches(t))):footballSports.has(t.sport))
+   const rows=items.filter(t=>activeSection==='NFL'?(t.sport==='nfl'&&(!window.aeNflTakes||window.aeNflTakes.matches(t))):footballSports.has(t.sport))
      .sort((a,b)=>byVotes(a,b)||new Date(b.created_at)-new Date(a.created_at)||String(b.id||'').localeCompare(String(a.id||'')));
+   if(!onPhone())return rows;
+   if(!turn)turn=new Map(rows.map((t,i)=>[t,turnOf(t)*1e4+i]).sort((a,b)=>a[1]-b[1]).map(([t],i)=>[String(t.id),i]));
+   const place=t=>turn.get(String(t.id))??-1;   // lo publicado después de cargar, delante
+   return rows.sort((a,b)=>place(a)-place(b));
+ }
+ function turnOf(t){
+   if(isOwn(t))return Date.now()-new Date(t.created_at).getTime()<36e5?0:4;   // el tuyo recién publicado, a la vista
+   if(Number(t.my_vote))return 4;
+   if(!canHappen(t))return 3;
+   return votesOf(t.upvotes)+votesOf(t.downvotes)?2:1;
+ }
+ // La misma regla que la cuerda: cuenta también lo que se decide al acabar la temporada.
+ function canHappen(t){return window.camCuerda?.inPlay?.(t)??window.camTakesOraculo?.isOpen?.(t)!==false;}
+ function paintPhoneHeading(rows){
+   const left=rows.filter(t=>canHappen(t)&&!isOwn(t)&&!Number(t.my_vote)),fresh=left.filter(t=>!votesOf(t.upvotes)&&!votesOf(t.downvotes)).length;
+   $('aeTakesFeedHeading').textContent=left.length?'Te faltan por votar':'Últimos Takes';
+   $('aeTakesPickOrder').hidden=true;
+   $('aeTakesOrderHint').querySelector('span').textContent=!left.length?'Ya votaste todos los que siguen en juego.'
+     :fresh>1?fresh+' todavía no tienen ningún voto.':fresh?'Uno todavía no tiene ningún voto.':'Di si va a pasar o no.';
  }
  function byVotes(a,b){
    if(feedOrder==='recent')return 0;
@@ -141,6 +164,7 @@
    if(heading)heading.textContent='Últimos Takes';
    // Sin Takes no hay nada que ordenar.
    const order=$('aeTakesOrder');if(order)order.hidden=!sorted.length;
+   if(phone&&sorted.length)paintPhoneHeading(sortedSectionTakes());else{$('aeTakesPickOrder').hidden=false;paintOrder();}
    if(!sorted.length){
      const more=$('aeTakesMore');if(more)more.hidden=true;
      const text=activeSection==='NFL'
@@ -209,7 +233,8 @@
    const up=votesOf(t.upvotes),down=votesOf(t.downvotes),total=up+down;
    const meter=el('div',null,'cam-tkb-meter');
    const track=el('div',null,'cam-tkb-track');
-   if(!total){meter.setAttribute('aria-hidden','true');meter.append(track);return meter;}
+   // Sin votos, la invitación ocupa el sitio de los porcentajes: al votar, los botones no se mueven.
+   if(!total){const first=el('div',null,'cam-tkb-legend');first.append(el('span',isOwn(t)?'Nadie ha votado todavía':'Sé el primero en votar','is-first'));meter.append(first,track);return meter;}
    // Con votos en los dos lados, ninguno llega a 0 % ni a 100 % por redondeo.
    const raw=Math.round(up/total*100),yes=up&&down?Math.min(99,Math.max(1,raw)):raw,no=100-yes;
    meter.setAttribute('role','img');
@@ -229,7 +254,7 @@
    const count=replyCount(t);
    const total=votesOf(t.upvotes)+votesOf(t.downvotes);
    const row=el('div',null,'cam-tkb-row');
-   row.append(el('span',total?total+(total===1?' voto':' votos'):'Aún sin votos','cam-tkb-votes'));
+   row.append(el('span',total?total+(total===1?' voto':' votos'):'','cam-tkb-votes'));
    if(window.CamPickShare&&t.author_id){
      const share=button(null,()=>window.CamPickShare.open(t,{kind:'take',opener:share}),'cam-tkb-share');
      share.setAttribute('aria-label','Compartir Take: '+t.title);
@@ -264,7 +289,7 @@
    const foot=el('div',null,'cam-boleto-foot');
    // Nadie vota su propio Take.
    if(!own){
-     const ahead=window.camTakesOraculo?.isOpen?.(t)!==false,mine=Number(t.my_vote)||0;
+     const ahead=canHappen(t),mine=Number(t.my_vote)||0;
      const choices=el('div',null,'cam-boleto-choices');
      choices.setAttribute('role','group');
      choices.setAttribute('aria-label',ahead?'¿Va a pasar?':'Votar este Take');
@@ -448,6 +473,7 @@
    if(!old)return null;
    const fresh=buildCard(t);
    old.replaceWith(fresh);
+   if(onPhone())paintPhoneHeading(sortedSectionTakes());
    if(focusSelector)fresh.querySelector(focusSelector)?.focus({preventScroll:true});
    return fresh;
  }
@@ -534,6 +560,7 @@
    const silent=options.silent===true;
    const seq=++request;
    replyCounts=null;
+   if(!silent)turn=null;
    const area=$('freeTakesFeed');
    if(typeof db==='undefined'||!db){
      if(area)area.replaceChildren(el('p','No hay conexión con los Takes.','ae-take-empty'));
@@ -747,7 +774,9 @@
      if(activeSection==='NFL'||activeSection==='Fútbol')load({silent:['live','cuerda'].includes(event.detail?.source)});
    });
    // «¿Va a pasar?» lo decide cam-takes-oraculo.js, que carga después: se repasa al terminar.
-   window.addEventListener('load',()=>{if(onPhone()&&items.length){render();void loadReplyCounts(request);}},{once:true});
+   window.addEventListener('load',()=>{if(onPhone()&&items.length){turn=null;render();void loadReplyCounts(request);}},{once:true});
+   // La cuerda ya sabe qué Takes están sellados: cambian los botones de esos boletos, no su sitio.
+   document.addEventListener('cam:takes-sellados',()=>{if(onPhone()&&items.length){render();void loadReplyCounts(request);}});
    document.addEventListener('cam:sport-layout',()=>{if(items.length){footballVisibleCount=PAGE;render();void loadReplyCounts(request);}});
    visibility();
  });

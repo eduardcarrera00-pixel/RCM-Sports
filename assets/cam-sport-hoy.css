@@ -156,7 +156,9 @@ html:not(.dark) body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-fo
 html:not(.dark) body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league.is-active .cam-football-league-logo--day { display: none !important; }
 
 /* Las pestañas de NFL, Fútbol y Picks, con los colores planos de la barra de abajo. En las tres, para que no cambien al tocarlas. */
-html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs:not([hidden]) { background: var(--ag-dock) !important; border-bottom: 1px solid var(--ag-line) !important; box-shadow: none !important; }
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs:not([hidden]) { background: var(--ag-dock) !important; border-bottom: 1px solid var(--ag-line) !important;
+  /* En el iPhone se colaba una línea de texto entre la barra de estado y esta al bajar. Arriba del todo la tapa la cabecera. */
+  box-shadow: 0 -12px 0 0 var(--ag-dock) !important; }
 html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button:is(.cam-section-tab, .cam-intro-info) { color: var(--ag-dock-ink) !important; }
 html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button.cam-section-tab { font-size: 14px !important; }
 html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button.cam-section-tab::after { left: 0 !important; right: 0 !important; border-radius: 0 !important; }
