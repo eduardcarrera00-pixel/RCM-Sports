@@ -55,6 +55,7 @@ async function scenario({anonymous=false,failed=false}={}){
   };
   w.eval(source('assets/cam-mobile-sections.js'));
   w.eval(source('assets/cam-football-quiniela.js'));
+  w.eval(source('assets/cam-templo.js'));
   w.eval(source('assets/cam-football-semana.js'));
   d.dispatchEvent(new w.Event('DOMContentLoaded'));
   const settle=async()=>{for(let i=0;i<10;i++){await tick();const batch=frames;frames=[];batch.forEach(fn=>fn());}};
@@ -65,17 +66,17 @@ async function scenario({anonymous=false,failed=false}={}){
   assert.deepEqual([...d.querySelectorAll('#camSectionTabs button')].map(n=>n.textContent),['Noticias','La semana','Takes']);
   if(failed){
     assert.match(one('#camFootballSemanaBody').textContent,/No se pudo cargar la semana/);
-    assert.equal(one('.cam-ns-feature'),null,'a failed calendar never becomes fabricated matches');
+    assert.equal(one('.cam-templo .cam-tp-side'),null,'a failed calendar never becomes fabricated matches');
     F.tableErrors={};one('#camFootballSemanaBody button.cam-ns-link').click();await settle();
   }
   assert.equal(api.snapshot().loaded,true);
-  assert.ok(one('.cam-ns-feature'),'La semana keeps its featured match without restoring a redundant title');
+  assert.ok(one('.cam-templo .cam-tp-side'),'La semana keeps its featured match without restoring a redundant title');
   assert.equal(one('#camFootballSemana .cam-ns-edition'),null);
   assert.equal(one('#camFootballSemana .cam-ns-opinion .cam-ns-action-label'),null);
   assert.equal(one('#camFootballSemana .cam-ns-intro'),null);
   // 13 nov 2026: las cuatro ligas eligen con las tarjetas de «¿Quién gana?» (sin puntos a la vista).
-  assert.deepEqual([...d.querySelectorAll('#camFootballSemana .cam-ns-side .cam-ns-side-name')].map(n=>n.textContent),['madrid','barca']);
-  assert.ok(one('#camFootballSemana .cam-ns-draw'));
+  assert.deepEqual([...d.querySelectorAll('#camFootballSemana .cam-tp-side .cam-tp-name')].map(n=>n.textContent),['madrid','barca']);
+  assert.ok(one('#camFootballSemana .cam-tp-draw'));
   assert.doesNotMatch(one('#camFootballSemana [data-block=duelo]').textContent,/\bpts?\b/);
   assert.equal(d.querySelectorAll('#camFootballWeekLeagues [data-competition]').length,4);
   for(const area of ['#camFootballWeekLeagues','#camFootballNav'])assert.deepEqual([...d.querySelectorAll(area+' [data-competition]')].map(n=>n.dataset.competition),['ligamx','champions','laliga','premier']);
@@ -116,12 +117,12 @@ async function scenario({anonymous=false,failed=false}={}){
   assert.equal(one('#camFootballSemana .cam-ns-link-take'),null,'13 nov 2026: the featured match has no Publicar Take button');
   assert.equal(takeSport,null);
   assert.equal(F.calls.filter(c=>c.rpc==='cam_football_save_pick').length,0,'a take never saves quiniela data');
-  one('#camFootballSemana .cam-ns-draw').click();await settle();
+  one('#camFootballSemana .cam-tp-draw').click();await settle();
   if(anonymous){assert.equal(logins,1);assert.equal(F.calls.filter(c=>c.rpc==='cam_football_save_pick').length,0);}
   else{
     assert.equal(api.snapshot().mine.get('duel'),'draw','the duel saves the 1X2 result through the existing RPC');
     assert.match(one('#camFootballSemana [role=status]').textContent,/Guardado/);
-    rejectSave=true;one('#camFootballSemana .cam-ns-side[data-side=home]').click();await settle();
+    rejectSave=true;one('#camFootballSemana .cam-tp-side[data-side=home]').click();await settle();
     assert.equal(api.snapshot().mine.get('duel'),'draw','a rejected save preserves the saved result');
     assert.match(one('#camFootballSemana [role=status]').textContent,/No se pudo guardar/);rejectSave=false;
   }
@@ -138,7 +139,7 @@ async function scenario({anonymous=false,failed=false}={}){
   one('#camFootballWeekLeagues [data-competition=premier]').click();await settle();
   assert.equal(api.snapshot().competition,'premier');
   assert.ok(one('#camFootballQuiniela').classList.contains('cam-football-sin-banner'),'Premier hides the quiniela banner');
-  assert.match(one('#camFootballSemana .cam-ns-duelo').textContent,/arsenal/);
+  assert.match(one('#camFootballSemana .cam-tp-body').textContent,/arsenal/);
   assert.equal(api.snapshot().mine.get('premier'),anonymous?undefined:'draw');
   one('#camFootballNav [data-competition=laliga]').click();await settle();
   assert.equal(api.snapshot().mine.get('first'),anonymous?undefined:'home');
@@ -160,7 +161,7 @@ async function scenario({anonymous=false,failed=false}={}){
   assert.equal(one('#camLiguilla'),null,'other leagues never display the Liga MX event');
   await api.selectCompetition('ligamx');await settle();
   assert.equal(d.querySelectorAll('#camLiguilla').length,1,'returning to Liga MX never duplicates the bracket');
-  assert.equal(one('#camFootballSemana .cam-ns-feature'),null);
+  assert.equal(one('#camFootballSemana .cam-templo .cam-tp-side'),null);
   assert.equal(one('#camFootballScoreBody').children.length,0);
   w.camSectionTabs.select('noticias',{scroll:false});one('#championsRankings').scrollIntoView();
   assert.equal(w.camSectionTabs.current().tab,'noticias');assert.equal(d.querySelectorAll('#championsRankings').length,1);

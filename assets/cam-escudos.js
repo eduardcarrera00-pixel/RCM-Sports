@@ -8,9 +8,9 @@
   if (window.camEscudos) return;
   const CREST = /^(https:\/\/a\.espncdn\.com\/i\/teamlogos\/[a-z]+)\/500\//;
   // Fondos claros también de noche, donde va el escudo de siempre: los discos de los Takes, el cuadro
-  // de «por qué está en este puesto» y el equipo elegido (dorado) en la quiniela de Fútbol y la liguilla.
+  // de «por qué está en este puesto» y el equipo elegido (dorado) en las quinielas y la liguilla.
   const LIGHT = '.cam-tkv-crest, .ae-rank-note-logo, #camLiguilla :is(.cam-lg-team, .cam-lg-q8-team).is-chosen, '
-    + '#camFootballQuiniela .cam-nfl-team.is-selected:not(.cam-nfl-game[data-state="fallo"] .cam-nfl-team:not(.is-winner))';
+    + ':is(#camNflQuiniela, #camFootballQuiniela) .cam-nfl-team.is-selected:not(.cam-nfl-game[data-state="fallo"] .cam-nfl-team:not(.is-winner))';
   const root = document.documentElement;
   const missing = new Set();
   const variant = url => CREST.test(url) ? url.replace(CREST, '$1/500-dark/') : '';

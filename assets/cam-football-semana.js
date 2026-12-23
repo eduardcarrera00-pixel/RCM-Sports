@@ -7,12 +7,10 @@
    (#camFootballTakePrompt), como en NFL; el ejemplo sale del partido destacado.
    13 nov 2026: El marcador es un menú vertical (El marcador · Clasificación ·
    Goleadores) de la liga elegida arriba; lo construye cam-sport-tables.js.
-   13 nov 2026 (tarde): Champions, LaLiga y Premier usan el «¿Quién gana?» de NFL
-   (los dos equipos en grande, con una franja sutil del color de cada club, y el
-   empate debajo).
-   13 nov 2026 (noche): la Liga MX también (sin «2 pts» en los botones); la Liguilla
-   sigue arriba igual. Con el partido en juego o terminado, el marcador va dentro de
-   cada tarjeta (Atlético 0 · Bayern 2) y no en una línea encima. */
+   22 dic 2026: en Quiniela y en escritorio, «¿Quién gana?» es un templo (cam-templo.js) en las cuatro ligas: las ligas
+   van en el friso y, con el partido en juego o terminado, los goles en cada columna. Sin
+   el título «La semana». La Liguilla, cuando está en juego, sigue arriba.
+   En Hoy (teléfono), el boleto de cam-duelo-boleto.js. */
 (() => {
   'use strict';
   const root=document.getElementById('camFootballSemana');
@@ -78,16 +76,97 @@
   function chooseDuel(games,teams=new Map()){
     const appeal=g=>popularity(teams,g.home_id)+popularity(teams,g.away_id);
     const candidates=games.filter(g=>g.status==='live'||!started(g));
-    const list=candidates.length?candidates:games.filter(g=>g.status==='final');
+    // Ya empezaron todos: un final; si aún no hay ninguno, el partido cerrado (nunca «no hay partidos» con la jornada en marcha).
+    const finals=games.filter(g=>g.status==='final');
+    const list=candidates.length?candidates:finals.length?finals:games.filter(g=>g.status==='scheduled');
     return list.slice().sort((a,b)=>
       appeal(b)-appeal(a)||even(a)-even(b)||Date.parse(a.kickoff)-Date.parse(b.kickoff))[0]||null;
   }
-  /* ---------- «¿Quién gana?» como en NFL (13 nov 2026) ----------
-     Champions, LaLiga, Premier y (desde el 13 nov, noche) Liga MX. Mismas piezas y clases que el duelo de NFL
-     (cam-ns-side…): el equipo es el botón, sin puntos a la vista; un toque guarda.
-     El empate, tercer resultado del fútbol, va debajo de los dos equipos. */
-  const NFL_FORMAT=new Set(['champions','laliga','premier','ligamx']);
-  // Color de cada club para la franja de su tarjeta (como los acentos de NFL): tonos
+  /* ---------- «¿Quién gana?» · el templo (22 dic 2026) ----------
+     Lo dibuja cam-templo.js, igual que en NFL: las ligas en el friso, los dos equipos sobre
+     columnas (local a la izquierda) y el empate en el pedestal del centro. Un toque guarda. */
+  const T=window.CamTemplo;
+  async function choosePick(snap,g,pick,node){
+    if(ui.saving||(snap.draft.get(g.id)||snap.mine.get(g.id))===pick&&snap.mine.get(g.id)===pick)return;
+    ui.saving=true;ui.result=null;
+    for(const n of node?.closest('.cam-tp-body')?.querySelectorAll('button')||[])n.disabled=true;
+    try{
+      const saved=await q().save(g.id,pick);
+      if(saved){ui.result={game:g.id,ok:true};ui.focusPick=pick;}
+      else if(snap.user)ui.result={game:g.id,ok:false,text:document.getElementById('camFootballStatus')?.textContent||'No se pudo guardar. Inténtalo de nuevo.'};
+    }finally{ui.saving=false;schedule();}
+  }
+  // Una de las tres respuestas. Terminado el partido, el oro es solo para el acierto.
+  function answer(snap,g,pick,open){
+    const current=snap.draft.get(g.id)||snap.mine.get(g.id)||null,draw=pick==='draw';
+    const over=g.status==='final'&&!!g.outcome,won=over&&g.outcome===pick,mine=current===pick;
+    const goals=!draw&&hasScore(g)?(pick==='home'?g.home_score:g.away_score):null;
+    const id=draw?null:pick==='home'?g.home_id:g.away_id;
+    const said=[draw?'Empate':fullName(snap,id)];
+    if(goals!=null)said.push(goals+(Number(goals)===1?' gol':' goles'));
+    if(won)said.push(draw?'fue el resultado':'ganó');
+    if(mine)said.push('tu pick');
+    const base={
+      attrs:{'data-side':draw?null:pick,'data-pick':pick,'data-team':id},open,busy:ui.saving,won,
+      chosen:mine&&(!over||won),dim:over?!won:!!current&&!mine&&g.status!=='live',
+      label:open?(mine?'Tu pick: ':'Elegir ')+(draw?'empate':(mine?'':'a ')+fullName(snap,id)):said.join(', '),
+      choose:node=>void choosePick(snap,g,pick,node)
+    };
+    if(draw)return T.plinth(base);
+    return T.column({...base,crest:crest(snap,id,92),name:name(snap,id),score:goals,
+      sub:over&&mine&&!won?'Tu pick':pick==='home'?'Local':'Visitante'});
+  }
+  function hintLine(snap,g,open){
+    const mine=snap.mine.get(g.id)||null,draft=snap.draft.get(g.id)||null;
+    const result=ui.result?.game===g.id?ui.result:null;
+    if(result&&!result.ok)return T.hint(result.text,'error');
+    if(g.status==='final')return mine&&g.outcome&&mine===g.outcome?T.hint('Acertaste: '+label(snap,g,mine)+'.','saved')
+      :T.hint(mine?'Elegiste '+label(snap,g,mine)+'.':'No elegiste en este partido.');
+    if(g.status==='live')return mine?T.hint('Tu pick: '+label(snap,g,mine)):null;
+    if(started(g))return T.hint(mine?'Tu pick: '+label(snap,g,mine)+' · pronósticos cerrados':'Pronósticos cerrados');
+    if(!open)return T.hint('Se abre cuando lleguen las cuotas.');
+    if(draft&&draft!==mine)return T.hint('Tu elección sin guardar: '+label(snap,g,draft));
+    return mine?T.hint('Guardado. Puedes cambiarlo '+T.until(g.kickoff)+'.','saved'):null;
+  }
+  const TITLE='camFootballSemanaTitle';
+  function temple(snap,g,frieze){
+    const open=!started(g)&&!!q()?.isOpen(g),over=g.status==='final';
+    return T.build({
+      titleId:TITLE,title:over?'¿Quién ganó?':'¿Quién gana?',frieze,
+      state:over?'final':g.status==='live'?'live':open?'open':'closed',
+      sr:hasScore(g)?(over?'Final: ':'En juego: ')+fullName(snap,g.home_id)+' '+g.home_score+', '+fullName(snap,g.away_id)+' '+g.away_score
+        :fullName(snap,g.home_id)+' contra '+fullName(snap,g.away_id),
+      sides:[answer(snap,g,'home',open),answer(snap,g,'away',open)],draw:answer(snap,g,'draw',open),
+      live:over?'Final':g.status==='live'?'En juego':null,
+      mid:g.status==='live'?[]:over?[T.shortDay(g.kickoff)]:[T.relativeDay(g.kickoff)||T.shortDay(g.kickoff),T.hour(g.kickoff)],
+      notes:[hintLine(snap,g,open)]
+    });
+  }
+  const notice=(frieze,...message)=>T.build({titleId:TITLE,title:'¿Quién gana?',frieze,state:'empty',message});
+
+  /* ---------- Hoy (teléfono) · el boleto ----------
+     Eduard, 22 dic 2026: el templo, solo en las quinielas; en Hoy sigue el boleto del Inicio. */
+  const ticketOn=()=>!!window.camDueloBoleto?.on();
+  function ticketHint(snap,g,open){
+    const mine=snap.mine.get(g.id)||null,draft=snap.draft.get(g.id)||null;
+    const result=ui.result?.game===g.id?ui.result:null;
+    const hint=el('p',null,'cam-ns-hint',{role:'status'});
+    if(result&&!result.ok){hint.classList.add('is-error');hint.textContent=result.text;}
+    else if(g.status==='final'){
+      if(mine&&g.outcome&&mine===g.outcome){hint.classList.add('is-saved');hint.append(nsIcon('check'),el('span','Acertaste: '+label(snap,g,mine)+'.'));}
+      else hint.textContent=mine?'Elegiste '+label(snap,g,mine)+'.':'No elegiste en este partido.';
+    }else if(g.status==='live')hint.textContent=mine?'Tu pick: '+label(snap,g,mine):'Pronósticos cerrados';
+    else if(started(g))hint.textContent=mine?'Tu pick: '+label(snap,g,mine)+' · pronósticos cerrados':'Pronósticos cerrados';
+    else if(!open)hint.textContent='Se abre cuando lleguen las cuotas.';
+    else if(draft&&draft!==mine)hint.textContent='Tu elección sin guardar: '+label(snap,g,draft);
+    else if(mine){
+      hint.classList.add('is-saved');
+      const day=new Intl.DateTimeFormat('es',{timeZone:'America/Toronto',weekday:'long'}).format(new Date(g.kickoff));
+      hint.append(nsIcon('check'),el('span','Guardado. Puedes cambiarlo hasta '+(T.relativeDay(g.kickoff)||'el '+day)+' a las '+window.camDueloBoleto.clock(g.kickoff)));
+    }
+    return hint;
+  }
+  // Color de cada club para la franja del boleto de Hoy (como los acentos de NFL): tonos
   // legibles de día y de noche. Clubes blanco y negro o azul marino usan su segundo
   // color o un plateado. Un club que no esté aquí lleva el dorado de la casa.
   const CLUB_COLORS=[
@@ -203,92 +282,7 @@
     box.innerHTML='<svg viewBox="0 0 24 24" focusable="false">'+NS_ICONS[kind]+'</svg>';
     return box;
   }
-  const TZ='America/Toronto';
-  const dayKey=value=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
-  const clockOf=value=>new Intl.DateTimeFormat('es',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
-  const dayLongOf=value=>new Intl.DateTimeFormat('es',{timeZone:TZ,weekday:'long'}).format(new Date(value));
-  function relativeDay(value){
-    const key=dayKey(value);
-    if(key===dayKey(Date.now()))return 'hoy';
-    if(key===dayKey(Date.now()+864e5))return 'mañana';
-    return null;
-  }
-  async function choosePick(snap,g,pick,node){
-    if(ui.saving||(snap.draft.get(g.id)||snap.mine.get(g.id))===pick&&snap.mine.get(g.id)===pick)return;
-    ui.saving=true;ui.result=null;
-    for(const n of node?.closest('.cam-ns-step')?.querySelectorAll('button')||[])n.disabled=true;
-    try{
-      const saved=await q().save(g.id,pick);
-      if(saved){ui.result={game:g.id,ok:true};ui.focusPick=pick;}
-      else if(snap.user)ui.result={game:g.id,ok:false,text:document.getElementById('camFootballStatus')?.textContent||'No se pudo guardar. Inténtalo de nuevo.'};
-    }finally{ui.saving=false;schedule();}
-  }
-  function sideTile(snap,g,pick,open){
-    const id=pick==='home'?g.home_id:g.away_id;
-    const current=snap.draft.get(g.id)||snap.mine.get(g.id)||null;
-    const chosen=current===pick,other=!!current&&!chosen;
-    let cls='cam-ns-side'+(chosen?' is-selected':'')+(other?' is-other':'')+(open?'':' is-static');
-    if(g.status==='final'&&g.outcome)cls+=g.outcome===pick?' is-winner':' is-loser';
-    const tile=el(open?'button':'div',null,cls,{'data-side':pick,'data-pick':pick,'data-team':id});
-    tile.style.setProperty('--duel-team-accent',clubColor(snap,id)||'var(--ns-gold)');
-    const mark=el('span',null,'cam-ns-side-mark',{'aria-hidden':'true'});
-    if(chosen)mark.append(nsIcon('check'));
-    const text=el('span',null,'cam-ns-side-label');
-    text.append(el('span',name(snap,id),'cam-ns-side-name'),el('span',pick==='home'?'Local':'Visitante','cam-ns-side-sub'));
-    tile.append(mark,crest(snap,id,52),text);
-    // En juego o terminado: los goles de cada equipo dentro de su tarjeta.
-    const goals=hasScore(g)?(pick==='home'?g.home_score:g.away_score):null;
-    if(goals!=null)tile.append(el('span',goals,'cam-ns-side-score',{'aria-hidden':'true'}));
-    if(!open){
-      const said=[fullName(snap,id)];
-      if(goals!=null)said.push(goals+(Number(goals)===1?' gol':' goles'));
-      if(g.status==='final'&&g.outcome===pick)said.push('ganó');
-      if(chosen)said.push('tu pick');
-      if(goals!=null||chosen)tile.setAttribute('aria-label',said.join(', '));
-      return tile;
-    }
-    tile.type='button';tile.disabled=ui.saving;
-    tile.setAttribute('aria-pressed',String(chosen));
-    tile.setAttribute('aria-label',(chosen?'Tu pick: ':'Elegir a ')+fullName(snap,id));
-    tile.addEventListener('click',()=>void choosePick(snap,g,pick,tile));
-    return tile;
-  }
-  function drawTile(snap,g,open){
-    const current=snap.draft.get(g.id)||snap.mine.get(g.id)||null;
-    const chosen=current==='draw';
-    let cls='cam-ns-draw'+(chosen?' is-selected':'')+(open?'':' is-static');
-    if(g.status==='final'&&g.outcome)cls+=g.outcome==='draw'?' is-winner':' is-loser';
-    const tile=el(open?'button':'div',null,cls,{'data-pick':'draw'});
-    const mark=el('span',null,'cam-ns-draw-mark',{'aria-hidden':'true'});
-    if(chosen)mark.append(nsIcon('check'));
-    tile.append(mark,el('span','Empate','cam-ns-draw-label'));
-    if(!open){if(chosen)tile.setAttribute('aria-label','Empate: tu pick');return tile;}
-    tile.type='button';tile.disabled=ui.saving;
-    tile.setAttribute('aria-pressed',String(chosen));
-    tile.setAttribute('aria-label',chosen?'Tu pick: empate':'Elegir empate');
-    tile.addEventListener('click',()=>void choosePick(snap,g,'draw',tile));
-    return tile;
-  }
-  function hintLine(snap,g,open){
-    const mine=snap.mine.get(g.id)||null,draft=snap.draft.get(g.id)||null;
-    const result=ui.result?.game===g.id?ui.result:null,ticket=window.camDueloBoleto?.on();
-    const hint=el('p',null,'cam-ns-hint',{role:'status'});
-    if(result&&!result.ok){hint.classList.add('is-error');hint.textContent=result.text;}
-    else if(g.status==='final'){
-      if(mine&&g.outcome&&mine===g.outcome){hint.classList.add('is-saved');hint.append(nsIcon('check'),el('span','Acertaste: '+label(snap,g,mine)+'.'));}
-      else hint.textContent=mine?'Elegiste '+label(snap,g,mine)+'.':'No elegiste en este partido.';
-    }else if(g.status==='live')hint.textContent=ticket?(mine?'Tu pick: '+label(snap,g,mine):'Pronósticos cerrados'):'En juego'+(mine?' · Tu pick: '+label(snap,g,mine):'');
-    else if(started(g))hint.textContent=mine?'Tu pick: '+label(snap,g,mine)+' · pronósticos cerrados':'Pronósticos cerrados';
-    else if(!open)hint.textContent='Se abre cuando lleguen las cuotas.';
-    else if(draft&&draft!==mine)hint.textContent='Tu elección sin guardar: '+label(snap,g,draft);
-    else if(mine){
-      hint.classList.add('is-saved');
-      const rel=relativeDay(g.kickoff);
-      hint.append(nsIcon('check'),el('span','Guardado. Puedes cambiarlo hasta '+(rel||'el '+dayLongOf(g.kickoff))+' a las '+(ticket?window.camDueloBoleto.clock(g.kickoff).slice(0,-1):clockOf(g.kickoff))+'.'));
-    }
-    return hint;
-  }
-  // En Hoy (teléfono) el partido es un boleto: cam-duelo-boleto.js. En escritorio, las dos tarjetas de siempre.
+  // En Hoy (teléfono) el partido es un boleto: cam-duelo-boleto.js. En Quiniela y en escritorio, el templo.
   function duelTicket(snap,g){
     const scored=hasScore(g),open=!started(g)&&!!q()?.isOpen(g),over=g.status==='final';
     const current=snap.draft.get(g.id)||snap.mine.get(g.id)||null;
@@ -302,27 +296,8 @@
         color:clubColor(snap,id(pick)),crest:crest(snap,id(pick),92),score:scored?g[pick+'_score']:null,
         result:over&&g.outcome?(g.outcome===pick?'winner':'loser'):''})),
       options:open?['home','draw','away'].map(pick=>({key:pick,label:label(snap,g,pick),name:pick==='draw'?'empate':'a '+fullName(snap,id(pick)),chosen:current===pick,saved:current===pick&&snap.mine.get(g.id)===pick})):null,
-      saving:ui.saving,pick:pick=>void choosePick(snap,g,pick),hint:hintLine(snap,g,open)
+      saving:ui.saving,pick:pick=>void choosePick(snap,g,pick),hint:ticketHint(snap,g,open)
     });
-  }
-  function duelTiles(snap,g){
-    if(window.camDueloBoleto?.on())return duelTicket(snap,g);
-    // 13 nov 2026 (noche): sin la línea del marcador encima; cada tarjeta lleva sus goles.
-    const scored=hasScore(g);
-    const box=el('section',null,'cam-ns-block cam-ns-feature cam-ns-duelo'+(scored?' has-score':''),{'data-block':'duelo'});
-    box.append(el('p',scored
-      ?(g.status==='final'?'Final: ':'En juego: ')+fullName(snap,g.home_id)+' '+g.home_score+', '+fullName(snap,g.away_id)+' '+g.away_score
-      :fullName(snap,g.home_id)+' contra '+fullName(snap,g.away_id),'cam-ns-sr'));
-    const open=!started(g)&&!!q()?.isOpen(g);
-    const step=el('div',null,'cam-ns-step cam-ns-step-pick',{role:'group','aria-labelledby':'camFsPickTitle'});
-    step.append(el('h3',g.status==='final'?'¿Quién ganó?':'¿Quién gana?','cam-ns-step-title',{id:'camFsPickTitle'}));
-    const sides=el('div',null,'cam-ns-sides');
-    sides.append(sideTile(snap,g,'home',open),el('span',scored?'–':'VS','cam-ns-at',{'aria-hidden':'true'}),sideTile(snap,g,'away',open));
-    step.append(sides,drawTile(snap,g,open));
-    const hint=hintLine(snap,g,open);
-    if(hint.textContent)step.append(hint);
-    box.append(step);
-    return box;
   }
 
   /* Guía al principio de Takes, con la misma maqueta que NFL
@@ -370,14 +345,13 @@
     ([...promptRoot.querySelectorAll('button')].find(b=>(b.textContent||b.className)===focused)||promptRoot.querySelector('.cam-ns-take-field'))?.focus({preventScroll:true});
   }
 
-  function liveBlock(snap,duel){
+  function liveBlock(snap,featured){
     const live=(snap.liveGames||snap.games).filter(g=>g.status==='live'||
       (g.status==='scheduled'&&started(g)&&Date.parse(g.kickoff)+4*36e5>Date.now()))
       .sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
-    // En Hoy, si el único partido en juego es el del boleto, el marcador ya está ahí.
-    ui.duelLive=!!window.camDueloBoleto?.on()&&live.some(g=>g.id===duel?.id);
-    if(ui.duelLive&&live.length===1)return null;
-    if(!live.length){ui.liveOpen=false;return null;}
+    // Si el único es el que está arriba (el templo o el boleto de Hoy), su marcador ya está ahí.
+    ui.duelLive=live.some(g=>g.id===featured);
+    if(!live.length||(ui.duelLive&&live.length===1&&(ticketOn()||hasScore(live[0])))){ui.liveOpen=false;return null;}
     const box=el('details',null,'cam-ns-block cam-ns-live',{'data-block':'envivo'});
     box.open=ui.liveOpen;
     const toggle=el('summary',null,'cam-ns-live-toggle');
@@ -456,51 +430,63 @@
   function render(){
     if(!active())return;
     const api=q(),snap=api?.snapshot();
-    // Las cuatro ligas: la misma cabecera que NFL (título y filete) antes de las ligas.
-    const nflFormat=NFL_FORMAT.has(snap?.competition);
-    root.classList.toggle('cam-fs-duelo',nflFormat);
-    const head=el('header',null,'cam-ns-head');head.append(el('h2','La semana','cam-ns-title',{id:'camFootballSemanaTitle'}));
-    if(nflFormat)head.append(el('span',null,'cam-ns-rule',{'aria-hidden':'true'}));
-    // Los mismos cuatro botones abren y cierran La semana.
-    if(api)head.append(api.competitionNav());
+    root.classList.add('cam-fs-duelo');
     // Segundo selector debajo del cuadro de acceso.
     const leagueFooter=document.getElementById('camFootballWeekLeagues');
     if(leagueFooter)leagueFooter.replaceChildren(...(api?[api.competitionNav()]:[]));
     // La quiniela no añade un tercer selector.
     root.classList.toggle('has-competition-nav',!!api);
-    const fragment=document.createDocumentFragment();fragment.append(head);
-    // El evento de Liga MX pertenece a La semana; comparte datos con la quiniela.
+    const fragment=document.createDocumentFragment(),hoy=ticketOn();
+    // Los mismos cuatro botones de la quiniela: en Hoy, sobre el boleto; en Quiniela, en el friso del templo.
+    let frieze=api&&!hoy?api.competitionNav():null;
+    if(hoy){
+      const head=el('header',null,'cam-ns-head');head.append(el('h2','Hoy','cam-ns-title',{id:TITLE}));
+      if(api)head.append(api.competitionNav());
+      fragment.append(head);
+    }
+    // El evento de Liga MX pertenece a La semana y va antes que el partido: las ligas, solas, lo encabezan.
     const liguilla=snap?.competition==='ligamx'
       ?(window.camLiguillaNode||document.getElementById('camLiguilla')||liguillaPlaceholder())
       :document.getElementById('camLiguilla');
-    if(snap?.competition==='ligamx'&&liguilla&&!liguilla.hidden&&liguilla.dataset.complete!=='true')
+    const withLiguilla=snap?.competition==='ligamx'&&liguilla&&!liguilla.hidden&&liguilla.dataset.complete!=='true';
+    if(withLiguilla){
+      if(frieze){fragment.append(T.bar(frieze));frieze=null;}
       fragment.append(liguilla);
+    }
+    const message=(...nodes)=>fragment.append(...(hoy?nodes:[notice(frieze,...nodes)]));
+    let featured=null;
     if(snap?.error){
       paintPrompt(snap,null);
-      fragment.append(el('p',snap.error,'cam-ns-text'),button('Reintentar',()=>void api.refresh()));scores.replaceChildren();
+      message(el('p',snap.error,'cam-ns-text'),button('Reintentar',()=>void api.refresh()));scores.replaceChildren();
     }else if(!snap?.loaded||snap.loading){
       paintPrompt(snap,null);
-      fragment.append(el('p','Cargando la semana…','cam-ns-loading'));scores.replaceChildren();
+      message(el('p','Cargando la semana…','cam-ns-loading'));scores.replaceChildren();
     }else{
       const liveKey=snap.competition+'|'+snap.season;
       if(ui.liveKey!==liveKey){ui.liveKey=liveKey;ui.liveOpen=false;}
       const duel=chooseDuel(snap.games,snap.teams);
-      const live=liveBlock(snap,duel);if(live)fragment.append(live);
       paintPrompt(snap,duel);
-      if(duel)fragment.append(duelTiles(snap,duel));
-      else fragment.append(el('p','Todavía no hay partidos de esta competición.','cam-ns-text'));
+      featured=duel?.id||null;
+      const live=liveBlock(snap,featured);
+      if(live&&hoy)fragment.append(live);
+      if(duel)fragment.append(hoy?duelTicket(snap,duel):temple(snap,duel,frieze));
+      // Con la Liguilla en marcha y sin partidos por elegir, no hace falta un templo vacío.
+      else if(hoy||!withLiguilla)message(el('p','Todavía no hay partidos de esta competición.','cam-ns-text'));
+      if(live&&!hoy)fragment.append(live);
       const score=scoreBlock(snap);scores.replaceChildren(...(score?[score]:[]));
     }
     const liveFocused=body.querySelector('.cam-ns-live-toggle')===document.activeElement;
     body.replaceChildren(fragment);
+    // El partido del templo no se repite en la lista de la quiniela.
+    api?.feature?.(featured);
     if(liveFocused)body.querySelector('.cam-ns-live-toggle')?.focus({preventScroll:true});
-    // Tras guardar, el foco vuelve a la opción elegida (el duelo se repinta entero).
+    // Tras guardar, el foco vuelve a la opción elegida (el templo se repinta entero).
     if(ui.focusPick){body.querySelector('[data-block="duelo"] [data-pick="'+ui.focusPick+'"]')?.focus({preventScroll:true});ui.focusPick=null;}
     keepAnchor();
   }
   let anchorUntil=0;
   function release(){anchorUntil=0;}
-  function keepAnchor(){if(active()&&Date.now()<anchorUntil)document.getElementById('camFootballQuiniela')?.scrollIntoView({block:'start'});}
+  function keepAnchor(){if(active()&&Date.now()<anchorUntil)(body.querySelector('.cam-templo[data-block]')||root).scrollIntoView({block:'start'});}
   for(const type of ['touchmove','wheel','keydown'])window.addEventListener(type,release,{passive:true,capture:true});
   const originalGo=window.camGoQuiniela;
   window.camGoQuiniela=function camFootballWeekGo(sport,options){

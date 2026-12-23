@@ -7,7 +7,7 @@
   · en juego, terminado o sin abrir: sin papel ni botones, con el nombre y los puntos bajo cada escudo;
   · «¿Cambiarías algo?» abre la nota de ese ranking, y sin nota no sale;
   · las pestañas y la barra de abajo no cambian de color entre Hoy, Quiniela y Takes;
-  · contraste ≥ 4.5 y botones de 44 px a 320 y 390; escritorio sigue con sus dos tarjetas.
+  · contraste ≥ 4.5 y botones de 44 px a 320 y 390; en escritorio y en Quiniela va el templo (tests/templo.py).
 
 Uso: python3 -B tests/nfl-futbol-unificado.py
 """
@@ -145,15 +145,15 @@ for state in BAND:
                 assert not s['live'], f'{where}: el único partido en juego ya está en el boleto'
             assert not page.errors, page.errors
 
-# Escritorio: la página continua de siempre, con las dos tarjetas.
+# Escritorio: la página continua, con el templo y sin boleto.
 with fp.full_page(BASE + DATA + USER + GAMES % 'abierto', dark=True, width=1366) as page:
     for sport, w in SPORTS.items():
         page.evaluate('c => filterByCategory(c)', sport); page.wait_for_timeout(1200)
         if sport == 'Fútbol': page.locator('#camFootballSemana [data-competition="premier"]').first.click(); page.wait_for_timeout(600)
         root = '#camNflSemana' if sport == 'NFL' else '#camFootballSemana'
-        assert page.locator(root + ' button.cam-ns-side').count() == 2 and page.locator('.cam-dl').count() == 0, f'escritorio {sport}'
-        page.locator(root + ' button.cam-ns-side').first.click(); page.wait_for_timeout(800)
-        assert page.locator(root + ' button.cam-ns-side.is-selected').count() == 1, f'escritorio {sport}: no guarda'
+        assert page.locator(root + ' button.cam-tp-side').count() == 2 and page.locator('.cam-dl').count() == 0, f'escritorio {sport}'
+        page.locator(root + ' button.cam-tp-side').first.click(); page.wait_for_timeout(800)
+        assert page.locator(root + ' button.cam-tp-side.is-selected').count() == 1, f'escritorio {sport}: no guarda'
         assert page.evaluate(f"() => document.activeElement?.closest('{root}') && document.activeElement.getAttribute('aria-pressed')") == 'true', f'escritorio {sport}: foco'
     assert not page.errors, page.errors
 print('nfl-futbol-unificado: OK')

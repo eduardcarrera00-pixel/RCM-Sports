@@ -1,7 +1,6 @@
 /* CAM SPORTS · NFL «La semana» (4 nov 2026). Teléfono.
    Primera pestaña de NFL (La semana · Takes · Noticias), como la portada de un
    periódico de domingo:
-     · cabecera de edición: la semana, sus fechas y cuándo cierra el próximo partido;
      · Duelo de la semana: el partido entre los dos mejores del Power Ranking
        (sin ranking, el más parejo), para elegir ahí mismo;
      · La quiniela completa sigue directamente al duelo;
@@ -16,8 +15,9 @@
    La Quiniela (window.camNflQuiniela); el ranking, de community.js.
    Escritorio (8 nov 2026): la misma pestaña, compuesta en columnas por
    cam-escritorio.css.
-   Duelo (12 nov 2026): «Tu pick» (los equipos son los botones, sin puntos),
-   «Tu jornada» al elegir y «Tu Take» como campo para escribir.
+   22 dic 2026: en Quiniela y en escritorio, «¿Quién gana?» es un templo (cam-templo.js): los días en el friso, los dos
+   equipos sobre columnas y un toque para guardar. Sin el título «La semana» ni «Tu jornada»:
+   lo que llevas de cada día lo dice el friso. En Hoy (teléfono), el boleto de cam-duelo-boleto.js.
    12 nov 2026 (noche): «Tu Take» ya no va en el duelo: abre la pestaña Takes
    (#camNflTakePrompt, primer hijo de #freeTakes); el ejemplo sigue usando el
    duelo de la semana. «Demuestra tu conocimiento» cierra Takes.
@@ -35,7 +35,7 @@
   const mobile = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
   const TZ = 'America/Toronto';
   const H = 36e5;
-  const ui = { scoreOpen: false, liveOpen: false, liveKey: null, savingGame: null, saveResult: null, focusTeam: null };
+  const ui = { scoreOpen: false, liveOpen: false, liveKey: null, savingGame: null, saveResult: null, focusTeam: null, focusDay: null, focusLaurel: false };
   const duelCache = new Map();   // 'temporada|semana|usuario' → fila de cam_nfl_expert_duel (o null)
 
   /* ---------- utilidades ---------- */
@@ -58,13 +58,11 @@
   const parts = (value, options) => new Intl.DateTimeFormat('es', { timeZone: TZ, ...options }).format(new Date(value)).replace(/\./g, '');
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   const clock = iso => parts(iso, { hour: '2-digit', minute: '2-digit', hour12: false });
-  const when = iso => cap(parts(iso, { weekday: 'short' })) + ' ' + clock(iso);
-  const dayMonth = iso => parts(iso, { day: 'numeric', month: 'short' });
   const weekday = () => new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' }).format(new Date());
   const weekName = w => ({ 19: 'Wild Card', 20: 'Divisional', 21: 'Finales de conferencia', 22: 'Super Bowl' })[w] || 'Semana ' + w;
   const started = g => g.status !== 'scheduled' || Date.parse(g.kickoff) <= Date.now();
   const finished = g => g.status === 'final' || g.status === 'tie';
-  const pointsFor = (g, id) => id === g.home_id ? g.points_home : g.points_away;
+  const hasScore = g => ['live', 'final', 'tie'].includes(g.status) && g.home_score != null && g.away_score != null;
 
   function crest(id, size = 28) {
     const team = teamOf(id);
@@ -95,13 +93,6 @@
     return b;
   }
   const quiniela = () => window.camNflQuiniela || null;
-  function focusGame(id) {
-    release();
-    window.camSectionTabs?.select?.('quiniela', { scroll: false });
-    const q = quiniela();
-    if (q) q.focus(id);
-    else document.getElementById('camNflQuiniela')?.scrollIntoView({ block: 'start' });
-  }
 
   /* ---------- la semana en datos ---------- */
   function currentWeek(games, season) {
@@ -130,21 +121,10 @@
     };
     return weekGames.slice().sort((a, b) => score(a) - score(b) || Date.parse(a.kickoff) - Date.parse(b.kickoff))[0];
   }
-  /* ---------- bloques ---------- */
-  function header() {
-    const head = el('header', null, 'cam-ns-head');
-    head.append(el('h2', 'La semana', 'cam-ns-title', { id: 'camNflSemanaTitle' }));
-    head.append(el('span', null, 'cam-ns-rule', { 'aria-hidden': 'true' }));
-    return head;
-  }
-
-  /* ---------- Duelo de la semana (12 nov 2026) ----------
-     Dos pasos con aspecto distinto:
-       · Tu pick: los equipos, con su logo, SON los botones (un toque guarda el
-         pronóstico de la quiniela). Sin puntos a la vista: todos los aciertos valen igual.
-       · Tu Take: un campo para escribir; cuanto más atrevido, más vale.
-     Al elegir aparece «Tu jornada»: cuántos llevas, los días (jueves, domingo,
-     lunes…) y un botón al siguiente partido abierto, o cuándo volver. */
+  /* ---------- «¿Quién gana?» · el templo (22 dic 2026) ----------
+     Lo dibuja cam-templo.js, igual que en Fútbol. Aquí el friso son los días de la jornada: tocar
+     uno cambia el partido de las columnas y la lista de la quiniela, y dice cuántos llevas de ese
+     día (antes, «Tu jornada» y la barra de días). Sin puntos a la vista. «Tu Take» es otro bloque. */
   const ICONS = {
     pick: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
     take: '<path d="M4 5h16v11H10l-6 4V5z"/>',
@@ -155,24 +135,6 @@
     const box = el('span', null, 'cam-ns-ico', { 'aria-hidden': 'true' });
     box.innerHTML = '<svg viewBox="0 0 24 24" focusable="false">' + ICONS[name] + '</svg>';
     return box;
-  }
-  const dayOf = value => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
-  const dayLong = iso => parts(iso, { weekday: 'long' });
-  const dayShort = iso => cap(parts(iso, { weekday: 'short' }));
-  const byKickoff = (a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff);
-  function relativeDay(iso) {
-    const key = dayOf(iso);
-    if (key === dayOf(Date.now())) return 'hoy';
-    if (key === dayOf(Date.now() + 24 * H)) return 'mañana';
-    return null;
-  }
-  function closesIn(iso) {
-    const ms = Date.parse(iso) - Date.now();
-    if (!(ms > 0)) return null;
-    const m = Math.max(1, Math.round(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
-    if (d >= 1) return d + ' d ' + h + ' h';
-    if (h >= 1) return h + ' h ' + (m % 60) + ' min';
-    return m + ' min';
   }
   function stepLabel(kind, text) {
     const label = el('p', null, 'cam-ns-step-label');
@@ -190,8 +152,8 @@
     window.aeOpenTakeComposer('NFL', title ? { competition: 'NFL', title } : { competition: 'NFL' });
   }
 
-  // Team accents belong only to the featured duel, not the weekly quiniela.
-  const ACCENTS = { ARI:'#97233f', ATL:'#a71930', BAL:'#7562a3', BUF:'#3181ca', CAR:'#0085ca', CHI:'#c95627', CIN:'#fb4f14', CLE:'#d56a24', DAL:'#869cae', DEN:'#fb4f14', DET:'#0076b6', GB:'#b59a45', HOU:'#b52b40', IND:'#497cbd', JAX:'#279b9d', KC:'#e31837', LAC:'#0080c6', LAR:'#4586d3', LV:'#a5acaf', MIA:'#008e97', MIN:'#8e69b8', NE:'#c6364c', NO:'#d3bc8d', NYG:'#4178b8', NYJ:'#35896d', PHI:'#388b84', PIT:'#ffb612', SEA:'#69be28', SF:'#c7464b', TB:'#d50a0a', TEN:'#4b92db', WAS:'#ba8e4b' };
+  const T = window.CamTemplo;
+  const TITLE = 'camNflSemanaTitle';
   async function savePick(g, id, snap) {
     const q = quiniela();
     if (!q || ui.savingGame != null || snap.mine.get(g.id) === id) return;
@@ -203,38 +165,102 @@
       else if (snap.user) ui.saveResult = { game: g.id, ok: false, text: document.getElementById('camNflStatus')?.textContent || 'No se pudo guardar. Inténtalo de nuevo.' };
     } finally { ui.savingGame = null; schedule(); }
   }
-
-  function sideTile(g, id, snap, open) {
-    const home = id === g.home_id;
-    const chosen = snap.mine.get(g.id) === id;
-    const other = snap.mine.has(g.id) && !chosen;
-    const name = teamOf(id)?.name || id;
-    let cls = 'cam-ns-side' + (chosen ? ' is-selected' : '') + (other ? ' is-other' : '') + (open ? '' : ' is-static');
-    if (finished(g) && g.winner_id) cls += g.winner_id === id ? ' is-winner' : ' is-loser';
-    const tile = el(open ? 'button' : 'div', null, cls, { 'data-side': home ? 'home' : 'away', 'data-team': id });
-    tile.style.setProperty('--duel-team-accent', ACCENTS[id] || 'var(--ns-gold)');
-    const mark = el('span', null, 'cam-ns-side-mark', { 'aria-hidden': 'true' });
-    if (chosen) mark.append(icon('check'));
-    const label = el('span', null, 'cam-ns-side-label');
-    label.append(el('span', nick(id), 'cam-ns-side-name'), el('span', home ? 'Local' : 'Visitante', 'cam-ns-side-sub'));
-    tile.append(mark, crest(id, 52), label);
-    if (!open) {
-      if (chosen) tile.setAttribute('aria-label', name + ': tu pick');
-      return tile;
-    }
-    tile.type = 'button';
-    tile.disabled = ui.savingGame != null;
-    tile.setAttribute('aria-pressed', String(chosen));
-    tile.setAttribute('aria-label', (chosen ? 'Tu pick: ' : 'Elegir a ') + name);
-    tile.addEventListener('click', () => {
-      if (ui.savingGame != null || snap.mine.get(g.id) === id) return;
-      for (const button of tile.parentElement.querySelectorAll('button')) button.disabled = true;
-      void savePick(g, id, snap);
+  // Una columna. Terminado el partido, el oro es solo para el acierto.
+  function side(g, id, snap, open) {
+    const home = id === g.home_id, mine = snap.mine.get(g.id) === id;
+    const over = finished(g) && !!g.winner_id, won = over && g.winner_id === id;
+    const name = teamOf(id)?.name || id, score = hasScore(g) ? (home ? g.home_score : g.away_score) : null;
+    const said = [name];
+    if (score != null) said.push(score + ' puntos');
+    if (won) said.push('ganó');
+    if (mine) said.push('tu pick');
+    return T.column({
+      attrs: { 'data-side': home ? 'home' : 'away', 'data-team': id }, open, busy: ui.savingGame != null, won,
+      chosen: mine && (!over || won), dim: over ? !won : snap.mine.has(g.id) && !mine && g.status !== 'live',
+      crest: crest(id, 92), name: nick(id), score, sub: over && mine && !won ? 'Tu pick' : home ? 'Local' : 'Visitante',
+      label: open ? (mine ? 'Tu pick: ' : 'Elegir a ') + name : said.join(', '),
+      choose: node => {
+        if (ui.savingGame != null || snap.mine.get(g.id) === id) return;
+        for (const button of node.closest('.cam-tp-body')?.querySelectorAll('button') || []) button.disabled = true;
+        void savePick(g, id, snap);
+      }
     });
-    return tile;
   }
 
-  function hintLine(snap, duel, open) {
+  function hintLine(snap, g, open) {
+    const mine = snap.mine.get(g.id) || null;
+    const result = ui.saveResult?.game === g.id ? ui.saveResult : null;
+    if (result && !result.ok) return T.hint(result.text, 'error');
+    if (finished(g)) return mine && mine === g.winner_id ? T.hint('Acertaste: ' + nick(mine) + '.', 'saved') : T.hint(mine ? 'Elegiste ' + nick(mine) + '.' : 'No elegiste en este partido.');
+    if (g.status === 'live') return mine ? T.hint('Tu pick: ' + nick(mine)) : null;
+    if (started(g)) return T.hint(mine ? 'Tu pick: ' + nick(mine) + ' · pronósticos cerrados' : 'Pronósticos cerrados');
+    if (!open) return T.hint('Se abre cuando lleguen las cuotas.');
+    return mine ? T.hint('Guardado. Puedes cambiarlo ' + T.until(g.kickoff) + '.', 'saved') : null;
+  }
+
+  /* Los días del friso y el que se está viendo: el siguiente con partidos (el mismo que la lista de la
+     quiniela) o el que toque la persona. */
+  function weekDays(snap, weekGames) {
+    const list = [];
+    for (const g of weekGames) {
+      if (g.status === 'cancelled' || g.status === 'postponed') continue;
+      const key = T.dayKey(g.kickoff);
+      let day = list.find(d => d.key === key);
+      if (!day) list.push(day = { key, date: g.kickoff, total: 0, mine: 0, games: [] });
+      day.games.push(g); day.total++;
+      if (snap.mine.has(g.id)) day.mine++;
+    }
+    return list;
+  }
+  function currentDay(snap, list, duel) {
+    const inWeek = key => list.some(d => d.key === key) ? key : null;
+    const duelDay = duel ? inWeek(T.dayKey(duel.kickoff)) : null;
+    return inWeek(snap.day) || duelDay;
+  }
+  function temple(snap, g, frieze, week) {
+    const open = !started(g) && !!quiniela()?.isOpen?.(g), over = finished(g);
+    const away = teamOf(g.away_id)?.name || g.away_id, home = teamOf(g.home_id)?.name || g.home_id;
+    const share = snap.split?.get(g.id), notes = [hintLine(snap, g, open)];
+    if (share && Number(share.total) >= 5) {
+      const pct = Math.round(100 * Number(share.away_picks) / Number(share.total));
+      notes.push(el('p', 'La comunidad: ' + pct + ' % ' + nick(g.away_id) + ' · ' + (100 - pct) + ' % ' + nick(g.home_id), 'cam-tp-note'));
+    }
+    // El laurel (x2) también se pone aquí: este partido no sale en la lista.
+    const laurel = quiniela()?.laurel?.(g.id);
+    if (laurel) {
+      const line = el('div', null, 'cam-tp-laurel');
+      laurel.addEventListener('click', () => { ui.focusLaurel = true; });
+      line.append(laurel); notes.push(line);
+    }
+    return T.build({
+      titleId: TITLE, title: over ? '¿Quién ganó?' : '¿Quién gana?', frieze,
+      state: over ? 'final' : g.status === 'live' ? 'live' : open ? 'open' : 'closed',
+      sr: hasScore(g) ? (over ? 'Final: ' : 'En juego: ') + away + ' ' + g.away_score + ', ' + home + ' ' + g.home_score : away + ' en casa de ' + home,
+      sides: [side(g, g.away_id, snap, open), side(g, g.home_id, snap, open)],
+      live: over ? 'Final' : g.status === 'live' ? 'En juego' : null,
+      mid: over || g.status === 'live' ? [] : [T.hour(g.kickoff)],
+      base: week <= 18 ? { label: 'Semana', value: week } : { label: weekName(week) },
+      notes
+    });
+  }
+  const notice = (frieze, ...message) => T.build({ titleId: TITLE, title: '¿Quién gana?', frieze, state: 'empty', message });
+
+  /* ---------- Hoy (teléfono) · el boleto ----------
+     Eduard, 22 dic 2026: el templo, solo en las quinielas; en Hoy sigue el boleto del Inicio. */
+  const ticketOn = () => !!window.camDueloBoleto?.on();
+  const dayLong = iso => parts(iso, { weekday: 'long' });
+  const dayMonth = iso => parts(iso, { day: 'numeric', month: 'short' });
+  const byKickoff = (a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff);
+  function focusGame(id) {
+    release();
+    window.camSectionTabs?.select?.('quiniela', { scroll: false });
+    const q = quiniela();
+    if (q) q.focus(id);
+    else document.getElementById('camNflQuiniela')?.scrollIntoView({ block: 'start' });
+  }
+  // Color de cada equipo: solo para la franja del boleto de Hoy.
+  const ACCENTS = { ARI:'#97233f', ATL:'#a71930', BAL:'#7562a3', BUF:'#3181ca', CAR:'#0085ca', CHI:'#c95627', CIN:'#fb4f14', CLE:'#d56a24', DAL:'#869cae', DEN:'#fb4f14', DET:'#0076b6', GB:'#b59a45', HOU:'#b52b40', IND:'#497cbd', JAX:'#279b9d', KC:'#e31837', LAC:'#0080c6', LAR:'#4586d3', LV:'#a5acaf', MIA:'#008e97', MIN:'#8e69b8', NE:'#c6364c', NO:'#d3bc8d', NYG:'#4178b8', NYJ:'#35896d', PHI:'#388b84', PIT:'#ffb612', SEA:'#69be28', SF:'#c7464b', TB:'#d50a0a', TEN:'#4b92db', WAS:'#ba8e4b' };
+  function ticketHint(snap, duel, open) {
     const mine = snap.mine.get(duel.id) || null;
     const result = ui.saveResult?.game === duel.id ? ui.saveResult : null;
     const hint = el('p', null, 'cam-ns-hint', { role: 'status' });
@@ -250,10 +276,8 @@
       hint.textContent = 'Se abre cuando lleguen las cuotas.';
     } else if (mine) {
       hint.classList.add('is-saved');
-      const rel = relativeDay(duel.kickoff);
-      hint.append(icon('check'), el('span', 'Guardado. Puedes cambiarlo hasta ' + (rel || 'el ' + dayLong(duel.kickoff)) + ' a las ' + (window.camDueloBoleto?.on() ? window.camDueloBoleto.clock(duel.kickoff).slice(0, -1) : clock(duel.kickoff)) + '.'));
-    } else {
-      // Sin texto promocional ni cuenta atrás antes de elegir.
+      const rel = T.relativeDay(duel.kickoff);
+      hint.append(icon('check'), el('span', 'Guardado. Puedes cambiarlo hasta ' + (rel || 'el ' + dayLong(duel.kickoff)) + ' a las ' + window.camDueloBoleto.clock(duel.kickoff)));
     }
     return hint;
   }
@@ -261,12 +285,12 @@
   /* «Tu jornada»: solo días pendientes y su contador, sin promoción ni total semanal. */
   function journeyBlock(snap, weekGames) {
     const q = quiniela();
-    const today = dayOf(Date.now());
+    const today = T.dayKey(Date.now());
     const games = weekGames.filter(g => g.status !== 'cancelled' && g.status !== 'postponed');
     const has = g => snap.mine.has(g.id);
     const days = [];
     for (const g of games.slice().sort(byKickoff)) {
-      const key = dayOf(g.kickoff);
+      const key = T.dayKey(g.kickoff);
       if (key < today) continue;
       let day = days.find(d => d.key === key);
       if (!day) days.push(day = { key, games: [] });
@@ -293,6 +317,30 @@
     }
     box.append(head, row);
     return box;
+  }
+
+  function splitLine(snap, duel) {
+    const share = snap.split?.get(duel.id);
+    if (!share || Number(share.total) < 5) return null;
+    const away = Math.round(100 * Number(share.away_picks) / Number(share.total));
+    return el('p', 'La comunidad: ' + away + ' % ' + nick(duel.away_id) + ' · ' + (100 - away) + ' % ' + nick(duel.home_id), 'cam-ns-note');
+  }
+  // En Hoy (teléfono) el duelo es un boleto: cam-duelo-boleto.js. En Quiniela y en escritorio, el templo.
+  function duelTicket(snap, duel, weekGames) {
+    const open = !started(duel) && !!quiniela()?.isOpen?.(duel), over = finished(duel);
+    const scored = started(duel) && duel.away_score != null && duel.home_score != null;
+    const full = id => teamOf(id)?.name || id, ids = [duel.away_id, duel.home_id];
+    return window.camDueloBoleto.build({
+      title: over ? '¿Quién ganó?' : '¿Quién gana?', titleId: 'camNsPickTitle',
+      summary: full(duel.away_id) + ' en casa de ' + full(duel.home_id) + (scored ? ': ' + duel.away_score + ' a ' + duel.home_score : ''),
+      band: [weekName(Number(duel.week)), window.camDueloBoleto.moment(duel)],
+      sides: ids.map(id => ({ key: id === duel.home_id ? 'home' : 'away', team: id, name: nick(id), sub: id === duel.home_id ? 'Local' : 'Visitante',
+        color: ACCENTS[id], crest: crest(id, 92), score: scored ? (id === duel.home_id ? duel.home_score : duel.away_score) : null,
+        result: over && duel.winner_id ? (duel.winner_id === id ? 'winner' : 'loser') : '' })),
+      options: open ? ids.map(id => ({ key: id, team: id, label: nick(id), name: 'a ' + full(id), chosen: snap.mine.get(duel.id) === id, saved: snap.mine.get(duel.id) === id, check: true })) : null,
+      saving: ui.savingGame != null, pick: id => void savePick(duel, id, snap),
+      hint: ticketHint(snap, duel, open), extras: [splitLine(snap, duel), snap.mine.has(duel.id) ? journeyBlock(snap, weekGames) : null]
+    });
   }
 
   /* «Tu Take» abre la pestaña Takes. El ejemplo sale del duelo de la semana (o del
@@ -327,65 +375,12 @@
     return box;
   }
 
-  function splitLine(snap, duel) {
-    const share = snap.split?.get(duel.id);
-    if (!share || Number(share.total) < 5) return null;
-    const away = Math.round(100 * Number(share.away_picks) / Number(share.total));
-    return el('p', 'La comunidad: ' + away + ' % ' + nick(duel.away_id) + ' · ' + (100 - away) + ' % ' + nick(duel.home_id), 'cam-ns-note');
-  }
-  // En Hoy (teléfono) el duelo es un boleto: cam-duelo-boleto.js. En escritorio, las dos tarjetas de siempre.
-  function duelTicket(snap, duel, weekGames) {
-    const open = !started(duel) && !!quiniela()?.isOpen?.(duel), over = finished(duel);
-    const scored = started(duel) && duel.away_score != null && duel.home_score != null;
-    const full = id => teamOf(id)?.name || id, ids = [duel.away_id, duel.home_id];
-    return window.camDueloBoleto.build({
-      title: over ? '¿Quién ganó?' : '¿Quién gana?', titleId: 'camNsPickTitle',
-      summary: full(duel.away_id) + ' en casa de ' + full(duel.home_id) + (scored ? ': ' + duel.away_score + ' a ' + duel.home_score : ''),
-      band: [weekName(Number(duel.week)), window.camDueloBoleto.moment(duel)],
-      sides: ids.map(id => ({ key: id === duel.home_id ? 'home' : 'away', team: id, name: nick(id), sub: id === duel.home_id ? 'Local' : 'Visitante',
-        color: ACCENTS[id], crest: crest(id, 92), score: scored ? (id === duel.home_id ? duel.home_score : duel.away_score) : null,
-        result: over && duel.winner_id ? (duel.winner_id === id ? 'winner' : 'loser') : '' })),
-      options: open ? ids.map(id => ({ key: id, team: id, label: nick(id), name: 'a ' + full(id), chosen: snap.mine.get(duel.id) === id, saved: snap.mine.get(duel.id) === id, check: true })) : null,
-      saving: ui.savingGame != null, pick: id => void savePick(duel, id, snap),
-      hint: hintLine(snap, duel, open), extras: [splitLine(snap, duel), snap.mine.has(duel.id) ? journeyBlock(snap, weekGames) : null]
-    });
-  }
-
-  function duelBlock(snap, duel, rankIds, weekGames) {
-    if (window.camDueloBoleto?.on()) return duelTicket(snap, duel, weekGames);
-    const box = el('section', null, 'cam-ns-block', { 'data-block': 'duelo' });
-    box.classList.add('cam-ns-feature', 'cam-ns-duelo');
-    if (finished(duel)) {
-      box.append(el('p', duel.away_id + ' ' + duel.away_score + ' – ' + duel.home_score + ' ' + duel.home_id, 'cam-ns-duel-score'));
-    }
-    box.append(el('p', (teamOf(duel.away_id)?.name || duel.away_id) + ' en casa de ' + (teamOf(duel.home_id)?.name || duel.home_id), 'cam-ns-sr'));
-
-    const open = !started(duel) && !!quiniela()?.isOpen?.(duel);
-    const pick = el('div', null, 'cam-ns-step cam-ns-step-pick', { role: 'group', 'aria-labelledby': 'camNsPickTitle' });
-    pick.append(el('h4', finished(duel) ? '¿Quién ganó?' : '¿Quién gana?', 'cam-ns-step-title', { id: 'camNsPickTitle' }));
-    const sides = el('div', null, 'cam-ns-sides');
-    sides.append(sideTile(duel, duel.away_id, snap, open), el('span', 'VS', 'cam-ns-at', { 'aria-hidden': 'true' }), sideTile(duel, duel.home_id, snap, open));
-    pick.append(sides);
-    const hint = hintLine(snap, duel, open);
-    if (hint.textContent) pick.append(hint);
-    const share = splitLine(snap, duel);
-    if (share) pick.append(share);
-    if (snap.mine.has(duel.id)) {
-      const journey = journeyBlock(snap, weekGames);
-      if (journey) pick.append(journey);
-    }
-    box.append(pick);
-    return box;
-  }
-
-
-  function liveBlock(weekGames, duel) {
+  function liveBlock(weekGames, featured) {
     const live = weekGames.filter(g => g.status === 'live' || (g.status === 'scheduled' && started(g) && Date.parse(g.kickoff) + 6 * H > Date.now()))
       .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-    // En Hoy, si el único partido en juego es el del boleto, el marcador ya está ahí.
-    ui.duelLive = !!window.camDueloBoleto?.on() && live.some(g => g.id === duel?.id);
-    if (ui.duelLive && live.length === 1) return null;
-    if (!live.length) { ui.liveOpen = false; return null; }
+    // Si el único es el que está arriba (el templo o el boleto de Hoy), su marcador ya está ahí.
+    ui.duelLive = live.some(g => g.id === featured);
+    if (!live.length || (ui.duelLive && live.length === 1 && (ticketOn() || hasScore(live[0])))) { ui.liveOpen = false; return null; }
     const box = el('details', null, 'cam-ns-block cam-ns-live', { 'data-block': 'envivo' });
     box.open = ui.liveOpen;
     const toggle = el('summary', null, 'cam-ns-live-toggle');
@@ -502,7 +497,8 @@
     const rankIds = Array.isArray(published()?.team_ids) ? published().team_ids : [];
     if (!snap || !snap.loaded) {
       paintPrompt(null, null, rankIds[0]);
-      fragment.append(el('p', 'Cargando la semana…', 'cam-ns-loading'));
+      const loading = el('p', 'Cargando la semana…', 'cam-ns-loading');
+      fragment.append(ticketOn() ? loading : notice(null, loading));
       body.replaceChildren(fragment);
       scoreRoot?.replaceChildren();
       root.dataset.phase = 'cargando';
@@ -516,31 +512,47 @@
       .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const mode = phase(weekGames);
     root.dataset.phase = mode;
-    fragment.append(header(snap, week, weekGames));
     // 22 dic 2026: mientras quede algún partido por elegir, el duelo es uno de esos (no uno ya cerrado).
-    const pickable = weekGames.filter(g => q.isOpen?.(g));
-    const duel = chooseDuel(pickable.length ? pickable : weekGames, rankIds);
+    const best = list => { const open = list.filter(g => q.isOpen?.(g)); return chooseDuel(open.length ? open : list, rankIds); };
+    const duel = best(weekGames);
     paintPrompt(snap, duel, rankIds[0]);
     const score = scoreBlock(snap, games, season, week, rankIds, mode);
     const scoreWeek = score?.dataset.week ? Number(score.dataset.week) : null;
     if (scoreWeek != null && snap.expert) void loadDuel(season, scoreWeek, snap.user);
-    const blocks = {
-      envivo: liveBlock(snap.liveGames || weekGames, duel),
-      duelo: duel ? duelBlock(snap, duel, rankIds, weekGames) : null,
-            marcador: score
-    };
+    // El partido del templo: el duelo de la semana en su día; en los demás, el mejor de ese día.
+    const days = weekDays(snap, weekGames), day = currentDay(snap, days, duel);
+    const shown = duel && T.dayKey(duel.kickoff) === day ? duel : best(days.find(d => d.key === day)?.games || []) || duel;
+    const hoy = ticketOn(), top = hoy ? duel : shown;
+    const live = liveBlock(snap.liveGames || weekGames, top?.id);
+    const none = el('p', 'Todavía no hay partidos de esta semana. Vuelve cuando se publique el calendario.', 'cam-ns-text');
+    if (hoy) {
+      const head = el('header', null, 'cam-ns-head');
+      head.append(el('h2', 'Hoy', 'cam-ns-title', { id: TITLE }));
+      fragment.append(...[head, live, duel ? duelTicket(snap, duel, weekGames) : none].filter(Boolean));
+    } else {
+      const frieze = days.length ? T.days(days, day, key => { ui.focusDay = key; q.selectDay?.(key); }) : null;
+      fragment.append(...[shown ? temple(snap, shown, frieze, week) : notice(null, none), live].filter(Boolean));
+    }
     // La quiniela precede al editor y al marcador en todos los días de la semana.
-    const order = ['envivo', 'duelo'];
-    scoreRoot?.replaceChildren(...[blocks.marcador].filter(Boolean));
-    for (const key of order) if (blocks[key]) fragment.append(blocks[key]);
-    if (!weekGames.length) fragment.append(el('p', 'Todavía no hay partidos de esta semana. Vuelve cuando se publique el calendario.', 'cam-ns-text'));
+    scoreRoot?.replaceChildren(...[score].filter(Boolean));
     const liveFocused = body.querySelector('.cam-ns-live-toggle') === document.activeElement;
     body.replaceChildren(fragment);
+    // El partido del templo no se repite en la lista de la quiniela.
+    q.feature?.(shown?.id || null);
     if (liveFocused) body.querySelector('.cam-ns-live-toggle')?.focus({ preventScroll: true });
-    // Tras guardar el pick, el foco vuelve al equipo elegido (la tarjeta se repinta entera).
+    // El templo se repinta entero: el foco vuelve al equipo que se acaba de guardar o al día tocado.
     if (ui.focusTeam) {
       body.querySelector('[data-block="duelo"] button[data-team="' + CSS.escape(ui.focusTeam) + '"]')?.focus({ preventScroll: true });
       ui.focusTeam = null;
+    }
+    if (ui.focusLaurel) {
+      const laurel = body.querySelector('.cam-tp-laurel button');
+      laurel?.focus({ preventScroll: true });
+      if (laurel && !laurel.disabled) ui.focusLaurel = false;
+    }
+    if (ui.focusDay) {
+      body.querySelector('.cam-tp-day[data-day="' + ui.focusDay + '"]')?.focus({ preventScroll: true });
+      ui.focusDay = null;
     }
     keepAnchor();
   }
@@ -560,11 +572,11 @@
   }
   const originalGo = typeof window.camGoQuiniela === 'function' ? window.camGoQuiniela : null;
   window.camGoQuiniela = function camSemanaGoQuiniela(sport, options) {
-    if (sport !== 'football') { if (options?.gameId) anchorUntil = 0; else anchor('camNflQuiniela'); }
+    if (sport !== 'football') { if (options?.gameId) anchorUntil = 0; else anchor('camNflSemana'); }
     if (originalGo) return originalGo.apply(this, arguments);
     if (typeof window.filterByCategory === 'function') window.filterByCategory(sport === 'football' ? 'Fútbol' : 'NFL');
     window.camSectionTabs?.select?.('quiniela');
-    requestAnimationFrame(() => document.getElementById(sport === 'football' ? 'camFootballQuiniela' : 'camNflQuiniela')?.scrollIntoView({ block: 'start' }));
+    requestAnimationFrame(() => document.getElementById(sport === 'football' ? 'camFootballSemana' : 'camNflSemana')?.scrollIntoView({ block: 'start' }));
   };
   let queued = false;
   function schedule() {
@@ -593,7 +605,7 @@
     if (event.detail?.section !== 'nfl') return;
     // A delayed data repaint must not undo the visitor's next tab choice.
     if ((anchorId === 'camHoyRank' && event.detail.tab !== 'hoy') ||
-        (anchorId === 'camNflQuiniela' && event.detail.tab !== 'semana')) release();
+        (anchorId === 'camNflSemana' && event.detail.tab !== 'semana')) release();
     schedule();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });

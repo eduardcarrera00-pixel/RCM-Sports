@@ -83,7 +83,7 @@
   // 22 dic 2026: Fútbol abre en la liga del próximo partido abierto (una liga ya terminada no da nada que jugar).
   // Si la persona elige una liga, se respeta. Sin partidos abiertos: Liga MX o la primera que tenga calendario.
   let leagueChosen=false;
-  let competition='ligamx',season=seasonGuess(),matchday=1,dayKey=null;
+  let competition='ligamx',season=seasonGuess(),matchday=1,dayKey=null,featured=null;
   let loading=false,loaded=false,saving=false,request=0;
   let loadError='',changingCompetition=false,competitionRequest=0,mineRequest=0;
 
@@ -382,7 +382,8 @@
     const b=el('button',null,'cam-nfl-draw'+(chosen?' is-selected':''));
     b.type='button';b.disabled=disabled;b.setAttribute('aria-pressed',String(chosen));
     if(g.status==='final'&&g.outcome)b.classList.add(g.outcome==='draw'?'is-winner':'is-loser');
-    b.append(el('span','Empate','cam-nfl-draw-label'));
+    b.append(el('span','Empate','cam-nfl-draw-label'),el('span','X','cam-nfl-draw-x'));
+    b.lastElementChild.setAttribute('aria-hidden','true');
     // 12 nov 2026: un círculo de color en lugar de los puntos (hueco; relleno al elegir).
     const dot=el('span',null,'cam-q-dot');dot.setAttribute('aria-hidden','true');b.append(dot);
     b.addEventListener('click',()=>choose(g,'draw'));
@@ -423,6 +424,8 @@
     if(busy(g.id))return 'Guardando…';
     return unsaved(g)?'Sin guardar':mine.has(g.id)?'Pronóstico guardado':'Abierto';
   }
+  // Los partidos van por horas: la hora se dice una vez, encima de los suyos.
+  const hour=g=>window.CamTemplo?.hour(g.kickoff)||'';
   function paintDayNav(fixtures){
     const target=$('camFootballDayNav');if(!target)return;
     target.replaceChildren();
@@ -437,7 +440,8 @@
       tab.type='button';tab.dataset.day=day.key;tab.setAttribute('aria-pressed',String(activeDay));
       tab.setAttribute('aria-controls','camFootballGames');
       tab.setAttribute('aria-label',title.name+' '+title.date+' · '+day.games.length+' partidos');
-      tab.append(el('strong',title.name),el('span',title.date),el('small',
+      // «Sáb 26» y cuántos partidos: así caben todos los días de la jornada sin deslizar.
+      tab.append(el('strong',title.name.slice(0,3)+' '+title.date.replace(/\D.*$/,'')),el('small',
         day.games.length+' '+(day.games.length===1?'partido':'partidos')));
       tab.addEventListener('click',()=>{
         if(dayKey===day.key)return;
@@ -451,23 +455,6 @@
     }
     target.append(nav);
   }
-  let gameViewportObserver;
-  function sizeGameViewport(){
-    const list=$('camFootballGames');
-    if(!list)return;
-    const cards=[...list.querySelectorAll(':scope > .cam-nfl-game')].slice(0,2);
-    const measure=()=>{
-      if(cards.length<2){list.style.removeProperty('--q-two-height');return;}
-      const height=cards[1].getBoundingClientRect().bottom-cards[0].getBoundingClientRect().top;
-      if(height>0)list.style.setProperty('--q-two-height',Math.ceil(height)+'px');
-    };
-    gameViewportObserver?.disconnect();
-    if(typeof ResizeObserver!=='undefined'){
-      gameViewportObserver=new ResizeObserver(measure);
-      cards.forEach(card=>gameViewportObserver.observe(card));
-    }
-    measure();
-  }
   function paintGames(){
     const roundSave=$('camFootballSave');
     if(roundSave){
@@ -477,7 +464,7 @@
       else roundSave.style.setProperty('display','none','important');
     }
     const target=$('camFootballGames');if(!target)return;
-    target.replaceChildren();
+    target.replaceChildren();target.classList.remove('is-empty');
     const chosen=roundGames();
     if(!chosen.length){
       dayKey=null;
@@ -496,8 +483,12 @@
     st('camFootballRoundInfo',competitionName(competition)+' · '+roundName(matchday)+
       (opened?' · Apertura: '+clock(opened.odds_locked_at):' · Preparando puntos automáticamente')+
       (next?' · Próximo: '+clock(next.kickoff):' · No quedan partidos por disputar'));
+    let slot='';
     for(const g of visible){
+      const inTemple=g.id===featured;
+      if(!inTemple&&hour(g)!==slot){slot=hour(g);target.append(el('p',slot,'cam-nfl-hour'));}
       const box=el('article',null,'cam-nfl-game');
+      if(inTemple){box.classList.add('is-featured');box.hidden=true;}
       box.dataset.gameId=g.id;
       box.dataset.state=gameState(g);
       if(justSaved===g.id&&box.dataset.state==='guardado')box.classList.add('is-just-saved');
@@ -513,7 +504,8 @@
 
       target.append(box);
     }
-    sizeGameViewport();
+    // Un día con un solo partido, el del templo, no deja una caja vacía debajo.
+    target.classList.toggle('is-empty',!target.querySelector('.cam-nfl-game:not([hidden])'));
     const save=$('camFootballSave'),saveDay=$('camFootballSaveDay');
     if(save){
       const pendingRound=chosen.some(g=>unsaved(g)&&isOpen(g)&&!busy(g.id));
@@ -588,12 +580,19 @@
     if(g&&g.competition!==competition&&!await selectCompetition(g.competition))return;
     if(g&&Number(g.season)!==season){season=Number(g.season);await loadMine();recover();}
     window.camSectionTabs?.select?.('quiniela',{scroll:false});
-    if(g){matchday=Number(g.matchday);dayKey=gameDay(g);sizeGameViewport();paintGames();}
+    if(g){matchday=Number(g.matchday);dayKey=gameDay(g);paintGames();}
     requestAnimationFrame(()=>{
-      const card=g&&$('camFootballGames')?.querySelector('[data-game-id="'+CSS.escape(g.id)+'"]');
+      const temple=g&&featured===g.id?$('camFootballSemana'):null;
+      const card=!temple&&g?$('camFootballGames')?.querySelector('[data-game-id="'+CSS.escape(g.id)+'"]'):null;
       if(card){card.tabIndex=-1;card.focus({preventScroll:true});}
-      (card||root).scrollIntoView({block:card?'center':'start'});
+      (temple||card||root).scrollIntoView({block:card?'center':'start'});
     });
+  }
+  // 22 dic 2026: el partido que está en el templo (cam-football-semana.js) no se repite en la lista.
+  function feature(id){
+    if(featured===id)return;
+    featured=id;
+    if(loaded)paintGames();
   }
   function pickLabel(g,pick){
     if(pick==='draw')return 'Empate';
@@ -648,7 +647,7 @@
       teams:new Map([...teams].map(([id,t])=>[id,{...t}])),
       mine:new Map([...mine].map(([id,row])=>[id,row.pick])),draft:new Map(draft),
       user:user?{id:user.id}:null,competitionName:competitionName(competition)}),
-    isOpen,save:saveOne,focus:focusGame,selectCompetition,competitionNav,refresh:hydrate,refreshLive,
+    isOpen,save:saveOne,focus:focusGame,feature,selectCompetition,competitionNav,refresh:hydrate,refreshLive,
     refreshStandings:paintRanking
   });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});

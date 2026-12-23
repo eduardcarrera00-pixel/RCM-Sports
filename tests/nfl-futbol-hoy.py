@@ -90,7 +90,7 @@ for width, dark in ((320, False), (390, True)):
         page.evaluate("() => camFootballQuiniela.refresh()"); page.wait_for_timeout(600)
         assert page.evaluate(LEAGUE) == 'laliga', 'no respetó la liga elegida'
         # Pestañas de siempre.
-        for tab, sel in (('quiniela', '#camFootballQuiniela'), ('takes', '#freeTakesFeed'), ('takes', '#camSportNewsCommunity')):
+        for tab, sel in (('quiniela', '#camFootballSemana .cam-templo'), ('takes', '#freeTakesFeed'), ('takes', '#camSportNewsCommunity')):
             go(page, 'Fútbol', tab)
             assert page.locator(sel).is_visible() and not page.locator('#camHoy').is_visible(), tab
             assert not page.evaluate(NEWS) and not page.evaluate(LATEST), f'{tab}: noticias {page.evaluate(NEWS)}'

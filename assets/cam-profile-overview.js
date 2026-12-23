@@ -78,7 +78,9 @@ function goQuiniela(sport) {
   try { document.getElementById('camParty')?.open && document.getElementById('camParty').close(); } catch {}
   if (typeof window.filterByCategory === 'function') window.filterByCategory(football ? 'Fútbol' : 'NFL');
   window.camSectionTabs?.select?.('quiniela');
-  const root = document.getElementById(football ? 'camFootballQuiniela' : 'camNflQuiniela');
+  // 22 dic 2026: la quiniela empieza en el templo de «¿Quién gana?» (los días de NFL y el partido destacado van ahí).
+  const semana = document.getElementById(football ? 'camFootballSemana' : 'camNflSemana');
+  const root = semana?.querySelector('.cam-templo[data-block]') || semana || document.getElementById(football ? 'camFootballQuiniela' : 'camNflQuiniela');
   requestAnimationFrame(() => { try { root?.scrollIntoView({block: 'start'}); } catch {} });
 }
 window.camGoQuiniela = goQuiniela;

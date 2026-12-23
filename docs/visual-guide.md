@@ -1,5 +1,31 @@
 # AE SPORTS · Guía visual v1
 
+### Quinielas de NFL y Fútbol: «¿Quién gana?» es un templo · 22 dic 2026
+
+Elegido por Eduard entre cuatro propuestas («El templo»), pedido también para NFL y «solo en las
+quinielas»: la pestaña Quiniela del teléfono y la página del ordenador. En Hoy sigue el boleto.
+
+- **Frontón:** el título, y solo él. Fuera «La semana» y su filete.
+- **Friso:** en Fútbol, las cuatro ligas; en NFL, los días de la jornada, separados por
+  triglifos. Tocar un día cambia el partido y la lista. Dice los partidos del
+  día o, si ya elegiste, «1 de 3»: por eso ahí no hay «Tu jornada» ni barra de días.
+- **Columnas:** los dos equipos (en Fútbol, el local a la izquierda; en NFL, el visitante) y,
+  en Fútbol, el empate en el pedestal bajo del centro. Un toque guarda.
+- **Color:** la elegida, dorada con ✓; las demás, atenuadas. Terminado el partido, el dorado
+  es solo para el acierto: si fallaste, tu columna queda atenuada y dice «Tu pick».
+- **En juego y final:** los tantos van en el fuste de cada columna; al final, «¿Quién ganó?».
+- **Lista:** un partido por fila, agrupados por hora, sin caja con desplazamiento propio. El
+  partido del templo no se repite. El estado solo se escribe si el color no lo dice ya.
+- **El laurel** (NFL, x2) se pone bajo el templo y bajo cada fila elegida.
+- **Colores lisos de Inicio** también en el fondo de Quiniela. La clasificación no cambia: sigue
+  siendo la misma tabla que la de Picks.
+- **Ir a la quiniela** desde Inicio o el perfil deja en el templo, donde empieza.
+- **Con la Liguilla en marcha,** las ligas van solas arriba, luego la Liguilla y luego el templo.
+
+Pinta `assets/cam-templo.js` (solo dibuja; deciden `cam-nfl-semana.js` y
+`cam-football-semana.js`); estilos en `assets/cam-templo.css` (capa cam-display-clarity).
+Prueba: `tests/templo.py`, que sustituye a `football-quien-gana.py` y `nfl-duelo.py`.
+
 ### Archivo de noticias por mes · 22 dic 2026
 
 Pedido de Eduard: que «Ver todas» se vea mejor y más ordenado.

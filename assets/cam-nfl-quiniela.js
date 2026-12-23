@@ -60,7 +60,7 @@
     // El tono solo pinta el aviso; el texto sigue diciendo lo mismo.
     if(tone)e.dataset.tone=tone;else delete e.dataset.tone;
   };
-  let games=[],teams=new Map(),user=null,mine=new Map(),draft=new Map(),season=seasonGuess(),week=1,dayKey=null,loading=false,loaded=false,saving=false,request=0;
+  let games=[],teams=new Map(),user=null,mine=new Map(),draft=new Map(),season=seasonGuess(),week=1,dayKey=null,featured=null,loading=false,loaded=false,saving=false,request=0;
   /* «La semana» (4 nov 2026): el laurel (x2), las elecciones del editor y lo que
      eligió la comunidad. Cada parte depende de la migración 20261104090000; si la
      base de datos aún no la tiene, esa parte simplemente no aparece. */
@@ -268,21 +268,23 @@
     }catch(error){st('camNflStatus',error.message,'error');}
     finally{laurelBusy=false;paintGames();announce();}
   }
+  // El botón del laurel, o su marca si el partido ya empezó. Va bajo cada fila elegida y bajo el templo.
+  function laurelNode(g){
+    if(!g||!user||!laurelReady)return null;
+    const here=laurelOf(g)===g.id;
+    if(isOpen(g)&&mine.has(g.id)&&!laurelLocked(g)){
+      const b=el('button',null,'cam-nfl-laurel'+(here?' is-on':''));
+      b.type='button';b.setAttribute('aria-pressed',String(here));b.disabled=laurelBusy;
+      b.append(el('span',here?'Laurel · x2':'Poner el laurel','cam-nfl-laurel-text'));
+      b.title=here?'Quitar el laurel de este partido':'Suma el doble si aciertas (4 puntos); si fallas, 0. Uno por jornada.';
+      b.addEventListener('click',()=>toggleLaurel(g));
+      return b;
+    }
+    return here?el('span','Laurel · x2','cam-nfl-chip cam-nfl-chip-laurel'):null;
+  }
   function extras(g){
     const row=el('div',null,'cam-nfl-extras');
-    const here=laurelOf(g)===g.id;
-    if(user&&laurelReady){
-      if(isOpen(g)&&mine.has(g.id)&&!laurelLocked(g)){
-        const b=el('button',null,'cam-nfl-laurel'+(here?' is-on':''));
-        b.type='button';b.setAttribute('aria-pressed',String(here));b.disabled=laurelBusy;
-        b.append(el('span',here?'Laurel · x2':'Poner el laurel','cam-nfl-laurel-text'));
-        b.title=here?'Quitar el laurel de este partido':'Suma el doble si aciertas (4 puntos); si fallas, 0. Uno por jornada.';
-        b.addEventListener('click',()=>toggleLaurel(g));
-        row.append(b);
-      }else if(here){
-        row.append(el('span','Laurel · x2','cam-nfl-chip cam-nfl-chip-laurel'));
-      }
-    }
+    const laurel=laurelNode(g);if(laurel)row.append(laurel);
     const share=split.ready?split.rows.get(g.id):null;
     if(share){
       const total=Number(share.total)||0,away=Number(share.away_picks)||0;
@@ -328,13 +330,27 @@
   function focusGame(gameId){
     window.camSectionTabs?.select?.('quiniela',{scroll:false});
     const g=games.find(x=>x.id===gameId);
-    if(g&&Number(g.week)===week&&Number(g.season)===season){dayKey=gameDay(g);sizeGameViewport();paintGames();}
-    const card=g&&$('camNflGames')?.querySelector('[data-game-id="'+CSS.escape(g.id)+'"]');
-    const target=card||root;
-    requestAnimationFrame(()=>{
+    if(g&&Number(g.week)===week&&Number(g.season)===season){dayKey=gameDay(g);paintGames();announce();}
+    // El templo se repinta en el siguiente fotograma con ese día: si el partido es el suyo, se va a él.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const temple=g&&featured===g.id?$('camNflSemana'):null;
+      const card=!temple&&g?$('camNflGames')?.querySelector('[data-game-id="'+CSS.escape(g.id)+'"]'):null;
+      const target=temple||card||root;
       if(card){card.tabIndex=-1;card.focus({preventScroll:true});}
       try{target.scrollIntoView({block:card?'center':'start'});}catch{}
-    });
+    }));
+  }
+  // 22 dic 2026: los días van en el friso del templo (cam-nfl-semana.js), que pide aquí el cambio.
+  function selectDay(key){
+    if(!weekGames().some(g=>gameDay(g)===key))return;
+    dayKey=key;
+    paintGames();announce();
+  }
+  // El partido que está en el templo no se repite en la lista (solo quedan sus controles de admin).
+  function feature(id){
+    if(featured===id)return;
+    featured=id;
+    if(loaded)paintGames();
   }
   function weekName(value){
     return ({19:'Playoffs · Wild Card',20:'Playoffs · Divisional',21:'Playoffs · Conferencias',22:'Super Bowl'})[value] || 'Jornada '+value;
@@ -377,7 +393,7 @@
     if(g.status==='final'&&g.winner_id)b.classList.add(g.winner_id===id?'is-winner':'is-loser');
     const summary=el('span',null,'cam-nfl-team-name');
     const team=window.CamNFLQuinielaTeams?.getTeam(id)||teams.get(id);
-    summary.append(el('strong',team?.name||id),el('span',(team?.id||id)+' · '+(home?'Local':'Visitante')));
+    summary.append(el('strong',nickname(id)),el('span',home?'Local':'Visitante'));
     b.append(logo(id),summary);
     // 12 nov 2026: un círculo de color en lugar de los puntos (hueco; relleno al elegir).
     const dot=el('span',null,'cam-q-dot');dot.setAttribute('aria-hidden','true');b.append(dot);
@@ -416,6 +432,8 @@
     if(busy(g.id))return 'Guardando…';
     return unsaved(g)?'Sin guardar':mine.has(g.id)?'Pronóstico guardado':'Abierto';
   }
+  // Los partidos van por horas: la hora se dice una vez, encima de los suyos.
+  const hour=g=>window.CamTemplo?.hour(g.kickoff)||'';
   function paintDayNav(fixtures){
     const target=$('camNflDayNav');if(!target)return;
     target.replaceChildren();
@@ -444,23 +462,6 @@
     }
     target.append(nav);
   }
-  let gameViewportObserver;
-  function sizeGameViewport(){
-    const list=$('camNflGames');
-    if(!list)return;
-    const cards=[...list.querySelectorAll(':scope > .cam-nfl-game')].slice(0,2);
-    const measure=()=>{
-      if(cards.length<2){list.style.removeProperty('--q-two-height');return;}
-      const height=cards[1].getBoundingClientRect().bottom-cards[0].getBoundingClientRect().top;
-      if(height>0)list.style.setProperty('--q-two-height',Math.ceil(height)+'px');
-    };
-    gameViewportObserver?.disconnect();
-    if(typeof ResizeObserver!=='undefined'){
-      gameViewportObserver=new ResizeObserver(measure);
-      cards.forEach(card=>gameViewportObserver.observe(card));
-    }
-    measure();
-  }
   function paintGames(){
     const roundSave=$('camNflSave');
     if(roundSave){
@@ -470,7 +471,7 @@
       else roundSave.style.setProperty('display','none','important');
     }
     const target=$('camNflGames');if(!target)return;
-    target.replaceChildren();
+    target.replaceChildren();target.classList.remove('is-empty');
     const chosen=weekGames();
     if(!chosen.length){
       dayKey=null;
@@ -489,8 +490,12 @@
     st('camNflWeekInfo',weekName(week)+
       (opened?' · Apertura: '+clock(opened.odds_locked_at):' · Apertura pendiente de cuotas')+
       (next?' · Próximo: '+clock(next.kickoff):' · No quedan partidos por disputar'));
+    let slot='';
     for(const g of visible){
+      const inTemple=g.id===featured;
+      if(!inTemple&&hour(g)!==slot){slot=hour(g);target.append(el('p',slot,'cam-nfl-hour'));}
       const box=el('article',null,'cam-nfl-game');
+      if(inTemple){box.classList.add('is-featured');box.hidden=!editor();}
       box.dataset.state=gameState(g);
       box.dataset.gameId=g.id;
       if(justSaved===g.id&&box.dataset.state==='guardado')box.classList.add('is-just-saved');
@@ -508,7 +513,8 @@
       if(editor())box.append(adminGame(g));
       target.append(box);
     }
-    sizeGameViewport();
+    // Un día con un solo partido, el del templo, no deja una caja vacía debajo.
+    target.classList.toggle('is-empty',!target.querySelector('.cam-nfl-game:not([hidden])'));
 
     const save=$('camNflSave'),saveDay=$('camNflSaveDay');
     const stuck=g=>unsaved(g)&&isOpen(g)&&!busy(g.id);
@@ -664,7 +670,7 @@
   // Lo que «La semana» (cam-nfl-semana.js) necesita: los mismos datos, sin otra consulta.
   window.camNflQuiniela=Object.freeze({
     snapshot:()=>({
-      loaded,season,week,user:user?{id:user.id}:null,
+      loaded,season,week,day:dayKey,user:user?{id:user.id}:null,
       games:games.slice(),
       liveGames:liveGames().map(g=>({...g})),
       mine:new Map([...mine].map(([id,row])=>[id,row.team_id])),
@@ -676,6 +682,9 @@
     refreshLive,
     refreshStandings:paintRanking,
     save:saveOne,
+    selectDay,
+    feature,
+    laurel:id=>laurelNode(games.find(g=>g.id===id)),
     focus:focusGame
   });
   // Loaded on demand: initialize immediately when DOMContentLoaded has already fired.

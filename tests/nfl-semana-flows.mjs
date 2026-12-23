@@ -53,6 +53,7 @@ async function scenario(anonymous = false) {
   w.rankingPublished = {team_ids:['BUF','MIN']};
   w.eval(source('assets/cam-mobile-sections.js'));
   w.eval(source('assets/cam-nfl-quiniela.js'));
+  w.eval(source('assets/cam-templo.js'));
   w.eval(source('assets/cam-nfl-semana.js'));
   d.dispatchEvent(new w.Event('DOMContentLoaded'));
   const settle = async () => {

@@ -48,6 +48,8 @@ CRESTS = """() => [...document.querySelectorAll('img[src*="/teamlogos/"]')].filt
 
 
 PICK = grab('quiniela-guardar-al-tocar.py', 'COMMON') + grab('quiniela-guardar-al-tocar.py', r'FOOTBALL = COMMON \+') + LOGOS
+# Los dos partidos, el mismo día a cualquier hora de la prueba (uno está en el templo y el otro en la lista).
+PICK += 'window.__fake.tables.cam_football_games[1].kickoff = window.__fake.tables.cam_football_games[0].kickoff;'
 # Claridad del fondo que queda detrás de cada escudo (0 negro, 1 blanco).
 BEHIND = """root => [...document.querySelectorAll(root + ' img')].filter(i => i.getClientRects().length && /teamlogos/.test(i.src)).map(i => {
   let light = null;
@@ -83,10 +85,10 @@ def light_spots():
         with fp.full_page(PICK, dark=True, width=width, height=900, scale=1) as page:
             page.context.route('https://a.espncdn.com/**', serve)
             page.reload(); page.wait_for_function('() => window.camSportHoy && window.camEscudos'); page.wait_for_timeout(900)
-            go(page, 'Fútbol', 'semana'); page.wait_for_selector('#camFootballGames .cam-nfl-team')
+            go(page, 'Fútbol', 'semana'); page.wait_for_selector('#camFootballGames .cam-nfl-team:visible')
             backdrop(page, '#camFootballGames', f'{width} quiniela sin elegir', 2)
             for side in ('home', 'away'):
-                page.evaluate("side => document.querySelector(`#camFootballGames .cam-nfl-team[data-side=\"${side}\"]`).click()", side)
+                page.evaluate("side => document.querySelector(`#camFootballGames .cam-nfl-game:not([hidden]) .cam-nfl-team[data-side=\"${side}\"]`).click()", side)
                 page.wait_for_timeout(700)
                 found = backdrop(page, '#camFootballGames', f'{width} quiniela, elegido {side}', 2)
                 assert sum(c['light'] > .45 for c in found) == 1, f'{width}: falta el elegido en dorado {found}'

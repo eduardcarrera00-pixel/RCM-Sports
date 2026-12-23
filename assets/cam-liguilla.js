@@ -54,7 +54,7 @@
   function place(complete){
     const target=complete
       ?(quiniela.querySelector('.cam-nfl-top')||quiniela.firstElementChild)
-      :document.querySelector('#camFootballSemanaBody .cam-ns-head');
+      :document.querySelector('#camFootballSemanaBody > :is(.cam-ns-head, .cam-templo.is-bar)');
     if(target&&section.previousElementSibling!==target)target.after(section);
   }
   // Vista previa del cuadro mientras no se abre: los cruces llevan al trofeo.
