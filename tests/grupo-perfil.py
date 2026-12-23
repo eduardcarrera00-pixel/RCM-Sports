@@ -3,8 +3,8 @@
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red), a
 320, 390 y 1366 px, de día y de noche:
 
-  · sin grupo: el podio con dos sitios libres, ideas de nombre y crear ahí mismo
-    (quiniela, todos los deportes); al crearlo se abre la invitación; un nombre corto avisa;
+  · sin grupo: elegir Picks, Quiniela o Takes, ponerle nombre y crear ahí mismo;
+    «Más opciones» conserva tipo y nombre; al crearlo se abre la invitación;
   · con grupos: un boleto por grupo con su tabla en el primer periodo con resultados,
     a cuánto vas y qué te toca; con cuatro o más, los demás en lista;
   · grupo de una persona: el podio y «Invitar» (menú del teléfono o enlace copiado);
@@ -159,15 +159,31 @@ def run(width, dark):
         common(page, s, t + ' desplegado')
         page.evaluate("document.querySelector('#camProfileStandings [data-period=all]').click()"); page.wait_for_timeout(300); tall(page, tag + '-sin-grupo', width)
         page.set_viewport_size({'width': width, 'height': kw['height']}); page.wait_for_timeout(200)
+        # Sin tipo no se crea nada, ni siquiera con un nombre válido.
+        choices = page.locator('.cam-gr-start > :first-child [data-kind]')
+        check(choices.all_text_contents() == ['Picks', 'Quiniela', 'Takes'] and not page.locator('.cam-gr-start [aria-pressed=true]').count(), f'{t}: falta elegir el tipo al principio')
+        page.fill('#camGrupoName', 'Los del barrio'); page.click('.cam-gr-form .cam-rg-go')
+        check('Elige' in page.inner_text('#camGrupoError') and 'cam_party_create' not in page.evaluate(STATE)['calls'], f'{t}: se puede crear sin tipo')
+        # En las seis combinaciones de tamaño y tema se crean los tres tipos.
+        kind = {320: 'picks', 390: 'quiniela', 1366: 'takes'}[width]
+        if dark: kind = {'picks': 'quiniela', 'quiniela': 'takes', 'takes': 'picks'}[kind]
+        for i in range(3):
+            choices.nth(i).click()
+            check(page.locator('.cam-gr-start [aria-pressed=true]').count() == 1 and page.input_value('#camGrupoName') == 'Los del barrio', f'{t}: al cambiar de tipo')
+        page.click(f'.cam-gr-start [data-kind="{kind}"]')
+        page.click('.cam-gr-form >> text=Más opciones')
+        check(page.input_value('#camPartyName') == 'Los del barrio' and page.locator(f'#camParty [data-value="{kind}"]').get_attribute('aria-pressed') == 'true', f'{t}: Más opciones pierde el nombre o el tipo')
+        check(page.locator('#camParty [data-value=nfl]').is_hidden() == (kind == 'takes'), f'{t}: deporte en Más opciones')
+        page.evaluate("document.getElementById('camParty').close()")
         # Crear: avisa si es corto; una idea rellena el nombre; al crear, la invitación.
         page.fill('#camGrupoName', 'ab'); page.click('.cam-gr-form .cam-rg-go'); check('entre 3 y 40' in page.inner_text('#camGrupoError'), f'{t}: no avisa del nombre corto')
         page.click('.cam-gr-idea >> nth=2'); check(page.input_value('#camGrupoName') == 'Los primos' and not page.locator('#camGrupoError').is_visible(), f'{t}: la idea no rellena el nombre')
         page.click('.cam-gr-form .cam-rg-go'); page.wait_for_selector('#camParty .cam-party-code', timeout=6000); page.wait_for_timeout(300)
         made = [c for c in page.evaluate("window.__fake.calls") if c.get('rpc') == 'cam_party_create']
-        check([m['args'] for m in made] == [{'p_name': 'Los primos', 'p_kind': 'quiniela', 'p_sport': 'all'}], f'{t}: crear {made}')
+        check([m['args'] for m in made] == [{'p_name': 'Los primos', 'p_kind': kind, 'p_sport': 'all'}], f'{t}: crear {made}')
         shot(page, tag + '-creado'); bad = page.evaluate(CLIPPED, '#camParty'); check(not bad, f'{t}: textos cortados al invitar {bad}')
         page.evaluate("document.getElementById('camParty').close()"); page.wait_for_timeout(600); s = page.evaluate(STATE)
-        check(s['titles'][0] == 'Tu grupo' and s['groups'] and s['groups'][0]['head'] == 'Los primos' and s['groups'][0]['podium'], f'{t}: el grupo nuevo no sale al volver {s["titles"]}')
+        check(s['titles'][0] == 'Tu grupo' and s['groups'] and s['groups'][0]['band'] == kind.capitalize() and s['groups'][0]['head'] == 'Los primos' and s['groups'][0]['podium'], f'{t}: el grupo nuevo no sale al volver {s["titles"]}')
 
     with fp.full_page(fake_js=model('grupos'), **kw) as page:
         s = open_tab(page); t = tag + ' con grupos'; common(page, s, t); g = s['groups']

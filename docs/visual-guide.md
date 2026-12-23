@@ -85,8 +85,9 @@ No estrena piezas: el estante es el de La Hemeroteca, el boleto es el de Rangos 
 Pedido de Eduard: unificar la zona, que dé ganas de crear un grupo, que los grupos que se tienen salgan en juego y que
 al final estén las clasificaciones, también las públicas. Mismo boleto que Rangos (`cam-rangos-boleto.css` vale para `.cam-gr`).
 
-- **Sin grupo:** el podio (tú arriba, dos sitios libres con «+», suelo de meandro), «¿Quién sabe más de los tuyos?» y, en el
-  papel, el nombre con tres ideas y «Crear grupo». Se crea ahí mismo (quiniela, NFL y Fútbol) y sale la invitación.
+- **Sin grupo:** en «Arma tu grupo» se elige Picks, Quiniela o Takes en la banda azul, sin una opción marcada de antemano.
+  Debajo van el podio, «Haz una liga entre amigos» y una frase sobre la opción elegida. Se mantienen el nombre, las tres
+  ideas y «Crear grupo», que abre la invitación. «Más opciones» conserva el nombre y el tipo. «Crear otro» también pide elegir.
 - **Con grupos:** un boleto por grupo, tres como mucho y los demás en lista: su tabla (Semana · Mes · Total, desde el primero
   con resultados), a cuánto vas y, en el papel, los partidos que faltan por elegir e «Invitar». Con una sola persona, el podio.
 - **Tus jornadas:** el resumen de la última jornada; los partidos y los filtros, con «Partido por partido».

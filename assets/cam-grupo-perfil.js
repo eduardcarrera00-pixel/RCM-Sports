@@ -2,7 +2,7 @@
    Pedido de Eduard: que la zona de grupos dé ganas de crear uno; si ya se tienen,
    que se vean en juego; y al final, las clasificaciones en las que se compite,
    aunque sean las públicas. De arriba abajo, con el boleto de Rangos:
-   · Sin grupo: el podio con dos sitios libres y el nombre del grupo ahí mismo.
+   · Sin grupo: el tipo de grupo, el podio con dos sitios libres y el nombre.
    · Con grupos: un boleto por grupo (tres como mucho; los demás, en lista) con su
      tabla de la semana, del mes o total, y en el papel qué toca: elegir o invitar.
      Uno de Takes enseña los últimos (cam-grupo-takes.js); los demás, cuántos guardan.
@@ -23,6 +23,11 @@ const LEAGUES = {laliga: 'LaLiga', premier: 'Premier', ligamx: 'Liga MX', champi
 const TABLES = {nfl: 'Quiniela NFL', football: 'Quiniela Fútbol', ligamx: LEAGUES.ligamx, laliga: LEAGUES.laliga, premier: LEAGUES.premier, champions: LEAGUES.champions, picks: 'Picks'};
 const PERIODS = {week: 'Semana', month: 'Mes', total: 'Total'};
 const NAMES = ['La familia', 'La oficina', 'Los primos'];
+const GROUP_HINTS = {
+  picks: 'Compitan por el primer lugar con sus Picks.',
+  quiniela: 'Sumen puntos con sus pronósticos de NFL y fútbol.',
+  takes: 'Publiquen, voten y comenten Takes solo entre ustedes.'
+};
 const OPEN = 3, FRESH = 60000;
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
@@ -113,27 +118,39 @@ function starter() {
   const say = text => { error.textContent = text; error.hidden = !text; };
   say('');
   input.addEventListener('input', () => say(''));
+  let kind = null;
+  const types = el('div', null, 'cam-rg-band cam-rg-period', {role: 'group', 'aria-label': 'Tipo de grupo', 'aria-describedby': 'camGrupoHint'});
+  const hint = el('p', 'Elige un tipo de grupo para empezar.', 'cam-rg-sub', {id: 'camGrupoHint', 'aria-live': 'polite'});
+  for (const [key, text] of Object.entries(GROUP_HINTS)) {
+    types.append(button(G().kinds[key], 'flex-1', () => {
+      kind = key;
+      for (const option of types.children) option.setAttribute('aria-pressed', String(option.dataset.kind === kind));
+      hint.textContent = text;
+      say('');
+    }, {'data-kind': key, 'aria-pressed': 'false'}));
+  }
   const body = el('div', null, 'cam-rg-body');
-  body.append(G().podium(['free', {name: me(), user: P.user, label: 'Tú'}, 'free'], {onFree: () => input.focus()}),
-    el('h4', '¿Quién sabe más de los tuyos?', 'cam-rg-head'),
-    el('p', 'Una tabla solo para ustedes y sus propios Takes, que nadie más ve. Lo que elige cada uno sale cuando empieza el partido.', 'cam-rg-sub'));
+  body.append(G().podium(['free', {name: me(), user: P.user, label: 'Tú'}, 'free'], {onFree: () => (kind ? input : types.firstElementChild).focus()}),
+    el('h4', 'Haz una liga entre amigos', 'cam-rg-head'), hint);
   const form = el('form', null, 'cam-rg-paper cam-gr-form', {novalidate: ''});
   const ideas = el('div', null, 'cam-gr-ideas', {role: 'group', 'aria-label': 'Ideas de nombre'});
   for (const name of NAMES) ideas.append(button(name, 'cam-gr-idea', () => { input.value = name; say(''); }));
   const go = el('button', 'Crear grupo', 'cam-rg-go', {type: 'submit'});
   const links = el('div', null, 'cam-gr-links');
-  links.append(button('Tengo un código ›', 'cam-gr-link', () => G().openJoin()), button('Más opciones ›', 'cam-gr-link', () => G().openCreate('quiniela', 'all', G().cleanName(input.value))));
+  links.append(button('Tengo un código ›', 'cam-gr-link', () => G().openJoin()), button('Más opciones ›', 'cam-gr-link', () => G().openCreate(kind, 'all', G().cleanName(input.value))));
   form.append(el('label', 'Ponle nombre', 'cam-rg-kick', {for: 'camGrupoName'}), input, ideas, error, go, links);
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (go.disabled) return;
+    if (!kind) { say('Elige Picks, Quiniela o Takes.'); types.firstElementChild.focus(); return; }
     const name = G().cleanName(input.value), size = G().chars(name);
     if (size < 3 || size > 40) { say(size ? 'El nombre debe tener entre 3 y 40 caracteres.' : 'Escribe un nombre o toca una de las ideas.'); input.focus(); return; }
     go.disabled = true; say('');
-    try { await G().createGroup(name, 'quiniela', 'all'); }
+    try { await G().createGroup(name, kind, 'all'); }
     catch (err) { say(G().message(err)); }
     go.disabled = false;
   });
-  ticket.append(band('Grupo de quiniela', el('span', 'NFL y Fútbol', 'cam-gr-band-note')), body, cut(), form);
+  ticket.append(types, body, cut(), form);
   box.append(head('Arma tu grupo', 'camGrupoTitle'), ticket);
   return box;
 }
@@ -253,7 +270,7 @@ function groupRows(list) {
 function groups(list) {
   const box = el('section', null, 'cam-gr-block', {'aria-labelledby': 'camGrupoTitle'}), jobs = [];
   box.append(head(P.own ? (list.length === 1 ? 'Tu grupo' : 'Tus grupos') : list.length === 1 ? 'Su grupo' : 'Sus grupos', 'camGrupoTitle',
-    P.own ? button('Crear otro ›', 'cam-rg-link', () => G().openCreate('quiniela', 'all')) : null));
+    P.own ? button('Crear otro ›', 'cam-rg-link', () => G().openCreate(null, 'all')) : null));
   let rest = list;
   if (P.own) {
     for (const p of list.slice(0, OPEN)) { const t = groupTicket(p); box.append(t.ticket); jobs.push(t.load); }
@@ -278,14 +295,14 @@ async function renderGroups() {
   let jobs = [];
   if (list.length) { const g = groups(list); top.replaceChildren(g.box); jobs = g.jobs; }
   else top.replaceChildren(...(P.own ? [starter()] : []));
-  if (!P.own) top.append(button(list.length ? 'Arma tu propio grupo ›' : '¿Juegas la quiniela? Arma tu grupo ›', 'cam-rg-link', () => void armYours()));
+  if (!P.own) top.append(button(list.length ? 'Arma tu propio grupo ›' : 'Arma tu grupo ›', 'cam-rg-link', () => void armYours()));
   await Promise.all(jobs.map(job => job()));
   // El perfil espera a esto para bajar hasta «Tus jornadas» si se pidió.
   if (alive(req)) document.dispatchEvent(new CustomEvent('cam:profile-party-rendered'));
 }
 // Desde un perfil ajeno: con sesión, crear el tuyo; sin sesión, entrar y volver a tu pestaña Grupo.
 async function armYours() {
-  if (await G().currentUser()) { G().openCreate('quiniela', 'all'); return; }
+  if (await G().currentUser()) { G().openCreate(null, 'all'); return; }
   window.closeAeProfile?.();
   G().requireLogin(() => window.openAeProfile?.('party'), 'Para armar tu grupo, inicia sesión o crea una cuenta. Después volverás a tu perfil.');
 }

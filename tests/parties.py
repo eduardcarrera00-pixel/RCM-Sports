@@ -323,10 +323,13 @@ def scenario_create_and_ranking(dark, width, tag):
         check_clean(page, tag + ' perfil propio')
         shot(page, f'{tag}-perfil-propio')
 
-        # Crear party desde el perfil (Quiniela ya elegida; se cambia a Picks).
+        # Crear otro desde el perfil exige elegir el tipo antes de crear.
         page.click('#camProfileParties >> text=Crear otro')
         page.wait_for_selector('#camPartyName', state='visible')
-        assert page.locator('#camParty [data-value="quiniela"]').get_attribute('aria-pressed') == 'true'
+        assert not page.locator('#camParty .cam-party-seg-btn[aria-pressed=true]:visible').count()
+        page.fill('#camPartyName', 'Liga del curro')
+        page.click('#camParty button[type=submit]')
+        assert 'Elige' in page.inner_text('#camParty .cam-party-error') and not calls(page, 'cam_party_create')
         page.click('#camParty [data-value="picks"]')
         page.fill('#camPartyName', 'ab')
         page.click('#camParty button[type=submit]')

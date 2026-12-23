@@ -368,7 +368,9 @@ async function createGroup(name, kind, sport, from = null) {
   openParty(r.id, from, {justCreated: true});
   return r;
 }
+// Sin argumento se conserva la sección de «Mis grupos». Con null el perfil pide elegir.
 function openCreate(kind, sport, given = '') {
+  const needsKind = kind === null;
   if (KINDS[kind]) S.context.kind = kind;
   if (SPORTS[sport]) S.context.sport = sport;
   S.view = 'create';
@@ -382,32 +384,50 @@ function openCreate(kind, sport, given = '') {
   name.addEventListener('input', () => { const n = chars(cleanName(name.value)); count.textContent = n + '/40'; count.classList.toggle('is-over', n > 40); showError(status, ''); });
   field.append(top, name);
   if (given) { name.value = given; name.dispatchEvent(new Event('input')); }
-  const kindChoice = choice('Tipo', KINDS, S.context.kind, 'Kind');
+  const kindChoice = choice('Tipo', KINDS, needsKind ? null : S.context.kind, 'Kind');
   const about = line('', 'cam-party-hint');
+  about.setAttribute('aria-live', 'polite');
   kindChoice.node.append(about);
   const sportChoice = choice('Deporte', SPORTS, S.context.sport || 'all', 'Sport');
   const leagues = line('Fútbol: LaLiga, Premier, Liga MX y Champions.', 'cam-party-hint');
   // Un grupo de Takes no es de un deporte: ahí se habla de todo.
-  const syncLeagues = () => { const k = kindChoice.value(); leagues.hidden = k !== 'quiniela'; sportChoice.node.hidden = k === 'takes'; about.textContent = ABOUT[k] + ' No se puede cambiar después.'; };
+  const syncLeagues = () => {
+    const k = kindChoice.value();
+    leagues.hidden = k !== 'quiniela';
+    sportChoice.node.hidden = !k || k === 'takes';
+    about.textContent = k ? ABOUT[k] + ' No se puede cambiar después.' : 'Elige el tipo de grupo para empezar.';
+    showError(status, '');
+  };
   sportChoice.node.append(leagues);
-  kindChoice.node.addEventListener('click', () => queueMicrotask(syncLeagues));
+  kindChoice.node.addEventListener('click', e => { if (e.target.closest('button')) syncLeagues(); });
   syncLeagues();
   const submit = el('button', 'Crear grupo', 'cam-party-btn is-primary is-wide', {type: 'submit'});
-  form.append(field, kindChoice.node, sportChoice.node, status, submit);
+  if (needsKind) form.append(kindChoice.node, field);
+  else form.append(field, kindChoice.node);
+  form.append(sportChoice.node, status, submit);
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (submit.disabled) return;
+    const selectedKind = kindChoice.value();
+    if (!selectedKind) {
+      showError(status, 'Elige Picks, Quiniela o Takes.');
+      kindChoice.node.querySelector('button').focus();
+      return;
+    }
     const value = cleanName(name.value), n = chars(value);
     if (n < 3 || n > 40) { showError(status, 'El nombre debe tener entre 3 y 40 caracteres.'); name.focus(); return; }
-    if (!await currentUser()) { requireLogin(() => openCreate(kindChoice.value(), sportChoice.value(), value), 'Para crear un grupo, inicia sesión o crea una cuenta.'); return; }
+    const selectedSport = selectedKind === 'takes' ? 'all' : sportChoice.value();
     submit.disabled = true; showError(status, '');
     try {
-      await createGroup(value, kindChoice.value(), kindChoice.value() === 'takes' ? 'all' : sportChoice.value(), 'hub');
+      if (!await currentUser()) { requireLogin(() => openCreate(selectedKind, selectedSport, value), 'Para crear un grupo, inicia sesión o crea una cuenta.'); return; }
+      await createGroup(value, selectedKind, selectedSport, 'hub');
     } catch (err) {
       showError(status, message(err));
+    } finally {
       submit.disabled = false;
     }
   });
-  mount(frame({title: 'Crear grupo', back: backToHub, body: form}), '#camPartyName');
+  mount(frame({title: 'Crear grupo', back: backToHub, body: form}), needsKind ? '.cam-party-seg-btn' : '#camPartyName');
 }
 
 /* ---------- unirse con código ---------- */
