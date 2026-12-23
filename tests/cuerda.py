@@ -4,7 +4,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
   · Entran solo Takes que aún se pueden cumplir: fuera los sellados, los de fecha pasada y los que recuerdan.
   · Populares, Impopulares y Debatidos en su orden; al último le sigue el primero.
   · «No opino, ver el siguiente» pasa de Take sin votar ni escribir.
-  · El resumen (por qué sí / por qué no) sale del texto, y al tocarlo se abre el Take entero.
+  · Lo que explica quien lo escribió sale en corto, con su escudo, y al tocarlo se abre el Take entero.
   · Votar mueve la cuerda y te pone de dorado al frente; repetir lo retira; si falla, todo vuelve atrás.
   · El Take que acabas de votar no se va de la pestaña aunque deje de ser popular.
   · Decir por qué: se publica con ae_post_take_reply, no se pierde lo escrito y luego sale tu razón.
@@ -74,7 +74,7 @@ READ = """() => {
   return {tab: text(q('[aria-pressed=true].cam-cu-tab')), title: text(q('.cam-cu-open')), by: text(q('.cam-cu-by')), pct: [text(q('.cam-cu-pct.is-no')), text(q('.cam-cu-pct.is-yes'))],
     men: [men('no'), men('yes')], you: [...document.querySelectorAll('#camLaCuerda .cam-cu-man.is-you')].map(m => m.classList.contains('is-yes') ? 'yes' : 'no'), knot: Math.round(at(q('.cam-cu-knot')) + 14),
     votes: [...document.querySelectorAll('#camLaCuerda .cam-cu-choice')].map(b => text(b.lastChild) + (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + (b.disabled ? '!' : '')),
-    voice: text(q('.cam-cu-words')), why: [...document.querySelectorAll('#camLaCuerda .cam-cu-reasons p')].map(text), next: text(q('.cam-cu-next')), place: text(q('.cam-cu-place')), ask: text(q('.cam-cu-compose label')), links: [...document.querySelectorAll('#camLaCuerda .cam-cu-foot button')].map(text), note: text(q('.cam-cu-note')), notice: text(q('.cam-cu-notice')),
+    voice: text(q('.cam-cu-words')), who: text(q('.cam-cu-who strong')), why: text(q('.cam-cu-why p')), next: text(q('.cam-cu-next')), place: text(q('.cam-cu-place')), ask: text(q('.cam-cu-compose label')), links: [...document.querySelectorAll('#camLaCuerda .cam-cu-foot button')].map(text), note: text(q('.cam-cu-note')), notice: text(q('.cam-cu-notice')),
     lists: s.lists && Object.fromEntries(Object.entries(s.lists).map(([k, v]) => [k, v.map(id => Number(id.slice(0, 8)) % 100)]))}; }"""
 LOOK = """() => { const out = new Set(), root = document.getElementById('camLaCuerda'), W = innerWidth;
   for (const n of root.querySelectorAll('*')) { const r = n.getBoundingClientRect(), c = getComputedStyle(n), id = n.getAttribute('class') || n.tagName; if (r.width < 2 || n.closest('svg, .cam-rank-avatar')) continue;
@@ -110,18 +110,18 @@ def check(page, sport, where):
     # Con más de doce votos se dibuja la proporción y el botón dice el número exacto.
     assert s['tab'] == 'Populares' and s['men'] == [3, 12] and s['votes'] == ['8 votos · 21 %', '30 votos · 79 %'] and s['knot'] > 205, f'{where}: proporción {s}'
     # El resumen: de los cinco párrafos de la redacción, la frase con argumento del tercero y la del cuarto.
-    assert s['why'] == ['Por qué sí Si el rival adelanta la línea, queda libre el espacio de atrás para correr.', 'Por qué no Una lesión puede cambiar por completo el plan de la temporada.'], f'{where}: resumen {s["why"]}'
+    assert s['who'] == 'Por qué lo dice @aficionado_8' and s['why'] == 'Si el rival adelanta la línea, queda libre el espacio de atrás para correr. Una lesión puede cambiar por completo el plan de la temporada.', f'{where}: resumen {s["who"]} {s["why"]}'
     assert s['links'] == ['Leer completo ›', 'Responder ›'] and s['next'] == 'No opino, ver el siguiente ›' and s['place'] == '1 de 5' and not s['voice'] and not s['ask'], f'{where}: enlaces {s}'
-    tap(page, '.cam-cu-reasons', 500); assert page.locator('#aeTakeDiscussion').is_visible(), f'{where}: el resumen no abre el Take'
+    tap(page, '.cam-cu-why p', 500); assert page.locator('#aeTakeDiscussion').is_visible(), f'{where}: el resumen no abre el Take'
     page.keyboard.press('Escape'); page.wait_for_timeout(400); assert not page.locator('#aeTakeDiscussion').is_visible(), f'{where}: no se cierra'
     clean('al entrar'); tap(page, '.cam-cu-next', 500); s = read()
     assert s['title'].startswith('Un equipo que nadie') and s['by'] == '@aficionado_1 · ' + ('NFL' if sport == 'nfl' else 'Premier') and s['pct'] == ['8 %', '92 %'] and s['men'] == [1, 11], f'{where}: segundo {s}'
-    assert s['why'] == ['Por qué sí Lo veo así de claro porque llegan sanos.', 'Por qué no Mi duda es si aguantan hasta enero con tan poco descanso entre partidos.'], f'{where}: resumen de un párrafo {s["why"]}'
+    assert s['who'].endswith('@aficionado_1') and s['why'].startswith('Lo veo así de claro porque llegan sanos. Mi duda es si aguantan') and s['why'].endswith('Se decide al final.'), f'{where}: un texto corto va entero {s["why"]}'
     assert s['links'] == ['Leer completo ›', '3 respuestas ›'] and s['place'] == '2 de 5' and not calls(page, 'ae_vote_free_take') and not calls(page, 'ae_post_take_reply'), f'{where}: pasar sin opinar {s["links"]}'
     # Votar: entras de dorado, la cuerda se mueve y se pregunta por qué.
     before = s['knot']; tap(page, '.cam-cu-choice.is-no', 500); s = read()
     assert s['votes'] == ['2 votos · 15 %*', '11 votos · 85 %'] and s['you'] == ['no'] and s['men'] == [2, 11] and s['knot'] < before and s['ask'] == 'Contigo ya son 2. ¿Por qué no?' and not s['voice'], f'{where}: voto {s}'
-    assert calls(page, 'ae_vote_free_take')[-1]['p_value'] == -1 and s['next'] == 'Siguiente Take ›' and len(s['why']) == 2
+    assert calls(page, 'ae_vote_free_take')[-1]['p_value'] == -1 and s['next'] == 'Siguiente Take ›' and s['why']
     clean('con voto')
     # Lo escrito no se pierde al pasar de Take ni al cambiar de lado.
     page.locator(BOX + 'textarea').fill('Porque no.'); tap(page, '.cam-cu-choice.is-yes', 500); s = read()
@@ -139,7 +139,7 @@ def check(page, sport, where):
     page.evaluate("window.__fake.failVote = false")
     # Tu propio Take no se vota.
     tap(page, '.cam-cu-next'); tap(page, '.cam-cu-next'); s = read()
-    assert s['title'].startswith('El Take que escribí yo') and s['votes'] == ['1 voto · 14 %!', '6 votos · 86 %!'] and s['note'] == 'Es tu Take: aquí jalan los demás.', f'{where}: propio {s}'
+    assert s['title'].startswith('El Take que escribí yo') and s['votes'] == ['1 voto · 14 %!', '6 votos · 86 %!'] and s['note'] == 'Es tu Take: aquí jalan los demás.' and s['who'] == 'Por qué lo dices', f'{where}: propio {s}'
     # 1-0 pasa a 1-1: deja de ser popular, pero no se te va de delante; ni al llegar datos nuevos.
     tap(page, '.cam-cu-next'); tap(page, '.cam-cu-choice.is-no', 600); s = read()
     assert s['title'].startswith('El suplente') and s['pct'] == ['50 %', '50 %'] and s['knot'] == 195, f'{where}: empate {s}'

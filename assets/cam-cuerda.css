@@ -91,13 +91,12 @@
     background:none!important; color:var(--cu-ink)!important; font:600 15px/20px Inter,system-ui,sans-serif!important; text-align:center!important;
   }
 
-  /* ---------- El resumen: por qué sí y por qué no ---------- */
+  /* ---------- Lo que explica quien escribió el Take, en corto ---------- */
   html body #mainContent #camLaCuerda .cam-cu-sum { margin:16px 0 0!important; padding:14px 16px 4px!important; border-radius:16px!important; background:var(--cu-card)!important; cursor:pointer!important; }
-  html body #mainContent #camLaCuerda .cam-cu-reasons { display:flex!important; flex-direction:column!important; gap:10px!important; }
+  html body #mainContent #camLaCuerda .cam-cu-who { display:flex!important; align-items:center!important; gap:10px!important; margin:0 0 8px!important; }
+  html body #mainContent #camLaCuerda .cam-cu-who .cam-cu-face-rank { flex-basis:28px!important; width:28px!important; height:33px!important; }
   html body #mainContent #camLaCuerda .cam-cu-sum p { color:var(--cu-ink)!important; font:400 16px/23px Inter,system-ui,sans-serif!important; text-wrap:pretty; overflow-wrap:break-word!important; }
-  html body #mainContent #camLaCuerda .cam-cu-sum strong { display:block!important; font:700 14px/20px Inter,system-ui,sans-serif!important; }
-  html body #mainContent #camLaCuerda .cam-cu-sum strong.is-yes { color:var(--cu-yes-text)!important; }
-  html body #mainContent #camLaCuerda .cam-cu-sum strong.is-no { color:var(--cu-no-text)!important; }
+  html body #mainContent #camLaCuerda .cam-cu-sum strong { min-width:0!important; color:var(--cu-ink)!important; font:700 14.5px/20px Inter,system-ui,sans-serif!important; overflow-wrap:anywhere!important; }
 
   /* ---------- Tu razón ---------- */
   html body #mainContent #camLaCuerda .cam-cu-under { margin:18px 0 0!important; }

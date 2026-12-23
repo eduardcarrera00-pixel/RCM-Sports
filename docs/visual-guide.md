@@ -32,10 +32,11 @@ votados» del teléfono y a las listas «Takes populares» e «impopulares» del
 - **Votar** abre «Contigo ya son 2. ¿Por qué no?» y la barra de papel. El cuadro no se abre solo con el teclado, para que
   se vea moverse la cuerda. Repetir tu lado retira el voto. El Take votado no se va de la pestaña mientras lo miras.
 - **Sin opinar**: «No opino, ver el siguiente ›» pasa de Take sin votar ni escribir; con tu voto dice «Siguiente Take ›».
-- **El resumen**: un recuadro con «Por qué sí» y «Por qué no», una frase cada uno. Se toca y se abre el Take entero; abajo,
-  «Leer completo ›» y «N respuestas ›» («Retar a un amigo ›» después de publicar tu razón). Lo da
-  `cam-take-resumen.js`: los de los Takes que ya estaban el 23 dic se escribieron a mano; los demás salen de las propias
-  frases del Take (en los de la redacción, la razón y la objeción: párrafos tercero y cuarto). Si no hay, no se inventa.
+- **La explicación, en corto**: un recuadro con el escudo de quien escribió el Take, «Por qué lo dice @autor» y un solo
+  párrafo (Eduard descartó separarlo en «Por qué sí» y «Por qué no»). Se toca y se abre el Take entero; abajo, «Leer
+  completo ›» y «N respuestas ›» («Retar a un amigo ›» después de publicar tu razón). Lo da `cam-take-resumen.js`: los
+  de los Takes que ya estaban el 23 dic se escribieron a mano; los demás salen de las propias frases del Take, y los
+  textos cortos van enteros. Si no explica nada, no se inventa.
 - Sin cambios en la base de datos. Colores propios `--cu-*` en `cam-cuerda.css`, de día y de noche.
 - Prueba: `python3 -B tests/cuerda.py`.
 

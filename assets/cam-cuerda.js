@@ -3,8 +3,8 @@
    jalan: a la izquierda los que no lo creen, a la derecha los que sí. El lazo dorado se va hacia
    donde hay más votos y, al votar, tú entras de dorado al frente de tu lado.
    Los Takes los trae ae-sport-top-takes.js (camCuerda.show). Votar y comentar son los de siempre
-   (ae_vote_free_take y ae_post_take_reply). Debajo, el resumen del Take (cam-take-resumen.js): se
-   toca y se abre entero. Quien no quiera opinar pasa al siguiente sin votar ni escribir.
+   (ae_vote_free_take y ae_post_take_reply). Debajo, en corto, lo que explica
+   quien escribió el Take (cam-take-resumen.js): se toca y se abre entero. Quien no quiera opinar pasa al siguiente sin votar ni escribir.
    Solo entran Takes que todavía se pueden cumplir. */
 (() => {
   'use strict';
@@ -118,13 +118,13 @@
   const under = make('div', 'cam-cu-under');
   const nextButton = button('cam-cu-next', null, next);
   // El recuadro entero se puede tocar; quien usa teclado o lector de pantalla tiene «Leer completo».
-  const summary = make('div', 'cam-cu-sum'), reasons = make('div', 'cam-cu-reasons');
+  const summary = make('div', 'cam-cu-sum'), why = make('div', 'cam-cu-why');
   summary.addEventListener('click', e => { if (!e.target.closest('button') && !String(getSelection?.() || '')) open(current()); });
   const foot = make('div', 'cam-cu-foot');
   const readLink = button('cam-cu-link', 'Leer completo ›', () => open(current())), talkLink = button('cam-cu-link');
   readLink.setAttribute('aria-label', 'Leer completo el Take');
   foot.append(readLink, talkLink);
-  summary.append(reasons, foot);
+  summary.append(why, foot);
   body.append(title, line, scene, choices, note, under, nextButton, summary);
   root.replaceChildren(head, tabs, notice, body);
 
@@ -209,16 +209,15 @@
   }
   function isOwn(t) { return Boolean(state.me && t.author_id && String(state.me) === String(t.author_id)); }
 
-  // Por qué sí y por qué no, en dos frases.
+  // Lo que explica quien escribió el Take, en corto.
   function paintSummary(t) {
-    const { yes = '', no = '' } = window.camTakeResumen?.(t) || {}, rows = [];
-    for (const [text, side, label] of [[yes, 'yes', 'Por qué sí'], [no, 'no', 'Por qué no']]) if (text) {
-      const row = make('p');
-      row.append(make('strong', 'is-' + side, label), ' ' + text);
-      rows.push(row);
-    }
-    reasons.hidden = !rows.length;
-    reasons.replaceChildren(...rows);
+    const text = window.camTakeResumen?.(t) || '', key = [t.id, isOwn(t), text.length].join();
+    why.hidden = !text;
+    if (why.dataset.key === key) return;
+    why.dataset.key = key;
+    const head = make('div', 'cam-cu-who');
+    head.append(shield(t.author, t.author_id), make('strong', null, isOwn(t) ? 'Por qué lo dices' : 'Por qué lo dice ' + handle(t.author)));
+    why.replaceChildren(head, make('p', null, text));
   }
   // Si ya votaste: el cuadro para decir por qué o, si lo dijiste, tu razón.
   function paintUnder(t) {
@@ -260,16 +259,20 @@
     if (field.value) requestAnimationFrame(grow);
     return form;
   }
-  function said(mine) {
-    const box = make('div', 'cam-cu-voice'), face = make('span', 'cam-cu-face-rank'), words = make('div', 'cam-cu-words');
-    face.dataset.rankLetter = (String(mine.author || 'A').match(/[\p{L}\p{N}]/u)?.[0] || 'A').toLocaleUpperCase('es');
-    face.dataset.rankFace = String(state.me || '');
+  function shield(name, id) {
+    const face = make('span', 'cam-cu-face-rank');
+    face.dataset.rankLetter = (String(name || 'A').match(/[\p{L}\p{N}]/u)?.[0] || 'A').toLocaleUpperCase('es');
+    face.dataset.rankFace = String(id || '');
     face.setAttribute('aria-hidden', 'true');
-    window.CamLeagues?.avatar?.(face, state.me);
+    window.CamLeagues?.avatar?.(face, id);
+    return face;
+  }
+  function said(mine) {
+    const box = make('div', 'cam-cu-voice'), words = make('div', 'cam-cu-words');
     const text = mine.text.replace(/\s+/g, ' ').trim();
     words.append(make('p', null, text.length > 170 ? text.slice(0, 168).replace(/\s+\S*$/, '') + '…' : text),
       make('span', null, 'Tú · ' + (mine.side === 1 ? 'Va a pasar' : 'No va a pasar')));
-    box.append(face, words);
+    box.append(shield(mine.author, state.me), words);
     return box;
   }
 
