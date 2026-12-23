@@ -154,14 +154,14 @@ html body[data-cam-tab="hoy"] #mainContent #camFootballSemana button.cam-footbal
 html:not(.dark) body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league.is-active .cam-football-league-logo--night { display: block !important; }
 html:not(.dark) body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league.is-active .cam-football-league-logo--day { display: none !important; }
 
-/* Las pestañas de NFL y Fútbol, con los colores planos de la barra de abajo. En las tres, para que no cambien al tocarlas. */
-html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs:not([hidden]) { background: var(--ag-dock) !important; border-bottom: 1px solid var(--ag-line) !important; box-shadow: none !important; }
-html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button:is(.cam-section-tab, .cam-intro-info) { color: var(--ag-dock-ink) !important; }
-html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab { font-size: 14px !important; }
-html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab::after { left: 0 !important; right: 0 !important; border-radius: 0 !important; }
-html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab[aria-current="true"] { color: var(--ag-dock-on) !important; }
-html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab[aria-current="true"]::after { background: var(--ag-gold) !important; }
-html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button:focus-visible { outline: 2px solid var(--ag-dock-on) !important; outline-offset: -4px !important; }
+/* Las pestañas de NFL, Fútbol y Picks, con los colores planos de la barra de abajo. En las tres, para que no cambien al tocarlas. */
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs:not([hidden]) { background: var(--ag-dock) !important; border-bottom: 1px solid var(--ag-line) !important; box-shadow: none !important; }
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button:is(.cam-section-tab, .cam-intro-info) { color: var(--ag-dock-ink) !important; }
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button.cam-section-tab { font-size: 14px !important; }
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button.cam-section-tab::after { left: 0 !important; right: 0 !important; border-radius: 0 !important; }
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button.cam-section-tab[aria-current="true"] { color: var(--ag-dock-on) !important; }
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button.cam-section-tab[aria-current="true"]::after { background: var(--ag-gold) !important; }
+html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav#camSectionTabs > button:focus-visible { outline: 2px solid var(--ag-dock-on) !important; outline-offset: -4px !important; }
 @media (max-width: 360px) {
   html body #mainContent .cam-dl .cam-dl-stub { padding-inline: 12px !important; }
   html body #mainContent .cam-dl button.cam-dl-pick { font-size: 14px !important; }

@@ -159,7 +159,7 @@
       if(mine){const own=el('ol',null,'cam-cl-list');own.append(row(mine));me.append(own);return;}
       const copy=el('span',null,'cam-cl-me-copy');
       copy.append(el('strong',data.signed?'Tú':'¿Y tú?'),el('small',data.signed?'Entras cuando termine tu primer partido':'Elige quién gana y entra en la tabla'));
-      me.append(copy,button('Jugar','cam-cl-me-cta',()=>{
+      me.append(copy,window.CamTablaLiga.go('Jugar',()=>{
         const games=document.getElementById(sport==='nfl'?'camNflMatchPanel':'camFootballMatchPanel');
         games?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
       }));

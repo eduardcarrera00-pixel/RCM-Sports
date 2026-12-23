@@ -6,7 +6,7 @@
   · los botones de respuesta son iguales en el Take y en la noticia;
   · la escalera sube sin huecos y el escalón dorado es el propio (Cobre sin rango);
   · contraste ≥ 4.5 en los textos y botones de 44 px;
-  · fuera de Inicio, el fondo y la barra de abajo siguen como estaban.
+  · en Takes, el fondo y la barra de abajo siguen como estaban (Picks: picks-unificado.py).
 
 Uso: python3 -B tests/inicio-unificado.py [--shots DIR]
 """
@@ -73,9 +73,9 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
         page.evaluate("() => { const h = document.getElementById('camHeaderRank'); h.hidden = false; h.dataset.rank = 'oro'; }"); page.wait_for_timeout(100)
         assert page.evaluate(LOOK)['here'] == ['Oro'], where
         if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True); page.screenshot(path=str(SHOTS / f'unificado-{width}-{"noche" if dark else "dia"}.png'), full_page=True)
-        # Fuera de Inicio no cambia nada, y al volver se recupera.
+        # En Takes no cambia nada, y al volver se recupera.
         home = page.evaluate(CHROME)
-        page.evaluate("filterByCategory('Picks')"); page.wait_for_timeout(500)
+        page.evaluate("filterByCategory('Takes')"); page.wait_for_timeout(500)
         away = page.evaluate(CHROME)
         assert s['page'] not in away, f'{where}: {away}'
         if width < 761: assert ('rgb(16, 37, 53)' if dark else 'rgb(248, 242, 232)') in away, f'{where}: barra {away}'

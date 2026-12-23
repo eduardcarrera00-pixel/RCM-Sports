@@ -92,7 +92,7 @@ for width in (320, 390, 900, 1366):
             assert st['zones'][:4] == ['ascenso'] * 3 + [''] and st['legend'] == 2, f'{where}: zonas {st["zones"]}'
             assert st['pts'][0] == '+6.3' and st['pts'][9] == '−1.6' and st['form'], f'{where}: puntos {st["pts"]}'
             assert st['whole'] and not st['clipped'] and st['nameSize'] >= 13, f'{where}: nombres enteros {st}'
-            assert st['pressed'] == ['Mejores', 'Diciembre'] and st['league'] == 'Liga CAM ›', f'{where}: {st["pressed"]} {st["league"]}'
+            assert st['pressed'] == ['Diciembre', 'Mejores'] and st['league'] == 'Liga CAM ›', f'{where}: {st["pressed"]} {st["league"]}'
             assert st['more'] == [] and not st['small'] and st['overflow'] <= 0, f'{where}: recogido, 44 px y sin desborde {st["small"]} {st["overflow"]}'
             assert st['olimpo'] and st['columns'][0] > st['columns'][1] > st['columns'][2] > 40 and st['order'] == sorted(st['order']), f'{where}: Olimpo {st["columns"]} {st["order"]}'
             assert st['godTitle'].endswith(NAMES[0]) and len(st['godPicks']) == 3 and 'New Orleans Saints + Carolina Panthers' in st['godPicks'][0], f'{where}: {st["godPicks"]}'
@@ -113,7 +113,7 @@ for width in (320, 390, 900, 1366):
             assert page.evaluate(CALLS) == calls, f'{where}: Mejores / Peores no piden datos'
             page.click('#cpRankHistory'); page.wait_for_timeout(300)
             st = page.evaluate(READ)
-            assert set(st['zones']) == {''} and st['legend'] == 0 and st['pressed'][1] == 'Histórico', f'{where}: histórico sin zonas {st["zones"]}'
+            assert set(st['zones']) == {''} and st['legend'] == 0 and st['pressed'][0] == 'Histórico', f'{where}: histórico sin zonas {st["zones"]}'
             page.click('.cam-cl-pick >> nth=0'); page.wait_for_timeout(250)
             assert 'pick=' in page.url, f'{where}: el Pick abre su ficha {page.url}'
             assert not page.errors, f'{where}: errores {page.errors}'
@@ -123,7 +123,7 @@ CASES = [
     ('fuera del top', ok(table(me={'played': 9, 'position': 12}, mine=12)), USER, lambda s: s['me'] and 'tribuna_azteca' in s['me'] and s['mine'] == 0),
     ('dentro del top', ok(table(me={'played': 9, 'position': 2}, mine=2)), USER, lambda s: s['me'] is None and s['mine'] == 1),
     ('sin llegar', ok(table(me={'played': 4, 'position': None})), USER, lambda s: 'Te falta 1 Pick resuelto' in s['me']),
-    ('mes recién empezado', ok(table(total=0)), None, lambda s: s['pressed'][1] == 'Histórico' and len(s['pos']) == 10 and s['olimpo']),
+    ('mes recién empezado', ok(table(total=0)), None, lambda s: s['pressed'][0] == 'Histórico' and len(s['pos']) == 10 and s['olimpo']),
     ('error', {'data': None, 'error': {'message': 'sin red'}}, None, lambda s: 'Reintentar' in s['empty'] and not s['olimpo'] and s['me'] is None),
 ]
 for name, month, user, test in CASES:

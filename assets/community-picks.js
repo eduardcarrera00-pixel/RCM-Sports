@@ -333,6 +333,12 @@ function comboSummary(p,choices,legs){
  if(t&&!legs.some(l=>{const e=normalizeText(l?.event);return e&&t===e;}))return stripped;
  return choices.map(({leg,selection})=>pickSelectionDisplay(selection,leg.sport).choice.replace(/^Gana\s+/,'')).filter(Boolean).join(' + ');
 }
+// Como en las tablas: un nombre largo solo se parte tras un guion bajo.
+function userName(author){
+ const n=el('span','@','cam-pk-user');
+ author.split('_').forEach((part,i)=>{if(i)n.append('_',document.createElement('wbr'));n.append(part);});
+ return n;
+}
 function streamCard(p,viewerId){
  const n=el('article',null,'cp-card cam-pk cam-pk-fold');
  const choices=ticketChoices(p),legs=Array.isArray(p.legs)?p.legs:[],first=legs[0]||null;
@@ -351,7 +357,7 @@ function streamCard(p,viewerId){
    avatar.setAttribute('aria-hidden','true');
    // Foto = escudo de su rango (cam-leagues.js; si aún no cargó, lo convierte al llegar).
    avatar.dataset.rankFace=String(p.user_id||'');window.CamLeagues?.avatar?.(avatar,p.user_id);
-   profile.append(avatar,el('span','@'+author,'cam-pk-user'));
+   profile.append(avatar,userName(author));
    profile.setAttribute('aria-label','Ver perfil de '+author);
    window.CamLeagues?.markAuthor(profile,p.user_id,'picks');
    head.append(profile);
@@ -361,10 +367,12 @@ function streamCard(p,viewerId){
    avatar.setAttribute('aria-hidden','true');
    // Sin cuenta detrás: escudo neutro.
    avatar.dataset.rankFace='';window.CamLeagues?.avatar?.(avatar,'');
-   label.append(avatar,el('span','@'+author,'cam-pk-user'));
+   label.append(avatar,userName(author));
    head.append(label);
  }
- if(first?.sport)head.append(el('span',String(first.sport),'cam-pk-sport'));
+ // La banda del boleto: quién a la izquierda; qué es y de qué deporte, a la derecha.
+ const combo=choices.length>1;
+ head.append(el('span',[combo?'Parlay de '+choices.length:'Directa',first?.sport].filter(Boolean).join(' · '),'cam-pk-sport'));
  if(['won','lost','void'].includes(p.outcome)){
    const state=ticketStates[p.outcome];
    head.append(el('strong',state.join(' '),'cam-pk-result'));
@@ -373,7 +381,6 @@ function streamCard(p,viewerId){
  // Recogido: pronóstico (o resumen de la combinada) y momio.
  const body=el('div',null,'cam-pk-body');
  const main=el('div',null,'cam-pk-main');
- const combo=choices.length>1;
  n.dataset.pickType=combo?'combinada':'simple';
  const title=String(p.title||'').trim();
  const redundant=!title||/^combinada\b/i.test(title)||legs.some(l=>{
@@ -405,18 +412,12 @@ function streamCard(p,viewerId){
    legList.append(li);
  });
  if(!choices.length)legList.append(el('li',title||'Pronóstico','cam-pk-leg cam-pk-choice'));
+ // Un título escrito por el Chef se conserva; los automáticos repiten el partido.
  if(combo){
-   const tag=el('p',null,'cam-pk-kind');
-   tag.append(el('span','Parlay · '+choices.length+' selecciones','cam-pk-combo'));
-   main.append(tag);
    if(!redundant)main.append(el('p',title,'cam-pk-summary'));
  }else{
-   const tag=el('p',null,'cam-pk-kind');
-   tag.append(el('span','Directa · 1 selección','cam-pk-combo'));
-   main.append(tag);
-   // Un título escrito por el Chef se conserva; los automáticos repiten el partido.
-   if(!redundant)main.append(el('h3',title,'cam-pk-title'));
    main.append(legList);
+   if(!redundant)main.append(el('p',title,'cam-pk-title'));
  }
  const odds=el('strong',momioText(p.american_odds),'cp-odds cam-pk-odds');
  odds.setAttribute('aria-label','Momio '+momioText(p.american_odds));
@@ -428,7 +429,8 @@ function streamCard(p,viewerId){
      const display=pickSelectionDisplay(selection,leg.sport);
      preview.append(el('li',[display.choice||leg.event,display.market].filter(Boolean).join(' · ')));
    }
-   n.append(preview);
+   // Sin título del Chef, las selecciones hacen de titular.
+   (redundant?main:n).append(preview);
  }
  // Desplegado: selecciones, Liga de Chefs, análisis y ficha completa.
  const panel=el('div',null,'cam-pk-panel');
@@ -511,7 +513,7 @@ function streamCard(p,viewerId){
 }
 /* Platos de la semana: ranking de una línea por Pick (número, pronóstico,
    @usuario · momio y saldo de votos con su barra). Abre el Pick al tocarlo. */
-const PLATOS_VISIBLE=5;
+const PLATOS_VISIBLE=3;
 function plateName(p,choices){
  if(choices.length>1){
    const fromTitle=String(p.title||'').replace(/^combinada\s*[·:-]?\s*/i,'').trim();
@@ -772,7 +774,7 @@ function chefPickLink(pick,label){
  if(label)copy.append(el('small',label,'cam-cl-pick-label'));
  copy.append(el('strong',name||pick.title||'Pronóstico','cam-cl-pick-name'));
  const meta=el('small',null,'cam-cl-pick-meta');
- meta.append([combo?'Combinada':String(choices[0]?.leg?.event||'').trim(),chefDay(pick.event_date)].filter(Boolean).join(' · '));
+ meta.append([combo?'Combinada':String(choices[0]?.leg?.event||'').trim(),chefDay(pick.event_date).replace(' ','\u00a0')].filter(Boolean).join(' · '));
  copy.append(meta);
  a.append(copy,el('span',momioText(pick.american_odds),'cam-cl-odds'));
  a.setAttribute('aria-label',(label?label+': ':'')+(name||pick.title)+', momio '+momioText(pick.american_odds)+', '+chefPoints(pick.points)+' puntos. Abrir Pick');
@@ -812,6 +814,14 @@ function chefRow(record){
  li.append(b,more);
  return li;
 }
+// La flecha dorada del papel: toda la franja se puede tocar (cam-chefs-liga.css).
+function goButton(label,action){
+ const b=button('',action);b.className='cam-cl-me-cta cam-bt-go';b.setAttribute('aria-label',label);
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d','m9 5 7 7-7 7');
+ svg.append(path);b.append(svg);
+ return b;
+}
 function paintChefMe(data){
  const target=$('cpChefMe');if(!target)return;
  const listed=[...$('cpLeaderboard').children].some(li=>li.dataset.mine);
@@ -823,8 +833,7 @@ function paintChefMe(data){
  const copy=el('span',null,'cam-cl-me-copy');
  copy.append(el('strong',data.me?'Tú':'¿Y tú?'),
    el('small',data.me?(left===1?'Te falta 1 Pick resuelto':'Te faltan '+left+' Picks resueltos')+' para entrar':'Con '+left+' Picks resueltos entras en la tabla'));
- const cta=button('Cocinar mi Pick',()=>window.aeOpenPickComposer?.());cta.className='cam-cl-me-cta';
- target.append(copy,cta);
+ target.append(copy,goButton('Cocinar mi Pick',()=>window.aeOpenPickComposer?.()));
 }
 function paintOlimpo(data){
  const section=$('camOlimpo');if(!section)return;
@@ -880,7 +889,7 @@ function laurelMark(){
  return svg;
 }
 // Las mismas piezas para la clasificación de las quinielas (cam-quiniela-standings.js).
-window.CamTablaLiga=Object.freeze({name:chefName,crest:chefCrest,form:chefForm,chevron:()=>chevronIcon(),laurel:laurelMark,month:chefMonth,day:chefDay,momio:value=>momioText(value)});
+window.CamTablaLiga=Object.freeze({go:goButton,name:chefName,crest:chefCrest,form:chefForm,chevron:()=>chevronIcon(),laurel:laurelMark,month:chefMonth,day:chefDay,momio:value=>momioText(value)});
 function paintChefTable(){
  const list=$('cpLeaderboard'),state=chefTables.get(chefPeriod);
  if(!list)return;
@@ -1154,7 +1163,7 @@ function historyRow(p,byOdds=false){
   event.preventDefault();open(p.id);
  });
  const body=el('span',null,'cam-hist-body');
- body.append(el('span',author+(byOdds?' · '+historyDate(p.event_date):combo?' · Combinada de '+legs.length:''),'cam-hist-author'),el('span',title,'cam-hist-choice'),scores);
+ body.append(el('span',author+(byOdds?' · '+historyDate(p.event_date).replace(' ','\u00a0'):combo?' · Combinada de '+legs.length:''),'cam-hist-author'),el('span',title,'cam-hist-choice'),scores);
  const price=el('span',odds,'cam-hist-odds');
  // Probabilidad que da el momio: 1 ÷ momio decimal.
  if(byOdds&&Number(p.decimal_odds)>1){

@@ -2937,17 +2937,18 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
           </div>
           <div class="ae-picks-layout">
             <section class="ae-picks-feed" id="communityPicks" hidden aria-label="Picks de la comunidad">
+                 <section class="cam-pick-sample-block" aria-labelledby="camPickSampleTitle">
+                 <header class="cam-bt-head"><h3 id="camPickSampleTitle">Cocina tu Pick</h3></header>
                  <button type="button" class="cam-pick-sample" aria-haspopup="dialog" aria-controls="cpComposePanel"
                          aria-labelledby="camPickSampleTitle" aria-describedby="camPickSampleExample"
                          onclick="aeOpenPickComposer()">
                    <span class="cam-pick-sample-head">
                      <svg class="cam-pick-sample-hat" width="26" height="19" viewBox="0 0 160 112" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true" focusable="false">
-                       <path class="is-fill" d="M47.6 72.2H112.4V99.2H47.6Z"/>
                        <path d="M47.6 72.2C26 72.2 15.2 53.3 24.7 37.1C32.8 23.6 50.3 20.9 61.1 29C66.5 12.8 93.5 12.8 98.9 29C109.7 20.9 127.3 23.6 135.4 37.1C144.8 53.3 134 72.2 112.4 72.2"/>
                        <path d="M47.6 72.2V99.2H112.4V72.2M47.6 83H112.4M66.5 72.2V53.3M93.5 72.2V53.3"/>
                      </svg>
-                     <span class="cam-pick-sample-title" id="camPickSampleTitle">Cocina tu Pick</span>
                      <span class="cam-pick-sample-example">Ejemplo</span>
+                     <span class="cam-pick-sample-kind">2 selecciones</span>
                    </span>
                    <span class="cam-pick-sample-ticket" id="camPickSampleExample" role="img"
                          aria-label="Ejemplo de comanda de fútbol. Cruz Azul campeón, momio +550. Gol de Paradela en la final, momio +400. Momio total +3150.">
@@ -2966,17 +2967,22 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                        <span class="cam-pick-sample-odds">+3150</span>
                      </span>
                    </span>
-                   <span class="cam-pick-sample-cta">Cocinar mi Pick <span aria-hidden="true">›</span></span>
+                   <span class="cam-pick-sample-cta">
+                     <span class="cam-bt-go-copy"><strong>Cocinar mi Pick</strong><small>Sube la captura de tu apuesta</small></span>
+                     <span class="cam-bt-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m9 5 7 7-7 7"/></svg></span>
+                   </span>
                  </button>
+                 </section>
 
               <!-- Mejores y Peores Platos preceden a las clasificaciones de Chefs. -->
               <aside class="ae-picks-rail">
+              <header class="cam-bt-head"><h3>Platos de la semana</h3></header>
               <section class="ae-picks-top-three ae-picks-small-top ae-chef-board ae-chef-best" aria-labelledby="picksPopularTitle">
-                <div class="ae-picks-rail-heading"><h3 id="picksPopularTitle">Mejores platos</h3></div><p class="cam-metric-label">Por votos</p>
+                <div class="ae-picks-rail-heading"><h3 id="picksPopularTitle">Mejores platos</h3><span class="cam-bt-note">Por votos</span></div>
                 <ol id="picksPopular" aria-live="polite"><li class="ae-chef-empty">Cargando clasificación…</li></ol>
               </section>
               <section class="ae-picks-top-three ae-picks-small-top ae-chef-board ae-chef-worst" aria-labelledby="picksQuestionedTitle">
-                <div class="ae-picks-rail-heading"><h3 id="picksQuestionedTitle">Peores platos</h3></div><p class="cam-metric-label">Por votos</p>
+                <div class="ae-picks-rail-heading"><h3 id="picksQuestionedTitle">Peores platos</h3><span class="cam-bt-note">Por votos</span></div>
                 <ol id="picksQuestioned" aria-live="polite"><li class="ae-chef-empty">Cargando clasificación…</li></ol>
               </section>
               </aside>
@@ -3011,22 +3017,25 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
               <!-- Chefs (22 dic 2026): tabla de liga y, debajo, El Olimpo con los tres primeros. Los pinta community-picks.js con cam_chef_table. -->
               <div id="camChefsLiga" class="ae-chefs-dual-standings cam-chefs-liga" role="group" aria-label="Clasificación de Chefs">
               <section class="cam-cl-board" aria-labelledby="picksRankingTitle">
-                <header class="cam-cl-head"><h3 id="picksRankingTitle">Clasificación de Chefs</h3><span class="cam-cl-hat" aria-hidden="true"></span></header>
-                <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
-                  <button data-chef-view="best" type="button" aria-pressed="true" aria-controls="cpLeaderboard">Mejores</button>
-                  <button data-chef-view="worst" type="button" aria-pressed="false" aria-controls="cpLeaderboard">Peores</button>
-                </div>
-                <div class="cam-cl-bar">
+                <header class="cam-cl-head"><h3 id="picksRankingTitle">Clasificación de Chefs</h3><span class="cam-cl-league" data-cam-league-slot="picks"></span></header>
+                <div class="cam-cl-ticket">
+                <div class="cam-cl-body">
+                <div class="cam-cl-band">
                   <div class="cam-cl-period" role="group" aria-label="Periodo">
                     <button id="cpRankMonth" data-chef-period="month" type="button" aria-pressed="true" aria-controls="cpLeaderboard">Mes</button>
                     <button id="cpRankHistory" data-chef-period="all" type="button" aria-pressed="false" aria-controls="cpLeaderboard">Histórico</button>
                   </div>
-                  <span class="cam-cl-league" data-cam-league-slot="picks"></span>
+                  <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
+                    <button data-chef-view="best" type="button" aria-pressed="true" aria-controls="cpLeaderboard">Mejores</button>
+                    <button data-chef-view="worst" type="button" aria-pressed="false" aria-controls="cpLeaderboard">Peores</button>
+                  </div>
                 </div>
                 <div id="cpChefCols" class="cam-cl-cols" aria-hidden="true"><span></span><span>Chef</span><abbr title="Jugados">J</abbr><abbr title="Aciertos">A</abbr><abbr title="Fallos">F</abbr><span>Pts</span></div>
                 <ol id="cpLeaderboard" class="cam-cl-list" aria-label="Mejores Chefs"><li class="cam-cl-empty">Cargando clasificación…</li></ol>
-                <div id="cpChefMe" class="cam-cl-me" hidden></div>
                 <p id="cpChefLegend" class="cam-cl-legend" hidden><span data-legend="zones"><i class="is-up"></i>Sube de rango</span><span data-legend="zones-down"><i class="is-down"></i>Zona de descenso</span><span><i class="is-dot"></i>Últimos 5 Picks</span></p>
+                </div>
+                <div id="cpChefMe" class="cam-cl-me" hidden></div>
+                </div>
                 <details class="cam-cl-rules"><summary>¿Cómo se calculan los puntos?</summary>
                   <ul>
                     <li><strong>Cada Pick vale 1.</strong> Si aciertas, sumas lo que paga el momio: +213 suma 2.13 y −150 suma 0.67.</li>
@@ -3038,12 +3047,15 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 </details>
               </section>
               <section id="camOlimpo" class="cam-cl-olimpo" aria-labelledby="camOlimpoTitle" hidden>
-                <header class="cam-ol-title"><h3 id="camOlimpoTitle">El Olimpo</h3><p id="camOlimpoSub"></p></header>
+                <header class="cam-ol-title"><h3 id="camOlimpoTitle">El Olimpo</h3></header>
+                <div class="cam-cl-ticket"><div class="cam-cl-body">
+                <div class="cam-cl-band"><p id="camOlimpoSub"></p></div>
                 <div class="cam-ol-scene">
                   <svg class="cam-ol-sky" viewBox="0 0 340 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path class="cam-ol-mount" d="M0 250 38 184 66 208 118 116 146 74 170 42 196 78 226 128 270 204 302 176 340 250Z"/><g class="cam-ol-cloud"><rect x="2" y="206" width="86" height="16" rx="8"/><rect x="92" y="226" width="70" height="14" rx="7"/><rect x="196" y="212" width="60" height="14" rx="7"/><rect x="258" y="226" width="80" height="14" rx="7"/></g></svg>
                   <div id="camOlimpoStage" class="cam-ol-stage"></div>
                 </div>
                 <div class="cam-ol-picks" aria-live="polite"><h4 id="camOlimpoPicksTitle"></h4><ol id="camOlimpoPicks"></ol></div>
+                </div></div>
               </section>
               </div>
                 <section id="aeHomePickHistoric" class="ae-home-take-feature" aria-labelledby="aeHomePickHistoricTitle" data-cam-optional>
@@ -3412,23 +3424,26 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             <!-- 22 dic 2026: la misma tabla y El Olimpo de Chefs. La pinta cam-quiniela-standings.js con cam_quiniela_table. -->
             <div id="camNflLiga" class="cam-chefs-liga cam-quiniela-liga" data-sport="nfl" role="group" aria-label="Clasificación de la quiniela NFL">
               <section id="camNflQuinielaStandings" class="cam-cl-board" aria-labelledby="camNflStandingTitle">
-                <header class="cam-cl-head"><h3 id="camNflStandingTitle">Clasificación Quiniela</h3><span class="cam-cl-hat is-nfl" aria-hidden="true"></span></header>
-                <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
-                  <button type="button" data-ql-view="best" aria-pressed="true" aria-controls="camNflRanking">Mejores</button>
-                  <button type="button" data-ql-view="worst" aria-pressed="false" aria-controls="camNflRanking">Peores</button>
-                </div>
-                <div class="cam-cl-bar">
+                <header class="cam-cl-head"><h3 id="camNflStandingTitle">Clasificación Quiniela</h3><span class="cam-cl-league" data-cam-league-slot="nfl"></span></header>
+                <div class="cam-cl-ticket">
+                <div class="cam-cl-body">
+                <div class="cam-cl-band">
                   <div class="cam-cl-period" role="group" aria-label="Periodo">
                     <button type="button" data-ql-period="month" aria-pressed="false" aria-controls="camNflRanking">Mes</button>
                     <button type="button" data-ql-period="all" aria-pressed="true" aria-controls="camNflRanking">Histórico</button>
                   </div>
-                  <span class="cam-cl-league" data-cam-league-slot="nfl"></span>
+                  <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
+                    <button type="button" data-ql-view="best" aria-pressed="true" aria-controls="camNflRanking">Mejores</button>
+                    <button type="button" data-ql-view="worst" aria-pressed="false" aria-controls="camNflRanking">Peores</button>
+                  </div>
                 </div>
                 <div data-ql="cols" class="cam-cl-cols" aria-hidden="true" hidden><span></span><span>Usuario</span><abbr title="Jugados">J</abbr><abbr title="Aciertos">A</abbr><abbr title="Fallos">F</abbr><span>Pts</span></div>
                 <ol id="camNflRanking" data-ql="list" class="cam-cl-list" aria-label="Clasificación"><li class="cam-cl-empty">Cargando clasificación…</li></ol>
-                <div data-ql="actions" class="cam-ql-actions" hidden></div>
-                <div data-ql="me" class="cam-cl-me" hidden></div>
                 <p data-ql="legend" class="cam-cl-legend" hidden><span data-legend="zones"><i class="is-up"></i>Sube de rango</span><span data-legend="zones-down"><i class="is-down"></i>Zona de descenso</span><span><i class="is-dot"></i>Últimos 5 partidos</span></p>
+                <div data-ql="actions" class="cam-ql-actions" hidden></div>
+                </div>
+                <div data-ql="me" class="cam-cl-me" hidden></div>
+                </div>
                 <details class="cam-cl-rules"><summary>¿Cómo funcionan los puntos?</summary>
                   <ul>
                     <li><strong>Cada acierto suma 2 puntos.</strong> Si fallas, 0. Un empate NFL o una anulación también vale 0.</li>
@@ -3442,12 +3457,15 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 </details>
               </section>
               <section data-ql="olimpo" class="cam-cl-olimpo" aria-labelledby="camNflOlimpoTitle" hidden>
-                <header class="cam-ol-title"><h3 id="camNflOlimpoTitle">El Olimpo</h3><p data-ql="olimpo-sub"></p></header>
+                <header class="cam-ol-title"><h3 id="camNflOlimpoTitle">El Olimpo</h3></header>
+                <div class="cam-cl-ticket"><div class="cam-cl-body">
+                <div class="cam-cl-band"><p data-ql="olimpo-sub"></p></div>
                 <div class="cam-ol-scene">
                   <svg class="cam-ol-sky" viewBox="0 0 340 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path class="cam-ol-mount" d="M0 250 38 184 66 208 118 116 146 74 170 42 196 78 226 128 270 204 302 176 340 250Z"/><g class="cam-ol-cloud"><rect x="2" y="206" width="86" height="16" rx="8"/><rect x="92" y="226" width="70" height="14" rx="7"/><rect x="196" y="212" width="60" height="14" rx="7"/><rect x="258" y="226" width="80" height="14" rx="7"/></g></svg>
                   <div data-ql="stage" class="cam-ol-stage"></div>
                 </div>
                 <div data-ql="god" class="cam-ol-picks" aria-live="polite"></div>
+                </div></div>
               </section>
             </div>
             <div id="camNflScoreBody" class="cam-sport-score-body" aria-live="polite"></div>
@@ -3465,7 +3483,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             <!-- 22 dic 2026: la misma tabla y El Olimpo de Chefs. La pinta cam-quiniela-standings.js con cam_quiniela_table. -->
             <div id="camFootballLiga" class="cam-chefs-liga cam-quiniela-liga" data-sport="football" role="group" aria-label="Clasificación de la quiniela Fútbol">
               <section id="camFootballQuinielaStandings" class="cam-cl-board" aria-labelledby="camFootballStandingTitle">
-                <header class="cam-cl-head"><h3 id="camFootballStandingTitle">Clasificación Quiniela</h3><span class="cam-cl-hat is-football" aria-hidden="true"></span></header>
+                <header class="cam-cl-head"><h3 id="camFootballStandingTitle">Clasificación Quiniela</h3><span class="cam-cl-league" data-cam-league-slot="football"></span></header>
                 <div class="cam-ql-leagues" role="group" aria-label="Liga">
                   <button type="button" data-ql-league="" aria-pressed="false">Todas</button>
                   <button type="button" data-ql-league="ligamx" aria-pressed="false">Liga MX</button>
@@ -3473,22 +3491,25 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                   <button type="button" data-ql-league="laliga" aria-pressed="false">LaLiga</button>
                   <button type="button" data-ql-league="premier" aria-pressed="false">Premier</button>
                 </div>
-                <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
-                  <button type="button" data-ql-view="best" aria-pressed="true" aria-controls="camFootballRanking">Mejores</button>
-                  <button type="button" data-ql-view="worst" aria-pressed="false" aria-controls="camFootballRanking">Peores</button>
-                </div>
-                <div class="cam-cl-bar">
+                <div class="cam-cl-ticket">
+                <div class="cam-cl-body">
+                <div class="cam-cl-band">
                   <div class="cam-cl-period" role="group" aria-label="Periodo">
                     <button type="button" data-ql-period="month" aria-pressed="false" aria-controls="camFootballRanking">Mes</button>
                     <button type="button" data-ql-period="all" aria-pressed="true" aria-controls="camFootballRanking">Histórico</button>
                   </div>
-                  <span class="cam-cl-league" data-cam-league-slot="football"></span>
+                  <div class="cam-cl-seg" role="group" aria-label="Qué parte de la tabla ver">
+                    <button type="button" data-ql-view="best" aria-pressed="true" aria-controls="camFootballRanking">Mejores</button>
+                    <button type="button" data-ql-view="worst" aria-pressed="false" aria-controls="camFootballRanking">Peores</button>
+                  </div>
                 </div>
                 <div data-ql="cols" class="cam-cl-cols" aria-hidden="true" hidden><span></span><span>Usuario</span><abbr title="Jugados">J</abbr><abbr title="Aciertos">A</abbr><abbr title="Fallos">F</abbr><span>Pts</span></div>
                 <ol id="camFootballRanking" data-ql="list" class="cam-cl-list" aria-label="Clasificación"><li class="cam-cl-empty">Cargando clasificación…</li></ol>
-                <div data-ql="actions" class="cam-ql-actions" hidden></div>
-                <div data-ql="me" class="cam-cl-me" hidden></div>
                 <p data-ql="legend" class="cam-cl-legend" hidden><span data-legend="zones"><i class="is-up"></i>Sube de rango</span><span data-legend="zones-down"><i class="is-down"></i>Zona de descenso</span><span><i class="is-dot"></i>Últimos 5 partidos</span></p>
+                <div data-ql="actions" class="cam-ql-actions" hidden></div>
+                </div>
+                <div data-ql="me" class="cam-cl-me" hidden></div>
+                </div>
                 <details class="cam-cl-rules"><summary>¿Cómo funcionan los puntos?</summary>
                   <ul>
                     <li><strong>Cada acierto suma 2 puntos</strong>, ya sea local, empate o visitante. Si fallas, 0. Una anulación también vale 0.</li>
@@ -3501,12 +3522,15 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 </details>
               </section>
               <section data-ql="olimpo" class="cam-cl-olimpo" aria-labelledby="camFootballOlimpoTitle" hidden>
-                <header class="cam-ol-title"><h3 id="camFootballOlimpoTitle">El Olimpo</h3><p data-ql="olimpo-sub"></p></header>
+                <header class="cam-ol-title"><h3 id="camFootballOlimpoTitle">El Olimpo</h3></header>
+                <div class="cam-cl-ticket"><div class="cam-cl-body">
+                <div class="cam-cl-band"><p data-ql="olimpo-sub"></p></div>
                 <div class="cam-ol-scene">
                   <svg class="cam-ol-sky" viewBox="0 0 340 250" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path class="cam-ol-mount" d="M0 250 38 184 66 208 118 116 146 74 170 42 196 78 226 128 270 204 302 176 340 250Z"/><g class="cam-ol-cloud"><rect x="2" y="206" width="86" height="16" rx="8"/><rect x="92" y="226" width="70" height="14" rx="7"/><rect x="196" y="212" width="60" height="14" rx="7"/><rect x="258" y="226" width="80" height="14" rx="7"/></g></svg>
                   <div data-ql="stage" class="cam-ol-stage"></div>
                 </div>
                 <div data-ql="god" class="cam-ol-picks" aria-live="polite"></div>
+                </div></div>
               </section>
             </div>
             <div id="camFootballScoreBody" class="cam-sport-score-body" aria-live="polite"></div>
@@ -5984,7 +6008,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-escudos-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261222-captura-pick-1"></script>
-<script src="assets/community-picks.js?v=20261222-historial-resultados-2"></script>
+<script src="assets/community-picks.js?v=20261222-picks-boleto-1"></script>
 <script src="assets/username-auth.js?v=20261222-recuperacion-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
@@ -6917,10 +6941,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-templo-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261222-picks-boleto-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261222-escudos-1"></script>
-<script src="assets/cam-sport-quiniela-loader.js?v=20261222-templo-1"></script>
+<script src="assets/cam-sport-quiniela-loader.js?v=20261222-picks-boleto-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261218-suma-quiniela-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261222-archivo-vuelve-1"></script>

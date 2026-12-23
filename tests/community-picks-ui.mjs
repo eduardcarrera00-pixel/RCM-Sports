@@ -94,7 +94,7 @@ await settle();
 assert.equal(records.length,1,'The first Pick must be saved');
 assert.equal(d.querySelectorAll('#cpFeed .cp-card').length,1,'Pending Picks must appear in public feed');
 assert.equal(d.querySelector('#cpFeed .cam-pk').dataset.pickType,'simple','A single selection remains a simple Pick');
-assert.equal(d.querySelector('#cpFeed .cam-pk-combo').textContent,'Directa · 1 selección');
+assert.match(d.querySelector('#cpFeed .cam-pk-sport').textContent,/^Directa · /);
 assert.equal(d.querySelectorAll('#cpSettleHistory .cam-hist-row').length,0,'A new pending Pick stays out of the results');
 const comboFixture={...records[0],id:'unit-combo',moderation_status:'approved',american_odds:400,
   legs:[
@@ -107,7 +107,7 @@ assert.equal(comboTicket.querySelectorAll('.cam-pk-leg').length,2,'Every selecti
 assert.deepEqual([...comboTicket.querySelectorAll('.cam-pk-leg-odds')].map(n=>n.textContent),
  ['+170','−110'],'Only verified per-leg prices appear on separate selections');
 assert.equal(comboTicket.querySelector('.cam-pk-odds').firstChild.textContent,'+400','Total combo odds remain distinct from leg odds');
-assert.equal(comboTicket.querySelectorAll('.cam-pk-combo').length,1,'A combined Pick uses just one type cue');
+assert.equal(comboTicket.querySelector('.cam-pk-head .cam-pk-sport').textContent,'Parlay de 2 · NFL','A combined Pick uses just one type cue, in the band');
 
 assert.equal(d.querySelector('#cpFeed .cp-upvote'),null,'Authors do not see voting controls on their own Pick');
 assert.equal(d.getElementById('cpComposePanel').open,false,'Publish form closes after success');
@@ -126,7 +126,7 @@ assert.equal(d.querySelectorAll('#cpFeed .cam-pk-leg').length,3,'Combined Picks 
 assert.equal(d.querySelector('#cpFeed .cp-picks-count'),null,'No count labels appear in Picks');
 assert.equal(d.querySelector('#cpFeed .cam-pk-legs').tagName,'OL','Picks use one ordered, accessible list');
 assert.equal(d.querySelector('#cpFeed .cp-pick-line-number'),null,'Connecting circles replace numbered boxes');
-assert.equal(d.querySelector('#cpFeed .cam-pk-head .cam-pk-sport').textContent,'NFL');
+assert.equal(d.querySelector('#cpFeed .cam-pk-head .cam-pk-sport').textContent,'Parlay de 3 · NFL');
 assert.equal(d.querySelector('#cpFeed .cam-pk-odds').textContent,'+150');
 assert.equal(d.querySelector('#cpFeed .cam-ticket-odds-label,.cam-ticket-meta,.cp-card-state,.cp-result-badge,.cam-pk-result'),null,'Pending cards omit secondary labels and dates');
 assert.doesNotMatch(d.querySelector('#cpFeed .cam-pk').textContent,/paga|cierra/i,'Picks moderno: the momio speaks for itself');
@@ -165,7 +165,7 @@ const bestPick=d.querySelector('#picksPopular .cam-plato-link');
 assert.ok(bestPick,'A positively voted Pick must appear in Mejores platos');
 assert.equal(d.querySelector('#camHomePicks,#camHomeBestPlates,.cam-ag-pickrow'),null,'Votes never repopulate a Home carousel');
 assert.match(bestPick.getAttribute('aria-label'),/1 a favor y 0 en contra/,'Mejores platos keeps the vote count');
-const publishBanner=d.querySelector('#communityPicks > .cam-pick-sample + .ae-picks-rail + .ae-picks-feed-heading');
+const publishBanner=d.querySelector('#communityPicks > .cam-pick-sample-block + .ae-picks-rail + .ae-picks-feed-heading');
 assert.ok(publishBanner?.querySelector('.ae-picks-heading-cta-row #cpPublishCta'),'The chef banner follows the two dish rankings');
 assert.equal(publishBanner.nextElementSibling.id,'cpFeedHeading','Últimos Picks follows the publication button');
 assert.equal(d.querySelectorAll('#cpPublishCta').length,1);

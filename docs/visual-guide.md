@@ -1,5 +1,30 @@
 # AE SPORTS · Guía visual v1
 
+### Picks unificado: las tres pestañas con el boleto · 22 dic 2026
+
+Pedido de Eduard: Picks, Chefs e Historial como Inicio y Hoy. Mismas reglas que «Inicio
+unificado»: título Playfair de 24 px fuera, banda azul con filete dorado, cuerpo marino para
+leer y papel crema solo donde te toca a ti; colores planos, Playfair e Inter.
+
+- **Picks.** «Cocina tu Pick» (el ejemplo se lee, la acción va en el papel) → Pick del editor →
+  «Platos de la semana»: Mejores y Peores siguen en dos boletos, con su plato ✓ / ✕ en la banda;
+  se ven 3 y «Ver los N» → «¿Eres Chef?» → Últimos Picks.
+- **Cada Pick:** quién a la izquierda de la banda y qué es a la derecha («Directa · NFL»,
+  «Parlay de 2 · NFL»); pronóstico, partido y la frase del Chef en cursiva; en el papel, votar,
+  comentar, compartir y «Detalles». Tu voto se rellena: azul a favor, teja en contra.
+- **Momios:** en su recuadro, dorado sobre la banda azul, iguales de día y de noche. Sustituye al
+  azul cielo del 11 nov.
+- **Chefs y quinielas** (`cam-chefs-liga.css`, compartida): en la banda, el periodo a la izquierda
+  y Mejores / Peores a la derecha; «Liga CAM ›» junto al título; tu puesto, en el papel. El
+  Olimpo, sin rayos ni nubes: la columna elegida es dorada, como en el templo.
+- **Historial:** un boleto por día con sus aciertos y fallos en la banda. El Pick histórico no
+  lleva papel, porque ya terminó.
+- «Más recientes primero» no se escribe: la frase del orden solo sale en Arriesgados y Seguros.
+- Las ventanas (preparar un Pick, la receta del Chef, Liga CAM) no cambian.
+
+Estilos en `assets/cam-picks-boleto.css` (capa cam-display-clarity). Prueba:
+`tests/picks-unificado.py`.
+
 ### Quinielas de NFL y Fútbol: «¿Quién gana?» es un templo · 22 dic 2026
 
 Elegido por Eduard entre cuatro propuestas («El templo»), pedido también para NFL y «solo en las
@@ -185,8 +210,8 @@ Sustituye a la tarjeta «¿Por qué competir?» y a los colores de Inicio de aba
   y enlace dorado a la derecha. «Cómo subir ›» abre las reglas de rango.
 - **Rangos en una sola escalera** con el borde dorado; el escalón propio (o Cobre,
   sin rango) va con la huella dorada gruesa.
-- La barra de abajo y las pestañas toman estos colores en Inicio, NFL y Fútbol; en
-  Picks y Takes siguen como estaban.
+- La barra de abajo y las pestañas toman estos colores en Inicio, NFL, Fútbol y Picks;
+  en Takes siguen como estaban.
 - En el ordenador, los mismos boletos; en el de la noticia, la foto va a la
   izquierda y el titular a la derecha.
 

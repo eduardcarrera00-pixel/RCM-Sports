@@ -70,10 +70,10 @@ READ = """A => { const root = document.getElementById('cam' + A + 'Liga'), vis =
 # Lo que hace que se vean iguales: estilo calculado de las piezas compartidas.
 LOOK = """root => { const get = (q, keys) => { const c = getComputedStyle(document.querySelector(root + ' ' + q)); return keys.map(k => c[k]).join(' | '); };
   const box = ['backgroundColor', 'borderTopWidth', 'borderTopColor', 'borderRadius', 'padding', 'minHeight'], text = ['fontFamily', 'fontSize', 'fontWeight', 'color'];
-  return Object.fromEntries([...['.cam-cl-board', '.cam-cl-seg', '.cam-cl-seg [aria-pressed="true"]', '.cam-cl-row', '.cam-cl-crest', '.cam-cl-form i', '.cam-cl-olimpo', '.cam-ol-god.is-1 .cam-ol-column',
+  return Object.fromEntries([...['.cam-cl-board', '.cam-cl-ticket', '.cam-cl-body', '.cam-cl-band', '.cam-cl-seg', '.cam-cl-seg [aria-pressed="true"]', '.cam-cl-row', '.cam-cl-crest', '.cam-cl-form i', '.cam-cl-olimpo', '.cam-ol-god.is-1 .cam-ol-column',
     '.cam-ol-god.is-2 .cam-ol-column', '.cam-ol-capital', '.cam-ol-base', '.cam-ol-picks', '.cam-cl-odds'].map(q => ['caja ' + q, get(q, box)]),
     ...['.cam-cl-head h3', '.cam-cl-seg [aria-pressed="true"]', '.cam-cl-seg [aria-pressed="false"]', '.cam-cl-period [aria-pressed="true"]', '.cam-league-entry', '.cam-cl-cols > :nth-child(2)', '.cam-cl-pos',
-    '.cam-cl-rules summary', '.cam-ol-title h3', '.cam-ol-title p', '.cam-ol-roman', '.cam-ol-odds', '.cam-ol-pts', '.cam-ol-picks h4', '.cam-cl-odds', '.cam-cl-pick-name', '.cam-cl-pick-meta'].map(q => ['texto ' + q, get(q, text)])]); }"""
+    '.cam-cl-rules summary', '.cam-ol-title h3', '.cam-cl-olimpo .cam-cl-band p', '.cam-ol-roman', '.cam-ol-odds', '.cam-ol-pts', '.cam-ol-picks h4', '.cam-cl-odds', '.cam-cl-pick-name', '.cam-cl-pick-meta'].map(q => ['texto ' + q, get(q, text)])]); }"""
 
 
 def visit(page, sport):
@@ -94,7 +94,7 @@ for width in (320, 390, 1366):
                 A = visit(page, sport)
                 st = page.evaluate(READ, A)
                 assert st['pos'] == list(range(1, 11)) and st['pts'][0] == '168' and st['form'], f'{where}: Mejores {st["pos"]}'
-                assert st['pressed'][-2:] == ['Mejores', 'Histórico'] and set(st['zones']) == {''} and st['legend'] == 0, f'{where}: abre en Histórico {st["pressed"]}'
+                assert st['pressed'][-2:] == ['Histórico', 'Mejores'] and set(st['zones']) == {''} and st['legend'] == 0, f'{where}: abre en Histórico {st["pressed"]}'
                 assert not st['whole'], f'{where}: nombres partidos {st["whole"]}'
                 assert st['league'] == 'Liga CAM ›' and st['actions'] == ['Ver los 14', 'Compartir'], f'{where}: {st["league"]} {st["actions"]}'
                 assert not st['small'] and st['overflow'] <= 0 and st['more'] == [], f'{where}: 44 px y sin desborde {st["small"]} {st["overflow"]}'
@@ -123,7 +123,7 @@ for width in (320, 390, 1366):
                     st = click(page, A, '[data-ql-league=""]')
                     assert st['pressed'][0] == 'Todas' and st['sub'] == 'Los tres mejores de las cuatro ligas' and page.evaluate(CALLS)[-1] == 'football|all|', f'{where}: Todas {st["pressed"]}'
                 st = click(page, A, '[data-ql-period="month"]')
-                assert st['pressed'][-1] == 'Diciembre' and st['zones'][:4] == ['ascenso'] * 3 + [''] and st['legend'] == 2 and st['sub'].endswith('en diciembre'), f'{where}: mes {st["zones"]} {st["sub"]}'
+                assert st['pressed'][-2] == 'Diciembre' and st['zones'][:4] == ['ascenso'] * 3 + [''] and st['legend'] == 2 and st['sub'].endswith('en diciembre'), f'{where}: mes {st["zones"]} {st["sub"]}'
                 if sport == 'football':
                     st = click(page, A, '[data-ql-league="laliga"]')
                     assert set(st['zones']) == {''} and st['legend'] == 0 and st['sub'] == 'Los tres mejores de LaLiga en diciembre', f'{where}: LaLiga {st["zones"]}'

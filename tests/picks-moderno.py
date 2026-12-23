@@ -3,20 +3,20 @@ Uso: python3 -B tests/picks-moderno.py [--shots DIR]
 Comprueba en 360/390/900/1366 px, día y noche:
   · pestañas Picks · Chefs · Historial;
   · orden: comanda → Pick del editor → Mejores y Peores platos → «¿Eres Chef?» → «Últimos Picks» → feed;
-  · los banners de siempre (¿Eres Chef?, Mejores platos, Peores platos) siguen ahí
-    y el botón «Publicar Pick» es grande (≥ 54 px de alto, letra ≥ 21 px);
+  · ¿Eres Chef?, Mejores platos y Peores platos conservan su dibujo (gorro, ✓ y ✕) dentro
+    del boleto (22 dic 2026) y «Publicar Pick» es grande (≥ 54 px, a todo el ancho);
   · feed sin scroll propio: 6 Picks en el flujo y el resto en «Ver todos los Picks»;
   · cada Pick: @usuario · deporte, pronóstico, momio a la derecha (con «−»), sin
     «paga», «cierra en» ni fechas; ▲ ▼, responder y compartir; combinada con su rótulo;
-  · platos: filas con número, @usuario · momio y barra de votos; «Ver los N»
-    despliega del 6.º en adelante; en el ordenador los dos tableros lado a lado y
+  · platos: filas con número, @usuario · momio y barra de votos; se ven 3 y «Ver los N»
+    despliega el resto; en el ordenador los dos tableros lado a lado y
     Chefs a la derecha desde 1024 px;
   · sin desplazamiento horizontal y sin errores; Inicio sigue con la tarjeta de siempre.
   · Picks desplegables (11 nov): cada Pick empieza recogido y «Detalles» (o tocar el
     pronóstico) despliega selecciones con su cuota, Liga de Chefs, análisis y ficha;
   · Chefs: la clasificación primero (su detalle, en chefs-liga.py), luego Mis grupos,
     sin el feed de Picks;
-  · momios en azul cielo; las combinadas se abren con «Ver las N selecciones».
+  · momios en dorado sobre la banda azul; los parlays enseñan sus dos primeras selecciones.
 Sustituye a picks-feed-scroll-browser.cjs (la ventana con scroll interno ya no existe).
 """
 import importlib.util, json, pathlib, sys
@@ -84,9 +84,9 @@ STATE = """() => {
     footerVisible: vis(document.getElementById('cpViewAll')),
     texts: cards.map(c => c.innerText),
     odds: cards.map(c => c.querySelector('.cam-pk-odds')?.textContent),
-    oddsRight: cards.every(c => { const o = c.querySelector('.cam-pk-odds').getBoundingClientRect(), m = c.querySelector('.cam-pk-main').getBoundingClientRect(); return o.left >= m.right - 1; }),
+    oddsRight: cards.every(c => { const o = c.querySelector('.cam-pk-odds').getBoundingClientRect(), m = c.querySelector('.cam-pk-main :is(.cam-pk-choice, .cam-pk-summary, .cpOrderPreview)').getBoundingClientRect(); return o.left >= m.right - 1; }),
     actions: cards.every(c => c.querySelector('.cp-upvote') && c.querySelector('.cp-downvote') && c.querySelector('.cp-replies-button') && c.querySelector('.cam-pick-share-button')),
-    combos: cards.filter(c => c.querySelector('.cam-pk-combo')).map(c => c.querySelectorAll('.cam-pk-leg').length),
+    combos: cards.filter(c => c.dataset.pickType === 'combinada').map(c => c.querySelectorAll('.cam-pk-leg').length), kinds: cards.map(c => c.querySelector('.cam-pk-head .cam-pk-sport').textContent),
     cardOverflow: cards.some(c => c.scrollWidth > c.clientWidth + 1),
     railVisible: vis(rail),
     bestVisible: vis(document.querySelector('.ae-chef-best')),
@@ -94,7 +94,7 @@ STATE = """() => {
     banners: ['.ae-picks-heading-cta-row', '.ae-chef-best .ae-picks-rail-heading', '.ae-chef-worst .ae-picks-rail-heading']
       .map(s => {
         const e = document.querySelector(s);
-        if (!vis(e) || !e.hasAttribute('data-cam-banner') || e.getBoundingClientRect().height < 80) return false;
+        if (!vis(e) || !e.hasAttribute('data-cam-banner') || e.getBoundingClientRect().height < 44) return false;
         const art = getComputedStyle(e, '::after');
         return art.maskImage.includes('cam-banner-') && art.maskSize === 'contain' && art.maskPosition === '50% 50%';
       }),
@@ -109,7 +109,7 @@ STATE = """() => {
       .map(s => document.querySelector(s)).filter(vis).map(e => Math.round(e.getBoundingClientRect().top + scrollY)),
     sideBySide: (() => { const a = document.querySelector('.ae-chef-best').getBoundingClientRect(), b = document.querySelector('.ae-chef-worst').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right - 1; })(),
     chefsRight: (() => { const c = document.querySelector('#communityPicks > .ae-chefs-dual-standings'), f = document.getElementById('cpFeed'); return !!c && vis(c) && c.getBoundingClientRect().left >= f.getBoundingClientRect().right - 1; })(),
-    cta: (() => { const b = document.getElementById('cpPublishCta'), r = b.getBoundingClientRect(); return [Math.round(r.height), parseFloat(getComputedStyle(b).fontSize)]; })(),
+    cta: (() => { const b = document.getElementById('cpPublishCta'), r = b.getBoundingClientRect(); return [Math.round(r.height), parseFloat(getComputedStyle(b).fontSize), Math.round(r.width / b.parentElement.getBoundingClientRect().width * 100)]; })(),
     bestRows: rows('picksPopular').length,
     bestShown: rows('picksPopular').filter(vis).length,
     worstRows: rows('picksQuestioned').length,
@@ -143,12 +143,13 @@ def check(width, dark):
         assert st['oddsRight'], f'{where}: el momio va a la derecha del pronóstico'
         assert st['actions'], f'{where}: ▲ ▼, responder y compartir en cada Pick'
         assert st['combos'] == [2, 2], f'{where}: combinadas {st["combos"]}'
+        assert st['kinds'][0] == 'Directa · Fútbol' and st['kinds'][2] == 'Parlay de 2 · NFL', f'{where}: qué es, en la banda {st["kinds"]}'
         assert not st['cardOverflow'], f'{where}: nada se sale de su tarjeta'
         assert 'Gana Monterrey' in st['texts'][0] and '@tribuna_azteca' in st['texts'][0] and 'Fútbol' in st['texts'][0]
         assert st['railVisible'], f'{where}: Platos de la semana visible'
         assert st['bestRows'] == len(BEST) and st['worstRows'] == len(WORST), f'{where}: filas {st["bestRows"]}/{st["worstRows"]}'
         assert st['ranks'] == [str(i + 1) for i in range(len(BEST))]
-        assert st['bestShown'] == 5 and st['moreVisible'] and st['moreText'] == f'Ver los {len(BEST)}', f'{where}: 5 visibles y «Ver los N»'
+        assert st['bestShown'] == 3 and st['moreVisible'] and st['moreText'] == f'Ver los {len(BEST)}', f'{where}: 3 visibles y «Ver los N»'
         assert st['bars'], f'{where}: saldo y barra en cada fila'
         assert all('Combinada' not in m for m in st['worstMeta']), f'{where}: el pie de la fila no repite «Combinada»'
         assert any(n.startswith('Gana ') for n in st['bestNames'])
@@ -156,7 +157,7 @@ def check(width, dark):
         assert st['tabs'] == ['picks', 'chefs', 'historial'], f'{where}: pestañas {st["tabs"]}'
         assert len(st['order']) == 7 and st['order'] == sorted(st['order']), f'{where}: orden comanda → editor → platos → ¿Eres Chef? → Últimos Picks → Ver todos {st["order"]}'
         assert st['chefBetween'], f'{where}: «Publicar Pick» entre los platos y «Últimos Picks»'
-        assert st['cta'][0] >= 54 and st['cta'][1] >= 21, f'{where}: «Publicar Pick» grande {st["cta"]}'
+        assert st['cta'][0] >= 54 and st['cta'][1] >= 18 and st['cta'][2] >= 85, f'{where}: «Publicar Pick» grande {st["cta"]}'
         assert st['bestVisible'] and st['worstVisible'] and st['platosTabs'] == 0, f'{where}: los dos tableros, sin pestañas'
         assert st['sideBySide'] == (width >= 761), f'{where}: tableros lado a lado solo en el ordenador'
         if width >= 1024:
@@ -170,16 +171,18 @@ def check(width, dark):
           return [c.dataset.open, p.inert, p.getBoundingClientRect().height > 60, p.innerText.includes('Mi razonamiento del Pick.'),
                   p.innerText.includes('Ver Pick y comentarios'), /si acierta|si falla|Liga de Chefs/.test(c.innerText), c.scrollWidth <= c.clientWidth + 1]; }""")
         assert opened == ['true', False, True, True, True, False, True], f'{where}: «Detalles» despliega análisis y ficha, sin «si acierta / si falla» {opened}'
-        combo0 = page.evaluate("() => { const c = document.querySelectorAll('#cpFeed > .cam-pk')[2], t = c.querySelector('.cam-pk-main > .cam-pk-toggle-combo'); return [!!t && t.innerText.trim(), !c.querySelector('.cam-pk-actions .cam-pk-toggle')]; }")
-        assert combo0 == ['Ver las 2 selecciones', True], f'{where}: la combinada se abre desde su resumen {combo0}'
-        page.click('#cpFeed > .cam-pk:nth-child(3) .cam-pk-toggle-combo'); page.wait_for_timeout(450)
-        combo = page.evaluate("""() => { const c = document.querySelectorAll('#cpFeed > .cam-pk')[2], t = c.querySelector('.cam-pk-toggle-combo'), p = c.querySelector('.cam-pk-panel');
-          return [c.dataset.open, t.innerText.trim(), [...p.querySelectorAll('.cam-pk-leg-odds')].map(e => e.textContent), p.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1]; }""")
-        assert combo == ['true', 'Ocultar selecciones', ['−278', '−198'], True], f'{where}: la combinada se despliega hacia abajo con sus cuotas {combo}'
-        page.click('#cpFeed > .cam-pk:nth-child(3) .cam-pk-toggle-combo'); page.wait_for_timeout(450)
-        assert page.evaluate("document.querySelectorAll('#cpFeed > .cam-pk')[2].dataset.open") == 'false', f'{where}: «Ocultar selecciones» la recoge'
-        blue = page.evaluate("getComputedStyle(document.querySelector('#cpFeed .cam-pk-odds')).color")
-        assert blue in ('rgb(11, 86, 137)', 'rgb(163, 217, 248)'), f'{where}: momio en azul cielo {blue}'
+        # Parlay (22 dic): las dos primeras selecciones a la vista; «Detalles» enseña todas con su cuota.
+        LEGS = """() => { const c = document.querySelectorAll('#cpFeed > .cam-pk')[2], vis = e => !!e && e.getClientRects().length > 0;
+          return [c.dataset.open, c.querySelector('.cam-pk-toggle-label').textContent, vis(c.querySelector('.cpOrderPreview')) ? [...c.querySelectorAll('.cpOrderPreview > li')].map(e => e.textContent) : null,
+                  [...c.querySelectorAll('.cam-pk-panel .cam-pk-leg-odds')].map(e => e.textContent)]; }"""
+        combo = page.evaluate(LEGS)
+        assert combo == ['false', 'Detalles', ['Gana Seattle Seahawks', 'Gana San Francisco 49ers'], ['−278', '−198']], f'{where}: parlay recogido {combo}'
+        page.click('#cpFeed > .cam-pk:nth-child(3) .cam-pk-toggle'); page.wait_for_timeout(450)
+        assert page.evaluate(LEGS)[:3] == ['true', 'Ocultar', None], f'{where}: el parlay se despliega con sus cuotas y no repite las selecciones'
+        page.click('#cpFeed > .cam-pk:nth-child(3) .cam-pk-toggle'); page.wait_for_timeout(450)
+        assert page.evaluate(LEGS)[0] == 'false', f'{where}: «Ocultar» lo recoge'
+        odds = page.evaluate("(s => [s.color, s.backgroundColor])(getComputedStyle(document.querySelector('#cpFeed .cam-pk-odds')))")
+        assert odds == ['rgb(250, 188, 85)', 'rgb(15, 53, 102)'], f'{where}: momio dorado sobre la banda {odds}'
         page.click('#cpFeed > .cam-pk:first-child .cam-pk-toggle'); page.wait_for_timeout(450)
         assert page.evaluate("document.querySelector('#cpFeed > .cam-pk').dataset.open") == 'false', f'{where}: «Ocultar» lo recoge'
         page.click('.ae-chef-best > .cam-platos-more'); page.wait_for_timeout(150)

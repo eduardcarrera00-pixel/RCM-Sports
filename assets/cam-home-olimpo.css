@@ -11,14 +11,14 @@
   /* La barra de apoyo de las tarjetas solo existe dentro del Ágora. */
   html body .cam-hj-support,html body .cam-hj-news-kicker {display:none!important}
 
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) {
     --ag-page:#f3ebdd; --ag-navy:#021b43; --ag-band:#0f3566; --ag-band-ink:#f3ebdd; --ag-gold:#fabc55; --ag-no:#9e2a1c;
     --ag-paper:#fffbf4; --ag-paper-ink:#021b43; --ag-paper-muted:#3e5068; --ag-hole:#c4ad7c;
     --ag-ink:#021b43; --ag-action:#7a5229; --ag-muted:#465f73; --ag-line:#d9cbae;
     --ag-body:#fffbf4; --ag-body-ink:#021b43; --ag-stair:#ebddbe;
     --ag-dock:#fffbf4; --ag-dock-ink:#465f73; --ag-dock-on:#7a5229;
   }
-  html.dark body:is(.cam-agora,[data-cam-tabs="sport"]) {
+  html.dark body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) {
     --ag-page:#061426; --ag-paper:#f3ebdd; --ag-hole:#061426;
     --ag-ink:#f3ebdd; --ag-action:#fabc55; --ag-muted:#b9c6d6; --ag-line:#1d3557;
     --ag-body:#021b43; --ag-body-ink:#f3ebdd; --ag-stair:#0f3566;
@@ -352,28 +352,28 @@
   html body.cam-agora[data-cam-desk] #camDeskAside :is(.cam-desk-panel,#aeTrendingPortada) {background:var(--ag-body)!important;border-color:var(--ag-line)!important}
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading {background:none!important}
 
-  /* ---------- Barra de abajo: los mismos colores planos en Inicio, NFL y Fútbol ---------- */
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) > nav.ae-sport-nav.cam-mobile-bottom-nav {
+  /* ---------- Barra de abajo: los mismos colores planos en Inicio, NFL, Fútbol y Picks ---------- */
+  html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > nav.ae-sport-nav.cam-mobile-bottom-nav {
     background:var(--ag-dock)!important;border-top:1px solid var(--ag-gold)!important;border-radius:0!important;box-shadow:none!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category] {
+  html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category] {
     --cam-icon-paint:var(--ag-dock-ink);color:var(--ag-dock-ink)!important;border-radius:0!important;background:none!important;box-shadow:none!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category]:is(.active,[aria-current="page"]) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category]:is(.active,[aria-current="page"]) {
     --cam-icon-paint:var(--ag-dock-on);color:var(--ag-dock-on)!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category]:is(.active,[aria-current="page"])::before {
+  html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category]:is(.active,[aria-current="page"])::before {
     content:''!important;display:block!important;position:absolute!important;inset:-6px 0 auto!important;height:3px!important;border-radius:0!important;background:var(--ag-gold)!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category] > span:not(.ae-nav-icon) {color:inherit!important}
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category] svg.cam-mobile-nav-symbol {filter:none!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category] > span:not(.ae-nav-icon) {color:inherit!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > nav.cam-mobile-bottom-nav > button.category-btn[data-category] svg.cam-mobile-nav-symbol {filter:none!important}
 
   @media(max-width:760px){
-    html body:is(.cam-agora,[data-cam-tabs="sport"]) > header .ae-mobile-header-grid {height:60px!important;min-height:60px!important;padding-block:0!important}
-    html body:is(.cam-agora,[data-cam-tabs="sport"]) > header .cam-brand,html body:is(.cam-agora,[data-cam-tabs="sport"]) > header .cam-brand-crop {
+    html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > header .ae-mobile-header-grid {height:60px!important;min-height:60px!important;padding-block:0!important}
+    html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > header .cam-brand,html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > header .cam-brand-crop {
       height:auto!important;max-height:50px!important;max-width:min(94px,100%)!important;width:100%!important;min-width:0!important;
     }
-    html body:is(.cam-agora,[data-cam-tabs="sport"]) > header .cam-brand-crop .cam-brand-art {height:auto!important;width:100%!important;object-fit:contain!important}
-    html body:is(.cam-agora,[data-cam-tabs="sport"]) > header,html body:is(.cam-agora,[data-cam-tabs="sport"]) > header > div {min-height:0!important;height:auto!important;padding-block:0!important}
+    html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > header .cam-brand-crop .cam-brand-art {height:auto!important;width:100%!important;object-fit:contain!important}
+    html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > header,html body:is(.cam-agora,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) > header > div {min-height:0!important;height:auto!important;padding-block:0!important}
   }
 }
