@@ -1,6 +1,6 @@
 /* CAM SPORTS · Picks › Historial por días (22 dic 2026).
    Marcado: historyDay() y historyRow() de assets/community-picks.js.
-   Filtros (deporte; Recientes, Más o Menos probables) → día (fecha, aciertos y fallos) → filas con ✓/✕, pronóstico, marcador y
+   Filtros por deporte y resultado → día o lista por momio → filas con ✓/✕, pronóstico, marcador y
    momio. Sin caja dentro de caja ni scroll propio: se desplaza la página.
    Colores: los de cam-picks-moderno.css (--pk-*), día y noche. */
 @layer cam-header {
@@ -73,7 +73,7 @@ html body #mainContent #footballTakes #cpSettleHistory .cam-hist-chip[aria-press
   color: var(--pk-accent) !important;
 }
 
-/* Debajo de los deportes: Recientes · Más probables · Menos probables. */
+/* Debajo de los deportes: Recientes · Mejores acertados · Fallos menos probables. */
 html body #mainContent #footballTakes #cpSettleHistory .cam-hist-views {
   display: flex !important;
   gap: 20px !important;
@@ -103,6 +103,20 @@ html body #mainContent #footballTakes #cpSettleHistory .cam-hist-view[aria-press
   border-bottom-color: var(--pk-accent) !important;
   color: var(--pk-ink) !important;
   font-weight: 600 !important;
+}
+@media (max-width: 520px) {
+  html body #mainContent #footballTakes #cpSettleHistory .cam-hist-views {
+    display: grid !important;
+    grid-template-columns: .9fr 1fr 1.3fr !important;
+    gap: 6px !important;
+  }
+  html body #mainContent #footballTakes #cpSettleHistory .cam-hist-view {
+    min-height: 52px !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    text-wrap: balance !important;
+  }
 }
 html body #mainContent #footballTakes #cpSettleHistory :is(.cam-hist-chip, .cam-hist-view, .cam-hist-more, .cam-hist-older):focus-visible { outline: 2px solid var(--pk-accent) !important; outline-offset: -2px !important; }
 html body #mainContent #footballTakes #cpSettleHistory .cam-hist-results { border-radius: 0 !important; transition: opacity .15s ease !important; }

@@ -1,5 +1,5 @@
-/* Picks › Historial (22 dic 2026): días completos, filtros por deporte, Más y Menos
-   probables, marcador oficial y respuestas concurrentes. Datos aislados, sin red. */
+/* Picks › Historial (22 dic 2026): días completos, filtros por deporte, resultado
+   y momio, marcador oficial y respuestas concurrentes. Datos aislados, sin red. */
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {Window} from 'happy-dom';
@@ -32,8 +32,7 @@ const pressed=()=>[...area.querySelectorAll('[aria-pressed="true"]')].map(b=>b.t
 // Auth and initial feed loading can request the same history concurrently.
 start();start();await tick();const first=next('ae_pick_feed'),second=next('ae_pick_feed');
 for(const request of [first,second]){
- assert.match(request.calls.find(call=>call[0]==='or')[1],/^outcome\.in\.\(won,lost,void\),and\(outcome\.eq\.pending,event_date\.lt\.\d{4}-\d{2}-\d{2}\)$/,
-  'Every history request must filter finalized/overdue Picks at the server');
+ assert(has(request,'in','outcome',['won','lost']),'Only wins and losses in Recientes');
  assert(has(request,'eq','moderation_status','approved')&&has(request,'limit',60));
 }
 success(first,[fixture('same')]);success(second,[fixture('same')]);await tick();
@@ -48,11 +47,11 @@ assert.equal(requests.some(r=>r.table==='ae_pick_settlement_checks'),false,'Publ
 start();await tick();
 success(next('ae_pick_feed'),[
  fixture('miss',{outcome:'lost',american_odds:900}),fixture('low',{american_odds:-150}),fixture('high',{american_odds:300}),
- fixture('high',{american_odds:300}),fixture('overdue',{outcome:'pending',event_date:'2026-10-18'})]);await tick();
-assert.deepEqual(rows().map(r=>r.dataset.pickId),['high','low','miss','overdue'],'Unique IDs, hits before misses');
-assert.equal(area.querySelectorAll('.cam-hist-day').length,2);
+ fixture('high',{american_odds:300}),fixture('overdue',{outcome:'pending',event_date:'2026-10-18'}),fixture('void',{outcome:'void'})]);await tick();
+assert.deepEqual(rows().map(r=>r.dataset.pickId),['high','low','miss'],'Unique IDs, hits before misses');
+assert.equal(area.querySelectorAll('.cam-hist-day').length,1);
 assert.match(area.querySelector('.cam-hist-tally').textContent,/2 aciertos.*1 fallo/);
-assert.match(rows()[3].querySelector('a').getAttribute('aria-label'),/En espera de resultado/);
+assert.doesNotMatch(area.innerHTML,/En espera de resultado|Anulado/);
 
 // The final score names home and away from the official game, even when the Pick wrote them reversed.
 start();await tick();
@@ -71,19 +70,32 @@ const older=next('ae_pick_feed');assert(has(older,'lt','event_date','2026-10-20'
 success(older,[fixture('b0',{event_date:'2026-10-12'}),fixture('b1',{event_date:'2026-10-12'})]);await tick();
 assert.equal(area.querySelectorAll('.cam-hist-day').length,2);assert.equal(area.querySelector('.cam-hist-older'),null);
 
-// Sport filter and, below it, the most and least likely Picks, all resolved at the server.
+// Count and filter each ranking in the same query, preserving the selected sport.
 press('Fútbol');await tick();
 const sport=next('ae_pick_feed');assert(has(sport,'contains','legs','[{"sport":"Fútbol"}]'));success(sport,[fixture('futbol')]);await tick();
 assert.deepEqual(pressed(),['Fútbol','Recientes']);
-for(const [label,side,ascending,chance] of [['Más probables',['lt','decimal_odds',2],true,'80 %'],['Menos probables',['gte','decimal_odds',2],false,'25 %']]){
+for(const [label,outcome,side,ascending,chance,total] of [
+ ['Mejores acertados','won','gte',false,'25 %','21 aciertos'],
+ ['Fallos menos probables','lost','lt',true,'80 %','21 fallos']
+]){
  press(label);await tick();
- const [list,won,lost]=[next('ae_pick_feed'),next('ae_pick_feed'),next('ae_pick_feed')];
- for(const request of [list,won,lost])assert(has(request,...side)&&has(request,'contains','legs','[{"sport":"Fútbol"}]'));
- assert(has(list,'order','decimal_odds',{ascending})&&has(won,'eq','outcome','won')&&has(lost,'eq','outcome','lost'));
- success(list,[fixture('odds',ascending?{american_odds:-400,decimal_odds:1.25}:{american_odds:300,decimal_odds:4})]);
- success(won,null,5);success(lost,null,6);await tick();
- assert.deepEqual(pressed(),['Fútbol',label]);assert.match(area.querySelector('.cam-hist-tally').textContent,/5 aciertos.*6 fallos/);
- assert.equal(area.querySelector('.cam-hist-chance').textContent,chance);assert(area.querySelector('.cam-hist-older'),'More Picks remain');
+ const list=next('ae_pick_feed');
+ assert(has(list,side,'american_odds',200)&&has(list,'contains','legs','[{"sport":"Fútbol"}]'));
+ assert(has(list,'order','decimal_odds',{ascending})&&has(list,'eq','outcome',outcome));
+ assert(has(list,'eq','moderation_status','approved')&&has(list,'limit',20));
+ assert.equal(list.calls.find(c=>c[0]==='select')[2].count,'exact');
+ const matches=Array.from({length:21},(_,i)=>fixture('odds'+i,{outcome,american_odds:ascending?-400:300,decimal_odds:ascending?1.25:4}));
+ success(list,matches.slice(0,20),21);await tick();
+ assert.deepEqual(pressed(),['Fútbol',label]);assert.equal(area.querySelector('.cam-hist-tally').textContent,total);
+ assert.equal(area.querySelector('.cam-hist-chance').textContent,chance);
+ assert.equal(rows().length,20);
+ area.querySelector('.cam-hist-older').click();await tick();
+ const more=next('ae_pick_feed');
+ assert(has(more,'limit',40)&&has(more,'eq','outcome',outcome)&&has(more,side,'american_odds',200));
+ success(more,matches,21);await tick();
+ assert.equal(rows().length,21);assert.equal(area.querySelector('.cam-hist-older'),null);
+ start();await tick();success(next('ae_pick_feed'),[],0);await tick();
+ assert.match(area.textContent,ascending?/no hay fallos/:/no hay aciertos/);
 }
 press('Recientes');press('Todos');await tick();
 success(next('ae_pick_feed'),[fixture('stale')]);success(next('ae_pick_feed'),[fixture('current')]);await tick();
@@ -106,4 +118,4 @@ assert.equal(history.parentElement,community);assert.ok(history.nextElementSibli
 assert.equal(d.querySelectorAll('#cpSettleHistorySection').length,1);
 // @end-history-test
 await w.happyDOM.close();
-console.log('PASS: history by day, sport and probability filters, official scores, whole-day pages, concurrent loads and error/retry states.');
+console.log('PASS: history by day, sport, outcome and odds filters, official scores, whole-day pages, concurrent loads and error/retry states.');

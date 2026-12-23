@@ -93,8 +93,9 @@ await form.onsubmit({preventDefault(){}});
 await settle();
 assert.equal(records.length,1,'The first Pick must be saved');
 assert.equal(d.querySelectorAll('#cpFeed .cp-card').length,1,'Pending Picks must appear in public feed');
-assert.equal(d.querySelector('#cpFeed .cam-pk').dataset.pickType,'simple','A single-selection Pick remains obvious without a redundant label');
-assert.equal(d.querySelector('#cpFeed .cam-pk-combo'),null,'Simple Picks never display a combinada badge');
+assert.equal(d.querySelector('#cpFeed .cam-pk').dataset.pickType,'simple','A single selection remains a simple Pick');
+assert.equal(d.querySelector('#cpFeed .cam-pk-combo').textContent,'Directa · 1 selección');
+assert.equal(d.querySelectorAll('#cpSettleHistory .cam-hist-row').length,0,'A new pending Pick stays out of the results');
 const comboFixture={...records[0],id:'unit-combo',moderation_status:'approved',american_odds:400,
   legs:[
     {sport:'NFL',event:'Bills vs Dolphins',selection:'Bills gana',odds:'+170'},

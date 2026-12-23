@@ -1103,17 +1103,16 @@ async function loadSettlement(){
 }
 function shiftDay(day,days){return new Date(Date.parse(day+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);}
 let settleHistoryRequest=0;
-// Historial por días (22 dic 2026): filtro por deporte o «Míos», marcador final y
-// aciertos del día. Cada consulta trae días completos; «Ver días anteriores» sigue
-// desde el último día mostrado. Debajo de los deportes: Recientes (por días), Más
-// probables (momio decimal menor de 2, más del 50 %) y Menos probables (2 o más).
+// Recientes agrupa aciertos y fallos por día. Los destacados usan el momio
+// total que se muestra en la ficha, también para las combinadas.
+const HISTORY_HIGH_ODDS=200;
 const HISTORY_PAGE=60,HISTORY_DAY_ROWS=6,HISTORY_ODDS_ROWS=20;
 const historyState={filter:'todos',view:'dias',rows:[],before:null,more:false,open:new Set(),size:HISTORY_ODDS_ROWS};
-const historyLabels={won:'Acertado',lost:'Fallado',void:'Anulado',pending:'En espera de resultado'};
-const historyMarks={won:'M5 12.5l4.5 4.5L19 7.5',lost:'M7 7l10 10M17 7L7 17',void:'M6 12h12',pending:'M12 7v5l3 2'};
+const historyLabels={won:'Acertado',lost:'Fallado'};
+const historyMarks={won:'M5 12.5l4.5 4.5L19 7.5',lost:'M7 7l10 10M17 7L7 17'};
 function historyMark(outcome){
  const mark=el('span',null,'cam-hist-mark');
- mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+(historyMarks[outcome]||historyMarks.void)+'"/></svg>';
+ mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+historyMarks[outcome]+'"/></svg>';
  return mark;
 }
 // «Tampa Bay Buccaneers» → «Buccaneers»: el apodo basta en la NFL; en fútbol, el nombre entero.
@@ -1146,7 +1145,7 @@ function historyRow(p,byOdds=false){
  const games=[...new Set(legs.map(leg=>historyScore(leg,p.scores)).filter(Boolean))],result=games.join(' · ');
  const scores=el('span',null,'cam-hist-result');
  for(const game of games)scores.append(el('span',game));
- const odds=p.american_odds==null?'—':(Number(p.american_odds)>0?'+':'−')+Math.abs(Number(p.american_odds));
+ const odds=momioText(p.american_odds);
  const li=el('li',null,'cam-hist-row');li.dataset.outcome=p.outcome;li.dataset.pickId=p.id;
  const entry=el('a',null,'cam-hist-link');entry.href=link(p.id);
  entry.setAttribute('aria-label',historyLabels[p.outcome]+'. '+title+'. '+result+'. '+author+', momio '+odds+'. Abrir Pick');
@@ -1158,20 +1157,26 @@ function historyRow(p,byOdds=false){
  body.append(el('span',author+(byOdds?' · '+historyDate(p.event_date):combo?' · Combinada de '+legs.length:''),'cam-hist-author'),el('span',title,'cam-hist-choice'),scores);
  const price=el('span',odds,'cam-hist-odds');
  // Probabilidad que da el momio: 1 ÷ momio decimal.
- if(byOdds&&Number(p.decimal_odds)>1)price.append(el('small',Math.round(100/Number(p.decimal_odds))+' %','cam-hist-chance'));
+ if(byOdds&&Number(p.decimal_odds)>1){
+  const chance=el('small',Math.round(100/Number(p.decimal_odds))+' %','cam-hist-chance');
+  chance.title='Probabilidad de acierto según el momio';
+  entry.setAttribute('aria-label',entry.getAttribute('aria-label')+'. '+chance.title+': '+chance.textContent);
+  price.append(chance);
+ }
  entry.append(historyMark(p.outcome),body,price);
  li.append(entry);return li;
 }
 const historyDate=day=>day?new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{day:'numeric',month:'short',timeZone:'UTC'}).replace('.',''):'Sin fecha';
 function historyTally(hits,misses){
  const tally=el('p',null,'cam-hist-tally');
- tally.append(el('span',hits+(hits===1?' acierto':' aciertos'),'is-won'),el('span',misses+(misses===1?' fallo':' fallos'),'is-lost'));
+ if(hits!=null)tally.append(el('span',hits+(hits===1?' acierto':' aciertos'),'is-won'));
+ if(misses!=null)tally.append(el('span',misses+(misses===1?' fallo':' fallos'),'is-lost'));
  return tally;
 }
 function historyDay(day,rows){
  const count=outcome=>rows.filter(p=>p.outcome===outcome).length,hits=count('won'),misses=count('lost');
  // Aciertos primero (el momio más alto arriba) y luego los fallos; el recuento enseña ambos.
- const rank={won:0,lost:1,void:2,pending:3};
+ const rank={won:0,lost:1};
  const sorted=[...rows].sort((a,b)=>rank[a.outcome]-rank[b.outcome]||Number(b.american_odds)-Number(a.american_odds));
  const box=el('section',null,'cam-hist-day');box.dataset.day=day;
  const text=day?new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).replace(',',''):'Sin fecha';
@@ -1212,7 +1217,7 @@ function historyControls(area){
   results=el('div',null,'cam-hist-results');
   area.replaceChildren(
    group('cam-hist-filters','Filtrar por deporte','filter',sports),
-   group('cam-hist-views','Ordenar el historial','view',[['dias','Recientes'],['mas','Más probables'],['menos','Menos probables']]),
+   group('cam-hist-views','Filtrar por resultado','view',[['dias','Recientes'],['won','Mejores acertados'],['lost','Fallos menos probables']]),
    results);
  }
  for(const control of area.querySelectorAll('[data-field]'))control.setAttribute('aria-pressed',String(state[control.dataset.field]===control.dataset.key));
@@ -1227,8 +1232,7 @@ function historyQuery(columns,options){
 const HISTORY_COLUMNS='id,title,author,event_date,american_odds,decimal_odds,outcome,legs,created_at';
 async function historyByDay(older,current){
  const state=historyState;
- // Aprobados y resueltos, más los que ya se jugaron y esperan resultado oficial.
- let query=historyQuery(HISTORY_COLUMNS).or('outcome.in.(won,lost,void),and(outcome.eq.pending,event_date.lt.'+todayToronto()+')');
+ let query=historyQuery(HISTORY_COLUMNS).in('outcome',['won','lost']);
  if(older&&state.before)query=query.lt('event_date',state.before);
  // Una actualización en vivo conserva los días que ya se habían abierto.
  const size=older||!state.rows.length?HISTORY_PAGE:Math.max(HISTORY_PAGE,state.rows.length+HISTORY_PAGE/2);
@@ -1242,32 +1246,29 @@ async function historyByDay(older,current){
  const scores=await historyScores(page);
  if(!current())return null;
  const known=new Set(older?state.rows.map(p=>p.id):[]),rows=older?[...state.rows]:[];
- for(const p of page)if(p.id&&!known.has(p.id)){known.add(p.id);p.scores=scores;rows.push(p);}
+ for(const p of page)if((p.outcome==='won'||p.outcome==='lost')&&p.id&&!known.has(p.id)){known.add(p.id);p.scores=scores;rows.push(p);}
  state.rows=rows;state.more=full;state.before=rows[rows.length-1]?.event_date||null;
  const days=new Map();
  for(const p of rows){const day=p.event_date||'';if(!days.has(day))days.set(day,[]);days.get(day).push(p);}
  return [...days].map(([day,list])=>historyDay(day,list));
 }
 async function historyByOdds(older,current){
- const state=historyState,likely=state.view==='mas';
- if(older)state.size+=HISTORY_ODDS_ROWS;
- const side=query=>likely?query.lt('decimal_odds',2):query.gte('decimal_odds',2);
- const count=outcome=>side(historyQuery('id',{count:'exact',head:true}).eq('outcome',outcome));
- const [r,won,lost]=await Promise.all([
-  side(historyQuery(HISTORY_COLUMNS).in('outcome',['won','lost']))
-   .order('decimal_odds',{ascending:likely}).order('event_date',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(state.size),
-  count('won'),count('lost')]);
+ const state=historyState,hits=state.view==='won';
+ const size=state.size+(older?HISTORY_ODDS_ROWS:0);
+ const query=historyQuery(HISTORY_COLUMNS,{count:'exact'}).eq('outcome',state.view);
+ const filtered=hits?query.gte('american_odds',HISTORY_HIGH_ODDS):query.lt('american_odds',HISTORY_HIGH_ODDS);
+ const r=await filtered.order('decimal_odds',{ascending:!hits})
+  .order('event_date',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(size);
  if(!current())return null;
  if(r.error)throw r.error;
  const rows=r.data||[],scores=await historyScores(rows);
  if(!current())return null;
- state.rows=rows;
- const known=!won.error&&!lost.error&&won.count!=null&&lost.count!=null;
- state.more=known?rows.length<won.count+lost.count:rows.length===state.size;
+ state.rows=rows;state.size=size;
+ state.more=r.count!=null?rows.length<r.count:rows.length===size;
  if(!rows.length)return [];
  const box=el('section',null,'cam-hist-day'),head=el('header',null,'cam-hist-day-head'),list=el('ol',null,'cam-hist-list');
- head.append(el('h4','Según el momio'));
- if(known)head.append(historyTally(won.count,lost.count));
+ head.append(el('h4',hits?'Momios de +'+HISTORY_HIGH_ODDS+' o más':'Momios menores a +'+HISTORY_HIGH_ODDS));
+ if(r.count!=null)head.append(hits?historyTally(r.count,null):historyTally(null,r.count));
  for(const p of rows){p.scores=scores;list.append(historyRow(p,true));}
  box.append(head,list);
  return [box];
@@ -1282,7 +1283,12 @@ async function loadSettleHistory(older=false){
  try{
   const parts=await (state.view==='dias'?historyByDay:historyByOdds)(older===true,current);
   if(!parts||!current())return;
-  if(!parts.length)parts.push(el('p',state.filter==='mios'?'Tus Picks aparecerán aquí cuando se resuelvan.':'Todavía no hay Picks resueltos.','cam-hist-empty'));
+  if(!parts.length){
+   const empty=state.view==='won'?'Todavía no hay aciertos de +'+HISTORY_HIGH_ODDS+' o más.':
+    state.view==='lost'?'Todavía no hay fallos con momios menores a +'+HISTORY_HIGH_ODDS+'.':
+    state.filter==='mios'?'Tus Picks aparecerán aquí cuando se resuelvan.':'Todavía no hay Picks resueltos.';
+   parts.push(el('p',empty,'cam-hist-empty'));
+  }
   if(state.more){
    const more=button(state.view==='dias'?'Ver días anteriores':'Ver más',()=>{more.disabled=true;more.textContent='Cargando…';void loadSettleHistory(true);});
    more.className='cam-hist-older';parts.push(more);

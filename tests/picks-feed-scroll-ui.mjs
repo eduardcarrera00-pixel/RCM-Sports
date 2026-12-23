@@ -23,8 +23,8 @@ assert.equal(d.querySelectorAll('#cpViewAll').length,1,'Keep exactly one archive
 assert.match(js,/limit=20/,'Twenty cards are requested');
 assert.match(js,/order\('created_at',\{ascending:false\}\)\.order\('id',\{ascending:false\}\)\.range\(0,limit-1\)/,'Newest picks go first with a deterministic tiebreaker');
 assert.match(js,/const FEED_VISIBLE=6;/,'Picks moderno: six Picks in the page flow, the rest in the archive');
-assert.match(js,/feedEl\.replaceChildren\(\.\.\.\(feed\.data\|\|\[\]\)\.slice\(0,FEED_VISIBLE\)\.map\(p=>card\(p,false,false,currentViewerId,'stream'\)\)\)/,'The feed uses the modern stream card');
-assert.doesNotMatch(js,/feedEl\.replaceChildren\([^;\n]*footer\)/,'Footer cannot be reinserted inside scroller');
+assert.match(js,/feed\.replaceChildren\(\.\.\.rows\.slice\(0,FEED_VISIBLE\)\.map\(p=>card\(p,false,false,currentViewerId,'stream'\)\)\)/,'The feed uses the modern stream card');
+assert.doesNotMatch(js,/feed\.replaceChildren\([^;\n]*footer\)/,'Footer cannot be reinserted inside scroller');
 assert.ok(premium.includes("community.querySelector(':scope > #cpFeedFooter')"),'Desktop relocation also moves the footer with the feed');
 assert.match(css,/#cpFeedScrollHint \{ display: none !important; \}/,'No «Desliza…» hint: the feed has no inner scroll');
 assert.match(css,/#communityPicks #cpFeed \{[^}]*max-height: none !important;[^}]*overflow: visible !important;/,'The feed grows with the page');
