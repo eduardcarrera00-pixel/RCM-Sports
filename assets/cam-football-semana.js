@@ -457,10 +457,11 @@
     }
     const message=(...nodes)=>fragment.append(...(hoy?nodes:[notice(frieze,...nodes)]));
     let featured=null;
+    // Mantener el partido visible mientras se refresca un calendario ya cargado.
     if(snap?.error){
       paintPrompt(snap,null);
       message(el('p',snap.error,'cam-ns-text'),button('Reintentar',()=>void api.refresh()));scores.replaceChildren();
-    }else if(!snap?.loaded||snap.loading){
+    }else if(!snap?.loaded){
       paintPrompt(snap,null);
       message(el('p','Cargando la semana…','cam-ns-loading'));scores.replaceChildren();
     }else{
@@ -497,7 +498,8 @@
   };
   let queued=false;
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render();});}
-  document.addEventListener('cam:football-quiniela-data',schedule);
+  // La liga, el duelo y los partidos cambian en el mismo turno, sin una lista intermedia.
+  document.addEventListener('cam:football-quiniela-data',event=>event.detail?.competitionChanged?render():schedule());
   document.addEventListener('cam:sport-tables',event=>{if(event.detail?.competition&&event.detail.competition===q()?.snapshot()?.competition)schedule();});
   document.addEventListener('cam:section-tab',event=>{if(event.detail?.section==='futbol'){if(event.detail.tab!=='semana')release();schedule();}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});

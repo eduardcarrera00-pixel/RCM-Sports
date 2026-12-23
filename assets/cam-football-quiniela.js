@@ -85,9 +85,11 @@
   let leagueChosen=false;
   let competition='ligamx',season=seasonGuess(),matchday=1,dayKey=null,featured=null;
   let loading=false,loaded=false,saving=false,request=0;
-  let loadError='',changingCompetition=false,competitionRequest=0,mineRequest=0;
+  let loadError='',mineRequest=0;
 
-  function announce(){document.dispatchEvent(new CustomEvent('cam:football-quiniela-data'));}
+  function announce(competitionChanged=false){
+    document.dispatchEvent(new CustomEvent('cam:football-quiniela-data',{detail:{competitionChanged}}));
+  }
 
   function draftKey(id){return 'cam:football-quiniela:'+user?.id+':'+id;}
   function saveDraft(){
@@ -129,7 +131,9 @@
   async function loadSession(){
     const c=client();if(!c)return;
     const a=await c.auth.getUser();
-    user=a.error?null:a.data?.user||null;
+    const next=a.error?null:a.data?.user||null;
+    if(next?.id!==user?.id){mine.clear();draft.clear();++mineRequest;}
+    user=next;
   }
   async function hydrate(){
     if(loading)return;
@@ -141,9 +145,11 @@
       const c=client();if(!c)throw Error('No se pudo iniciar Supabase');
       const [fixtures,squads]=await Promise.all([
         run(c.from('cam_football_games').select('*').order('kickoff',{ascending:true}).limit(1000)),
-        run(c.from('cam_football_teams').select('*').limit(500))
+        run(c.from('cam_football_teams').select('*').limit(500)),
+        loadSession()
       ]);
       if(ticket!==request)return;
+      await loadMine(fixtures||[]);
       games=fixtures||[];
       teams=new Map((squads||[]).map(team=>[team.id,team]));
       if(!leagueChosen){
@@ -155,8 +161,6 @@
         competition=COMPETITIONS.find(c2=>games.some(g=>g.competition===c2.id))?.id||competition;
       if(games.length&&!seasons().includes(season))season=seasons()[0]||season;
       matchday=chooseRound();dayKey=null;
-      await loadSession();
-      await loadMine();
       recover();
       loaded=true;
       paint();
@@ -178,7 +182,7 @@
   let refreshingLive=false;
   async function refreshLive(){
     const ids=liveGames().map(g=>g.id),c=client(),ticket=request;
-    if(!loaded||loading||changingCompetition||refreshingLive||!ids.length||!c)return;
+    if(!loaded||loading||refreshingLive||!ids.length||!c)return;
     refreshingLive=true;
     try{
       const rows=await run(c.from('cam_football_games')
@@ -195,16 +199,25 @@
     }catch{/* Mantener el último resultado conocido si el proveedor no responde. */}
     finally{refreshingLive=false;}
   }
-  async function loadMine(){
-    const ticket=++mineRequest,owner=user?.id,league=competition,year=season;
-    mine.clear();
-    if(!user)return;
-    const ids=inScope().map(g=>g.id);
-    if(!ids.length)return;
-    const rows=await run(client().from('cam_football_picks')
-      .select('game_id,pick,awarded_points,settled_at').eq('user_id',user.id).in('game_id',ids).limit(1000));
-    if(ticket!==mineRequest||owner!==user?.id||league!==competition||year!==season)return;
-    for(const row of rows||[])mine.set(row.game_id,row);
+  // El calendario ya incluye las cuatro ligas. Leer solo los picks de esta cuenta
+  // para esos partidos, en lotes acotados para que el filtro «in» quepa en la URL.
+  async function loadMine(fixtures=games){
+    const ticket=++mineRequest,owner=user?.id;
+    if(!owner){mine.clear();return;}
+    const before=new Map(mine);
+    const ids=fixtures.map(g=>g.id),batchSize=300,queries=[];
+    for(let i=0;i<ids.length;i+=batchSize){
+      queries.push(run(client().from('cam_football_picks')
+        .select('game_id,pick,awarded_points,settled_at').eq('user_id',owner)
+        .in('game_id',ids.slice(i,i+batchSize)).limit(batchSize)));
+    }
+    const batches=await Promise.all(queries);
+    if(ticket!==mineRequest||owner!==user?.id)return;
+    const next=new Map();
+    for(const rows of batches)for(const row of rows||[])next.set(row.game_id,row);
+    // Un guardado confirmado durante la consulta gana a su respuesta anterior.
+    for(const [id,row] of mine)if(row!==before.get(id))next.set(id,row);
+    mine=next;
   }
   // ESPN no publica el número oficial de jornada en fútbol, así que la jornada se
   // nombra por sus fechas reales en vez de enseñar un número que podría no ser el suyo.
@@ -237,25 +250,18 @@
   async function selectCompetition(id){
     if(!COMPETITIONS.some(c=>c.id===id))return false;
     leagueChosen=true;
-    if(competition===id&&!changingCompetition)return true;
-    const finishEntrance=window.camPageLoader?.begin?.();
-    const ticket=++competitionRequest;
+    if(competition===id)return true;
     competition=id;
     if(!seasons().includes(season))season=seasons()[0]||season;
     matchday=chooseRound();dayKey=null;
-    changingCompetition=true;loadError='';mine.clear();paintNav();paintGames();announce();
-    try{
-      await loadMine();
-      if(ticket!==competitionRequest)return false;
-      changingCompetition=false;recover();paint();
-      return true;
-    }catch(error){
-      if(ticket===competitionRequest){
-        loadError='No se pudieron cargar tus pronósticos. Inténtalo de nuevo.';
-        st('camFootballStatus',loadError,'error');
-      }
-      return false;
-    }finally{if(ticket===competitionRequest){changingCompetition=false;paintGames();announce();}finishEntrance?.();}
+    // Cambiar de liga es un filtro local. No desmontar el duelo ni borrar los
+    // borradores mientras la clasificación se actualiza por separado.
+    if(loaded&&!loadError){
+      if(!loading)st('camFootballStatus','');
+      paint({competitionChanged:true});
+    }
+    else announce();
+    return true;
   }
   // El selector repetido al final de La semana también devuelve al inicio de
   // la liga elegida, dejando visible el título bajo las pestañas fijas en móvil.
@@ -340,7 +346,7 @@
   const queued=new Map();            // id del partido → toques esperando su turno
   const busy=id=>queued.has(id);
   function choose(g,pick){
-    if(!isOpen(g)||changingCompetition||loadError)return;
+    if(!isOpen(g)||loadError)return;
     if(!user){window.openUserAuthModal?.();return;}
     // Tocar lo que ya está guardado no hace nada.
     if(!draft.has(g.id)&&mine.get(g.id)?.pick===pick)return;
@@ -357,11 +363,10 @@
     }).catch(()=>{});
   }
   // Un bloqueo temporal de carga no significa que el partido esté cerrado.
-  const unavailableReason=()=>changingCompetition?'Actualizando competición…'
-    :loadError?'Pronósticos no disponibles':'Este partido está cerrado';
+  const unavailableReason=()=>loadError?'Pronósticos no disponibles':'Este partido está cerrado';
   function side(g,pick){
     const id=pick==='home'?g.home_id:g.away_id;
-    const chosen=active(g)===pick,disabled=!isOpen(g)||changingCompetition||!!loadError;
+    const chosen=active(g)===pick,disabled=!isOpen(g)||!!loadError;
     const b=el('button',null,'cam-nfl-team'+(chosen?' is-selected':''));
     b.type='button';b.disabled=disabled;b.setAttribute('aria-pressed',String(chosen));
     b.dataset.side=pick==='home'?'home':'away';
@@ -378,7 +383,7 @@
   }
   // El empate ocupa el lugar de la «@» de la NFL: misma tarjeta, un resultado más.
   function drawOption(g){
-    const chosen=active(g)==='draw',disabled=!isOpen(g)||changingCompetition||!!loadError;
+    const chosen=active(g)==='draw',disabled=!isOpen(g)||!!loadError;
     const b=el('button',null,'cam-nfl-draw'+(chosen?' is-selected':''));
     b.type='button';b.disabled=disabled;b.setAttribute('aria-pressed',String(chosen));
     if(g.status==='final'&&g.outcome)b.classList.add(g.outcome==='draw'?'is-winner':'is-loser');
@@ -397,7 +402,6 @@
     if(g.status==='final')return !g.outcome?'pendiente':pick?(pick.pick===g.outcome?'acierto':'fallo'):'sin-pronostico';
     if(g.status==='live')return 'vivo';
     if(g.status==='postponed')return 'pospuesto';
-    if(changingCompetition)return 'cargando';
     if(loadError)return 'no-disponible';
     if(new Date(g.kickoff).getTime()<=now())return 'cerrado';
     if(!g.odds_locked_at)return 'pendiente';
@@ -416,7 +420,6 @@
     }
     if(g.status==='live')return 'En vivo';
     if(g.status==='postponed')return 'Pospuesto';
-    if(changingCompetition)return 'Actualizando…';
     if(loadError)return 'No disponible';
     if(new Date(g.kickoff).getTime()<=now())return 'Bloqueado';
     if(!g.odds_locked_at)return 'Preparando puntos';
@@ -512,7 +515,7 @@
       // Cada toque ya se guarda: «Guardar toda la jornada» solo aparece si algo quedó sin guardar.
       if(user&&!pendingRound&&!bulk){save.hidden=true;save.style.setProperty('display','none','important');}
       else if(user){save.hidden=false;save.style.removeProperty('display');}
-      save.disabled=saving||changingCompetition||!!loadError||(user?!pendingRound:false);
+      save.disabled=saving||!!loadError||(user?!pendingRound:false);
       save.textContent=user?'Guardar toda la jornada':'Inicia sesión para participar';
     }
     if(saveDay){
@@ -520,12 +523,12 @@
       // Con sesión, cada toque ya se guarda: el botón solo vuelve si algo quedó sin guardar.
       // (Un guardado de un solo toque no lo hace aparecer: solo el guardado en bloque.)
       saveDay.hidden=!!user&&!pendingDay&&!bulk;
-      saveDay.disabled=saving||changingCompetition||!!loadError||(user?!pendingDay:false);
+      saveDay.disabled=saving||!!loadError||(user?!pendingDay:false);
       saveDay.textContent=user?'Guardar picks del día':'Inicia sesión para participar';
     }
   }
   async function persist(mode='round'){
-    if(saving||changingCompetition||loadError)return;
+    if(saving||loadError)return;
     if(!user){window.openUserAuthModal?.();return;}
     const pending=roundGames().filter(g=>unsaved(g)&&isOpen(g)&&!busy(g.id)&&(mode!=='day'||gameDay(g)===dayKey));
     if(!pending.length)return;
@@ -546,13 +549,17 @@
       (errors.length?' '+errors.join(' · '):''),errors.length?'error':successes?'ok':undefined);
     if(successes)document.dispatchEvent(new CustomEvent('cam:football-picks-updated'));
   }
-  function paint(){
-    paintNav();paintGames();renderAdmin();paintRanking();
-    announce();
+  function paint({competitionChanged=false}={}){
+    paintNav();renderAdmin();
+    // Al cambiar de liga, feature() ya pinta la lista si cambia el destacado.
+    const previous=featured;
+    announce(competitionChanged);
+    if(previous===featured)paintGames();
+    paintRanking();
   }
   async function saveOne(gameId,pick){
     const g=games.find(x=>x.id===gameId);
-    if(!g||!PICKS.includes(pick)||saving||changingCompetition||loadError)return false;
+    if(!g||!PICKS.includes(pick)||saving||loadError)return false;
     if(!user){window.openUserAuthModal?.();return false;}
     if(!isOpen(g)){st('camFootballStatus','Este partido ya está cerrado.','error');return false;}
     const owner=user.id;
@@ -560,7 +567,7 @@
     try{
       await run(client().rpc('cam_football_save_pick',{p_game_id:g.id,p_pick:pick}));
       if(owner!==user?.id)return false;
-      if(g.competition===competition&&Number(g.season)===season)mine.set(g.id,{game_id:g.id,pick,awarded_points:0});
+      mine.set(g.id,{game_id:g.id,pick,awarded_points:0});
       // Si mientras tanto tocó otra opción, ese toque sigue en la fila: no se borra.
       if(!draft.has(g.id)||draft.get(g.id)===pick){
         draft.delete(g.id);
@@ -568,7 +575,8 @@
       }
       justSaved=g.id;clearTimeout(justSavedTimer);
       justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
-      st('camFootballStatus','Pronóstico guardado: '+pickLabel(g,pick)+'.','ok');
+      if(g.competition===competition&&Number(g.season)===season)
+        st('camFootballStatus','Pronóstico guardado: '+pickLabel(g,pick)+'.','ok');
       document.dispatchEvent(new CustomEvent('cam:football-picks-updated'));
       return true;
     }catch(error){st('camFootballStatus',error.message,'error');return false;}
@@ -578,7 +586,7 @@
     if(!loaded)await hydrate();
     const g=games.find(x=>x.id===gameId);
     if(g&&g.competition!==competition&&!await selectCompetition(g.competition))return;
-    if(g&&Number(g.season)!==season){season=Number(g.season);await loadMine();recover();}
+    if(g&&Number(g.season)!==season)season=Number(g.season);
     window.camSectionTabs?.select?.('quiniela',{scroll:false});
     if(g){matchday=Number(g.matchday);dayKey=gameDay(g);paintGames();}
     requestAnimationFrame(()=>{
@@ -640,12 +648,12 @@
   }
   // Loaded on demand: initialize immediately when DOMContentLoaded has already fired.
   window.camFootballQuiniela=Object.freeze({
-    snapshot:()=>({loaded,loading:loading||changingCompetition,error:loadError,competition,season,matchday,
+    snapshot:()=>({loaded,loading,error:loadError,competition,season,matchday,
       games:roundGames().map(g=>({...g})),
       liveGames:liveGames().map(g=>({...g})),
       results:inScope().filter(g=>g.status==='final').map(g=>({...g})),
       teams:new Map([...teams].map(([id,t])=>[id,{...t}])),
-      mine:new Map([...mine].map(([id,row])=>[id,row.pick])),draft:new Map(draft),
+      mine:new Map(inScope().filter(g=>mine.has(g.id)).map(g=>[g.id,mine.get(g.id).pick])),draft:new Map(draft),
       user:user?{id:user.id}:null,competitionName:competitionName(competition)}),
     isOpen,save:saveOne,focus:focusGame,feature,selectCompetition,competitionNav,refresh:hydrate,refreshLive,
     refreshStandings:paintRanking
