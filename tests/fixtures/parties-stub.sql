@@ -321,3 +321,26 @@ begin
  left join public.ae_auth_accounts a on a.user_id=r.user_id
  order by r.pos,r.user_id;
 end $function$;
+
+-- Avisos (ae_notifications, 23 dic 2026): los usan los Takes de grupo.
+create table public.ae_notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  actor_id uuid not null references auth.users(id) on delete cascade,
+  event_key text not null,
+  target_kind text not null,
+  target_id uuid not null,
+  source_id uuid not null,
+  actor_name text not null default 'Usuario',
+  context_title text not null default '',
+  vote_value smallint,
+  created_at timestamptz not null default now(),
+  read_at timestamptz,
+  constraint ae_notifications_event_key_check check (event_key = any (array['take_reply','pick_reply','article_reply','take_vote','pick_vote','comment_vote','article_like','welcome'])),
+  constraint ae_notifications_target_kind_check check (target_kind = any (array['take','pick','article','account'])),
+  constraint ae_notifications_recipient_id_event_key_source_id_actor_id_key unique (recipient_id, event_key, source_id, actor_id)
+);
+alter table public.ae_notifications enable row level security;
+revoke all on public.ae_notifications from anon, authenticated;
+grant select on public.ae_notifications to authenticated;
+create policy ae_notifications_read_own on public.ae_notifications for select to authenticated using (recipient_id = (select auth.uid()));

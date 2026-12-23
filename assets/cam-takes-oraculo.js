@@ -1063,9 +1063,9 @@
     const time = t => decides(t)?.getTime() ?? Infinity;
     const waiting = byStatus('waiting').sort((a, b) => time(b) - time(a)).slice(0, isAdmin() ? 12 : 3);
 
-    // Orden: mazo → Laureles → Columnas caídas → Esperan tu veredicto → el estante de la Hemeroteca → Se está debatiendo.
+    // Orden: mazo → Takes de tu grupo (cam-grupo-takes.js) → Laureles → Columnas caídas → Esperan tu veredicto → el estante de la Hemeroteca → Se está debatiendo.
     const v = vitrina(), ctx = context();
-    nodes.push(deckSection(computeDeck()), ...(v?.rows(ctx) || []), waitingList(waiting), v?.entry(ctx), v?.debates(ctx));
+    nodes.push(deckSection(computeDeck()), window.camGrupoTakes?.entry(), ...(v?.rows(ctx) || []), waitingList(waiting), v?.entry(ctx), v?.debates(ctx));
     const keep = document.activeElement && root.contains(document.activeElement) ? document.activeElement.className : null;
     root.replaceChildren(...nodes.filter(Boolean));
     root.setAttribute('aria-busy', 'false');

@@ -5,6 +5,7 @@
    · Sin grupo: el podio con dos sitios libres y el nombre del grupo ahí mismo.
    · Con grupos: un boleto por grupo (tres como mucho; los demás, en lista) con su
      tabla de la semana, del mes o total, y en el papel qué toca: elegir o invitar.
+     Uno de Takes enseña los últimos (cam-grupo-takes.js); los demás, cuántos guardan.
    · «Tus jornadas»: cam-profile-quiniela.js.
    · «Tus clasificaciones»: NFL, Fútbol, cada liga y Picks. Se toca una y sale su
      trozo de tabla.
@@ -115,7 +116,7 @@ function starter() {
   const body = el('div', null, 'cam-rg-body');
   body.append(G().podium(['free', {name: me(), user: P.user, label: 'Tú'}, 'free'], {onFree: () => input.focus()}),
     el('h4', '¿Quién sabe más de los tuyos?', 'cam-rg-head'),
-    el('p', 'Una tabla solo para ustedes, semana a semana. Lo que elige cada uno no se ve hasta que empieza el partido.', 'cam-rg-sub'));
+    el('p', 'Una tabla solo para ustedes y sus propios Takes, que nadie más ve. Lo que elige cada uno sale cuando empieza el partido.', 'cam-rg-sub'));
   const form = el('form', null, 'cam-rg-paper cam-gr-form', {novalidate: ''});
   const ideas = el('div', null, 'cam-gr-ideas', {role: 'group', 'aria-label': 'Ideas de nombre'});
   for (const name of NAMES) ideas.append(button(name, 'cam-gr-idea', () => { input.value = name; say(''); }));
@@ -151,7 +152,7 @@ function standingText(list, index, period, format) {
 async function task(p, solo) {
   if (solo) return {kick: 'Código ' + p.code, title: 'Invita a los tuyos', sub: 'Con el enlace entran directo a tu grupo.'};
   if (p.kind === 'picks') return {kick: 'Te toca a ti', title: 'Prepara tu siguiente Pick', sub: 'Cuenta en el grupo y en la tabla de Chefs.', go: 'Preparar un Pick', run: window.aeOpenPickComposer};
-  if (p.kind === 'takes') return {kick: 'Te toca a ti', title: '¿Qué va a pasar?', sub: 'Publica un Take y que tu grupo lo discuta.', go: 'Publicar un Take', run: window.aeOpenTakeComposer};
+  if (p.kind === 'takes') return {kick: 'Te toca a ti', title: '¿Qué crees que solo tú crees?', sub: 'Solo lo ve tu grupo, y todos lo comentan.', go: 'Escribir un Take', run: () => G().openParty(p.id, null, {tab: 'takes', compose: true})};
   const sport = p.sport === 'nfl' || p.sport === 'football' ? p.sport : P.data?.last_sport === 'football' ? 'football' : 'nfl';
   const out = {kick: TABLES[sport], title: 'Elige tus partidos', sub: 'Cada acierto cuenta también en este grupo.', go: 'Elegir mis partidos', run: () => window.camGoQuiniela?.(sport)};
   try {
@@ -167,7 +168,7 @@ function paper(p, t, solo) {
   box.append(el('p', t.kick, 'cam-rg-kick'), el('p', t.title, 'cam-rg-task'), el('p', t.sub, 'cam-rg-task-sub'));
   const invite = button('Invitar', solo ? 'cam-rg-go' : 'cam-rg-go is-second', async () => { status.textContent = await G().shareInvite(p); });
   const actions = el('div', null, 'cam-gr-actions');
-  if (!solo) actions.append(button(t.go, 'cam-rg-go', () => { if (p.kind !== 'quiniela') window.closeAeProfile?.(); t.run?.(); }));
+  if (!solo) actions.append(button(t.go, 'cam-rg-go', () => { if (p.kind === 'picks') window.closeAeProfile?.(); t.run?.(); }));
   actions.append(invite);
   box.append(actions, status);
   return box;
@@ -193,19 +194,26 @@ function groupTicket(p) {
     const group = d.party, solo = num(group.member_count) <= 1, keys = ['week', 'month', 'total'].filter(k => Array.isArray(d[k]));
     // Se abre en el primer periodo que ya tenga resultados.
     let period = keys.find(k => d[k].some(x => num(x.attempts))) || keys[0];
+    // Uno de Takes no tiene tabla: enseña los dos últimos.
+    let latest = [];
+    if (group.kind === 'takes' && num(group.takes_count)) try { latest = (await rpc('cam_party_takes', {p_party: group.id, p_limit: 2}))?.items || []; } catch { /* Se abren igual en el grupo. */ }
     const t = await task(group, solo);
     if (!alive(req)) return;
     const slot = el('div', null, 'cam-rg-slot');
     slot.append(cut(), paper(group, t, solo));
     function paint(focus) {
       const list = d[period] || [], index = list.findIndex(x => x.user_id === P.user);
-      const next = band(kindOf(group), solo ? null : periods(keys.map(k => [k, PERIODS[k]]), period, k => { period = k; paint(true); }));
+      const next = band(kindOf(group), solo || group.kind === 'takes' ? null : periods(keys.map(k => [k, PERIODS[k]]), period, k => { period = k; paint(true); }));
       ticket.replaceChildren(next, body, slot);
       if (focus) next.querySelector('[data-period="' + period + '"]')?.focus({preventScroll: true});
-      const open = button('Abrir el grupo ›', 'cam-rg-link', () => G().openParty(group.id, null));
-      if (solo) {
+      const open = el('div', null, 'cam-gr-links'), takes = num(group.takes_count);
+      open.append(button('Abrir el grupo ›', 'cam-rg-link', () => G().openParty(group.id, null)));
+      if (group.kind !== 'takes') open.append(button(takes ? plural(takes, 'Take', 'Takes') + ' del grupo ›' : 'Takes del grupo ›', 'cam-rg-link', () => G().openParty(group.id, null, {tab: 'takes'})));
+      if (group.kind === 'takes' && (!solo || takes)) {
+        body.replaceChildren(el('h4', group.name, 'cam-rg-head'), el('p', (takes ? plural(takes, 'Take', 'Takes') + ' que solo ven ustedes.' : 'Todavía no hay Takes. El primero puede ser tuyo.') + hidden, 'cam-rg-sub'), ...(latest.length ? [takeRows(latest)] : []), open);
+      } else if (solo) {
         const free = async () => { slot.querySelector('.cam-gr-status').textContent = await G().shareInvite(group); };
-        body.replaceChildren(G().podium(['free', {name: me(), user: P.user, label: 'Tú'}, 'free'], {onFree: free}), el('h4', group.name, 'cam-rg-head'), el('p', 'Por ahora solo estás tú. Con uno más ya hay tabla.' + hidden, 'cam-rg-sub'), open);
+        body.replaceChildren(G().podium(['free', {name: me(), user: P.user, label: 'Tú'}, 'free'], {onFree: free}), el('h4', group.name, 'cam-rg-head'), el('p', (group.kind === 'takes' ? 'Por ahora solo estás tú. Invita a los tuyos y a discutir.' : 'Por ahora solo estás tú. Con uno más ya hay tabla.') + hidden, 'cam-rg-sub'), open);
       } else {
         body.replaceChildren(el('h4', group.name, 'cam-rg-head'), el('p', standingText(list, index, period, format) + hidden, 'cam-rg-sub'),
           rows(near(list, index), index >= 0 ? list[index] : null, format, hits), open);
@@ -215,16 +223,29 @@ function groupTicket(p) {
   }
   return {ticket, load};
 }
+// Los últimos Takes de un grupo: se toca uno y se abre su conversación.
+function takeRows(list) {
+  const ul = el('ul', null, 'cam-rg-list cam-gr-lines');
+  for (const t of list) {
+    const n = button('', 'cam-rg-row cam-gr-line is-take', () => window.camGrupoTakes?.openTake(t.id)), who = el('span', null, 'cam-rg-who'), li = el('li');
+    const note = '@' + clean(t.username) + ' · ' + (window.camGrupoTakes?.talk(num(t.replies)) || 'sin comentarios');
+    who.append(el('span', t.title, 'cam-rg-name'), el('span', note, 'cam-rg-note'));
+    n.append(G().face(clean(t.username), t.user_id, 'cam-rg-crest'), who, el('span', '›', 'cam-gr-more', {'aria-hidden': 'true'}));
+    n.setAttribute('aria-label', t.title + '. ' + note + '. Abrir la conversación');
+    li.append(n); ul.append(li);
+  }
+  return ul;
+}
 // Los que no caben arriba y los de un perfil ajeno: nombre, qué es y su puesto.
 function groupRows(list) {
   const ul = el('ul', null, 'cam-rg-list cam-gr-lines');
   for (const p of list) {
-    const place = p.position ? p.position + '.º' : '–', li = el('li');
+    const place = p.position && p.kind !== 'takes' ? p.position + '.º' : p.kind === 'takes' ? '«»' : '–', li = el('li');
     const n = p.id ? button('', 'cam-rg-row cam-gr-line', () => G().openParty(p.id, null)) : el('div', null, 'cam-rg-row cam-gr-line');
     const who = el('span', null, 'cam-rg-who');
     who.append(el('span', p.name, 'cam-rg-name'), el('span', kindOf(p) + ' · ' + G().membersText(p.member_count) + (P.own && p.show_on_profile === false ? ' · oculto en tu perfil' : ''), 'cam-rg-note'));
     n.append(el('span', place, 'cam-rg-pos'), who, el('span', p.id ? '›' : '', 'cam-gr-more', {'aria-hidden': 'true'}));
-    if (p.id) n.setAttribute('aria-label', p.name + ', ' + kindOf(p) + ', ' + (p.position ? 'puesto ' + p.position + ' de ' + p.member_count : G().membersText(p.member_count)) + '. Abrir el grupo');
+    if (p.id) n.setAttribute('aria-label', p.name + ', ' + kindOf(p) + ', ' + (p.position && p.kind !== 'takes' ? 'puesto ' + p.position + ' de ' + p.member_count : G().membersText(p.member_count)) + '. Abrir el grupo');
     li.append(n); ul.append(li);
   }
   return ul;
@@ -378,6 +399,6 @@ document.addEventListener('cam:profile-view', e => {
   else if (showing()) document.dispatchEvent(new CustomEvent('cam:profile-party-rendered'));
 });
 // Crear, unirse, salir, renombrar… (cam-parties.js) y volver de elegir partidos.
-document.addEventListener('cam:parties-changed', () => { if (!P.user || !P.own) return; P.stale = true; if (showing()) void load(); });
+for (const name of ['cam:parties-changed', 'cam:grupo-takes']) document.addEventListener(name, () => { if (!P.user || !P.own) return; P.stale = true; if (showing()) void load(); });
 for (const sport of ['nfl', 'football']) document.addEventListener('cam:' + sport + '-picks-updated', () => { R()?.forget(); P.stale = true; });
 })();

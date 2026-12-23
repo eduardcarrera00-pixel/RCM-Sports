@@ -119,7 +119,7 @@ def phone(dark):
     with fp.full_page(fake_js=FAKE, dark=dark, width=390, height=844) as page:
         open_takes(page)
         order = page.evaluate("[...document.querySelectorAll('#camTakesPage > *')].map(n => n.matches('.cam-tkl-row') ? n.className : n.className.split(' ')[0])")
-        check(order == ['cam-tk-head', 'cam-tk-deck', 'cam-tkl-row is-hit', 'cam-tkl-row is-miss', 'cam-tk-waiting', 'cam-tkv-entry', 'cam-tkv-talks'], f'orden de la página ({order})')
+        check(order == ['cam-tk-head', 'cam-tk-deck', 'cam-gt-entry', 'cam-tkl-row is-hit', 'cam-tkl-row is-miss', 'cam-tk-waiting', 'cam-tkv-entry', 'cam-tkv-talks'], f'orden de la página ({order})')
         flat = page.evaluate(FLAT)
         check(not flat, f'plano, con las letras de la casa y botones de 44 px ({flat})')
 

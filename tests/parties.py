@@ -118,7 +118,7 @@ function standings(p, period) {
 }
 const header = p => ({id: p.id, name: p.name, kind: p.kind, sport: p.sport, code: p.code, owner_id: p.owner_id,
   member_count: p.members.length, max_members: 50, is_owner: p.owner_id === me(), is_member: Boolean(member(p, me())),
-  is_admin: isAdmin(), show_on_profile: member(p, me())?.show ?? null, created_at: D(40)});
+  is_admin: isAdmin(), takes_count: member(p, me()) ? F.gt.filter(t => t.party_id === p.id).length : null, show_on_profile: member(p, me())?.show ?? null, created_at: D(40)});
 const summary = (p, u) => { const r = standings(p, 'all').find(x => x.user_id === u); const w = p.kind === 'quiniela' ? standings(p, 'week').find(x => x.user_id === u) : null;
   return {position: r?.position || null, week_position: w?.position || null, member_count: p.members.length, points: r?.points || 0}; };
 function drop(p, u) {
@@ -172,6 +172,34 @@ Object.assign(F.rpc, {
       recent: p_user === U.ana ? [{sport: 'nfl', home_name: '49ers', away_name: 'Cowboys', pick_label: 'Cowboys', state: 'won', points: 6, kickoff: D(2)}] : [],
       last_sport: own ? 'nfl' : null}); },
   cam_party_admin_list: () => ok(F.parties.map(p => ({id: p.id, name: p.name, kind: p.kind, sport: p.sport, member_count: p.members.length, owner_name: NAMES[byId[p.owner_id]], created_at: D(40)})))
+});
+// Takes de grupo (cam_party_takes…): solo miembros; mismas reglas que tests/party-takes.sql.
+const H = h => new Date(now - h * 36e5).toISOString();
+let gtSeq = 0; const gtId = (k, n) => k + '000000-0000-4000-8000-' + String(n ?? ++gtSeq + 500).padStart(12, '0');
+const gtake = (n, p, user, title, body, hours, votes, replies) => ({id: gtId('aa', n), party_id: F.parties[p].id, user, title, body, created_at: H(hours), votes: votes || {}, replies: (replies || []).map(([u, text, h], i) => ({id: gtId('bb', n * 100 + i), user: u, body: text, created_at: H(h)}))});
+F.gt = [
+  gtake(1, 1, 'beto', 'Buffalo ganará el Super Bowl', 'Allen está jugando mejor que nunca y la defensa ya no regala yardas en el último cuarto. El único que los puede parar es Baltimore, y lo juegan en casa.', 3, {ana: -1}, [['ana', 'Ni de broma. Con esa línea ofensiva no pasan de enero 😂', 2], ['beto', 'Eso dijiste el año pasado y mira.', 1.5], ['ana', 'El año pasado perdieron en la final de conferencia, te recuerdo.', 0.2]]),
+  gtake(2, 1, 'ana', 'Messi es mejor que Maradona y no hay debate', '', 26, {beto: -1}, []),
+  gtake(3, 2, 'ana', 'Los Chiefs se quedarán fuera de los playoffs', 'Pierden los dos que quedan.', 5, {beto: 1}, [['beto', 'Firmo.', 1]])
+];
+const gtOf = id => F.gt.find(t => t.id === id);
+const gtMay = p => { if (!member(party(p), me())) throw Object.assign(Error('Solo los miembros pueden ver los Takes de este grupo.'), {code: '42501'}); };
+const gtSee = id => { const t = gtOf(id); if (!t || !member(party(t.party_id), me())) throw Object.assign(Error('Este Take ya no está disponible.'), {code: '42501'}); return t; };
+const gtJson = t => { const v = Object.values(t.votes), last = t.replies[t.replies.length - 1]; return {id: t.id, party_id: t.party_id, user_id: U[t.user], username: NAMES[t.user], title: t.title, body: t.body, created_at: t.created_at,
+  up: v.filter(x => x === 1).length, down: v.filter(x => x === -1).length, my_vote: t.votes[byId[me()]] || 0, replies: t.replies.length, last_reply: last ? {user_id: U[last.user], username: NAMES[last.user], body: last.body.slice(0, 200), created_at: last.created_at} : null,
+  is_mine: U[t.user] === me(), can_remove: U[t.user] === me() || party(t.party_id).owner_id === me()}; };
+Object.assign(F.rpc, {
+  cam_party_takes: ({p_party, p_before, p_before_id, p_limit = 12}) => { gtMay(p_party);
+    let rows = F.gt.filter(t => t.party_id === p_party).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+    if (p_before) rows = rows.filter(t => t.created_at < p_before || (t.created_at === p_before && t.id < p_before_id));
+    return ok({items: rows.slice(0, p_limit).map(gtJson), more: rows.length > p_limit}); },
+  cam_party_take: ({p_take}) => { const t = gtSee(p_take), p = party(t.party_id); return ok({party: {id: p.id, name: p.name, kind: p.kind}, take: gtJson(t),
+    replies: t.replies.map(r => ({id: r.id, user_id: U[r.user], username: NAMES[r.user], body: r.body, created_at: r.created_at, is_mine: U[r.user] === me(), side: t.votes[r.user] || null, can_remove: U[r.user] === me() || p.owner_id === me()}))}); },
+  cam_party_take_post: ({p_party, p_title, p_body}) => { need(); gtMay(p_party); if (F.gtFail) throw Error(F.gtFail); const t = {id: gtId('aa'), party_id: p_party, user: byId[me()], title: p_title.replace(/\s+/g, ' ').trim(), body: (p_body || '').trim(), created_at: new Date().toISOString(), votes: {}, replies: []}; F.gt.push(t); return ok(gtJson(t)); },
+  cam_party_take_vote: ({p_take, p_value}) => { need(); const t = gtSee(p_take), k = byId[me()]; if (t.user === k) throw Error('Es tu Take: votan los demás.'); if (t.votes[k] === p_value) delete t.votes[k]; else t.votes[k] = p_value; return ok(gtJson(t)); },
+  cam_party_take_reply: ({p_take, p_body}) => { need(); const t = gtSee(p_take); if (F.gtFail) throw Error(F.gtFail); const r = {id: gtId('bb'), user: byId[me()], body: p_body, created_at: new Date().toISOString()}; t.replies.push(r); return ok(r.id); },
+  cam_party_take_remove: ({p_take}) => { const t = gtSee(p_take); if (!gtJson(t).can_remove) throw Error('No puedes'); F.gt = F.gt.filter(x => x !== t); return ok({removed: true}); },
+  cam_party_take_reply_remove: ({p_reply}) => { for (const t of F.gt) t.replies = t.replies.filter(r => r.id !== p_reply); return ok({removed: true}); }
 });
 // Datos que usan las vistas existentes al abrir un Pick o un perfil.
 F.tables.ae_pick_feed = F.items.filter(it => it.type === 'pick').map(it => ({id: it.id, user_id: U[it.user], author: NAMES[it.user], title: it.title,
@@ -391,20 +419,10 @@ def scenario_takes_and_creator(dark, width, tag):
         check_clean(page, tag + ' mis parties')
         shot(page, f'{tag}-mis-parties')
         page.click('#camParty .cam-party-card >> text=Takes de la oficina')
-        page.wait_for_selector('#camPartyBoard .cam-party-row')
-        rows = page.eval_on_selector_all('#camPartyBoard .cam-party-row', "rs => rs.map(r => r.innerText.replace(/\\s+/g,' ').trim().toLowerCase())")
-        # El Take de Ana de hace 18 días es anterior a su entrada (15 días): no suma 20.
-        assert '@beto_crack' in rows[0] and ' 13 ' in rows[0] and '@ana' in rows[1] and 'sin resultados' in rows[1], rows
-        page.click('#camPartyTabActivity')
-        page.wait_for_selector('#camPartyFeed .cam-party-item')
-        titles = page.eval_on_selector_all('#camPartyFeed .cam-party-item-title', 'ns => ns.map(n => n.textContent)')
-        assert titles == ['El Madrid gana la Champions', 'Mbappé será Pichichi', 'Campeón · Arsenal'], titles
-        assert 'Pendiente · vale 9 pts' in page.inner_text('#camPartyFeed')
-        page.click('#camPartyFeed .cam-party-item >> text=Mbappé será Pichichi')
-        page.wait_for_selector('#aeTakeDiscussion[open]')
-        assert 'Mbappé será Pichichi' in page.inner_text('#aeTakeDiscussion')
-        page.evaluate("document.getElementById('aeTakeDiscussion').close()")
-        page.wait_for_timeout(200)
+        # Un grupo de Takes son sus Takes: sin pestañas, tabla ni puntos (tests/grupo-takes.py).
+        page.wait_for_selector('#camPartyTakes .cam-gt-ticket')
+        assert page.locator('#camParty .cam-party-tab').count() == 0 and page.locator('#camPartyBoard').count() == 0
+        assert page.locator('#camPartyTakes .cam-gt-ticket').count() == 2
 
         # Opciones del creador: renombrar, cambiar código, expulsar.
         page.click('#camPartyMenu')
@@ -432,8 +450,7 @@ def scenario_takes_and_creator(dark, width, tag):
         page.click('#camParty .cam-party-member >> text=Expulsar')
         page.click('#camParty .cam-party-sheet .cam-party-btn.is-danger >> text=Expulsar')
         page.wait_for_function("document.querySelector('#camParty .cam-party-members')?.textContent === '1 miembro'")
-        page.click('#camPartyTabRanking')
-        assert page.locator('#camPartyBoard .cam-party-row').count() == 1
+        assert page.locator('#camPartyTakes .cam-gt-ticket').count() == 2, 'lo que escribió quien salió se queda'
 
         # Borrar el party (vuelve a «Mis parties»).
         page.click('#camPartyMenu')
@@ -593,10 +610,12 @@ def scenario_entries(dark, width, tag):
         page.evaluate("window.camParties.openHub('takes','nfl')")
         page.wait_for_selector('#camParty .cam-party-card')
         assert page.locator('#camParty .cam-party-seg-btn[aria-pressed=true]').inner_text() == 'Takes'
-        # Crear desde ahí propone Takes · NFL.
+        # Crear desde ahí propone Takes, y un grupo de Takes no es de un deporte.
         page.click('#camParty >> text=Crear grupo')
         assert page.locator('#camParty [data-value="takes"]').get_attribute('aria-pressed') == 'true'
-        assert page.locator('#camParty [data-value="nfl"]').get_attribute('aria-pressed') == 'true'
+        assert not visible(page, '#camParty [data-value="nfl"]'), 'un grupo de Takes no pide deporte'
+        page.click('#camParty [data-value="quiniela"]')
+        assert visible(page, '#camParty [data-value="nfl"]')
         assert not page.errors, page.errors
     finally:
         close(page)
@@ -691,7 +710,9 @@ def scenario_admin(dark, width, tag):
         page.wait_for_function("document.querySelectorAll('#camParty .cam-party-card').length === 4")
         check_clean(page, tag + ' moderación')
         page.click('#camParty .cam-party-card >> text="Nombre a moderar"')
-        page.wait_for_selector('#camPartyBoard .cam-party-row')
+        # Modera el grupo, pero sus Takes solo los leen los miembros (23 dic 2026).
+        page.wait_for_function("document.getElementById('camPartyTitle')?.textContent === 'Nombre a moderar'")
+        assert 'solo los leen sus miembros' in page.inner_text('#camParty')
         assert page.locator('#camPartyInvite').count() == 0, 'quien no es miembro no invita'
         page.click('#camPartyMenu')
         menu = page.inner_text('#camParty .cam-party-sheet')

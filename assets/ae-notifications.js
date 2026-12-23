@@ -22,6 +22,7 @@
   let realtime = null;
   let authCheck = 0;
   let unreadTotal = 0;
+  let loaded = false;
   // Avisos que estaban sin leer al abrir el panel: siguen resaltados hasta cerrarlo.
   const fresh = new Set();
   // Lo que escribió cada persona: id de la respuesta → texto (null si ya no está).
@@ -83,6 +84,7 @@
     hitsAt = 0;
     hitsSeen = 0;
     alertsUnread = 0;
+    loaded = false;
     unreadTotal = 0;
     freshHits.clear();
     fresh.clear();
@@ -141,7 +143,7 @@
     svg.innerHTML = ICONS[kind];
     return svg;
   }
-  const KIND = { article:'Noticia', take:'Take', pick:'Pick' };
+  const KIND = { article:'Noticia', take:'Take', pick:'Pick', group_take:'Take de grupo' };
   const titleOf = item => (item.context_title || '').trim() || 'Publicación de CAM Sports';
   const isNew = item => !item.read_at || fresh.has(item.id);
   // Junta los avisos por publicación, en el orden del más reciente de cada una.
@@ -170,8 +172,8 @@
     if (text === undefined) action.append(create('span',null,'cam-av-wait'));
     else action.append(create('span',text ? excerpt(text) : 'Te respondió.','cam-av-text'));
     action.append(timeTag(item.created_at));
-    action.setAttribute('aria-label','@' + (item.actor_name || 'Usuario') + ' respondió en «' + titleOf(item) + '»' +
-      (text ? ': ' + excerpt(text) : '') + '. ' + ago(item.created_at) + (isNew(item) ? '. Nueva' : ''));
+    action.setAttribute('aria-label','@' + (item.actor_name || 'Usuario') + (item.event_key === 'group_take' ? ' publicó en tu grupo «' : ' respondió en «') + titleOf(item) + '»' +
+      (text && item.event_key !== 'group_take' ? ': ' + excerpt(text) : '') + '. ' + ago(item.created_at) + (isNew(item) ? '. Nueva' : ''));
     action.addEventListener('click',()=>void openItem(item));
     row.append(action);
     return row;
@@ -359,6 +361,8 @@
   // Trae el texto de las respuestas que faltan. Si algo falla, el aviso sale sin él.
   async function loadTexts() {
     const uid = userId;
+    // Un Take nuevo en tu grupo no es una respuesta: su texto ya es el título.
+    for (const item of alerts) if (item.event_key === 'group_take') texts.set(item.source_id,'Publicó este Take en tu grupo.');
     const missing = alerts.filter(item=>!REACTIONS.has(item.event_key) && !texts.has(item.source_id));
     if (!missing.length || !uid) return;
     const idsOf = key => [...new Set(missing.filter(item=>item.event_key === key).map(item=>item.source_id).filter(Boolean))];
@@ -372,6 +376,7 @@
     const found = await Promise.allSettled([
       read('comments',idsOf('article_reply')),
       read('ae_pick_comments',idsOf('pick_reply')),
+      read('cam_party_take_replies',idsOf('group_reply')),
       ...takes.map(async id=>{
         const result = await db.rpc('ae_take_comment_thread',{p_take_id:id});
         if (result.error) throw result.error;
@@ -430,7 +435,12 @@
       ]);
       if (seq !== loadToken || userId !== uid) return;
       if (recent.error || count.error) throw recent.error || count.error;
+      const known = new Set(alerts.map(item=>item.id)), first = !loaded;
       alerts = recent.data || [];
+      loaded = true;
+      // Lo nuevo de un Take de grupo pone al día su conversación si está abierta (cam-grupo-takes.js).
+      const moved = first ? [] : alerts.filter(item=>item.target_kind === 'group_take' && !known.has(item.id));
+      if (moved.length) document.dispatchEvent(new CustomEvent('cam:grupo-avisos',{detail:{takes:[...new Set(moved.map(item=>item.target_id))]}}));
       $('aeNotificationsStatus').textContent = '';
       alertsUnread = Number(count.count)||0;
       paint();
@@ -449,7 +459,20 @@
     if (result.error) throw result.error;
   }
 
+  // Quien ya lo leyó en su sitio no lo encuentra otra vez como nuevo.
+  async function readTarget(kind, id) {
+    if (!userId || !alerts.some(item=>item.target_kind === kind && item.target_id === id && !item.read_at)) return;
+    const result = await db.from('ae_notifications')
+      .update({read_at:new Date().toISOString()})
+      .eq('recipient_id',userId).eq('target_kind',kind).eq('target_id',id).is('read_at',null);
+    if (!result.error) await refresh();
+  }
+
   async function openTarget(item) {
+    if (item.target_kind === 'group_take') {
+      await window.camGrupoTakes?.openTake(item.target_id);
+      return;
+    }
     if (item.target_kind === 'article') {
       const url = new URL(location.href);
       url.searchParams.set('article',item.target_id);
@@ -641,6 +664,7 @@
     document.addEventListener('visibilitychange',()=>{if (!document.hidden)void syncAccount().then(()=>refresh());});
     window.addEventListener('focus',()=>{void syncAccount().then(()=>refresh());});
   }
+  window.aeAlerts = Object.freeze({readTarget:(kind,id)=>void readTarget(kind,id).catch(()=>{})});
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
 })();

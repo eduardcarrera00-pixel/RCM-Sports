@@ -382,6 +382,7 @@
   /* Formularios */
   html body #camParty .cam-party-form { display:grid!important; gap:20px!important; margin:4px 0 0!important; padding:0!important; }
   html body #camParty .cam-party-field { display:grid!important; gap:8px!important; margin:0!important; padding:0!important; }
+  html body #camParty .cam-party-field[hidden] { display:none!important; }
   html body #camParty .cam-party-label-row { display:flex!important; justify-content:space-between!important; align-items:baseline!important; gap:10px!important; }
   html body #camParty .cam-party-label {
     margin:0!important;

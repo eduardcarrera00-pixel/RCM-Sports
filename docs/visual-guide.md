@@ -1,5 +1,22 @@
 # AE SPORTS · Guía visual v1
 
+### Takes de grupo · 23 dic 2026
+
+Pedido de Eduard: grupos donde los Takes se queden entre los del grupo y todos los puedan comentar.
+No estrena piezas: la barra de papel y el boleto de Takes, dentro de la ventana del grupo.
+
+- **Dónde:** la pestaña «Takes» de cualquier grupo (Clasificación · Takes · Actividad). Un grupo de Takes es solo eso: sin
+  pestañas, tabla, puntos ni deporte. Se entra también por «Takes de tu grupo», bajo el mazo de la sección Takes, y desde
+  Perfil › Grupo, donde un grupo de Takes enseña los dos últimos.
+- **El boleto:** quién y cuándo en la banda; el Take, tres líneas del porqué, los dos botones con su número, el último
+  comentario y «Ver y comentar ›». Se vota «Burrada» o «Lo firmo», como en toda la web; el propio no se vota: enseña cómo va.
+- **La conversación:** el Take arriba, los comentarios del más viejo al más nuevo con el lado de cada uno (o «Autor») y el
+  cuadro para escribir siempre abajo. Borra cada cual lo suyo; quien administra el grupo, cualquiera.
+- **Solo los miembros:** tablas propias (`cam_party_takes…`), fuera de listas, perfiles y clasificaciones públicas. Un
+  administrador de la web que no es miembro puede borrar el grupo, pero no leer sus Takes. Quien sale deja lo que escribió.
+- **Avisos:** Take nuevo en tu grupo y respuestas donde participas; con la conversación abierta, se pone al día sola.
+- `cam-grupo-takes.js` y `.css`, ventana en `cam-parties.js`, `ae-notifications.js`; migración `20261223193000_cam_party_takes`.
+- Pruebas: `python3 -B tests/grupo-takes.py` y `tests/parties-sql.sh` (permisos, en `tests/party-takes.sql`).
 ### Perfil › Picks: las comandas · 23 dic 2026
 
 Eduard pidió seguir con Picks después de Takes. Sustituye a la lista de filas del 21 dic, que de un parlay solo enseñaba la
