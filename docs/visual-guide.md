@@ -59,6 +59,24 @@ al final estén las clasificaciones, también las públicas. Mismo boleto que Ra
 - `cam-grupo-perfil.js`, `cam-profile-quiniela.js`, `cam-parties.js` (podio); estilos en `cam-grupos.css` y `cam-parties.css`.
 - Prueba: `python3 -B tests/grupo-perfil.py`.
 
+### Notificaciones › «Tus aciertos» · 23 dic 2026
+
+Pedido de Eduard: que también salga si acertaste la quiniela, algún Take o un Pick.
+
+- **Encima de las dos columnas**, solo si hay aciertos: un boleto ganador en papel por cada uno, que se pasan de lado. Asoma
+  el siguiente; con uno solo, ocupa todo el ancho. Papel crema de noche y tostado de día (`--av-paper`).
+- **El boleto:** en el talón, la corona de laurel con la cifra; línea de corte con muescas; al lado, qué es, el título, el
+  detalle y cuándo.
+  - **Quiniela** (NFL y cada liga): un boleto por jornada, no uno por partido: «9 de 13», «+18 puntos · faltan 3 partidos».
+    Se pone al día según terminan los partidos. Con todos acertados (tres o más), «Jornada 16, perfecta».
+  - **Take:** «Tu Take se cumplió», el Take y cuántos lo vieron venir («Solo 3 de 13 lo vieron venir»).
+  - **Pick:** el momio en el laurel y los puntos ganados.
+- **Nuevo** = punto en la esquina; suma al globito de Perfil hasta que se abre el panel. Los fallos no se avisan.
+- **Al tocar:** la quiniela abre «Tus jornadas» del perfil; el Take y el Pick, su publicación.
+- Datos: `cam_my_hits()` y `cam_mark_hits_seen()` (migración `20261223190000_cam_avisos_aciertos.sql`), últimos 90 días y doce
+  boletos como mucho. Se lee al entrar, al abrir el panel y cada cinco minutos. Si falla, el panel queda como antes.
+- Prueba: `python3 -B tests/avisos-aciertos.py`.
+
 ### Notificaciones: dos columnas · 23 dic 2026
 
 Pedido de Eduard: más bonitas y en dos barras, las respuestas a la izquierda y las reacciones a la derecha.

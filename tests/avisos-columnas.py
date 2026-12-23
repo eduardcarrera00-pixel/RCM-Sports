@@ -130,7 +130,7 @@ def run(width, dark):
         check(g[3]['rows'][0]['text'] == 'Con los números en la mano, no veo cómo.' and g[4]['rows'][0]['text'] == 'Buen momio.', f'{tag}: faltan los textos de Take o Pick')
         check([r['unread'] for r in g[0]['rows']] == [True, False, False] and [r['unread'] for r in g[1]['rows']] == [True, False], f'{tag}: resaltados mal')
         r = s['reactions']
-        check([x['count'] for x in r] == ['9me gusta', '3me gusta', '1en contra', '2a favor', '1a favor', '1a favor'], f'{tag}: reacciones {[x["count"] for x in r]}')
+        check([x['count'] for x in r] == ['9me gusta', '3me gusta', '1burrada', '2firmas', '1a favor', '1a favor'], f'{tag}: reacciones {[x["count"] for x in r]}')
         check(r[0]['people'] == '@cule_1899, @cityzen_10 y 7 más' and r[1]['people'] == '@flock_baltimore, @fly_eagles y @basil22' and r[3]['people'] == '@madridista_en_serie y @sf_49ers', f'{tag}: nombres {[x["people"] for x in r]}')
         check(r[4]['on'].startswith('Tu comentario en Power'), f'{tag}: voto a un comentario {r[4]["on"]}')
         check([x['unread'] for x in r] == [True] + [False] * 5, f'{tag}: reacciones resaltadas mal')

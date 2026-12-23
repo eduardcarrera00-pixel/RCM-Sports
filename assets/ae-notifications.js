@@ -9,7 +9,10 @@
    23 dic 2026: dos columnas, también en el teléfono, cada una con su propio
    desplazamiento: Respuestas a la izquierda, con lo que escribió cada persona,
    y Reacciones a la derecha, sumadas. Los avisos de una misma publicación van
-   juntos bajo su título. Estilos en cam-avisos.css. */
+   juntos bajo su título. Estilos en cam-avisos.css.
+   Mismo día, encima de las dos columnas: «Tus aciertos», un boleto ganador por
+   cada jornada de quiniela con aciertos, Take que se cumplió y Pick ganado
+   (cam_my_hits). Suman al globito hasta que se abren. Sin aciertos no sale nada. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -25,6 +28,13 @@
   const texts = new Map();
   const expanded = new Set();
   let painted = '';
+  // Aciertos: se leen al entrar, al abrir el panel y como mucho cada cinco minutos.
+  let hits = [];
+  let hitsAt = 0;
+  let hitsSeen = 0;
+  let alertsUnread = 0;
+  const freshHits = new Set();
+  const HITS_EVERY = 5 * 6e4;
   const REACTIONS = new Set(['take_vote','pick_vote','comment_vote','article_like']);
   // En segundo plano bastan los últimos; con el panel abierto se piden más para
   // que la suma de cada publicación salga entera.
@@ -69,7 +79,12 @@
 
   function reset() {
     alerts = [];
+    hits = [];
+    hitsAt = 0;
+    hitsSeen = 0;
+    alertsUnread = 0;
     unreadTotal = 0;
+    freshHits.clear();
     fresh.clear();
     texts.clear();
     expanded.clear();
@@ -211,6 +226,87 @@
     row.append(action);
     return row;
   }
+  // ---------- «Tus aciertos»: un boleto por acierto ----------
+  const LEAGUES = { laliga:'LaLiga', premier:'Premier', ligamx:'Liga MX', champions:'Champions' };
+  const NFL_ROUNDS = { 19:'Wild Card', 20:'Ronda divisional', 21:'Finales de conferencia', 22:'Super Bowl' };
+  const LAUREL = 'M34.4 69.5Q27.4 65.9 22.2 72.3Q29.7 75.8 34.4 69.5ZM34.4 69.5Q34.3 62.9 27.6 61.5Q27.9 68.5 34.4 69.5ZM23.7 63.5Q19 57.8 12.1 61.5Q17.4 67.2 23.7 63.5ZM23.7 63.5Q26.1 57.8 20.7 54.1Q18.5 60.2 23.7 63.5ZM16.2 53.8Q14.1 47.1 6.9 47.8Q9.3 54.7 16.2 53.8ZM16.2 53.8Q20.3 49.7 17 44.7Q12.9 49.1 16.2 53.8ZM13.1 41.9Q13.7 35.4 7.1 33.4Q6.8 40.2 13.1 41.9ZM13.1 41.9Q17.9 39.9 16.9 34.5Q11.9 36.8 13.1 41.9ZM14.7 29.8Q17.6 24.4 12.7 20.3Q9.9 26.1 14.7 29.8ZM14.7 29.8Q19.6 29.8 20.7 24.9Q15.6 25 14.7 29.8ZM21 19.3Q25.4 15.7 22.7 10.4Q18.2 14.3 21 19.3ZM21 19.3Q25 21 27.7 17.2Q23.4 15.6 21 19.3ZM21.7 18.5Q26.9 18 28 12Q22 13.2 21.7 18.5Z';
+  const number = value => Number(value || 0).toLocaleString('es',{maximumFractionDigits:2});
+  const points = value => '+' + number(value) + (Number(value) === 1 ? ' punto' : ' puntos');
+  function laurel() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 88 80');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('focusable','false');
+    svg.setAttribute('class','cam-av-laurel');
+    svg.innerHTML = '<path d="' + LAUREL + '"/><path transform="matrix(-1 0 0 1 88 0)" d="' + LAUREL + '"/>';
+    return svg;
+  }
+  // «21–29 dic»; con meses distintos, «29 nov–2 dic».
+  function span(first, last) {
+    const parts = value => {
+      const list = new Intl.DateTimeFormat('es',{timeZone:'America/Toronto',day:'numeric',month:'short'}).formatToParts(new Date(value));
+      const get = type => list.find(part=>part.type === type)?.value || '';
+      return { day:get('day'), month:get('month').replace('.','') };
+    };
+    const a = parts(first), b = parts(last);
+    if (a.day === b.day && a.month === b.month) return a.day + ' ' + a.month;
+    return a.day + (a.month === b.month ? '' : ' ' + a.month) + '–' + b.day + ' ' + b.month;
+  }
+  // Qué dice cada boleto: la cifra dentro del laurel, de qué es, el título y el detalle.
+  function hitText(hit) {
+    if (hit.kind === 'quiniela') {
+      const nfl = hit.sport === 'nfl';
+      const left = Number(hit.total) - Number(hit.resolved);
+      const all = !left && Number(hit.hits) === Number(hit.total) && Number(hit.total) > 2;
+      const round = nfl ? NFL_ROUNDS[hit.round] || 'Jornada ' + hit.round : 'Jornada del ' + span(hit.first,hit.last);
+      return { big:String(hit.hits), small:'de ' + hit.resolved, kind:'Quiniela ' + (nfl ? 'NFL' : LEAGUES[hit.competition] || 'Fútbol'),
+        title:round + (all ? ', perfecta' : ''),
+        note:points(hit.points) + (left > 0 ? left === 1 ? ' · falta 1 partido' : ' · faltan ' + left + ' partidos' : ''),
+        said:hit.hits + (Number(hit.hits) === 1 ? ' acierto' : ' aciertos') + ' de ' + hit.resolved };
+    }
+    if (hit.kind === 'take') {
+      const votes = Number(hit.votes), believers = Number(hit.believers);
+      let title = String(hit.title || '');
+      try { title = window.camTakesVitrina?.shortTitle?.({title}) || title; } catch (_) {}
+      return { big:'✓', kind:'Tu Take se cumplió', title,
+        note:votes > 2 ? (believers * 2 < votes ? 'Solo ' : '') + believers + ' de ' + votes + ' lo vieron venir' : hit.score || '', said:'Se cumplió' };
+    }
+    const odds = Number(hit.odds);
+    return { big:odds ? (odds > 0 ? '+' : '−') + Math.abs(odds) : '✓', kind:'Pick ganado', title:String(hit.title || ''), note:points(hit.points), said:'Ganado' };
+  }
+  function hitTicket(hit) {
+    const words = hitText(hit);
+    const unread = hit.fresh || freshHits.has(hit.key);
+    const row = create('li',null,'cam-av-win');
+    const action = create('button',null,'cam-av-ticket' + (unread ? ' is-unread' : ''));
+    action.type = 'button';
+    action.dataset.kind = hit.kind;
+    const stub = create('span',null,'cam-av-stub');
+    const figure = create('b',words.big,'cam-av-figure' + (words.big.length > 3 ? ' is-long' : ''));
+    stub.append(laurel(),figure);
+    if (words.small) stub.append(create('span',words.small,'cam-av-of'));
+    const text = create('span',null,'cam-av-won');
+    text.append(create('span',words.kind,'cam-av-won-kind'),create('span',words.title,'cam-av-won-title'));
+    if (words.note) text.append(create('span',words.note,'cam-av-won-note'));
+    text.append(timeTag(hit.at));
+    action.append(stub,text);
+    action.setAttribute('aria-label',words.kind + ': ' + words.title + '. ' + (hit.kind === 'quiniela' ? words.said + '. ' : '') +
+      (words.note ? words.note + '. ' : '') + ago(hit.at) + (unread ? '. Nuevo' : ''));
+    action.addEventListener('click',()=>void openHit(hit));
+    row.append(action);
+    return row;
+  }
+  function winsBlock() {
+    const section = create('section',null,'cam-av-wins');
+    section.setAttribute('aria-labelledby','camAvisos-wins');
+    const name = create('h3','Tus aciertos');
+    name.id = 'camAvisos-wins';
+    const list = create('ul',null,'cam-av-tickets');
+    list.append(...hits.map(hitTicket));
+    list.classList.toggle('is-single',hits.length === 1);
+    section.append(name,list);
+    return section;
+  }
   function column(side, title, iconKind, nodes, empty) {
     const section = create('section',null,'cam-av-col is-' + side);
     section.setAttribute('aria-labelledby','camAvisos-' + side);
@@ -244,15 +340,20 @@
     if (alerts.length >= LIMIT_OPEN && reactions.length > 1) reactions = reactions.slice(0,-1);
     // Se repinta solo si algo cambió: ni parpadeos ni saltos cada 30 segundos.
     const signature = JSON.stringify([alerts.map(item=>[item.id,isNew(item),item.vote_value,item.actor_name,ago(item.created_at),
-      REACTIONS.has(item.event_key) ? 0 : texts.get(item.source_id) === undefined ? 1 : 2]),[...expanded]]);
+      REACTIONS.has(item.event_key) ? 0 : texts.get(item.source_id) === undefined ? 1 : 2]),[...expanded],
+      hits.map(hit=>[hit.key,hit.hits,hit.resolved,hit.total,hit.points,hit.votes,hit.believers,hit.fresh || freshHits.has(hit.key),ago(hit.at)])]);
     if (signature === painted && panel.childElementCount) return;
     painted = signature;
     const tops = new Map([...panel.querySelectorAll('.cam-av-scroll')].map(node=>[node.dataset.side,node.scrollTop]));
+    const along = panel.querySelector('.cam-av-tickets')?.scrollLeft || 0;
     panel.replaceChildren(
+      ...(hits.length ? [winsBlock()] : []),
       column('replies','Respuestas','reply',replies.map(replyGroup),'Cuando alguien te conteste, lo lees aquí.'),
       column('reactions','Reacciones','like',reactions.map(reactionRow),'Aquí verás a quién le gusta lo que publicas.')
     );
-    dialog().toggleAttribute('data-empty',!alerts.length);
+    dialog().toggleAttribute('data-empty',!alerts.length && !hits.length);
+    dialog().toggleAttribute('data-wins',hits.length > 0);
+    if (along) panel.querySelector('.cam-av-tickets')?.scrollTo({left:along,behavior:'instant'});
     for (const node of panel.querySelectorAll('.cam-av-scroll')) node.scrollTop = tops.get(node.dataset.side) || 0;
   }
   // Trae el texto de las respuestas que faltan. Si algo falla, el aviso sale sin él.
@@ -282,9 +383,9 @@
     for (const item of missing) if (!texts.has(item.source_id)) texts.set(item.source_id,null);
     renderPanel();
   }
-  function paint(unread) {
+  function paint() {
     // Display absolutely nothing around the bell if there are no unread alerts.
-    const total = Math.max(0, Number(unread) || 0);
+    const total = Math.max(0,alertsUnread) + hits.filter(hit=>hit.fresh).length;
     unreadTotal = total;
     paintProfileBadge();
     const badge = $('aeNotificationsBadge');
@@ -301,7 +402,20 @@
     all.hidden = total === 0;
   }
 
-  async function refresh() {
+  // Los aciertos van aparte: si no llegan, el resto de avisos sale igual.
+  async function loadHits(force) {
+    if (!userId || !force && Date.now() - hitsAt < HITS_EVERY) return;
+    const uid = userId;
+    hitsAt = Date.now();
+    try {
+      const result = await db.rpc('cam_my_hits');
+      if (result.error || userId !== uid) return;
+      hits = (Array.isArray(result.data) ? result.data : []).filter(hit=>hit && hit.key && hit.at);
+      // Una lectura que salió antes de marcarlos no los devuelve a nuevos.
+      for (const hit of hits) if (Date.parse(hit.at) <= hitsSeen) hit.fresh = false;
+    } catch (_) {}
+  }
+  async function refresh(force) {
     if (!userId || typeof db === 'undefined' || !db) return;
     const uid = userId;
     const seq = ++loadToken;
@@ -311,13 +425,15 @@
         db.from('ae_notifications').select('id,recipient_id,event_key,target_kind,target_id,source_id,actor_name,context_title,vote_value,created_at,read_at')
           .eq('recipient_id',uid).neq('event_key','welcome').lte('created_at',availableAt).order('created_at',{ascending:false}).limit(dialog()?.open ? LIMIT_OPEN : LIMIT),
         db.from('ae_notifications').select('id',{count:'exact',head:true})
-          .eq('recipient_id',uid).neq('event_key','welcome').is('read_at',null).lte('created_at',availableAt)
+          .eq('recipient_id',uid).neq('event_key','welcome').is('read_at',null).lte('created_at',availableAt),
+        loadHits(force === true)
       ]);
       if (seq !== loadToken || userId !== uid) return;
       if (recent.error || count.error) throw recent.error || count.error;
       alerts = recent.data || [];
       $('aeNotificationsStatus').textContent = '';
-      paint(Number(count.count)||0);
+      alertsUnread = Number(count.count)||0;
+      paint();
       if (dialog()?.open) void loadTexts();
     } catch (error) {
       if (seq !== loadToken || userId !== uid) return;
@@ -372,6 +488,12 @@
         body:take.body,sport:take.sport
       });
     }
+  }
+  // Quiniela: tus jornadas, en el perfil que ya está abierto debajo. Take y Pick: su publicación.
+  async function openHit(hit) {
+    if (hit.kind !== 'quiniela') return openItem({read_at:hit.at,target_kind:hit.kind,target_id:hit.target});
+    dialog()?.close();
+    if (typeof window.camOpenQuinielaHistory === 'function') await window.camOpenQuinielaHistory(hit.sport);
   }
   async function openItem(item) {
     try {
@@ -429,22 +551,34 @@
       .update({read_at:readAt})
       .eq('recipient_id',userId).neq('event_key','welcome').is('read_at',null).lte('created_at',readAt);
     if (response.error) throw response.error;
+    const news = hits.filter(hit=>hit.fresh);
+    if (!news.length) return;
+    const until = news.reduce((last,hit)=>Date.parse(hit.at) > Date.parse(last) ? hit.at : last,news[0].at);
+    const seen = await db.rpc('cam_mark_hits_seen',{p_until:until});
+    if (seen.error) throw seen.error;
+    hitsSeen = Date.parse(until);
+    for (const hit of hits) if (Date.parse(hit.at) <= hitsSeen) hit.fresh = false;
   }
   async function openPanel() {
     const panel = dialog();
     if (!panel || !userId) return;
     if (panel.open) { panel.close(); return; }
     fresh.clear();
-    for (const item of alerts) if (!item.read_at) fresh.add(item.id);
+    freshHits.clear();
+    const remember = () => {
+      for (const item of alerts) if (!item.read_at) fresh.add(item.id);
+      for (const hit of hits) if (hit.fresh) freshHits.add(hit.key);
+    };
+    remember();
     painted = '';
     expanded.clear();
     panel.showModal();
     // El foco va al título: sin aro en la × al abrir.
     $('aeNotificationsTitle')?.focus({preventScroll:true});
     $('aeNotificationsButton').setAttribute('aria-expanded','true');
-    paint(unreadTotal);
-    await refresh();
-    for (const item of alerts) if (!item.read_at) fresh.add(item.id);
+    paint();
+    await refresh(true);
+    remember();
     if (!unreadTotal || !panel.open) return;
     try {
       await markAllRead();
@@ -480,7 +614,8 @@
     $('aeNotificationsClose')?.addEventListener('click',()=>dialog()?.close());
     dialog()?.addEventListener('close',()=>{
       fresh.clear();
-      paint(unreadTotal);
+      freshHits.clear();
+      paint();
       $('aeNotificationsButton').setAttribute('aria-expanded','false');
       const bell = $('aeNotificationsButton');
       if (bell?.getClientRects().length) bell.focus({preventScroll:true});
