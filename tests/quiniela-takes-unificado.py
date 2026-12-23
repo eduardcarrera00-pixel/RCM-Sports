@@ -74,7 +74,7 @@ TAKES = "() => {" + VIS + """
   return {titles: all('#freeTakes :is(h1,h2)').concat(all('#aeTakesFeedHeading')).map(text), tabs: all('#aeSportTakeLeaders .cam-tv-tabs button').map(b => text(b) + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), list: all('#aeSportTakeLeaders li.cam-op-row').length,
     first: all('#aeSportTakeLeaders li.cam-op-row .cam-op-score').map(text)[0], more: all('[data-tv-more]').map(text), groups: all('#aeSportTakeLeaders .ae-sport-takes-group').length, old: all('#camSportDebatedList, .ae-takes-head, #aeSportTakePublish, .cam-tk-excerpt').length,
     cards: all('#freeTakesFeed > article').length, choices: all('#freeTakesFeed > article:first-child .cam-boleto-choice').map(b => text(b) + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), votes: text(q('#freeTakesFeed .cam-tkb-votes') || document.createElement('i')), bar: all('#freeTakesFeed > article:first-child .cam-tkb-legend > span').map(n => [...n.children].map(text).join(' ')), track: all('#freeTakesFeed > article:first-child .cam-tkb-track > i').map(n => Math.round(n.getBoundingClientRect().width)),
-    talk: all('#freeTakesFeed .cam-tkb-talk').map(text).slice(0, 3), next: all('#aeTakesMoreButton').map(text), band: all('#freeTakesFeed > article:first-child .cam-boleto-top > span').map(text), leaders: all('#camSportLeadersList .cam-snc-leaders-group').length,
+    talk: all('#freeTakesFeed .cam-tkb-talk').map(text).slice(0, 3), next: all('#aeTakesMoreButton, #aeTakesCount').map(text), band: all('#freeTakesFeed > article:first-child .cam-boleto-top > span').map(text), leaders: all('#camSportLeadersList .cam-snc-leaders-group').length,
     leaderTabs: all('#camSportLeadersList .cam-tv-tabs button').map(text)}; }"""
 # Lo que hace que se vea como una sola web: letra, planos, tamaños y nada cortado.
 LOOK = "() => {" + VIS + """ const out = new Set(), root = q('#freeTakes'), W = innerWidth;
@@ -84,7 +84,7 @@ LOOK = "() => {" + VIS + """ const out = new Set(), root = q('#freeTakes'), W = 
     if ([...n.childNodes].some(t => t.nodeType === 3 && t.data.trim()) && !/^"?(Playfair Display|Inter)/.test(c.fontFamily)) out.add('letra ' + c.fontFamily.slice(0, 20) + ' en ' + id);
     if (/gradient/.test(c.backgroundImage) && !n.closest('.cam-templo, .cam-cl-olimpo')) out.add('degradado en ' + id);
     if (c.boxShadow !== 'none' && !/inset/.test(c.boxShadow)) out.add('sombra en ' + id);
-    if ((r.right > W + 1 || r.left < -1) && !n.closest('.cam-nfl-days, .cam-snc-track')) out.add('fuera ' + id);
+    if ((r.right > W + 1 || r.left < -1) && !n.closest('.cam-nfl-days, .cam-snc-track, #freeTakesFeed')) out.add('fuera ' + id);
     if (n.matches('button') && r.height < 43.5 && !n.matches('.cam-tkb-author, .cam-op-author, .cam-op-title, .cam-tkb-open')) out.add('chico ' + id + ' ' + Math.round(r.height));
   }
   const walk = document.createTreeWalker(root, 4); let t;
@@ -153,15 +153,17 @@ def takes(page, sport, where):
     tap(page, '.cam-tv-tabs [data-tv=questioned]'); s = read(); assert s['tabs'][1] == 'Impopulares*' and s['list'] == 3 and s['more'] == ['Ver los 8 ›'], f'{where}: impopulares {s}'
     tap(page, '.cam-tv-tabs [data-tv=debated]'); s = read(); assert s['tabs'][2] == 'Debatidos*' and s['list'] == 3 and s['first'] == '5 resp.' and not s['more'], f'{where}: debatidos {s}'
     # El boleto: los votos de siempre, y volver a tocar lo retira.
-    assert s['cards'] == 3 and s['band'] == ['@aficionado_1 · ' + s['band'][0].split(' · ')[1], 'NFL' if sport == 'nfl' else 'Premier'] and s['choices'] == ['No va a pasar', 'Va a pasar'] and s['votes'] == '2 votos', f'{where}: boleto {s}'
+    assert s['cards'] == 16 and s['band'] == ['@aficionado_1 · ' + s['band'][0].split(' · ')[1], 'NFL' if sport == 'nfl' else 'Premier'] and s['choices'] == ['No va a pasar', 'Va a pasar'] and s['votes'] == '2 votos', f'{where}: boleto {s}'
     assert s['bar'] == ['50 % 1 en contra', '50 % 1 a favor'] and abs(s['track'][0] - s['track'][1]) <= 1, f'{where}: barra {s["bar"]} {s["track"]}'
     assert s['talk'][0] == '5 respuestas ›', f'{where}: respuestas {s["talk"]}'
     tap(page, '#freeTakesFeed > article:first-child [data-vote=up]', 700); s = read()
     assert s['choices'] == ['No va a pasar', 'Va a pasar*'] and s['votes'] == '3 votos' and s['bar'] == ['33 % 1 en contra', '67 % 2 a favor'] and 1.9 < s['track'][1] / s['track'][0] < 2.15, f'{where}: voto {s["choices"]} {s["votes"]} {s["bar"]} {s["track"]}'
     call = page.evaluate("window.__fake.calls.filter(c=>c.rpc==='ae_vote_free_take').at(-1).args"); assert call['p_value'] == 1, f'{where}: {call}'
     tap(page, '#freeTakesFeed > article:first-child [data-vote=up]', 700); assert read()['choices'] == ['No va a pasar', 'Va a pasar'], f'{where}: retirar {read()["choices"]}'
-    assert s['next'] == ['Ver 10 Takes más ›']; tap(page, '#aeTakesMoreButton'); s = read(); assert s['cards'] == 13 and s['next'] == ['Ver 3 Takes más ›'], f'{where}: más {s["cards"]} {s["next"]}'
-    tap(page, '#aeTakesPickOrder [data-order=loved]'); assert read()['cards'] == 3, f'{where}: otro orden vuelve a tres'
+    # Se pasan de lado: cuántos van y las flechas (los gestos, en tests/takes-ultimos-orden.py).
+    assert s['next'] == ['1 de 16']; tap(page, '#aeTakesNext', 900); s = read(); assert s['next'] == ['2 de 16'], f'{where}: carrusel {s["next"]}'
+    assert not page.evaluate(LOOK), f'{where}: segundo Take {page.evaluate(LOOK)}'
+    tap(page, '#aeTakesPickOrder [data-order=loved]'); assert read()['next'] == ['1 de 16'], f'{where}: otro orden vuelve al primero'
     assert s['leaders'] == 1 and s['leaderTabs'] == ['Más apoyados', 'Más cuestionados'], f'{where}: opinadores {s["leaders"]}'
     tap(page, '#camSportLeadersList .cam-tv-tabs button:nth-child(2)'); assert read()['leaders'] == 1 and page.locator('#camSportLeadersList .is-questioned').is_visible(), f'{where}: cuestionados'
     assert not page.evaluate(LOOK), f'{where}: {page.evaluate(LOOK)}'

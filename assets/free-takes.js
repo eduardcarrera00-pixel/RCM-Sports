@@ -5,10 +5,11 @@
  const sports = {all:'Todos',general:'Deporte en general',football:'Fútbol',laliga:'LaLiga',premier:'Premier League',ligamx:'Liga MX',champions:'Champions League',nfl:'NFL',colegial:'Fútbol colegial'};
  let items = [], filter = 'all', busy = false, request = 0, activeSection = '', viewerId = null;
  let replyCounts = null;
- // 22 dic 2026: en el teléfono cada Take es un boleto a lo ancho; se ven tres y «Ver más» trae diez.
+ // En el teléfono cada Take es un boleto y se pasan de lado, en carrusel (23 dic 2026); los
+ // siguientes se añaden solos al acercarse al final. En el ordenador, lista con «Ver más».
  const onPhone=()=>document.body.dataset.camTabs==='sport';
- const firstPage=()=>onPhone()?3:20,nextPage=()=>onPhone()?10:20;
- let footballVisibleCount=20;
+ const PAGE=20;
+ let footballVisibleCount=PAGE;
  // Orden de «Últimos Takes» (22 dic 2026), como el de «Últimos Picks».
  // Amados: más votos a favor (▲); si empatan, el que tiene menos en contra.
  // Controversiales: más votos en contra (▼); si empatan, el que tiene más a favor (más dividido).
@@ -86,16 +87,15 @@
  function setOrder(order){
    if(!ORDER_HINTS[order]||order===feedOrder)return;
    feedOrder=order;
-   footballVisibleCount=firstPage();
+   footballVisibleCount=PAGE;
    paintOrder();
    if(!items.length)return;
    render();
-   const area=$('freeTakesFeed');if(area)area.scrollTop=0;
+   const area=$('freeTakesFeed');if(area)area.scrollTop=area.scrollLeft=0;
+   paintCarousel();
    void loadReplyCounts(request);
  }
  function latestTakes(){
-   // Al entrar, data-cam-tabs aún no dice si es el teléfono: la primera página se decide al pintar.
-   if(!footballVisibleCount)footballVisibleCount=firstPage();
    return sortedSectionTakes().slice(0,footballVisibleCount);
  }
  function replyCount(t){return replyCounts?.get(String(t.id))??(replyCounts?0:null);}
@@ -129,11 +129,14 @@
  }
  function render(){
    const area=$('freeTakesFeed');if(!area)return;
-   area.replaceChildren();
    const phone=onPhone();
+   // Al repintar (un Take nuevo, entrar en la cuenta…) se sigue en el mismo Take.
+   const at=phone?carousel():null,kept=at&&at.index?at.cards[at.index].dataset.takeId:'';
+   area.replaceChildren();
    area.classList.toggle('cam-boleto',phone);
+   area.setAttribute('aria-live',phone?'off':'polite');
    const sorted=latestTakes();
-   area.setAttribute('aria-label','Últimos Takes de '+(activeSection==='NFL'?'NFL':'Fútbol')+'. Desplázate hacia abajo para leer más.');
+   area.setAttribute('aria-label','Últimos Takes de '+(activeSection==='NFL'?'NFL':'Fútbol')+(phone?'. Desliza de lado para leer más.':'. Desplázate hacia abajo para leer más.'));
    const heading=$('aeTakesFeedHeading');
    if(heading)heading.textContent='Últimos Takes';
    // Sin Takes no hay nada que ordenar.
@@ -144,19 +147,58 @@
        ? 'Todavía no hay Takes publicados en NFL. Sé el primero en abrir el debate.'
        : 'Todavía no hay Takes publicados en Fútbol.';
      area.append(el('p',text,'ae-take-empty'));
+     paintCarousel();
      return;
    }
    const more=$('aeTakesMore');
    if(more){
      const remaining=Math.max(0,sortedSectionTakes().length-sorted.length);
-     more.hidden=!remaining;
-     if(remaining){
-       const next=Math.min(nextPage(),remaining),one=next===1;
-       $('aeTakesMoreButton').textContent='Ver '+next+' '+(one?'Take':'Takes')+' '+(feedOrder==='recent'&&!phone?(one?'anterior':'anteriores'):'más')+' ›';
+     more.hidden=phone||!remaining;
+     if(!more.hidden){
+       const next=Math.min(PAGE,remaining),one=next===1;
+       $('aeTakesMoreButton').textContent='Ver '+next+' '+(one?'Take':'Takes')+' '+(feedOrder==='recent'?(one?'anterior':'anteriores'):'más')+' ›';
      }
    }
    // Fútbol y NFL comparten la misma tarjeta: Take, extracto, votos y respuesta rápida.
    for(const t of sorted)area.append(buildCard(t));
+   if(phone){
+     const again=kept?area.querySelector('article[data-take-id="'+cssId(kept)+'"]'):null;
+     area.scrollLeft=again?again.offsetLeft-area.firstElementChild.offsetLeft:0;
+   }
+   paintCarousel();
+ }
+ /* ---------- Carrusel del teléfono (23 dic 2026, pedido de Eduard) ----------
+    Se desliza con el dedo y encaja en cada Take; asoma el siguiente. Debajo, solo las flechas:
+    «3 de 28» lo oyen los lectores de pantalla, no se ve (Eduard pidió quitarlo). */
+ function carousel(){
+   const area=$('freeTakesFeed'),cards=area?[...area.querySelectorAll(':scope > article')]:[];
+   if(!cards.length)return null;
+   const step=cards.length>1?cards[1].offsetLeft-cards[0].offsetLeft:area.clientWidth;
+   return {area,cards,step,index:Math.max(0,Math.min(cards.length-1,Math.round(area.scrollLeft/(step||1))))};
+ }
+ function paintCarousel(){
+   const nav=$('aeTakesNav');if(!nav)return;
+   const at=onPhone()?carousel():null,total=at?sortedSectionTakes().length:0;
+   nav.hidden=total<2;
+   if(nav.hidden)return;
+   const text=(at.index+1)+' de '+total,count=$('aeTakesCount');
+   if(count.textContent!==text)count.textContent=text;
+   $('aeTakesPrev').disabled=at.index===0;
+   $('aeTakesNext').disabled=at.index===total-1;
+ }
+ function moveCarousel(direction){
+   const at=carousel();if(!at)return;
+   at.area.scrollTo({left:Math.max(0,Math.min(at.cards.length-1,at.index+direction))*at.step,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ }
+ function onCarouselScroll(){
+   const at=onPhone()?carousel():null;if(!at)return;
+   // Quedan tres por ver: se añaden los siguientes al final, sin mover lo que está a la vista.
+   if(at.index>=at.cards.length-4&&at.cards.length<sortedSectionTakes().length){
+     footballVisibleCount=at.cards.length+PAGE;
+     for(const t of latestTakes().slice(at.cards.length))at.area.append(buildCard(t));
+     void loadReplyCounts(request);
+   }
+   paintCarousel();
  }
  /* ---------- El Take como boleto (22 dic 2026, pedido de Eduard). Teléfono ----------
     La misma pieza que en Inicio y en Hoy (cam-take-boleto.css). Los votos son los de siempre:
@@ -611,7 +653,7 @@
      if($('aeNflFeedFilterWrap'))$('aeNflFeedFilterWrap').hidden=true;
      if($('freeTakesFilterWrap'))$('freeTakesFilterWrap').hidden=true;
      if($('freeTakesSportFilter'))$('freeTakesSportFilter').value=filter;
-     footballVisibleCount=0;
+     footballVisibleCount=PAGE;
      feedOrder='recent';
      paintOrder();
      openReply=null;
@@ -669,20 +711,18 @@
    $('aeTakeComposerClose')?.addEventListener('click',()=>$('aeTakeComposerDialog')?.close());
    // Keep drafts open during backdrop taps, Escape and mobile back gestures.
    $('aeTakeComposerDialog')?.addEventListener('cancel',event=>event.preventDefault());
-   $('freeTakesSportFilter')?.addEventListener('change',e=>{filter=e.target.value;footballVisibleCount=firstPage();load();});
+   $('freeTakesSportFilter')?.addEventListener('change',e=>{filter=e.target.value;footballVisibleCount=PAGE;load();});
    $('aeTakesPickOrder')?.addEventListener('click',event=>setOrder(event.target.closest('button[data-order]')?.dataset.order));
+   let frame=0;
+   $('freeTakesFeed')?.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;onCarouselScroll();});},{passive:true});
+   $('aeTakesPrev')?.addEventListener('click',()=>moveCarousel(-1));
+   $('aeTakesNext')?.addEventListener('click',()=>moveCarousel(1));
    $('aeTakesMoreButton')?.addEventListener('click',event=>{
      if(activeSection!=='Fútbol'&&activeSection!=='NFL')return;
      const area=$('freeTakesFeed');if(!area)return;
      const scroll=area.scrollTop,shown=area.querySelectorAll(':scope > article').length;
-     footballVisibleCount+=nextPage();
+     footballVisibleCount+=PAGE;
      render();
-     if(onPhone()){
-       // Sin desplazamiento propio: los nuevos quedan debajo, donde estaba el botón.
-       if(!event.detail)area.querySelectorAll(':scope > article')[shown]?.querySelector('.cam-tk-open')?.focus({preventScroll:true});
-       void loadReplyCounts(request);
-       return;
-     }
      area.scrollTop=scroll;
      // La lista tiene su propio desplazamiento: se va al primero de los nuevos, que si no
      // quedarían al final sin que nada cambiara a la vista.
@@ -708,7 +748,7 @@
    });
    // «¿Va a pasar?» lo decide cam-takes-oraculo.js, que carga después: se repasa al terminar.
    window.addEventListener('load',()=>{if(onPhone()&&items.length){render();void loadReplyCounts(request);}},{once:true});
-   document.addEventListener('cam:sport-layout',()=>{if(items.length){footballVisibleCount=firstPage();render();void loadReplyCounts(request);}});
+   document.addEventListener('cam:sport-layout',()=>{if(items.length){footballVisibleCount=PAGE;render();void loadReplyCounts(request);}});
    visibility();
  });
 })();

@@ -316,8 +316,12 @@ en `cam-sport-quiniela-takes.css`, con las piezas y los colores de `cam-home-oli
   ligas ›» la cambia por la de las cuatro. «¿Y tú?» lleva al templo. Los resultados, la tabla de
   la liga y los anotadores, en un boleto.
 - **Takes**: Populares, Impopulares y Debatidos en un bloque con pestañas; los últimos
-  Takes, tres boletos con «No va a pasar / Va a pasar» («En contra / A favor» si ya no
-  está abierto) y «Ver 10 Takes más ›». La lista ya no tiene desplazamiento propio.
+  Takes, boletos con «No va a pasar / Va a pasar» («En contra / A favor» si ya no
+  está abierto).
+- **Últimos Takes en carrusel** (23 dic 2026, pedido de Eduard): se pasan de lado y encajan uno a uno;
+  asoma el siguiente. Todos miden lo mismo, así los botones no cambian de sitio. Debajo, dos flechas, sin
+  «3 de 28» a la vista (lo quitó Eduard; queda para lectores de pantalla). Los siguientes se añaden solos; sin «Ver más». Votar o
+  recibir datos nuevos no cambia de Take; cambiar de orden vuelve al primero.
 - **Barra de votos** (23 dic 2026, pedido de Eduard): bajo los dos botones de cada Take, rojo a la
   izquierda («20 % 2 en contra») y azul a la derecha («8 a favor 80 %»), cada color bajo su botón.
   Debajo, el total («10 votos»), compartir y las respuestas. Sin votos: barra vacía y «Aún sin votos».
@@ -337,8 +341,7 @@ Si empatan, el más reciente va antes. Votar no mueve la tarjeta. Al cambiar de
 deporte vuelve a Recientes. Sin Takes, no sale. Por debajo de unos 355 px los
 botones van sin icono.
 
-En el ordenador la lista enseña 20 (en el teléfono, tres boletos y de diez en diez;
-sin frase del orden). Debajo, «Ver N Takes anteriores ›» (en Amados y
+En el ordenador la lista enseña 20 (en el teléfono, carrusel sin frase del orden). Debajo, «Ver N Takes anteriores ›» (en Amados y
 Controversiales, «Ver N Takes más ›») trae el resto de 20 en 20 en el mismo
 orden y lleva al primero de los nuevos (`#aeTakesMore`). Sin más Takes, no sale.
 
