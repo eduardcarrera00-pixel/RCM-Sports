@@ -96,7 +96,7 @@ def phone(dark):
         check('Oráculo' not in text and 'Un Take a la vez' not in text, f'sin «El Oráculo · Takes» ni el texto viejo ({tag})')
         progress = page.evaluate("(() => { const p = document.querySelector('#camTakesPage .cam-tk-progress'); return [...p.querySelectorAll('*')].filter(n => n.children.length === 0 && n.textContent.trim() && n.getBoundingClientRect().width > 1).map(n => n.textContent); })()")
         check(not progress, f'sobre el mazo no hay texto a la vista ({progress})')
-        for want in ['¿Qué crees que solo tú crees?', '«Gilberto Mora balón de oro 2030»', 'Una vez publicado, quedará para la historia.', 'Se decide el', 'Ya se decidieron', 'La Hemeroteca', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', '2 – 4', 'Real Madrid']:
+        for want in ['¿Qué crees que solo tú crees?', '«Gilberto Mora balón de oro 2030»', 'Una vez publicado, quedará para la historia.', 'Se decide el', 'La Hemeroteca', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', '2–4', 'Real Madrid']:
             check(want in text, f'falta «{want}» ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'takes-390-{tag}.png'), full_page=True)
         first = s['title']
@@ -131,7 +131,7 @@ def phone(dark):
         page.wait_for_timeout(200)
         s = page.evaluate(STATE)
         check(s['leagues'] and all(l == 'NFL' for l in s['leagues']), f'ficha NFL filtra el mazo: {s["leagues"]}')
-        check('Real Madrid' not in page.inner_text('#camTakesPage .cam-tkv-decided'), 'Laureles de NFL')
+        check('Real Madrid' not in ' '.join(page.eval_on_selector_all('#camTakesPage .cam-tkl-row', 'ns => ns.map(n => n.textContent)')), 'Laureles de NFL')
         page.click('#camTakesPage .cam-tk-chip:has-text("Otros")')
         page.wait_for_timeout(200)
         check('nadie ha dicho nada' in page.inner_text('#camTakesPage'), 'Otros vacío invita a publicar')

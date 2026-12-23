@@ -40,8 +40,9 @@
 
    23 dic 2026 (pedido de Eduard, lienzo «Sección Takes»): el mismo boleto que Inicio, NFL y
    Fútbol. Barra de papel para escribir; la ficha del mazo es un boleto (banda, fecha en que se
-   decide, el Take, línea de corte y los dos botones); el recibo «Dijiste…» debajo; «Ya se
-   decidieron», el estante de la Hemeroteca y «Se está debatiendo» salen de cam-takes-vitrina.js. */
+   decide, el Take, línea de corte y los dos botones); el recibo «Dijiste…» debajo; Laureles,
+   Columnas caídas (dos filas de tarjetas, como el 21 dic), el estante de la Hemeroteca y «Se está
+   debatiendo» salen de cam-takes-vitrina.js. */
 (() => {
   'use strict';
   const root = document.getElementById('camTakesPage');
@@ -1063,9 +1064,9 @@
     const time = t => decides(t)?.getTime() ?? Infinity;
     const waiting = byStatus('waiting').sort((a, b) => time(b) - time(a)).slice(0, isAdmin() ? 12 : 3);
 
-    // Orden: mazo → Ya se decidieron → Esperan tu veredicto → el estante de la Hemeroteca → Se está debatiendo.
+    // Orden: mazo → Laureles → Columnas caídas → Esperan tu veredicto → el estante de la Hemeroteca → Se está debatiendo.
     const v = vitrina(), ctx = context();
-    nodes.push(deckSection(computeDeck()), v?.decided(ctx), waitingList(waiting), v?.entry(ctx), v?.debates(ctx));
+    nodes.push(deckSection(computeDeck()), ...(v?.rows(ctx) || []), waitingList(waiting), v?.entry(ctx), v?.debates(ctx));
     const keep = document.activeElement && root.contains(document.activeElement) ? document.activeElement.className : null;
     root.replaceChildren(...nodes.filter(Boolean));
     root.setAttribute('aria-busy', 'false');

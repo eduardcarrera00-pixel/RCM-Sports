@@ -5,10 +5,10 @@
 Pedido de Eduard. Lienzo: «CAM Sports · Sección Takes». Sustituye el aspecto de las notas de diciembre sobre Takes (más abajo); lo que hace cada pieza (votar, deslizar, sellar, comentar) no cambia.
 
 - **Colores y piezas**: los `--ag-*` de `cam-home-olimpo.css`, que ahora también valen con `body.cam-is-takes` (fondo liso, cabecera y barra de abajo). Banda azul con filete dorado, línea de corte, títulos Playfair 24 con su enlace a la derecha. Plano: sin sombras, grabados ni degradados; solo Playfair Display e Inter; botones de 44 px o más. De noche, papel crema = te toca a ti; azul = para leer.
-- **Página** (`cam-takes-oraculo.js`): la barra de papel para escribir → las fichas de deporte → el mazo → Ya se decidieron → Esperan tu veredicto → La Hemeroteca → Se está debatiendo.
+- **Página** (`cam-takes-oraculo.js`): la barra de papel para escribir → las fichas de deporte → el mazo → Laureles → Columnas caídas → Esperan tu veredicto → La Hemeroteca → Se está debatiendo.
 - **La ficha del mazo**: autor y liga en la banda; «Se decide el lun 1 mar» si hay fecha; el Take; línea de corte; «Añade tu razón (opcional)»; No va a pasar / Va a pasar; «Desliza para votar» y «Saltar ›». Las dos de atrás se oscurecen (`--tk-shade`) y se aclaran al subir (`--lift`, lo pone `lift()`).
 - **Recibo**: «Dijiste «Va a pasar»», el Take, con quién vas, la barra de sí / no y «Comentar (n) ›».
-- **Ya se decidieron** (`decided` en `cam-takes-vitrina.js`): un boleto con dos pestañas, Laureles y Columnas caídas, tres Takes como mucho en cada una. Escudos sueltos (de noche, su versión de noche), marcador, votos en puntos.
+- **Laureles y Columnas caídas** (`rows` en `cam-takes-vitrina.js`, clases `cam-tkl-`): dos filas de tarjetas que se deslizan, seis Takes como mucho en cada una, con el aspecto y los colores del 21 dic (verde lo que se cumplió, teja lo que no; sello en la esquina, escudos en disco claro, votos en puntos, «Leer y comentar ›»). El boleto con pestañas «Ya se decidieron» que las sustituyó unas horas se quitó: Eduard las quiso como antes. Son la excepción a «plano» y a las dos letras de esta sección.
 - **El estante** (`shelfBlock`): Eduard no quiso ni templo ni boleto para la Hemeroteca. Cada Take que se puede cumplir es un libro con su protagonista en el lomo (`spineName`: lo que va antes del verbo en futuro, sin artículo y hasta 18 letras). Dorado y de pie = se cumplió; rojo y tumbado, en pilas de tres = no; azul (NFL), crema (Fútbol) o gris azulado (otros) = en juego; con el canto discontinuo = falta veredicto. El alto sale de los votos y del largo del nombre. Los de debate no tienen libro. Tocar un libro lo levanta y lo lee debajo; las etiquetas filtran. Con ratón, dos flechas. Como mucho 48 libros.
 - **Se está debatiendo**: un debate a la vez, con flechas (cuatro como mucho).
 - **La Hemeroteca**: el mismo estante arriba (sus etiquetas filtran también la lista), buscador, deporte, tipo de Take, la lista en un boleto (Recientes, Más comentados, Más valientes; 8 por página) y El Salón al final.
@@ -981,7 +981,7 @@ sección y la dirección vieja `?s=opiniones` también; un enlace a una opinión
 
 ### Takes más visuales y «La Hemeroteca» · 21 dic 2026
 
-> El aspecto (tarjetas, carruseles, templo, cifras) se cambió el 23 dic 2026: ver «Takes y La Hemeroteca: el mismo boleto y un estante». Siguen valiendo los datos, los filtros y la ventana de conversación.
+> El aspecto (debates, templo, cifras) se cambió el 23 dic 2026: ver «Takes y La Hemeroteca: el mismo boleto y un estante». Siguen valiendo las tarjetas de Laureles y Columnas caídas, los datos, los filtros y la ventana de conversación.
 
 Pedido de Eduard: que la gente quiera leer y comentar, con Takes históricos y categorías;
 «más visual». Lienzo aprobado: «CAM Sports · Takes: tarjeta nueva y La Hemeroteca».

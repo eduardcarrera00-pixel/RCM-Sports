@@ -2,8 +2,8 @@
 
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red, así que los
 escudos no cargan y queda la abreviatura del equipo). Comprueba, a 390 px (noche y día) y 1366 px:
-  · «Ya se decidieron»: un boleto con las pestañas Laureles y Columnas caídas; equipos, marcador,
-    título sin la fecha, votos en puntos (llenos = le creyeron) y los comentarios;
+  · Laureles y Columnas caídas: dos filas de tarjetas que se deslizan, como el 21 dic; sello, equipos,
+    marcador, título sin la fecha, votos en puntos (llenos = le creyeron) y los comentarios;
   · el estante: un libro por Take con el protagonista en el lomo; de pie lo cumplido, tumbado lo que
     no, y en juego; tocar un libro lo saca y lo lee; las etiquetas filtran sin repintar la página;
   · los nombres de los lomos caben, también los largos, y salen de quién habla el Take;
@@ -83,13 +83,13 @@ def check(cond, msg):
         failures.append(msg)
         print('  ✗', msg)
 
-SEALED = """() => { const box = document.querySelector('#camTakesPage .cam-tkv-decided'); if (!box) return null;
-  return { tabs: [...box.querySelectorAll('.cam-tk-tabs button')].map(b => [b.textContent, b.getAttribute('aria-pressed')]), lead: box.querySelector('.cam-tkv-lead').textContent,
-    items: [...box.querySelectorAll('.cam-tkv-item-sealed')].map(c => ({
+ROW = """kind => { const box = document.querySelector('#camTakesPage .cam-tkl-row.is-' + kind); if (!box) return null; const track = box.querySelector('.cam-tkl-track');
+  return { title: box.querySelector('h2').textContent, sub: box.querySelector('.cam-tkl-banner-sub').textContent, slides: track.scrollWidth > track.clientWidth + 1,
+    items: [...box.querySelectorAll('.cam-tkl-card')].map(c => ({ stamp: c.querySelector('.cam-tkl-stamp').textContent,
       teams: [...c.querySelectorAll('.cam-tkv-team')].map(n => n.textContent), crests: [...c.querySelectorAll('.cam-tkv-crest-abbr')].map(n => n.textContent),
-      score: c.querySelector('.cam-tkv-score')?.textContent || null, title: c.querySelector('.cam-tkv-title').textContent,
+      score: c.querySelector('.cam-tkv-score')?.textContent || null, title: c.querySelector('.cam-tkl-title').textContent,
       dots: c.querySelectorAll('.cam-tkv-dots > span').length, on: c.querySelectorAll('.cam-tkv-dots > span.is-on').length,
-      votes: c.querySelector('.cam-tkv-votes-text').textContent, cta: c.querySelector('.cam-tkv-cta').textContent })) }; }"""
+      votes: c.querySelector('.cam-tkl-votes-text').textContent, cta: c.querySelector('.cam-tkl-cta').textContent })) }; }"""
 SHELF = """() => { const box = document.querySelector('#camTakesPage .cam-tkv-shelf'); if (!box) return null;
   const books = [...box.querySelectorAll('.cam-tkv-book')];
   return { books: books.map(b => [b.querySelector('.cam-tkv-book-name').textContent, [...b.classList].filter(c => /^is-(hit|miss|play|wait)$/.test(c))[0].slice(3)]),
@@ -100,9 +100,10 @@ SHELF = """() => { const box = document.querySelector('#camTakesPage .cam-tkv-sh
 TALK = """() => { const c = document.querySelector('#camTakesPage .cam-tkv-talks'); return c && { band: [...c.querySelectorAll('.cam-tk-band > span')].map(n => n.textContent), take: c.querySelector('.cam-tkv-talk-take').textContent,
   quote: c.querySelector('.cam-tkv-talk-quote')?.textContent, who: c.querySelector('.cam-tkv-talk-who')?.textContent, pos: c.querySelector('.cam-tkv-pager-mini').textContent, cta: c.querySelector('.cam-tkv-cta').textContent }; }"""
 FLAT = """() => [...document.querySelectorAll('#camTakesPage *')].filter(n => n.getClientRects().length && !n.closest('.is-under')).flatMap(n => { const s = getComputedStyle(n), r = n.getBoundingClientRect(), out = [];
-  if (s.boxShadow !== 'none') out.push('sombra ' + n.className);
-  if (n.matches('button, input, textarea') && !n.closest('.cam-tkv-search') && r.height < 43.5 && !n.matches('.cam-tk-card-title, .cam-tkv-title, .cam-tkv-talk-take')) out.push('bajo ' + n.className + ' ' + r.height);
-  if (/Cinzel|Baskerville/.test(s.fontFamily) && [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim())) out.push('letra ' + n.className);
+  const row = n.closest('.cam-tkl-row');
+  if (!row && s.boxShadow !== 'none') out.push('sombra ' + n.className);
+  if (n.matches('button, input, textarea') && !n.closest('.cam-tkv-search') && r.height < 43.5 && !n.matches('.cam-tk-card-title, .cam-tkv-title, .cam-tkv-talk-take, .cam-tkl-title')) out.push('bajo ' + n.className + ' ' + r.height);
+  if (!row && /Cinzel|Baskerville/.test(s.fontFamily) && [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim())) out.push('letra ' + n.className);
   return out; }).slice(0, 5)"""
 
 
@@ -117,25 +118,30 @@ def phone(dark):
     tag = 'noche' if dark else 'dia'
     with fp.full_page(fake_js=FAKE, dark=dark, width=390, height=844) as page:
         open_takes(page)
-        order = page.evaluate("[...document.querySelectorAll('#camTakesPage > *')].map(n => n.className.split(' ')[0])")
-        check(order == ['cam-tk-head', 'cam-tk-deck', 'cam-tkv-decided', 'cam-tk-waiting', 'cam-tkv-entry', 'cam-tkv-talks'], f'orden de la página ({order})')
+        order = page.evaluate("[...document.querySelectorAll('#camTakesPage > *')].map(n => n.matches('.cam-tkl-row') ? n.className : n.className.split(' ')[0])")
+        check(order == ['cam-tk-head', 'cam-tk-deck', 'cam-tkl-row is-hit', 'cam-tkl-row is-miss', 'cam-tk-waiting', 'cam-tkv-entry', 'cam-tkv-talks'], f'orden de la página ({order})')
         flat = page.evaluate(FLAT)
         check(not flat, f'plano, con las letras de la casa y botones de 44 px ({flat})')
 
-        # Ya se decidieron: las dos listas en un boleto.
-        lau = page.evaluate(SEALED)
+        # Laureles y Columnas caídas: dos filas de tarjetas (23 dic 2026, Eduard las quiso como antes).
+        lau = page.evaluate(ROW, 'hit')
         print(f'[390 {tag}] laureles:', lau)
-        check(lau['tabs'] == [['Laureles', 'true'], ['Columnas caídas', 'false']] and lau['lead'] == 'Nadie le creyó y pasó.', f'pestañas ({lau["tabs"]})')
+        check(lau['title'] == 'Laureles' and lau['sub'] == 'nadie le creyó y pasó' and lau['slides'], f'Laureles se desliza ({lau})')
         one, two = lau['items'][0], lau['items'][1]
-        check(one['crests'] == ['ARS', 'RMA'] and one['score'] == '2 – 4' and one['title'] == 'Real Madrid ganará en casa del Arsenal', f'laurel: equipos, marcador y título sin la fecha ({one})')
-        check(one['dots'] == 13 and one['on'] == 3 and one['votes'] == 'Solo 3 de 13 le creyeron' and one['cta'] == '2 comentarios ›', f'laurel: votos en puntos y comentarios ({one})')
-        check(two['crests'] == ['PIT', 'HOU'] and two['cta'] == 'Comentar ›', f'laurel NFL con los equipos de NFL_TEAMS ({two})')
-        page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark = 'quieto'")
-        page.click('#camTakesPage .cam-tk-tabs [data-key="miss"]')
-        page.wait_for_timeout(150)
-        miss = page.evaluate(SEALED)
-        check(miss['lead'] == 'Todos lo creían y no pasó.' and miss['items'][0]['score'] == '0 – 0' and miss['items'][0]['crests'] == ['LIV', 'LEE'] and miss['items'][0]['votes'] == '10 de 12 lo creían', f'columnas caídas ({miss})')
-        check(page.evaluate("document.activeElement?.dataset.key") == 'miss' and page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark") == 'quieto', 'cambiar de pestaña no repinta la página y conserva el foco')
+        check(one['stamp'] == 'Se cumplió' and one['crests'] == ['ARS', 'RMA'] and one['score'] == '2–4' and one['title'] == 'Real Madrid ganará en casa del Arsenal', f'laurel: sello, equipos, marcador y título sin la fecha ({one})')
+        check(one['dots'] == 13 and one['on'] == 3 and one['votes'] == 'Solo 3 de 13 le creyeron' and one['cta'] == 'Leer y comentar ›', f'laurel: votos en puntos y comentarios ({one})')
+        check(two['crests'] == ['PIT', 'HOU'] and two['cta'] == '¿Lo viste venir? Comenta ›', f'laurel NFL con los equipos de NFL_TEAMS ({two})')
+        miss = page.evaluate(ROW, 'miss')
+        check(miss['title'] == 'Columnas caídas' and miss['sub'] == 'todos lo creían y no pasó' and miss['items'][0]['stamp'] == 'No se cumplió' and miss['items'][0]['score'] == '0–0' and miss['items'][0]['crests'] == ['LIV', 'LEE'] and miss['items'][0]['votes'] == '10 de 12 lo creían', f'columnas caídas ({miss})')
+        check('Ya se decidieron' not in page.inner_text('#camTakesPage'), 'sin el boleto «Ya se decidieron»')
+        page.evaluate("document.querySelector('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-track').scrollTo({ left: 200, behavior: 'instant' })")
+        page.wait_for_timeout(250)
+        before = page.evaluate("document.querySelector('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-track').scrollLeft")
+        page.evaluate("window.camTakesOraculo.reload()")
+        page.wait_for_timeout(400)
+        check(before > 0 and abs(page.evaluate("document.querySelector('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-track').scrollLeft") - before) < 2, 'la fila sigue donde estaba al repintar')
+        page.evaluate("document.querySelector('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-track').scrollTo({ left: 0, behavior: 'instant' })")
+        page.wait_for_timeout(100)
 
         # El estante.
         shelf = page.evaluate(SHELF)
@@ -170,8 +176,7 @@ def phone(dark):
         if SHOTS: page.screenshot(path=str(SHOTS / f'vitrina-390-{tag}.png'), full_page=True)
 
         # La Hemeroteca.
-        page.click('#camTakesPage .cam-tk-tabs [data-key="hit"]')
-        page.click('#camTakesPage .cam-tkv-decided .cam-tk-link')
+        page.click('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-all')
         page.wait_for_timeout(400)
         titles = "ns => ns.map(n => n.textContent)"
         hem = page.evaluate("""() => ({ view: window.camTakesOraculo._state.view, title: document.querySelector('#camTakesTitle')?.textContent, temple: !!document.querySelector('#camTakesPage .cam-tkv-temple'),
@@ -216,9 +221,9 @@ def phone(dark):
         if SHOTS: page.screenshot(path=str(SHOTS / f'hemeroteca-390-{tag}.png'), full_page=True)
         page.go_back()
         page.wait_for_timeout(500)
-        check(page.evaluate("window.camTakesOraculo._state.view") == 'takes' and page.is_visible('#camTakesPage .cam-tkv-decided'), 'Atrás vuelve a Takes')
+        check(page.evaluate("window.camTakesOraculo._state.view") == 'takes' and page.is_visible('#camTakesPage .cam-tkl-row.is-hit'), 'Atrás vuelve a Takes')
 
-        page.click('#camTakesPage .cam-tkv-decided .cam-tkv-cta')
+        page.click('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-cta')
         page.wait_for_timeout(700)
         seal = page.evaluate("""() => ({ seal: document.querySelector('#camTvSeal')?.innerText || '',
           sides: [...document.querySelectorAll('#aeTakeDiscussion .cam-tv-side')].map(n => n.textContent),
@@ -236,13 +241,13 @@ def admin():
         open_takes(page)
         page.evaluate("() => { currentAdmin = {id: 'u-me'}; window.camTakesOraculo.reload(); }")
         page.wait_for_timeout(500)
-        more = '#camTakesPage .cam-tkv-decided .cam-tkv-more'
-        check(page.locator(more).first.is_visible(), 'admin: «⋯» en lo ya decidido')
+        more = '#camTakesPage .cam-tkl-row.is-hit .cam-tkv-more'
+        check(page.locator(more).first.is_visible(), 'admin: «⋯» en las tarjetas')
         page.locator(more).first.click()
         page.wait_for_timeout(150)
         items = page.eval_on_selector_all('#camTakesPage .cam-tkv-menu:not([hidden]) .cam-tkv-menu-item', 'ns => ns.map(n => n.textContent)')
         check(items == ['Quitar sello', 'Hacer Take histórico', 'Ocultar Take'], f'admin: menú ({items})')
-        if SHOTS: page.locator('#camTakesPage .cam-tkv-decided').screenshot(path=str(SHOTS / 'vitrina-390-admin.png'))
+        if SHOTS: page.locator('#camTakesPage .cam-tkl-row.is-hit').screenshot(path=str(SHOTS / 'vitrina-390-admin.png'))
         page.once('dialog', lambda d: d.accept())
         page.click('#camTakesPage .cam-tkv-menu:not([hidden]) .cam-tkv-menu-item:has-text("Quitar sello")')
         page.wait_for_timeout(300)
@@ -257,8 +262,9 @@ def desktop():
         page.click('body > header nav.ae-sport-nav > button[data-category="Takes"]')
         page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
         page.wait_for_timeout(300)
-        check(page.is_visible('#camTakesPage .cam-tkv-decided') and page.is_visible('#camTakesPage .cam-tkv-shelf'), 'ordenador: lo decidido y el estante')
+        check(page.is_visible('#camTakesPage .cam-tkl-row.is-hit') and page.is_visible('#camTakesPage .cam-tkv-shelf'), 'ordenador: Laureles y el estante')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, 'ordenador: desbordamiento')
+        if SHOTS: page.screenshot(path=str(SHOTS / 'vitrina-1366-noche.png'), full_page=True)
         page.click('#camTakesPage .cam-tkv-entry .cam-tk-link')
         page.wait_for_timeout(400)
         check(page.is_visible('#camTakesPage .cam-tkv-hem .cam-tkv-shelf'), 'ordenador: Hemeroteca')

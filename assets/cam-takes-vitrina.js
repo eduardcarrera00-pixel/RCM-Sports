@@ -2,9 +2,9 @@
    23 dic 2026 (pedido de Eduard, lienzo «Sección Takes»): el mismo boleto que el resto de la web, y la
    Hemeroteca pasa de un templo a un estante («que esta no tenga ticket»).
 
-   · Ya se decidieron: un boleto con dos pestañas, Laureles (nadie le creyó y pasó) y Columnas caídas
-     (todos lo creían y no pasó): escudos, marcador, el Take y los votos en puntos (uno por persona;
-     llenos = le creyeron). Lo de admin va en «⋯».
+   · Laureles (nadie le creyó y pasó) y Columnas caídas (todos lo creían y no pasó): dos filas de
+     tarjetas que se deslizan, como el 21 dic (pedido de Eduard, 23 dic): escudos y marcador con el sello
+     en la esquina, el Take y los votos en puntos (uno por persona; llenos = le creyeron). Admin, en «⋯».
    · El estante: cada Take con fecha o de temporada es un libro, con su protagonista en el lomo. De pie
      y dorado, se cumplió; tumbado y rojo, no; azul (NFL) o crema (Fútbol), en juego. El alto sale de los
      votos y del largo del nombre. Al tocarlo, el Take se lee debajo; las etiquetas filtran.
@@ -395,53 +395,81 @@ next: '<path d="M9 5l7 7-7 7"/>',
     if (focus) fresh?.querySelector(focus)?.focus({ preventScroll: true });
   }
 
-  // ---------- «Ya se decidieron»: Laureles y Columnas caídas ----------
-  let decidedTab = 'hit';
-  const DECIDED = { hit: ['Laureles', 'Nadie le creyó y pasó.'], miss: ['Columnas caídas', 'Todos lo creían y no pasó.'] };
-  function decided(ctx) {
-    ensureTeams(ctx.rerender);
-    const sealed = ctx.takes.filter(t => ctx.inSport(t) && ctx.status(t) === 'sealed');
-    const pct = t => { const { up, down } = ctx.votes(t); return up + down ? up / (up + down) : null; };
-    const lists = {
-      hit: sealed.filter(t => ctx.verdictOf(t).outcome === 'hit' && (pct(t) ?? 0) < .5).sort((a, b) => (pct(a) ?? .5) - (pct(b) ?? .5)).slice(0, 3),
-      miss: sealed.filter(t => ctx.verdictOf(t).outcome === 'miss' && (pct(t) ?? 0) >= .5).sort((a, b) => (pct(b) ?? .5) - (pct(a) ?? .5)).slice(0, 3)
-    };
-    const kinds = ['hit', 'miss'].filter(k => lists[k].length);
-    if (!kinds.length) return null;
-    const kind = kinds.includes(decidedTab) ? decidedTab : kinds[0];
-    countFor([...lists.hit, ...lists.miss], ctx);
-    const box = make('section', 'cam-tkv-decided is-' + kind);
-    box.setAttribute('aria-labelledby', 'camTkvDecided');
-    const ticket = make('article', 'cam-tk-ticket');
-    const list = make('div', 'cam-tkv-decided-list');
-    list.append(make('p', 'cam-tkv-lead', DECIDED[kind][1]));
-    for (const t of lists[kind]) list.append(decidedItem(t, kind, ctx));
-    ticket.append(tabs('Cómo terminaron', kinds.map(k => [k, DECIDED[k][0]]), kind, key => {
-      decidedTab = key;
-      swap(box, decided(ctx), '.cam-tk-tabs [aria-pressed="true"]');
-    }), list);
-    box.append(ctx.heading('Ya se decidieron', 'camTkvDecided', 'Ver todos', () => ctx.openHemeroteca({ st: kind })), ticket);
-    return box;
-  }
-  function decidedItem(t, kind, ctx) {
-    const item = make('div', 'cam-tkv-item-sealed');
-    const score = scoreRow(t, ctx);
-    if (score) item.append(score);
-    item.append(openButton(t, 'cam-tkv-title', shortTitle(t), ctx));
+  // ---------- Laureles y Columnas caídas: dos filas de tarjetas ----------
+  // Como el 21 dic 2026. Unas horas del 23 dic fueron un boleto con pestañas, «Ya se decidieron»; Eduard
+  // pidió volver a ponerlas como antes. Sus clases (cam-tkl-) no comparten estilos con el resto de la página.
+  const ROWS = { hit: ['laurel', 'Laureles', 'nadie le creyó y pasó'], miss: ['column', 'Columnas caídas', 'todos lo creían y no pasó'] };
+  const rowX = { hit: 0, miss: 0 };
+  // Tarjeta: escudos de 40 px y marcador con el sello en la esquina, autor, Take sin la fecha, votos en
+  // puntos y «Leer y comentar ›». La liga va junto al autor solo si la cabeza no la dice ya.
+  function sealedCard(t, kind, ctx) {
+    const card = make('article', 'cam-tkl-card is-' + kind);
+    const head = plaque(t, kind, ctx, false, 40);
+    const body = make('div', 'cam-tkl-body');
+    const by = make('div', 'cam-tkl-by');
+    const avatar = make('span', 'cam-tkl-avatar', (t.author || '?').charAt(0).toUpperCase());
+    avatar.setAttribute('aria-hidden', 'true');
+    by.append(avatar, make('span', 'cam-tkl-author', authorOf(t)));
+    if (!head.querySelector('.cam-tkv-solo')) by.append(make('span', 'cam-tkl-league', '· ' + ctx.league(t)));
     const { up, down } = ctx.votes(t);
-    const votes = make('div', 'cam-tkv-votes');
+    const votes = make('div', 'cam-tkl-votes');
     const dots = voteDots(up, up + down);
     if (dots) votes.append(dots);
     const text = votesText(t, kind, ctx);
-    votes.append(make('span', 'cam-tkv-votes-text', text.charAt(0).toUpperCase() + text.slice(1)));
-    item.append(votes);
+    votes.append(make('span', 'cam-tkl-votes-text', text.charAt(0).toUpperCase() + text.slice(1)));
+    const foot = make('div', 'cam-tkl-foot');
     const n = ctx.replies.get(String(t.id)) || 0;
-    const foot = make('div', 'cam-tkv-foot');
-    foot.append(make('span', 'cam-tkv-by', authorOf(t) + ' · ' + ctx.league(t)),
-      openButton(t, 'cam-tk-link cam-tkv-cta', n ? n + (n === 1 ? ' comentario ›' : ' comentarios ›') : 'Comentar ›', ctx, { focusComposer: !n }));
+    const count = make('span', 'cam-tkl-count');
+    count.append(icon('comment', null, 18));
+    if (n) count.append(make('span', null, n));
+    count.setAttribute('role', 'img');
+    count.setAttribute('aria-label', n + (n === 1 ? ' comentario' : ' comentarios'));
+    const cta = make('button', 'cam-tkl-cta', n ? 'Leer y comentar ›' : '¿Lo viste venir? Comenta ›');
+    cta.type = 'button';
+    cta.addEventListener('click', () => ctx.openTake(t, { focusComposer: !n }));
+    foot.append(count, cta);
     if (isAdmin()) foot.append(adminMenu(t, true, ctx));
-    item.append(foot);
-    return item;
+    body.append(by, openButton(t, 'cam-tkl-title', shortTitle(t), ctx), make('span', 'cam-tkl-grow'), votes, foot);
+    card.append(make('span', 'cam-tkl-stamp', STATE_LABEL[kind]), head, body);
+    return card;
+  }
+  function sealedRow(kind, items, ctx) {
+    if (!items.length) return null;
+    const [symbol, title, sub] = ROWS[kind];
+    const box = make('section', 'cam-tkl-row is-' + kind);
+    box.setAttribute('aria-labelledby', 'camTkl-' + kind);
+    const head = make('div', 'cam-tkl-banner');
+    const words = make('div', 'cam-tkl-banner-text');
+    const h = make('h2', 'cam-tkl-banner-title', title);
+    h.id = 'camTkl-' + kind;
+    words.append(h, make('span', 'cam-tkl-banner-sub', sub));
+    const all = make('button', 'cam-tkl-all', 'Ver todos ›');
+    all.type = 'button';
+    all.setAttribute('aria-label', 'Ver todos en la Hemeroteca: ' + title);
+    all.addEventListener('click', () => ctx.openHemeroteca({ st: kind }));
+    head.append(icon(symbol, 'cam-tkl-badge'), words, all);
+    const track = make('div', 'cam-tkl-track');
+    track.setAttribute('role', 'list');
+    for (const t of items) {
+      const slot = make('div', 'cam-tkl-slot');
+      slot.setAttribute('role', 'listitem');
+      slot.append(sealedCard(t, kind, ctx));
+      track.append(slot);
+    }
+    // Al repintar la página (llegan los comentarios o los escudos) la fila sigue donde estaba.
+    track.addEventListener('scroll', () => { rowX[kind] = track.scrollLeft; }, { passive: true });
+    if (rowX[kind]) queueMicrotask(() => track.scrollTo({ left: rowX[kind], behavior: 'instant' }));
+    box.append(head, track);
+    return box;
+  }
+  function rows(ctx) {
+    ensureTeams(ctx.rerender);
+    const sealed = ctx.takes.filter(t => ctx.inSport(t) && ctx.status(t) === 'sealed');
+    const pct = t => { const { up, down } = ctx.votes(t); return up + down ? up / (up + down) : null; };
+    const hit = sealed.filter(t => ctx.verdictOf(t).outcome === 'hit' && (pct(t) ?? 0) < .5).sort((a, b) => (pct(a) ?? .5) - (pct(b) ?? .5)).slice(0, 6);
+    const miss = sealed.filter(t => ctx.verdictOf(t).outcome === 'miss' && (pct(t) ?? 0) >= .5).sort((a, b) => (pct(b) ?? .5) - (pct(a) ?? .5)).slice(0, 6);
+    countFor([...hit, ...miss], ctx);
+    return [sealedRow('hit', hit, ctx), sealedRow('miss', miss, ctx)];
   }
 
   // ---------- El estante de la Hemeroteca (23 dic 2026) ----------
@@ -960,7 +988,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
 
   window.camTakesVitrina = Object.freeze({
     shortTitle,
-    decided: ctx => { lastCtx = ctx; return decided(ctx); },
+    rows: ctx => { lastCtx = ctx; return rows(ctx); },
     debates: ctx => { lastCtx = ctx; return debates(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },
     hemeroteca: ctx => { lastCtx = ctx; return hemeroteca(ctx); },
