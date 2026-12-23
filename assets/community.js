@@ -11,6 +11,7 @@ let rankingPreviousTeamIds = null;
 let rankingEditingBase = null, rankingBusy = false;
 const votePending = new Set();
 const commentRows = new Map();
+let commentOrder = 'recent';
 
 function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -155,21 +156,37 @@ function renderModalComments(article) {
 function renderCommentRows(rows, article) {
     const target = document.getElementById('modalCommentsList'); target.replaceChildren();
     updateCommentAuthUI();
-    const count = document.getElementById('modalCommentCount'); if (count) count.textContent = rows.length;
-    if (!rows.length) { target.append(node('p', 'Aún no hay comentarios. Abre la conversación.')); return; }
-    const columns = node('div', null, 'rcm-comment-columns');
-    const positive = node('section'), negative = node('section');
-    positive.append(node('h3', '▲ Más apoyados')); negative.append(node('h3', '▼ Más cuestionados'));
-    columns.append(positive, negative); target.append(columns);
+    const count = document.getElementById('modalCommentCount'); if (count) { count.textContent = rows.length; count.hidden = !rows.length; }
+    if (!rows.length) { target.append(node('p', window.camNotaCierre?.empty() || 'Todavía no hay comentarios. El primero puede ser el tuyo.')); return; }
+    // Una sola conversación, de lo más nuevo a lo más antiguo (23 dic 2026). Con diez o más
+    // comentarios se puede elegir entre los recientes y los más apoyados.
     const roots = rows.filter(c => !c.parent_id || !rows.some(parent => String(parent.id) === String(c.parent_id)));
-    roots.sort((a,b) => Number(b.upvotes) - Number(a.upvotes) || new Date(b.created_at) - new Date(a.created_at));
+    const recent = (a,b) => new Date(b.created_at) - new Date(a.created_at) || String(b.id).localeCompare(String(a.id));
+    const balance = row => Number(row.upvotes) - Number(row.downvotes);
+    const canSort = roots.length >= 10;
+    roots.sort(canSort && commentOrder === 'supported' ? (a,b) => balance(b) - balance(a) || recent(a,b) : recent);
+    if (canSort) {
+        const order = node('div', null, 'cam-nc-order'); order.setAttribute('role', 'group'); order.setAttribute('aria-label', 'Orden de los comentarios');
+        for (const [key,text] of [['recent','Recientes'],['supported','Más apoyados']]) {
+            const button = node('button', text); button.type = 'button'; button.dataset.commentOrder = key;
+            button.setAttribute('aria-pressed', String(commentOrder === key));
+            button.onclick = () => {
+                if (commentOrder === key) return;
+                commentOrder = key; renderCommentRows(rows, article);
+                target.querySelector('[data-comment-order="' + key + '"]')?.focus({preventScroll: true});
+            };
+            order.append(button);
+        }
+        target.append(order);
+    }
+    const list = node('div', null, 'cam-nc-comments'); target.append(list);
     const rendered = new Set();
     function card(row, depth = 0) {
         if (rendered.has(String(row.id))) return node('span');
         rendered.add(String(row.id));
         const el = node('article', null, 'rcm-comment'); el.id = 'comment-' + row.id; el.tabIndex = -1;
         const header = node('div', null, 'rcm-row');
-        header.append(node('strong', row.author || 'Usuario'), node('time', new Date(row.created_at).toLocaleDateString('es')));
+        header.append(node('strong', row.author || 'Usuario'), commentDate(row.created_at));
         const body = node('p', row.body, 'rcm-comment-body');
         const controls = node('div', null, 'rcm-row');
         for (const direction of [1,-1]) {
@@ -215,14 +232,15 @@ function renderCommentRows(rows, article) {
         }
         return el;
     }
-    const margin = row => Number(row.downvotes) - Number(row.upvotes);
-    const positives = roots.filter(c => margin(c) <= 0);
-    const negatives = roots.filter(c => margin(c) > 0)
-        .sort((a,b) => margin(b) - margin(a) || Number(b.downvotes) - Number(a.downvotes)
-            || new Date(b.created_at) - new Date(a.created_at) || String(b.id).localeCompare(String(a.id)));
-    positives.forEach(c => positive.append(card(c))); negatives.forEach(c => negative.append(card(c)));
-    if (!positives.length) positive.append(node('p', 'No hay comentarios en este grupo.'));
-    if (!negatives.length) negative.append(node('p', 'No hay comentarios en este grupo.'));
+    roots.forEach(c => list.append(card(c)));
+}
+// «22 dic»; con el año solo si no es el actual.
+function commentDate(value) {
+    const date = new Date(value), options = {day: 'numeric', month: 'short'};
+    if (date.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
+    const time = node('time', Number.isFinite(date.getTime()) ? date.toLocaleDateString('es', options) : '');
+    if (Number.isFinite(date.getTime())) time.dateTime = date.toISOString();
+    return time;
 }
 async function voteComment(articleId, commentId, direction) {
     if (!currentUser) { openUserAuthModal(); return; }

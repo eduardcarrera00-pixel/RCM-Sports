@@ -1,0 +1,182 @@
+/* CAM SPORTS · El final de una noticia (23 dic 2026) y el lector con los colores de Inicio.
+   El mismo boleto que Inicio unificado: banda azul, filete dorado y papel crema para lo que
+   le toca al lector. Colores planos, sin degradados, brillos ni sombras; Playfair e Inter.
+   Los colores del papel del lector (--cam-marble-*) están en ae-chronicle-marble.css. */
+@layer cam-display-clarity {
+  html body #articleModal {
+    --nc-navy:#021b43; --nc-band:#0f3566; --nc-gold:#fabc55; --nc-cream:#f3ebdd; --nc-no:#9e2a1c;
+    --nc-paper:#fffbf4; --nc-ink:#021b43; --nc-muted:#3e5068;
+    --nc-page-ink:#021b43; --nc-page-muted:#465f73; --nc-action:#7a5229; --nc-line:#d9cbae; --nc-card:#fffbf4; --nc-card-ink:#021b43;
+  }
+  html.dark body #articleModal {
+    --nc-paper:#f3ebdd;
+    --nc-page-ink:#f3ebdd; --nc-page-muted:#b9c6d6; --nc-action:#fabc55; --nc-line:#1d3557; --nc-card:#021b43; --nc-card-ink:#f3ebdd;
+  }
+
+  /* ---------- Hoja: papel liso, filetes rectos y «Cerrar» en píldora ---------- */
+  html body #articleModal > .ae-article-panel {background-image:none!important;border-top:1px solid var(--cam-marble-rule)!important}
+  html body #articleModal :is(.ae-article-intro > div:last-child,.cam-chronicle-aside,.ae-article-actions,.ae-article-all-news-footer) {border-radius:0!important}
+  html body #articleModal .ae-article-toolbar {border-top:0!important;border-bottom:2px solid var(--nc-gold)!important;border-radius:0!important}
+  html body #articleModal .ae-article-scroll > * + * {margin-top:0!important}
+  html body #articleModal .ae-article-scroll > .cam-chronicle-layout {margin-top:20px!important}
+  html body #articleModal .ae-article-intro > div:last-child {border-bottom:0!important;padding-bottom:0!important}
+
+  /* ---------- El boleto ---------- */
+  html body #articleModal .cam-nc {
+    display:block!important;box-sizing:border-box!important;max-width:640px!important;margin:40px auto 0!important;padding:0!important;overflow:hidden!important;
+    border:0!important;border-radius:22px!important;background:var(--nc-paper)!important;color:var(--nc-ink)!important;box-shadow:none!important;scroll-margin-top:16px!important;
+  }
+  html:not(.dark) body #articleModal .cam-nc {border:1.5px solid var(--nc-band)!important}
+  html body #articleModal .cam-nc-band {
+    display:flex!important;justify-content:space-between!important;gap:12px!important;margin:0!important;padding:13px 18px!important;
+    background:var(--nc-band)!important;border:0!important;border-bottom:2px solid var(--nc-gold)!important;border-radius:0!important;
+    color:var(--nc-cream)!important;font:600 14px/18px Inter,system-ui,sans-serif!important;
+  }
+  html body #articleModal .cam-nc-band > span {color:inherit!important;font:inherit!important}
+  html body #articleModal form.cam-nc-form {
+    display:flex!important;flex-direction:column!important;gap:14px!important;margin:0!important;padding:20px 18px 18px!important;
+    border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  }
+  html body #articleModal .cam-nc-title {
+    margin:0!important;padding:0!important;border:0!important;color:var(--nc-ink)!important;text-align:left!important;text-transform:none!important;text-wrap:balance;
+    font:700 23px/1.25 "Playfair Display",Georgia,serif!important;letter-spacing:-.3px!important;
+  }
+  html body #articleModal .cam-nc-options {display:flex!important;flex-direction:column!important;gap:16px!important;margin:0!important}
+  html body #articleModal .cam-nc [hidden] {display:none!important}
+  html body #articleModal .cam-nc button {
+    box-sizing:border-box!important;min-height:44px!important;margin:0!important;box-shadow:none!important;cursor:pointer!important;
+    font-family:Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;
+  }
+  html body #articleModal .cam-nc button:focus-visible {outline:3px solid var(--nc-gold)!important;outline-offset:2px!important}
+
+  /* Jugadores: nombre y nota. El elegido, en azul marino con la nota dorada. */
+  html body #articleModal .cam-nc-players {display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+  html body #articleModal .cam-nc button.cam-nc-player {
+    display:inline-flex!important;align-items:center!important;gap:7px!important;padding:0 12px!important;
+    border:1.5px solid var(--nc-band)!important;border-radius:14px!important;background:none!important;color:var(--nc-ink)!important;font-size:14px!important;font-weight:500!important;line-height:1.2!important;
+  }
+  html body #articleModal .cam-nc-player > span {color:inherit!important;font:inherit!important}
+  html body #articleModal .cam-nc-player > strong {color:var(--nc-no)!important;font:700 14px/1.2 Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important}
+  html body #articleModal .cam-nc button.cam-nc-player[aria-pressed="true"] {background:var(--nc-navy)!important;border-color:var(--nc-navy)!important;color:var(--nc-cream)!important}
+  html body #articleModal .cam-nc-player[aria-pressed="true"] > strong {color:var(--nc-gold)!important}
+  html body #articleModal .cam-nc button.cam-nc-more {
+    padding:0 10px!important;border:0!important;background:none!important;color:var(--nc-band)!important;font-size:14px!important;font-weight:600!important;text-decoration:underline!important;text-underline-offset:4px!important;
+  }
+  html body #articleModal .cam-nc-stepper {
+    scroll-margin:16px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:14px 0 0!important;border-top:1.5px dotted #c4ad7c!important;border-radius:0!important;
+  }
+  html body #articleModal .cam-nc-note {display:flex!important;flex-direction:column!important;gap:2px!important}
+  html body #articleModal .cam-nc-note > span {color:var(--nc-muted)!important;font:400 14px/1.3 Inter,system-ui,sans-serif!important}
+  html body #articleModal .cam-nc-note > strong {color:var(--nc-ink)!important;font:700 28px/1.1 "Playfair Display",Georgia,serif!important;font-variant-numeric:lining-nums!important}
+  html body #articleModal .cam-nc-note.is-mine {align-items:center!important;min-width:78px!important}
+  html body #articleModal .cam-nc-note.is-mine > strong {color:var(--nc-no)!important}
+  html body #articleModal .cam-nc-controls {display:flex!important;align-items:center!important;gap:10px!important}
+  html body #articleModal .cam-nc button.cam-nc-step {
+    flex:0 0 48px!important;width:48px!important;height:48px!important;padding:0!important;border:0!important;border-radius:24px!important;
+    background:var(--nc-gold)!important;color:var(--nc-navy)!important;font-size:24px!important;font-weight:500!important;line-height:1!important;touch-action:manipulation!important;
+  }
+
+  /* Dos respuestas: la idea que se discute y los mismos botones que en Inicio. */
+  html body #articleModal .cam-nc-thesis {margin:-4px 0 0!important;padding:0!important;color:var(--nc-muted)!important;font:italic 500 17px/1.4 "Playfair Display",Georgia,serif!important;text-wrap:pretty}
+  html body #articleModal .cam-nc-sides {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  html body #articleModal .cam-nc button.cam-nc-side {
+    min-height:48px!important;padding:8px 6px!important;border:1.5px solid transparent!important;border-radius:14px!important;color:var(--nc-cream)!important;font-size:15px!important;font-weight:700!important;line-height:1.2!important;text-align:center!important;
+  }
+  html body #articleModal .cam-nc button.cam-nc-side:first-child {background:var(--nc-no)!important}
+  html body #articleModal .cam-nc button.cam-nc-side:last-child {background:var(--nc-band)!important}
+  html body #articleModal .cam-nc-sides:has([aria-pressed="true"]) button.cam-nc-side[aria-pressed="false"] {background:none!important;border-color:var(--nc-band)!important;color:var(--nc-ink)!important}
+
+  html body #articleModal .cam-nc-label {display:block!important;margin:0 0 -6px!important;color:var(--nc-ink)!important;font:600 15px/1.35 Inter,system-ui,sans-serif!important}
+  html body #articleModal .cam-nc textarea.cam-nc-field {
+    box-sizing:border-box!important;display:block!important;width:100%!important;min-height:76px!important;max-height:220px!important;margin:0!important;padding:12px 14px!important;
+    border:1.5px solid var(--nc-band)!important;border-radius:14px!important;background:#fffbf4!important;color:var(--nc-ink)!important;box-shadow:none!important;
+    font:400 16px/1.45 Inter,system-ui,sans-serif!important;resize:none!important;
+  }
+  html body #articleModal .cam-nc-field::placeholder {color:var(--nc-muted)!important;opacity:1!important}
+  html body #articleModal .cam-nc-field:focus {outline:2px solid var(--nc-gold)!important;outline-offset:1px!important}
+  html body #articleModal .cam-nc-foot {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+  html body #articleModal .cam-nc p.cam-nc-status {
+    flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:var(--nc-muted)!important;font:400 13px/1.4 Inter,system-ui,sans-serif!important;overflow-wrap:anywhere!important;
+  }
+  html body #articleModal .cam-nc p.cam-nc-status.is-error {color:var(--nc-no)!important;font-weight:600!important}
+  html body #articleModal .cam-nc button.cam-nc-send {flex:none!important;padding:0 20px!important;border:0!important;border-radius:22px!important;background:var(--nc-band)!important;color:var(--nc-cream)!important;font-size:15px!important;font-weight:600!important;line-height:1!important}
+  html body #articleModal .cam-nc button.cam-nc-send:disabled {opacity:.6!important;cursor:default!important}
+
+  /* ---------- Me gusta y compartir: una línea tranquila ---------- */
+  html body #articleModal .ae-article-scroll div.ae-article-actions {
+    display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:4px 8px!important;max-width:640px!important;margin:14px auto 0!important;padding:0!important;border:0!important;background:none!important;
+  }
+  html body #articleModal .ae-article-scroll button.ae-article-action {
+    display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;position:relative!important;
+    width:auto!important;min-width:0!important;min-height:48px!important;height:auto!important;padding:0 16px!important;border:0!important;border-radius:24px!important;background:none!important;box-shadow:none!important;color:var(--nc-page-ink)!important;
+  }
+  html body #articleModal .ae-article-scroll button.ae-article-action i {position:static!important;margin:0!important;color:var(--nc-action)!important;font-size:18px!important}
+  html body #articleModal .ae-article-scroll button.ae-article-action .ae-action-label {margin:0!important;color:inherit!important;font:500 15px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:normal!important}
+  html body #articleModal .ae-article-scroll button#modalLikeBtn .ae-like-count {
+    position:static!important;order:3!important;display:inline!important;width:auto!important;min-width:0!important;height:auto!important;padding:0!important;border:0!important;background:none!important;color:var(--nc-page-muted)!important;font:600 15px/1.2 Inter,system-ui,sans-serif!important;
+  }
+  html body #articleModal .ae-article-scroll button.ae-article-action:focus-visible {outline:2px solid var(--nc-action)!important;outline-offset:-2px!important}
+
+  /* ---------- La conversación: una sola lista ---------- */
+  html body #articleModal .ae-article-scroll section.ae-conversation {display:block!important;max-width:640px!important;margin:34px auto 0!important;padding:0!important;border:0!important}
+  html body #articleModal .ae-article-scroll h2.cam-nc-heading {
+    display:flex!important;align-items:baseline!important;gap:10px!important;margin:0 0 12px!important;padding:0!important;color:var(--nc-page-ink)!important;font:700 24px/1.25 "Playfair Display",Georgia,serif!important;letter-spacing:-.4px!important;text-transform:none!important;
+  }
+  html body #articleModal .cam-nc-heading #modalCommentCount {display:inline!important;width:auto!important;min-width:0!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:var(--nc-page-muted)!important;font:600 16px/1 Inter,system-ui,sans-serif!important}
+  html body #articleModal .cam-nc-heading #modalCommentCount[hidden] {display:none!important}
+  html body #articleModal .ae-article-scroll #modalCommentsList {display:block!important;margin:0!important;color:var(--nc-page-muted)!important;font:400 15px/1.55 Inter,system-ui,sans-serif!important}
+  html body #articleModal .ae-article-scroll #modalCommentsList > p {margin:0!important;padding:0!important;border:0!important;background:none!important;color:var(--nc-page-muted)!important;font:400 16px/1.55 Inter,system-ui,sans-serif!important;text-align:left!important}
+  html body #articleModal .cam-nc-order {display:flex!important;gap:18px!important;margin:-4px 0 6px!important}
+  html body #articleModal #modalCommentsList .cam-nc-order button {min-height:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--nc-page-muted)!important;font:600 14px/1.3 Inter,system-ui,sans-serif!important;cursor:pointer!important}
+  html body #articleModal #modalCommentsList .cam-nc-order button[aria-pressed="true"] {color:var(--nc-action)!important;text-decoration:underline 2px!important;text-underline-offset:7px!important}
+  html body #articleModal #modalCommentsList .rcm-comment {
+    margin:0!important;padding:16px 0 6px!important;border:0!important;border-top:1px solid var(--nc-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--nc-page-ink)!important;
+  }
+  html body #articleModal #modalCommentsList .cam-nc-comments > .rcm-comment:first-child {border-top:0!important;padding-top:4px!important}
+  html body #articleModal #modalCommentsList .rcm-comment.rcm-reply {margin:14px 0 0!important;padding:0 0 0 14px!important;border-top:0!important;border-left:2px solid var(--nc-line)!important}
+  html body #articleModal #modalCommentsList .rcm-comment .rcm-row {display:flex!important;align-items:center!important;gap:4px 10px!important;margin:0!important;padding:0!important}
+  html body #articleModal #modalCommentsList .rcm-comment .rcm-row strong {color:var(--nc-page-ink)!important;font:700 15px/1.3 Inter,system-ui,sans-serif!important}
+  html body #articleModal #modalCommentsList .rcm-comment time {color:var(--nc-page-muted)!important;font:400 14px/1.3 Inter,system-ui,sans-serif!important}
+  html body #articleModal #modalCommentsList .rcm-comment-body {margin:6px 0 4px!important;padding:0!important;color:var(--nc-page-ink)!important;font:400 16px/1.55 Inter,system-ui,sans-serif!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+  html body #articleModal #modalCommentsList .rcm-comment .rcm-row > button {
+    min-height:44px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:var(--nc-page-muted)!important;font:600 14px/1.2 Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;cursor:pointer!important;
+  }
+  html body #articleModal #modalCommentsList .rcm-comment .rcm-row > button:first-child {margin-left:-8px!important}
+  html body #articleModal #modalCommentsList .rcm-comment .rcm-row > button[aria-expanded] {margin-left:auto!important;margin-right:-8px!important;color:var(--nc-action)!important}
+  html body #articleModal #modalCommentsList .rcm-comment .rcm-row > button[aria-pressed="true"] {color:var(--nc-action)!important}
+  html body #articleModal #modalCommentsList .rcm-comment button:focus-visible {outline:2px solid var(--nc-action)!important;outline-offset:-2px!important}
+  html body #articleModal #modalCommentsList form[data-reply]:not([hidden]) {display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:10px!important;margin:6px 0 0!important;padding:0!important;border:0!important;background:none!important}
+  html body #articleModal #modalCommentsList form[data-reply] textarea {box-sizing:border-box!important;width:100%!important;margin:0!important;padding:12px 14px!important;border:1.5px solid var(--nc-line)!important;border-radius:14px!important;background:var(--nc-card)!important;color:var(--nc-card-ink)!important;font:400 16px/1.45 Inter,system-ui,sans-serif!important}
+  html body #articleModal #modalCommentsList form[data-reply] button {min-height:44px!important;padding:0 18px!important;border:0!important;border-radius:22px!important;background:var(--nc-gold)!important;color:var(--nc-navy)!important;font:600 14px/1 Inter,system-ui,sans-serif!important}
+
+  /* ---------- Sigue leyendo: una sola noticia, con la foto entera ---------- */
+  html body #articleModal .ae-article-scroll #relatedStoriesSection {max-width:640px!important;margin:34px auto 0!important;padding:0!important;border:0!important}
+  html body #articleModal .ae-article-scroll #relatedStoriesSection.hidden {display:none!important}
+  html body #articleModal #relatedStoriesHeading {display:block!important;margin:0 0 12px!important;color:var(--nc-page-ink)!important;font:700 24px/1.25 "Playfair Display",Georgia,serif!important;letter-spacing:-.4px!important}
+  html body #articleModal #relatedStoriesHeading::after {content:none!important}
+  html body #articleModal #relatedStoriesList {display:block!important}
+  html body #articleModal #relatedStoriesList button.cam-related-item {
+    display:block!important;width:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;border:1px solid var(--nc-line)!important;border-radius:22px!important;background:var(--nc-card)!important;color:var(--nc-card-ink)!important;text-align:left!important;
+  }
+  html body #articleModal #relatedStoriesList button.cam-related-item.has-thumb {display:flex!important;flex-direction:column-reverse!important;align-items:stretch!important}
+  html body #articleModal #relatedStoriesList .cam-related-figure {display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;border:0!important;border-radius:0!important}
+  html body #articleModal #relatedStoriesList img.cam-related-thumb {border-radius:0!important;filter:none!important}
+  html body #articleModal #relatedStoriesList .cam-related-text {display:grid!important;gap:6px!important;padding:16px 18px 18px!important}
+  html body #articleModal #relatedStoriesList .cam-related-kicker {display:none!important}
+  html body #articleModal #relatedStoriesList h3.cam-related-title {color:var(--nc-card-ink)!important;font:700 20px/1.3 "Playfair Display",Georgia,serif!important}
+  html body #articleModal #relatedStoriesList .cam-related-meta {color:var(--nc-page-muted)!important;font:400 14px/1.35 Inter,system-ui,sans-serif!important}
+  html body #articleModal .ae-article-scroll .ae-article-all-news-footer {display:flex!important;justify-content:center!important;margin:10px auto 0!important;padding:0!important;border:0!important}
+  html body #articleModal .ae-article-scroll button#aeArticleAllNewsCta {width:auto!important;min-height:48px!important;padding:0 14px!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--nc-action)!important;font:600 15px/1.3 Inter,system-ui,sans-serif!important}
+
+  @media (max-width:760px) {
+    /* La ficha (sección y tiempo de lectura) se queda en ordenador; en el teléfono solo alargaba el final. */
+    html body #articleModal .cam-chronicle-aside {display:none!important}
+    /* En el teléfono «Compartir» ya trae copiar el enlace. */
+    html body #articleModal .ae-article-scroll button.ae-article-copy {display:none!important}
+    html body #articleModal .ae-article-toolbar {padding-right:114px!important}
+    html body #articleModal button.ae-article-floating-close {height:44px!important;border-radius:22px!important;padding:0 11px!important;border-color:var(--nc-gold)!important;background:var(--nc-navy)!important;color:var(--nc-gold)!important}
+  }
+  @media (min-width:761px) {
+    html body #articleModal #relatedStoriesList button.cam-related-item.has-thumb {display:grid!important;grid-template-columns:minmax(0,1fr) 256px!important;align-items:center!important}
+  }
+}

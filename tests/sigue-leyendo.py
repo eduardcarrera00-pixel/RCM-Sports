@@ -1,6 +1,6 @@
 """«Sigue leyendo» del lector (página completa, Chromium + Supabase falso, sin red).
-Lista de crónica sin cajas: filetes finos, antetítulo, titular en serif, fecha y
-lectura, miniatura con el encuadre guardado. 390 y 1280 px, día y noche.
+Una sola historia de la misma sección (23 dic 2026): tarjeta plana, foto entera, titular,
+fecha y lectura; solo texto si la foto falla. 390 y 1280 px, día y noche.
 Uso: python3 -B tests/sigue-leyendo.py [--shots DIR]
 """
 import importlib.util, json, pathlib, sys
@@ -67,33 +67,17 @@ ESTADO = """() => [...document.querySelectorAll('#relatedStoriesList > .cam-rela
 
 def comprobar(page, width, dark):
     items = page.evaluate(ESTADO)
-    assert [i['title'] for i in items] == ['El guardián olvidado', LARGO], items
-    for i in items:
-        # Sin cajas ni píldoras: filete y fondo del papel.
-        assert i['bg'] == 'rgba(0, 0, 0, 0)', i
-        assert i['radius'] == '0px', i
-        assert i['kicker'] == 'Fútbol', i
-        assert i['meta'].endswith('min de lectura') and '2026' in i['meta'], i
-        assert i['titleColor'] == ('rgb(241, 231, 216)' if dark else 'rgb(40, 59, 72)'), i
-    guardian, largo = items
-    side = 88 if width > 760 else 76
-    assert guardian['hasThumb'] and guardian['thumb']['loaded'], guardian
-    assert (guardian['thumb']['w'], guardian['thumb']['h']) == (side - 2, side - 2), guardian
-    assert guardian['thumb']['fit'] == 'cover' and guardian['thumb']['radius'] == '0px', guardian
-    # El encuadre guardado manda en una miniatura cuadrada (recorte grande).
-    assert guardian['thumb']['focus'] == '98% 50%', guardian
-    # Foto que no carga: la historia queda solo con texto, a todo el ancho.
-    assert not largo['hasThumb'] and largo['thumb'] is None, largo
-    # Titular largo: tres líneas y puntos suspensivos, nunca más alto.
-    assert largo['titleLines'] == 3 and largo['titleClipped'], largo
+    assert [i['title'] for i in items] == ['El guardián olvidado'], items   # una sola lectura siguiente
+    guardian = items[0]
+    # La tarjeta plana de Inicio, con la foto entera (16:9) en vez de un recorte cuadrado.
+    assert guardian['bg'] == ('rgb(2, 27, 67)' if dark else 'rgb(255, 251, 244)') and guardian['radius'] == '22px', guardian
+    assert guardian['meta'].endswith('min de lectura') and '2026' in guardian['meta'], guardian
+    assert guardian['titleColor'] == ('rgb(243, 235, 221)' if dark else 'rgb(2, 27, 67)'), guardian
+    assert guardian['hasThumb'] and guardian['thumb']['loaded'] and guardian['thumb']['fit'] == 'cover', guardian
+    assert abs(guardian['thumb']['w'] / guardian['thumb']['h'] - 16 / 9) < .03, guardian
+    # Un recorte pequeño se reparte a los dos lados; el encuadre guardado manda en los grandes.
+    assert guardian['thumb']['focus'], guardian
     assert not guardian['titleClipped'], guardian
-    if width > 760:
-        assert guardian['y'] == largo['y'], 'En ordenador van lado a lado'
-        assert largo['borderLeft'] == '1px', largo
-    else:
-        assert largo['y'] > guardian['y'] and guardian['w'] == largo['w'], items
-    # El título de la sección lleva su filete hasta el margen.
-    assert page.eval_on_selector('#relatedStoriesHeading', "el=>parseFloat(getComputedStyle(el,'::after').width)") > 24
     assert page.eval_on_selector('#articleModal .ae-article-scroll', 'el=>el.scrollWidth <= el.clientWidth + 1')
 
 
@@ -111,12 +95,16 @@ def run():
                     # Tocar una historia abre esa crónica.
                     page.locator('#relatedStoriesList .cam-related-item').first.click()
                     page.wait_for_function("document.getElementById('modalTitle').textContent.includes('El guardián olvidado')", timeout=5000)
+                    # Foto que no carga: solo texto, titular a tres líneas como mucho.
+                    page.evaluate(f"articles.splice(articles.findIndex(a => a.id === {json.dumps(ARTICULOS[1]['id'])}), 1); openArticleModal({json.dumps(ARTICULOS[0]['id'])})")
+                    page.wait_for_function("document.querySelector('#relatedStoriesList .cam-related-item:not(.has-thumb)')", timeout=5000)
+                    largo = page.evaluate(ESTADO)[0]
+                    assert largo['title'] == LARGO and largo['thumb'] is None and largo['titleLines'] == 3 and largo['titleClipped'], largo
                     # Sin otras noticias de la misma sección, no hay «Sigue leyendo».
                     abrir(page, ARTICULOS[3]['id'])
                     assert not page.locator('#relatedStoriesSection').is_visible()
                 assert not page.errors, page.errors
-    print('PASS: «Sigue leyendo» sin cajas (filetes, antetítulo, titular a 3 líneas, fecha y lectura, '
-          'miniatura con encuadre o solo texto si la foto falla), 390/1280 px, día y noche, abre la crónica, oculto sin historias.')
+    print('PASS: «Sigue leyendo» con una sola historia (tarjeta plana, foto entera o solo texto), 390/1280 px, día y noche; abre la crónica; oculto sin historias.')
 
 
 if __name__ == '__main__':

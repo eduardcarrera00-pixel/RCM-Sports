@@ -260,6 +260,7 @@
     const first = /^(\p{Lu}\p{Ll}+)\s+\p{Lu}\p{Ll}/u.exec(String(a.author || '').trim())?.[1];
     return { q: first ? '¿Estás de acuerdo con ' + first + '?' : '¿Estás de acuerdo?', yes: ['De acuerdo', 'Estoy de acuerdo porque…'], no: ['No lo veo así', 'No lo veo así porque…'] };
   }
+  window.camNewsAsk = newsAsk;   // la misma pregunta al final de la noticia (cam-nota-cierre.js)
   const signedUser = () => (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
   // La barra de abajo y el teclado tapan el final de la pantalla: el cuadro debe quedar por encima.
   function clearOfNav(box) {

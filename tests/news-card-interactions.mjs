@@ -133,15 +133,15 @@ mobileCard.querySelector('.cam-hj-news-open').click();
 assert.equal(opens.at(-1).id,'news-a');
 assert.equal(mobileCard.querySelector('[data-cam-news-comments] span').textContent,'205');
 
-w.document.body.insertAdjacentHTML('beforeend','<div id="articleModal"><section class="ae-conversation"><div id="commentAuthStatus"></div><textarea id="commentText"></textarea></section></div>');
+w.document.body.insertAdjacentHTML('beforeend','<div id="articleModal"><section id="camNotaCierre"><textarea id="commentText"></textarea><p id="commentAuthStatus"></p></section></div>');
 let jumps=0;
-w.document.querySelector('.ae-conversation').scrollIntoView=()=>jumps++;
+w.document.querySelector('#camNotaCierre').scrollIntoView=()=>jumps++;
 context.activeModalArticleId='news-a';
 context.focusArticleComments('news-a');
 assert.equal(w.document.activeElement.id,'commentText');
 context.currentUser=null;
 context.focusArticleComments('news-a');
-assert.equal(w.document.activeElement.id,'commentAuthStatus');
+assert.equal(w.document.activeElement.id,'commentText','La cuenta se pide al publicar, no antes');
 context.activeModalArticleId='another-story';
 context.focusArticleComments('news-a');
 assert.equal(jumps,2,'A stale animation frame cannot move a different article');

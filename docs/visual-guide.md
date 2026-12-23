@@ -1052,3 +1052,16 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 - Encabezados de las filas sin caja (icono, título, frase y «Ver todos ›»). Tarjetas más bajas: escudos de 40 px, título en 2 líneas, sin extracto; la liga junto al autor solo si la cabeza no la dice. Sellados sin comentarios: «¿Lo viste venir? Comenta ›».
 - «Esperan tu veredicto» como las filas: escudos en pequeño, Take sin la fecha, autor y día, botones «Sí, pasó» / «No pasó».
 - Orden: Se está debatiendo → Laureles → Columnas caídas → Esperan tu veredicto → La Hemeroteca.
+
+## El final de las noticias · 23 dic 2026
+
+- Orden: la nota → el boleto «Tu turno» → Me gusta y Compartir → «La conversación» → una sola lectura siguiente → «Todas las noticias».
+- **Boleto** (`#camNotaCierre`, `assets/cam-nota-cierre.js` y `.css`): la misma pieza que Inicio. La pregunta sale de la propia nota, sin campos nuevos:
+  - Notas de un partido (tres o más «Nombre: 8.5.» en negrita): se elige jugador y se sube o baja su nota de medio en medio. De entrada salen las tres notas más altas y las tres más bajas; «Ver los N» abre el resto.
+  - Power Rankings: «¿A quién moverías de puesto?». Se toca un equipo y se sube o baja, del 1.º a «Fuera» del top. Salen los cinco primeros y «Ver los 10». Entiende también los rankings antiguos, sin marcas.
+  - Si la última línea es solo una pregunta, pasa a ser el título del boleto y no se repite en el texto.
+  - Las demás: la idea que se discute (el titular entre comillas) con la pregunta y las dos respuestas de Inicio (`window.camNewsAsk`).
+- Se publica un comentario normal con la respuesta delante («Anthony Gordon: 7 en vez de 5.5. …»). La cuenta se pide al publicar y lo escrito se queda, también al cambiar de noticia.
+- **La conversación**: una lista, de lo nuevo a lo antiguo. «Recientes / Más apoyados» aparece desde diez comentarios. No hay bloque de «Más cuestionados».
+- El lector usa los colores planos de Inicio (`--cam-marble-*` en `ae-chronicle-marble.css`). En el teléfono no salen la ficha de sección y tiempo de lectura ni «Copiar enlace» (lo trae Compartir); en ordenador siguen.
+- Pruebas: `python3 -B tests/nota-cierre.py`, `sigue-leyendo.py`, `chronicle-reader.py`.

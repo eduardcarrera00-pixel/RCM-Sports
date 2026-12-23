@@ -60,7 +60,7 @@ def run():
         assert entradilla.is_visible() and 'derrota' in entradilla.inner_text()
 
         # Papel de mármol, no el blanco de Tailwind.
-        assert fondo(page, '#articleModal > .ae-article-panel') == 'rgb(244, 241, 233)'
+        assert fondo(page, '#articleModal > .ae-article-panel') == 'rgb(243, 235, 221)'
         # Capitular: el primer párrafo arranca con una letra de dos líneas.
         assert page.eval_on_selector(
             '#modalBody > p:first-child',
@@ -79,8 +79,8 @@ def run():
         page.wait_for_timeout(600)
         assert page.eval_on_selector('#modalBody h2:nth-of-type(1)', 'el=>true')
 
-        # La columna de abajo comparte el papel: nada de cajas blancas sueltas.
-        assert fondo(page, '#articleModal .ae-article-action') == 'rgb(236, 231, 219)'
+        # Me gusta y compartir, sin cajas (23 dic 2026).
+        assert fondo(page, '#articleModal .ae-article-action') == 'rgba(0, 0, 0, 0)'
 
         if SHOTS:
             page.screenshot(path=f'{SHOTS}/cronica-marmol-1280-dia.png')
@@ -96,22 +96,22 @@ def run():
     with fp.full_page(fake_js=FAKE, width=1280, height=900, dark=True) as page:
         page.route('https://img.test/**', lambda r: r.fulfill(status=200, content_type='image/webp', body=IMG))
         abrir(page, ARTICULOS[0]['id'])
-        assert fondo(page, '#articleModal > .ae-article-panel') == 'rgb(20, 39, 51)'
+        assert fondo(page, '#articleModal > .ae-article-panel') == 'rgb(6, 20, 38)'
         assert page.locator('#camChronicleIndexBlock').is_visible()
         if SHOTS:
             page.screenshot(path=f'{SHOTS}/cronica-marmol-1280-noche.png')
         assert not page.errors, page.errors
 
-    # Móvil: una sola columna, notas al pie de la crónica y sin desbordes.
+    # Móvil: una sola columna, sin la ficha al pie (23 dic 2026) y sin desbordes.
     with fp.full_page(fake_js=FAKE, width=390, height=844) as page:
         page.route('https://img.test/**', lambda r: r.fulfill(status=200, content_type='image/webp', body=IMG))
         abrir(page, ARTICULOS[0]['id'])
         assert page.eval_on_selector('#articleModal .cam-chronicle-layout',
                                      "el=>getComputedStyle(el).display") == 'block'
-        notas = page.locator('#articleModal .cam-chronicle-aside')
+        assert not page.locator('#articleModal .cam-chronicle-aside').is_visible()
+        cierre = page.locator('#camNotaCierre')
         cuerpo = page.locator('#modalBody')
-        assert notas.is_visible()
-        assert notas.bounding_box()['y'] > cuerpo.bounding_box()['y']
+        assert cierre.is_visible() and cierre.bounding_box()['y'] > cuerpo.bounding_box()['y']
         assert page.eval_on_selector('#articleModal .ae-article-scroll',
                                      'el=>el.scrollWidth <= el.clientWidth + 1')
         if SHOTS:

@@ -2,22 +2,23 @@
    Boceto 03: barra azul con la marca, papel claro, línea de bronce y
    columna de notas a la derecha. Día y noche. */
 html body #articleModal {
-  --cam-marble-paper:#f4f1e9;
-  --cam-marble-ink:#283b48;
-  --cam-marble-muted:#596b72;
-  --cam-marble-rule:#cbbda9;
-  --cam-marble-bronze:#80583d;
-  --cam-marble-header:#284a71;
-  --cam-marble-surface:#ece7db;
+  /* 23 dic 2026: los colores planos de Inicio unificado. */
+  --cam-marble-paper:#f3ebdd;
+  --cam-marble-ink:#021b43;
+  --cam-marble-muted:#465f73;
+  --cam-marble-rule:#d9cbae;
+  --cam-marble-bronze:#7a5229;
+  --cam-marble-header:#0f3566;
+  --cam-marble-surface:#fffbf4;
 }
 html.dark body #articleModal {
-  --cam-marble-paper:#142733;
-  --cam-marble-ink:#f1e7d8;
-  --cam-marble-muted:#c4c9c5;
-  --cam-marble-rule:#536773;
-  --cam-marble-bronze:#d6ab7b;
-  --cam-marble-header:#1c2d40;
-  --cam-marble-surface:#193141;
+  --cam-marble-paper:#061426;
+  --cam-marble-ink:#f3ebdd;
+  --cam-marble-muted:#b9c6d6;
+  --cam-marble-rule:#1d3557;
+  --cam-marble-bronze:#fabc55;
+  --cam-marble-header:#021b43;
+  --cam-marble-surface:#021b43;
 }
 html body #articleModal>.ae-article-panel {
   max-width:1050px!important;
