@@ -1,5 +1,21 @@
 # AE SPORTS · Guía visual v1
 
+### Notificaciones: dos columnas · 23 dic 2026
+
+Pedido de Eduard: más bonitas y en dos barras, las respuestas a la izquierda y las reacciones a la derecha.
+Sustituye a la nota del 3 dic, cuya versión en columnas quedaba apilada por otra hoja de estilo.
+
+- **Dos columnas siempre**, también en el teléfono, y cada una se desplaza por su cuenta. Respuestas es la más ancha.
+  Banda azul con filete dorado; colores planos `--av-*`, de día y de noche; Playfair e Inter; nada por debajo de 13 px.
+- **Respuestas:** el título de la publicación una sola vez y debajo quién contestó y **lo que escribió**. Tres a la vista
+  y «Ver N más». Si el texto no llega, «Te respondió.».
+- **Reacciones:** sumadas por publicación, con el número en grande: corazón para «me gusta», pulgar para los votos
+  (arriba, a favor; abajo y en teja, en contra), y quiénes.
+- **Nuevo** = fondo propio y un punto dorado mientras el panel está abierto. Al abrir, el foco va al título, sin aro en la ×.
+- **Dónde:** hoja desde abajo en el teléfono; panel lateral de 660 px en el ordenador. La campana sigue en el perfil propio.
+- Pinta `ae-notifications.js`; estilos en `cam-avisos.css` (capa cam-display-clarity). Sin cambios en la base de datos.
+- Prueba: `python3 -B tests/avisos-columnas.py`.
+
 ### «Jala la cuerda» en NFL y Fútbol › Takes · 23 dic 2026
 
 Lo eligió Eduard («Pon el 2 la cuerda») sobre el lienzo «CAM Sports · ¿De qué lado estás?». Sustituye a «Los más
@@ -411,16 +427,6 @@ dorado) y «Subir un Pick» (velo teja). La Actualidad del teléfono va en lista
 miniatura de 64 px, sección encima del titular y «me gusta» y respuestas
 debajo; el ordenador conserva su Actualidad. Pruebas en
 `tests/home-platos-carrusel.py` y `tests/bienvenida.py`.
-
-### Notificaciones con prioridad de lectura · 3 dic 2026
-
-Comentarios a la izquierda y reacciones a la derecha, también en móvil. Los
-comentarios conservan más ancho y texto de lectura grande; las reacciones usan
-tarjetas azules separadas con iconos SVG de like/dislike y etiquetas breves.
-Cada lista conserva su desplazamiento y los estados de lectura. La campana se
-sitúa debajo de cerrar en la cabecera del perfil propio y se oculta en perfiles
-ajenos. Se mantienen los destinos originales de cada notificación.
-
 
 ### Platos separados y clasificación mensual de chefs · 2 dic 2026
 

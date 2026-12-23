@@ -139,7 +139,6 @@ html body>header #readerSession .rcm-username{
   }
 }
 
-
 /* AE SPORTS · Campana de notificaciones, junto a Mi perfil. */
 html body>header #aeNotificationsButton{
   position:relative!important;
@@ -167,16 +166,14 @@ html body>header #aeNotificationsButton{
   transition:color .16s ease!important;
 }
 html body>header #aeNotificationsButton[hidden],
-html body #aeNotificationsBadge[hidden],
-html body #aeNotificationsReadAll[hidden]{
+html body #aeNotificationsBadge[hidden]{
   display:none!important;
 }
 html body>header #aeNotificationsButton:hover,
 html body>header #aeNotificationsButton:focus-visible{
   color:#f1ca96!important;
 }
-html body>header #aeNotificationsButton:focus-visible,
-html body .ae-notifications-dialog button:focus-visible{
+html body>header #aeNotificationsButton:focus-visible{
   outline:2px solid #e7ba78!important;
   outline-offset:3px!important;
 }
@@ -232,161 +229,7 @@ html body>header #aeNotificationsButton #aeNotificationsBadge[hidden]{
 }
 html:not(.dark) body>header #aeNotificationsButton{color:#735035!important;}
 html:not(.dark) body>header #aeNotificationsButton:hover{color:#a26740!important;}
-/* Top-layer modal, not a popup beneath a sticky header. */
-html body #aeNotificationsDialog.ae-notifications-dialog{
-  position:fixed!important;
-  box-sizing:border-box!important;
-  width:min(460px,calc(100vw - 28px))!important;
-  max-width:460px!important;
-  max-height:min(82dvh,650px)!important;
-  height:auto!important;
-  margin:auto!important;
-  padding:0!important;
-  overflow-y:auto!important;
-  overscroll-behavior:contain;
-  border:1px solid #b68e6c!important;
-  border-radius:0!important;
-  background:#102a39!important;
-  color:#f4e5d6!important;
-  box-shadow:0 22px 65px rgba(1,14,24,.48)!important;
-  z-index:9999!important;
-}
-html body #aeNotificationsDialog:not([open]){display:none!important;}
-html body #aeNotificationsDialog::backdrop{
-  background:rgba(3,16,26,.7);
-  backdrop-filter:blur(4px);
-}
-html body .ae-notifications-heading{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:12px!important;
-  padding:17px 19px!important;
-  border-bottom:1px solid rgba(209,173,137,.25)!important;
-  background:linear-gradient(120deg,#17384a,#23465a)!important;
-}
-html body .ae-notifications-eyebrow{
-  font:800 9px/1.2 Inter,system-ui,sans-serif!important;
-  color:#dfb48d!important;
-  letter-spacing:.12em!important;
-}
-html body .ae-notifications-heading h2{
-  margin:3px 0 0!important;
-  color:#fff0df!important;
-  font:600 27px/1.1 Newsreader,Georgia,serif!important;
-}
-html body #aeNotificationsClose{
-  flex:0 0 auto!important;
-  width:34px!important;
-  height:34px!important;
-  padding:0!important;
-  border:1px solid rgba(218,187,154,.35)!important;
-  border-radius:0!important;
-  background:rgba(13,38,52,.7)!important;
-  color:#fff0df!important;
-  font:400 26px/1 Inter,system-ui,sans-serif!important;
-  cursor:pointer;
-}
-html body .ae-notifications-toolbar{
-  display:flex!important;
-  flex-wrap:wrap!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:8px!important;
-  padding:9px 17px!important;
-  border-bottom:1px solid rgba(209,173,137,.2)!important;
-}
-html body #aeNotificationsStatus{
-  margin:0!important;
-  color:#f1c7a5!important;
-  font:500 11px/1.4 Inter,system-ui,sans-serif!important;
-}
-html body #aeNotificationsReadAll{
-  display:inline-flex;
-  padding:5px 0!important;
-  margin-left:auto!important;
-  border:0!important;
-  background:none!important;
-  color:#ecc69d!important;
-  font:700 11px/1.3 Inter,system-ui,sans-serif!important;
-  text-decoration:underline!important;
-  text-underline-offset:3px!important;
-  cursor:pointer;
-}
-html body .ae-notifications-list{
-  display:flex!important;
-  flex-direction:column!important;
-  gap:0!important;
-  width:100%!important;
-  padding:4px 0 8px!important;
-}
-html body .ae-notification-entry{
-  display:grid!important;
-  grid-template-columns:29px minmax(0,1fr) 7px!important;
-  align-items:center!important;
-  gap:12px!important;
-  width:100%!important;
-  min-height:75px!important;
-  padding:12px 17px!important;
-  margin:0!important;
-  border:0!important;
-  border-bottom:1px solid rgba(176,188,190,.14)!important;
-  border-radius:0!important;
-  background:transparent!important;
-  color:#f4e5d7!important;
-  cursor:pointer;
-  text-align:left!important;
-}
-html body .ae-notification-entry:hover,
-html body .ae-notification-entry:focus-visible{background:#254658!important;}
-html body .ae-notification-entry.is-unread{background:rgba(184,122,72,.13)!important;}
-html body .ae-notification-event-icon{
-  display:flex!important;
-  justify-content:center!important;
-  align-items:center!important;
-  width:28px!important;height:28px!important;
-  border:1px solid rgba(207,163,115,.35)!important;
-  color:#ecc18a!important;
-  font:750 14px/1 Inter,system-ui,sans-serif!important;
-}
-html body .ae-notification-text{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;}
-html body .ae-notification-text strong{
-  color:#f4e6d5!important;
-  font:700 12px/1.4 Inter,system-ui,sans-serif!important;
-  overflow-wrap:anywhere!important;
-}
-html body .ae-notification-text small,
-html body .ae-notification-text time{
-  color:#b9c7c9!important;
-  font:500 11px/1.35 Inter,system-ui,sans-serif!important;
-  overflow-wrap:anywhere!important;
-}
-html body .ae-notification-text time{font-size:10px!important;color:#d6ad89!important;}
-html body .ae-notification-dot{
-  width:7px;height:7px;border-radius:50%;
-  background:transparent;justify-self:center;
-}
-html body .ae-notification-entry.is-unread .ae-notification-dot{background:#e7b77e;}
-html body .ae-notifications-empty{
-  margin:0!important;padding:30px 18px!important;
-  color:#c1ced1!important;
-  font:500 13px/1.5 Inter,system-ui,sans-serif!important;
-  text-align:center!important;
-}
-html:not(.dark) body #aeNotificationsDialog.ae-notifications-dialog{
-  background:#fffaf2!important;
-  color:#284151!important;
-}
-html:not(.dark) body .ae-notification-entry{border-bottom-color:#e3d4c4!important;}
-html:not(.dark) body .ae-notification-entry.is-unread{background:#f8ebd9!important;}
-html:not(.dark) body .ae-notification-entry:hover{background:#f0e4d4!important;}
-html:not(.dark) body .ae-notification-text strong{color:#283f4b!important;}
-html:not(.dark) body .ae-notification-text small{color:#526b77!important;}
-html:not(.dark) body .ae-notification-text time{color:#885c3c!important;}
-html:not(.dark) body .ae-notifications-empty{color:#526b77!important;}
-html:not(.dark) body .ae-notifications-toolbar{border-bottom-color:#e1d3c1!important;}
-html:not(.dark) body #aeNotificationsReadAll{color:#885c3c!important;}
-html:not(.dark) body #aeNotificationsStatus{color:#a34c38!important;}
+/* El panel de avisos vive en cam-avisos.css. */
 @media(max-width:760px){
   html body>header .ae-mobile-header-grid>.ae-header-actions #aeNotificationsButton{
     order:1!important;
@@ -403,128 +246,11 @@ html:not(.dark) body #aeNotificationsStatus{color:#a34c38!important;}
     width:20px!important;height:20px!important;flex-basis:20px!important;
   }
   html body>header #aeNotificationsButton .ae-notifications-caption{font-size:8px!important;}
-  html body #aeNotificationsDialog.ae-notifications-dialog{max-height:85dvh!important;}
 }
 @media(prefers-reduced-motion:reduce){
   html body>header #aeNotificationsButton{transition:none!important;}
 }
 
-/* Dos listados editoriales separados en el panel, sin alterar la campana. */
-html body #aeNotificationsDialog .ae-notifications-groups{
-  display:flex!important;
-  flex-direction:column!important;
-  gap:12px!important;
-  box-sizing:border-box!important;
-  width:100%!important;
-  padding:13px 13px 17px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group{
-  display:block!important;
-  box-sizing:border-box!important;
-  min-width:0!important;
-  overflow:hidden!important;
-  border:1px solid rgba(203,162,122,.29)!important;
-  border-radius:0!important;
-  background:rgba(8,31,44,.46)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:8px!important;
-  box-sizing:border-box!important;
-  min-height:70px!important;
-  padding:13px 15px!important;
-  margin:0!important;
-  border-bottom:1px solid rgba(206,169,135,.24)!important;
-  background:linear-gradient(110deg,rgba(37,74,85,.66),rgba(31,62,75,.35))!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-titles{
-  display:flex!important;
-  flex-direction:column!important;
-  gap:3px!important;
-  min-width:0!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading h3{
-  margin:0!important;
-  padding:0!important;
-  color:#f5e8d9!important;
-  font:600 22px/1.05 Newsreader,Georgia,serif!important;
-  letter-spacing:-.025em!important;
-  text-transform:none!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading p{
-  margin:0!important;
-  color:#b9c8c9!important;
-  font:500 10px/1.35 Inter,system-ui,sans-serif!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-pending{
-  flex:0 0 auto!important;
-  margin:0!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  color:#b7c995!important;
-  font:750 10px/1.2 Inter,system-ui,sans-serif!important;
-  white-space:nowrap!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-list{
-  padding:0!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-row{
-  display:block!important;
-  box-sizing:border-box!important;
-  width:100%!important;
-  min-width:0!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-row:last-child .ae-notification-entry{
-  border-bottom:0!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{
-  padding:11px 13px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-empty{
-  margin:0!important;
-  padding:24px 13px!important;
-  text-align:left!important;
-  font-size:12px!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-group{
-  border-color:#dac5b0!important;
-  background:#fffaf5!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-group-heading{
-  border-bottom-color:#decbb8!important;
-  background:linear-gradient(110deg,#f5e9db,#faf4ea)!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-group-heading h3{
-  color:#304d52!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-group-heading p{
-  color:#62777a!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-group-pending{
-  color:#607c47!important;
-}
-@media(max-width:760px){
-  html body #aeNotificationsDialog .ae-notifications-groups{
-    gap:10px!important;
-    padding:11px 10px 14px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group-heading{
-    min-height:64px!important;
-    padding:12px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group-heading h3{
-    font-size:21px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{
-    padding:11px!important;
-  }
-}
-
-/* 2026-10-17 · Dos columnas, cada una con su propio desplazamiento. */
 html body>header #aeNotificationsButton .ae-notifications-badge{
   top:-1px!important;
   right:0!important;
@@ -556,344 +282,6 @@ html:not(.dark) body>header #aeNotificationsButton .ae-notifications-badge{
 /* Keep the bell completely free of a badge when unread is zero. */
 html body>header #aeNotificationsButton #aeNotificationsBadge[hidden]{
   display:none!important;
-}
-html body #aeNotificationsDialog.ae-notifications-dialog{
-  width:min(840px,calc(100vw - 24px))!important;
-  max-width:840px!important;
-  max-height:90dvh!important;
-}
-html body #aeNotificationsDialog .ae-notifications-groups{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:stretch!important;
-  gap:13px!important;
-  width:100%!important;
-  min-width:0!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group{
-  display:flex!important;
-  flex-direction:column!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:0!important;
-  overflow:hidden!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading{
-  flex:0 0 auto!important;
-  min-height:78px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-list{
-  display:block!important;
-  box-sizing:border-box!important;
-  flex:1 1 auto!important;
-  width:100%!important;
-  min-width:0!important;
-  height:clamp(150px,48dvh,420px)!important;
-  max-height:clamp(150px,48dvh,420px)!important;
-  padding:0!important;
-  margin:0!important;
-  overflow-y:auto!important;
-  overflow-x:hidden!important;
-  overscroll-behavior-y:contain!important;
-  scrollbar-width:thin!important;
-  scrollbar-color:rgba(179,159,131,.65) transparent!important;
-  -webkit-overflow-scrolling:touch;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-list:focus-visible{
-  outline:2px solid #b7c995!important;
-  outline-offset:-2px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{
-  grid-template-columns:27px minmax(0,1fr) 7px!important;
-  gap:10px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text,
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text>*{
-  min-width:0!important;
-  overflow-wrap:anywhere!important;
-}
-/* 2026-10-17 · Avisos: bandeja editorial compacta, cerca del borde superior.
-   Conserva dos listas independientes y los estados de lectura reales. */
-html body #aeNotificationsDialog.ae-notifications-dialog{
-  top:clamp(22px,5.5dvh,56px)!important;
-  bottom:auto!important;
-  left:0!important;
-  right:0!important;
-  width:min(740px,calc(100vw - 28px))!important;
-  max-width:740px!important;
-  max-height:calc(100dvh - clamp(22px,5.5dvh,56px) - 16px)!important;
-  margin:0 auto!important;
-  overflow:hidden!important;
-  box-shadow:0 18px 48px rgba(1,12,20,.38)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-shell{
-  display:flex!important;
-  flex-direction:column!important;
-  min-height:0!important;
-  max-height:inherit!important;
-}
-html body #aeNotificationsDialog .ae-notifications-heading{
-  flex:0 0 auto!important;
-  padding:13px 17px 11px!important;
-  background:radial-gradient(ellipse at 5% 0%,rgba(194,153,101,.19),transparent 55%),
-    linear-gradient(120deg,#17384a,#203b4b)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-eyebrow{
-  font-size:9px!important;
-  letter-spacing:.13em!important;
-}
-html body #aeNotificationsDialog .ae-notifications-heading h2{
-  margin-top:4px!important;
-  font-size:25px!important;
-}
-html body #aeNotificationsDialog #aeNotificationsClose{
-  width:44px!important;
-  height:44px!important;
-  box-shadow:none!important;
-  font-size:24px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-groups{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:stretch!important;
-  align-content:start!important;
-  min-height:0!important;
-  overflow-y:auto!important;
-  gap:10px!important;
-  padding:11px 12px 9px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group{
-  border:1px solid rgba(195,163,132,.32)!important;
-  border-top:2px solid rgba(199,155,106,.66)!important;
-  background:linear-gradient(160deg,rgba(25,57,70,.74),rgba(9,31,43,.56))!important;
-  box-shadow:0 6px 14px rgba(2,13,21,.10)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading{
-  min-height:57px!important;
-  padding:9px 12px 8px!important;
-  gap:2px!important;
-  border-bottom:1px solid rgba(206,169,135,.22)!important;
-  background:linear-gradient(115deg,rgba(193,149,100,.13),rgba(36,71,82,.16))!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading h3{
-  font-size:20px!important;
-  letter-spacing:-.015em!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading p{
-  font-size:11px!important;
-  line-height:1.35!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-list{
-  flex:0 1 auto!important;
-  height:auto!important;
-  max-height:min(40dvh,320px)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{
-  position:relative!important;
-  grid-template-columns:24px minmax(0,1fr) 7px!important;
-  align-items:start!important;
-  gap:8px!important;
-  min-height:68px!important;
-  padding:10px 11px!important;
-  border-bottom:1px solid rgba(173,190,190,.10)!important;
-  transition:background-color .18s ease,box-shadow .18s ease!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-event-icon{
-  width:23px!important;
-  height:23px!important;
-  font-size:12px!important;
-  border-color:rgba(208,170,130,.30)!important;
-  background:rgba(197,160,117,.07)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text{
-  gap:3px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text strong{
-  font-weight:600!important;
-  font-size:11.5px!important;
-  line-height:1.36!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text small{
-  display:-webkit-box!important;
-  -webkit-box-orient:vertical!important;
-  -webkit-line-clamp:2!important;
-  overflow:hidden!important;
-  font-size:10px!important;
-  line-height:1.35!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text time{
-  font-size:10px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry.is-unread{
-  background:linear-gradient(100deg,rgba(193,140,81,.25),rgba(179,125,74,.085))!important;
-  box-shadow:inset 3px 0 0 #d8aa71!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry.is-unread .ae-notification-text strong{
-  color:#fff3df!important;
-  font-weight:800!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry.is-unread .ae-notification-event-icon{
-  border-color:rgba(233,191,140,.68)!important;
-  background:rgba(208,153,89,.20)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry.is-unread .ae-notification-dot{
-  width:8px!important;
-  height:8px!important;
-  background:#efd09a!important;
-  box-shadow:0 0 0 3px rgba(230,181,114,.15)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry:hover,
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry:focus-visible{
-  background:rgba(202,170,132,.19)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-empty{
-  padding:14px 12px!important;
-  font:500 13px/1.5 Inter,system-ui,sans-serif!important;
-}
-html body #aeNotificationsDialog .ae-notifications-footer{
-  display:flex!important;
-  flex:0 0 auto!important;
-  justify-content:space-between!important;
-  align-items:center!important;
-  gap:12px!important;
-  padding:10px 15px 12px!important;
-  border-top:1px solid rgba(195,163,132,.18)!important;
-  background:linear-gradient(180deg,rgba(17,46,60,.30),rgba(17,40,54,.80))!important;
-}
-html body #aeNotificationsDialog #aeNotificationsStatus:empty,
-html body #aeNotificationsDialog .ae-notifications-footer:not(:has(#aeNotificationsStatus:not(:empty), button:not([hidden]))){
-  display:none!important;
-}
-html body #aeNotificationsDialog #aeNotificationsReadAll{
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:7px!important;
-  width:auto!important;
-  min-height:36px!important;
-  padding:7px 11px!important;
-  margin:0 0 0 auto!important;
-  border:1px solid rgba(216,176,134,.48)!important;
-  border-radius:0!important;
-  background:rgba(202,154,102,.10)!important;
-  color:#efd0aa!important;
-  text-decoration:none!important;
-  font:700 11px/1.2 Inter,system-ui,sans-serif!important;
-}
-html body #aeNotificationsDialog #aeNotificationsReadAll::before{
-  content:"✓";
-  font:800 13px/1 Inter,system-ui,sans-serif;
-}
-html body #aeNotificationsDialog #aeNotificationsReadAll:hover{
-  background:rgba(202,154,102,.20)!important;
-}
-html body #aeNotificationsDialog #aeNotificationsReadAll[hidden]{display:none!important;}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-heading{
-  background:radial-gradient(ellipse at 5% 0%,rgba(216,179,130,.23),transparent 55%),
-    linear-gradient(120deg,#f3e8dc,#eadac9)!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-heading h2{color:#304751!important;}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-eyebrow{color:#855b43!important;}
-html:not(.dark) body #aeNotificationsDialog #aeNotificationsClose{
-  color:#405760!important;
-  border-color:#d3bca5!important;
-  background:#fff9f0!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-group{
-  border-color:#d9c5b2!important;
-  border-top-color:#b68562!important;
-  background:#fffaf5!important;
-  box-shadow:0 5px 15px rgba(75,48,29,.07)!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-group-heading{
-  border-bottom-color:#e4d7c9!important;
-  background:linear-gradient(115deg,#f8eee3,#fffaf5)!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-entry.is-unread{
-  background:linear-gradient(105deg,#f7e6d0,#fff2e4)!important;
-  box-shadow:inset 3px 0 0 #a36b43!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-entry.is-unread .ae-notification-text strong{
-  color:#243c48!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-entry.is-unread .ae-notification-dot{
-  background:#9b6239!important;
-  box-shadow:0 0 0 3px rgba(163,107,67,.13)!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-entry:hover,
-html:not(.dark) body #aeNotificationsDialog .ae-notification-entry:focus-visible{
-  background:#f2e5d7!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notifications-footer{
-  border-top-color:#e4d3c0!important;
-  background:linear-gradient(180deg,#fff9f2,#f4eadf)!important;
-}
-html:not(.dark) body #aeNotificationsDialog #aeNotificationsReadAll{
-  color:#79523b!important;
-  background:#fff9f1!important;
-  border-color:#c8a88d!important;
-}
-html:not(.dark) body #aeNotificationsDialog #aeNotificationsReadAll:hover{
-  background:#f2e3d2!important;
-}
-@media(max-width:760px){
-  html body #aeNotificationsDialog.ae-notifications-dialog{
-    top:max(12px,env(safe-area-inset-top))!important;
-    width:calc(100vw - 20px)!important;
-    max-width:calc(100vw - 20px)!important;
-    max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - 12px)!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-heading{
-    padding:10px 12px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-heading h2{
-    font-size:23px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-groups{
-    grid-template-columns:minmax(0,1fr)!important;
-    gap:10px!important;
-    padding:10px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group-heading{
-    flex-direction:column!important;
-    align-items:flex-start!important;
-    min-height:53px!important;
-    gap:1px!important;
-    padding:8px 9px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group-heading h3{
-    font-size:clamp(17px,4.5vw,20px)!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-list{
-    max-height:clamp(110px,26dvh,220px)!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{
-    min-height:64px!important;
-    padding:10px 12px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text strong{
-    font-size:13px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text small,
-  html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text time{
-    font-size:11px!important;
-  }
-  html body #aeNotificationsDialog .ae-notifications-footer{
-    padding:9px 10px 10px!important;
-  }
-  html body #aeNotificationsDialog #aeNotificationsReadAll{
-    min-height:44px!important;
-    padding:8px 10px!important;
-    font-size:10px!important;
-  }
-}
-@layer cam-rounded-editorial {
-  html body #aeNotificationsDialog .ae-notification-entry,
-  html body #aeNotificationsDialog .ae-notifications-group-heading{
-    border-radius:0!important;
-  }
-}
-@media(prefers-reduced-motion:reduce){
-  html body #aeNotificationsDialog .ae-notification-entry{transition:none!important;}
 }
 
 /* AE SPORTS · Detalle de un Pick, una receta deportiva.
@@ -1222,7 +610,6 @@ html:not(.dark) body #cpDialog .ae-cp-detail-conversation .cp-login-to-reply{
 @media(prefers-reduced-motion:reduce){
  html body #cpDialog button{transition:none!important;animation:none!important;}
 }
-
 
 /* 2026-10-17 · Cocina Picks cards: lectura libre, identidad editorial.
    Only actual Pick feed + archive cards are affected, not news or rankings. */
@@ -1653,10 +1040,6 @@ html:not(.dark) body #cpDialog .ae-cp-detail-hero{
   }
 }
 
-/* Keep unread controls usable on phones. */
-html body #aeNotificationsDialog .ae-notifications-footer{flex-wrap:wrap!important;row-gap:5px!important;}
-
-
 /* CAM SPORTS · Acceso clásico editorial 2026-10-20.
    Visual only; the username, password and recovery logic remains untouched. */
 html body #userAuthModal.hidden{display:none!important;}
@@ -1960,7 +1343,6 @@ html:not(.dark) body #userAuthModal #authRecoveryResult button:last-child{color:
   html body #userAuthModal button{transition:none!important;}
 }
 
-
 /* CAM SPORTS · Variante D: pórtico griego, laureles y calidez editorial.
    Estética inspirada en la arquitectura clásica; no modifica las rutinas de acceso. */
 html body #userAuthModal .cam-auth-shell {
@@ -2072,7 +1454,6 @@ html:not(.dark) body #userAuthModal #userAuthForm .space-y-2::before{border-colo
  html body #userAuthModal .cam-auth-story-message{padding-top:18px!important;padding-bottom:14px!important;}
  html body #userAuthModal .cam-auth-heading{min-height:70px!important;}
 }
-
 
 /* CAM SPORTS · Inicio de sesión móvil · 2026-10-20 */
 /* Preserve existing form elements, handlers and day/night themes. */
@@ -2290,119 +1671,4 @@ html:not(.dark) body #userAuthModal .cam-auth-story{
     background-position:center,right center!important;
     background-size:cover,cover!important;
   }
-}
-
-/* 3 dic 2026 · Dos columnas también en móvil; prioridad a los comentarios. */
-html body #aeNotificationsDialog .ae-notifications-groups{
-  display:grid!important;
-  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important;
-  gap:10px!important;
-  align-items:stretch!important;
-  overflow:hidden!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group-heading{
-  min-height:64px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notifications-list{
-  flex:1 1 auto!important;
-  height:min(62dvh,580px)!important;
-  max-height:min(62dvh,580px)!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:7px!important;
-  padding:14px 12px!important;
-}
-html body #aeNotificationsDialog .ae-notification-event-icon svg{
-  width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-event-icon{
-  width:28px!important;height:28px!important;border-radius:50%!important;
-}
-html body #aeNotificationsDialog .ae-notification-event-icon.is-like{
-  color:#a9d7c0!important;background:rgba(104,171,139,.12)!important;border-color:rgba(135,199,167,.35)!important;
-}
-html body #aeNotificationsDialog .ae-notification-event-icon.is-dislike{
-  color:#e4a49a!important;background:rgba(210,123,110,.10)!important;border-color:rgba(222,150,137,.35)!important;
-}
-html body #aeNotificationsDialog .ae-notification-action{
-  font:500 12px/1.4 Inter,system-ui,sans-serif!important;color:#b9c7c9!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text strong{
-  font-size:14px!important;line-height:1.4!important;
-}
-html body #aeNotificationsDialog .is-reactions .ae-notification-action{display:none!important;}
-html body #aeNotificationsDialog .is-reactions .ae-notification-text small{
-  font-size:13px!important;line-height:1.5!important;
-  display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;
-}
-html body #aeNotificationsDialog .is-comments .ae-notification-event-icon{display:none!important;}
-html body #aeNotificationsDialog .is-comments .ae-notification-text small{
-  font:400 16px/1.5 'Libre Baskerville',Georgia,serif!important;
-  color:#e3e8e8!important;display:block!important;overflow:visible!important;-webkit-line-clamp:unset!important;
-  margin-top:5px!important;
-}
-html body #aeNotificationsDialog .ae-notifications-group .ae-notification-text time{
-  font-size:12px!important;margin-top:4px!important;
-}
-html body #aeNotificationsDialog .ae-notification-dot{
-  position:absolute!important;top:12px;right:9px;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-action{color:#566a77!important;}
-html:not(.dark) body #aeNotificationsDialog .is-comments .ae-notification-text small{color:#263f50!important;}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-event-icon.is-like{color:#276e4c!important;background:#e5f2e9!important;border-color:#9dbfac!important;}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-event-icon.is-dislike{color:#9b403b!important;background:#faeae6!important;border-color:#d7aaa1!important;}
-@media(max-width:760px){
-  html body #aeNotificationsDialog .ae-notifications-groups{padding:10px 8px!important;gap:8px!important;}
-  html body #aeNotificationsDialog .ae-notifications-group-heading{min-height:57px!important;padding:10px 8px!important;}
-  html body #aeNotificationsDialog .ae-notifications-group-heading h3{font-size:18px!important;}
-  html body #aeNotificationsDialog .ae-notifications-group-heading p{display:none!important;}
-  html body #aeNotificationsDialog .ae-notifications-group .ae-notification-entry{padding:12px 9px!important;}
-  html body #aeNotificationsDialog .is-reactions .ae-notification-text strong{font-size:13px!important;}
-  html body #aeNotificationsDialog .is-comments .ae-notification-text strong{font-size:14px!important;}
-  html body #aeNotificationsDialog .is-comments .ae-notification-text small{font-size:15px!important;line-height:1.5!important;}
-}
-
-/* Reacciones a la derecha: tarjetas con espacio, icono y acción en una fila. */
-html body #aeNotificationsDialog .is-reactions .ae-notifications-list{
-  padding:10px 8px!important;
-  background:rgba(4,21,35,.16)!important;
-}
-html body #aeNotificationsDialog .is-reactions .ae-notification-row + .ae-notification-row{margin-top:10px!important;}
-html body #aeNotificationsDialog .is-reactions .ae-notification-entry{
-  padding:11px 9px!important;
-  gap:9px!important;
-  border:1px solid rgba(132,165,188,.24)!important;
-  border-bottom:1px solid rgba(132,165,188,.24)!important;
-  background:linear-gradient(145deg,rgba(34,65,87,.85),rgba(16,42,62,.94))!important;
-  box-shadow:0 3px 10px rgba(0,12,24,.12)!important;
-}
-html body #aeNotificationsDialog .ae-notification-reaction-heading{
-  display:flex!important;align-items:center!important;gap:7px!important;
-  min-width:0!important;border-radius:0!important;
-}
-html body #aeNotificationsDialog .is-reactions .ae-notification-event-icon{
-  flex:0 0 28px!important;width:28px!important;height:28px!important;
-}
-html body #aeNotificationsDialog .ae-notification-reaction-label{
-  color:#c1d8df!important;font:650 12px/1.35 Inter,system-ui,sans-serif!important;
-}
-html body #aeNotificationsDialog .ae-notification-reaction-heading:has(.is-dislike) .ae-notification-reaction-label{color:#e3aaa0!important;}
-html body #aeNotificationsDialog .is-reactions .ae-notification-text{gap:7px!important;}
-html body #aeNotificationsDialog .is-reactions .ae-notification-text strong{line-height:1.45!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
-html body #aeNotificationsDialog .is-reactions .ae-notification-text time{margin-top:2px!important;}
-html:not(.dark) body #aeNotificationsDialog .is-reactions .ae-notifications-list{background:#f0f5fa!important;}
-html:not(.dark) body #aeNotificationsDialog .is-reactions .ae-notification-entry{
-  border-color:#c8d7e2!important;background:linear-gradient(145deg,#fff,#edf4fa)!important;
-  box-shadow:0 3px 9px rgba(22,48,70,.06)!important;
-}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-reaction-label{color:#377058!important;}
-html:not(.dark) body #aeNotificationsDialog .ae-notification-reaction-heading:has(.is-dislike) .ae-notification-reaction-label{color:#9b403b!important;}
-@layer cam-rounded-editorial {
-  html body #aeNotificationsDialog .is-reactions .ae-notification-entry{border-radius:13px!important;}
-}
-@media(max-width:380px){
-  html body #aeNotificationsDialog .is-reactions .ae-notification-entry{padding:10px 8px!important;}
-  html body #aeNotificationsDialog .is-reactions .ae-notifications-list{padding:8px 5px!important;}
-  html body #aeNotificationsDialog .ae-notification-reaction-heading{gap:5px!important;}
 }

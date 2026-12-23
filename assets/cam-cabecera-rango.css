@@ -4,8 +4,7 @@
       En la sesión de admin, cam-header-system.css coloca Publicar antes de Salir.
    2. Rango: el icono de siempre (CamLeagues.emblem), sin texto.
    3. Globito con los avisos sin leer sobre el icono de Perfil.
-   4. Campana junto a «Editar perfil» y panel de avisos: hoja desde abajo en el
-      teléfono y panel lateral en el ordenador.
+   4. Campana del perfil propio. El panel de avisos vive en cam-avisos.css.
    Va en la capa cam-header (la primera registrada tras cam-display-clarity)
    con !important: gana a las reglas antiguas de la cabecera y a las esquinas
    globales. Lógica: cam-leagues.js (rango) y ae-notifications.js (avisos). */
@@ -134,55 +133,5 @@
   }
   html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open] > .cam-profile-footer-actions:has(> #camProfileEditOpen:not([hidden]) + #aeNotificationsButton:not([hidden])) > #camProfileShare {
     flex: 1 1 100% !important; width: 100% !important;
-  }
-
-  /* ---------- Panel de avisos: el de siempre, en otro sitio ---------- */
-  html body #aeNotificationsDialog.ae-notifications-dialog .ae-notifications-shell {
-    display: flex !important; flex-direction: column !important;
-    height: 100% !important; max-height: 100% !important; min-height: 0 !important;
-  }
-  html body #aeNotificationsDialog.ae-notifications-dialog .ae-notifications-groups {
-    display: flex !important; flex-direction: column !important;
-    flex: 1 1 auto !important; min-height: 0 !important;
-    overflow-y: auto !important; overscroll-behavior: contain !important;
-  }
-  html body #aeNotificationsDialog.ae-notifications-dialog .ae-notifications-group { flex: 0 0 auto !important; }
-  html body #aeNotificationsDialog.ae-notifications-dialog .ae-notifications-group .ae-notifications-list {
-    height: auto !important; max-height: none !important; overflow: visible !important;
-  }
-  html body #aeNotificationsDialog.ae-notifications-dialog .ae-notifications-footer { flex: 0 0 auto !important; }
-
-  /* Ordenador: panel lateral a la derecha (el teléfono apaisado usa la hoja de abajo). */
-  @media (min-width: 761px) {
-    html body #aeNotificationsDialog.ae-notifications-dialog[open] {
-      position: fixed !important;
-      top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important;
-      width: min(440px, calc(100vw - 48px)) !important; max-width: 440px !important;
-      height: 100dvh !important; max-height: 100dvh !important;
-      margin: 0 !important;
-      border-right: 0 !important;
-      border-radius: 22px 0 0 22px !important;
-      animation: cam-panel-in .26s cubic-bezier(.2, .8, .2, 1) both;
-    }
-  }
-  /* Teléfono: hoja desde abajo. */
-  @media (max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
-    html body #aeNotificationsDialog.ae-notifications-dialog[open] {
-      position: fixed !important;
-      top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important;
-      width: 100% !important; max-width: 100% !important;
-      height: auto !important; max-height: min(88dvh, 760px) !important;
-      margin: 0 !important;
-      border-bottom: 0 !important;
-      border-radius: 22px 22px 0 0 !important;
-      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-      animation: cam-sheet-up .26s cubic-bezier(.2, .8, .2, 1) both;
-    }
-    html body #aeNotificationsDialog.ae-notifications-dialog .ae-notifications-shell { max-height: min(88dvh, 760px) !important; }
-  }
-  @keyframes cam-sheet-up { from { transform: translateY(32px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes cam-panel-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) {
-    html body #aeNotificationsDialog.ae-notifications-dialog[open] { animation: none !important; }
   }
 }

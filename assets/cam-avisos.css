@@ -1,0 +1,115 @@
+/* CAM SPORTS · Notificaciones en dos columnas (23 dic 2026).
+   Respuestas a la izquierda, Reacciones a la derecha, también en el teléfono y
+   cada una con su propio desplazamiento. Mismas reglas que Inicio unificado:
+   banda azul con filete dorado, colores planos, Playfair Display e Inter.
+   El panel se abre desde cualquier sección, así que trae sus colores.
+   Pinta ae-notifications.js. */
+@layer cam-display-clarity {
+  html body #aeNotificationsDialog {
+    --av-page:#f3ebdd; --av-body:#fffbf4; --av-ink:#021b43; --av-muted:#465f73; --av-line:#e3d8c2; --av-action:#7a5229; --av-new:#f5e6c8; --av-down:#9e2a1c;
+    --av-band:#0f3566; --av-band-ink:#f3ebdd; --av-gold:#fabc55; --av-dot:#b4762a;
+  }
+  html.dark body #aeNotificationsDialog {
+    --av-page:#061426; --av-body:#021b43; --av-ink:#f3ebdd; --av-muted:#b9c6d6; --av-line:#1d3557; --av-action:#fabc55; --av-new:#0c2d5a; --av-down:#f2a397; --av-dot:#fabc55;
+  }
+
+  /* ---------- la hoja ---------- */
+  html body #aeNotificationsDialog:not([open]) { display:none!important; }
+  html body #aeNotificationsDialog[open] {
+    position:fixed!important; z-index:9999!important; display:block!important; box-sizing:border-box!important; margin:0!important; padding:0!important; overflow:hidden!important;
+    border:0!important; background:var(--av-page)!important; background-image:none!important; box-shadow:none!important; color:var(--av-ink)!important;
+  }
+  html body #aeNotificationsDialog::backdrop { background:rgba(3,12,24,.72)!important; }
+  /* Teléfono: hoja desde abajo, siempre igual de alta para que nada salte al cargar. */
+  html body #aeNotificationsDialog[open] {
+    top:auto!important; right:0!important; bottom:0!important; left:0!important; width:100%!important; max-width:100%!important;
+    height:min(88dvh,780px)!important; max-height:88dvh!important; border-radius:22px 22px 0 0!important; animation:cam-av-up .26s cubic-bezier(.2,.8,.2,1) both!important;
+  }
+  html body #aeNotificationsDialog[open][data-empty] { height:min(88dvh,400px)!important; }
+  /* Ordenador: panel lateral, con sitio para las dos columnas. */
+  @media (min-width:761px) and (min-height:501px), (min-width:761px) and (hover:hover) {
+    html body #aeNotificationsDialog[open], html body #aeNotificationsDialog[open][data-empty] {
+      top:0!important; right:0!important; bottom:0!important; left:auto!important; width:min(660px,calc(100vw - 48px))!important; max-width:660px!important;
+      height:100dvh!important; max-height:100dvh!important; border-radius:22px 0 0 22px!important; animation-name:cam-av-side!important;
+    }
+  }
+  @keyframes cam-av-up { from { transform:translateY(32px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes cam-av-side { from { transform:translateX(32px); opacity:0; } to { transform:none; opacity:1; } }
+  @media (prefers-reduced-motion:reduce) { html body #aeNotificationsDialog[open] { animation:none!important; } }
+
+  html body #aeNotificationsDialog .ae-notifications-shell { display:flex!important; flex-direction:column!important; box-sizing:border-box!important; height:100%!important; min-height:0!important; padding:0 10px max(10px,env(safe-area-inset-bottom,0px))!important; }
+  html body #aeNotificationsDialog .ae-notifications-heading { display:flex!important; flex:none!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; margin:0!important; padding:12px 0 10px 8px!important; border:0!important; border-radius:0!important; background:none!important; }
+  html body #aeNotificationsDialog #aeNotificationsTitle { margin:0!important; padding:0!important; border:0!important; outline:none!important; color:var(--av-ink)!important; font:700 26px/1.2 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; text-transform:none!important; }
+  html body #aeNotificationsDialog #aeNotificationsClose { display:grid!important; flex:none!important; place-items:center!important; width:44px!important; min-width:44px!important; height:44px!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:50%!important; background:none!important; box-shadow:none!important; color:var(--av-ink)!important; cursor:pointer!important; }
+  html body #aeNotificationsClose svg { display:block!important; width:24px!important; height:24px!important; fill:none!important; stroke:currentColor!important; stroke-width:2!important; stroke-linecap:round!important; }
+
+  /* ---------- las dos columnas ---------- */
+  html body #aeNotificationsList { display:grid!important; flex:1 1 0!important; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)!important; grid-template-rows:minmax(0,1fr)!important; gap:8px!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
+  html body #aeNotificationsList .cam-av-col { display:flex!important; flex-direction:column!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; border:0!important; border-radius:18px!important; background:var(--av-body)!important; box-shadow:none!important; color:var(--av-ink)!important; }
+  html body #aeNotificationsList .cam-av-band { display:flex!important; flex:none!important; align-items:center!important; gap:8px!important; min-height:46px!important; margin:0!important; padding:0 12px!important; border:0!important; border-bottom:2px solid var(--av-gold)!important; border-radius:0!important; background:var(--av-band)!important; color:var(--av-band-ink)!important; }
+  html body #aeNotificationsList .cam-av-band h3 { min-width:0!important; margin:0!important; padding:0!important; border:0!important; color:inherit!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #aeNotificationsList .cam-av-icon { display:block!important; flex:none!important; width:20px!important; height:20px!important; fill:none!important; stroke:var(--av-gold)!important; stroke-width:1.8!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
+  html body #aeNotificationsList .cam-av-scroll { flex:1 1 0!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow-x:hidden!important; overflow-y:auto!important; overscroll-behavior:contain!important; border-radius:0!important; scrollbar-width:thin!important; scrollbar-color:var(--av-line) transparent!important; -webkit-overflow-scrolling:touch; }
+  html body #aeNotificationsList :is(.cam-av-list,.cam-av-items) { display:block!important; margin:0!important; padding:0!important; border-radius:0!important; list-style:none!important; }
+  html body #aeNotificationsList :is(.cam-av-group,.cam-av-row) { display:block!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; list-style:none!important; }
+  html body #aeNotificationsList .cam-av-group + .cam-av-group { border-top:1px solid var(--av-line)!important; }
+  html body #aeNotificationsList .is-reactions .cam-av-row + .cam-av-row { border-top:1px solid var(--av-line)!important; }
+
+  html body #aeNotificationsList .cam-av-entry {
+    position:relative!important; display:flex!important; flex-direction:column!important; align-items:stretch!important; justify-content:flex-start!important; width:100%!important; min-width:0!important; min-height:44px!important; margin:0!important;
+    border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--av-ink)!important; letter-spacing:0!important; text-align:left!important; text-transform:none!important; white-space:normal!important; cursor:pointer!important;
+  }
+  html body #aeNotificationsList .cam-av-entry > * { min-width:0!important; overflow-wrap:break-word!important; }
+  /* Nuevo: fondo propio y un punto. */
+  html body #aeNotificationsList .cam-av-entry.is-unread { background:var(--av-new)!important; }
+  html body #aeNotificationsList .cam-av-entry.is-unread::after { content:""!important; position:absolute!important; top:16px!important; right:10px!important; width:8px!important; height:8px!important; border-radius:50%!important; background:var(--av-dot)!important; }
+  html body #aeNotificationsList .cam-av-time { color:var(--av-muted)!important; font:400 13px/1.3 Inter,system-ui,sans-serif!important; }
+
+  /* ---------- izquierda: lo que te contestaron ---------- */
+  html body #aeNotificationsList .cam-av-head { display:grid!important; gap:3px!important; margin:0!important; padding:14px 12px 10px!important; border:0!important; border-radius:0!important; background:none!important; }
+  html body #aeNotificationsList .cam-av-kind { color:var(--av-action)!important; font:600 13px/1.3 Inter,system-ui,sans-serif!important; }
+  html body #aeNotificationsList .cam-av-title { margin:0!important; padding:0!important; border:0!important; color:var(--av-ink)!important; font:700 17px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.1px!important; text-transform:none!important; overflow-wrap:break-word!important; text-wrap:pretty; }
+  html body #aeNotificationsList .cam-av-reply { gap:3px!important; padding:10px 12px 12px!important; }
+  html body #aeNotificationsList .cam-av-name { padding-right:14px!important; color:var(--av-ink)!important; font:700 14px/1.35 Inter,system-ui,sans-serif!important; }
+  html body #aeNotificationsList .cam-av-text { color:var(--av-ink)!important; font:400 14px/1.45 Inter,system-ui,sans-serif!important; text-wrap:pretty; }
+  html body #aeNotificationsList .cam-av-wait { display:block!important; height:61px!important; border-radius:6px!important; background:var(--av-line)!important; opacity:.5!important; }
+  html body #aeNotificationsList .cam-av-more { display:block!important; width:auto!important; min-height:44px!important; margin:0!important; padding:0 12px 6px!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--av-action)!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-align:left!important; text-transform:none!important; cursor:pointer!important; }
+
+  /* ---------- derecha: cuántos y quiénes ---------- */
+  html body #aeNotificationsList .cam-av-reaction { gap:5px!important; padding:12px 12px 14px!important; }
+  html body #aeNotificationsList .cam-av-count { display:flex!important; flex-wrap:wrap!important; align-items:center!important; column-gap:6px!important; padding-right:12px!important; color:var(--av-ink)!important; }
+  html body #aeNotificationsList .cam-av-count .cam-av-icon { width:22px!important; height:22px!important; stroke:var(--av-action)!important; }
+  html body #aeNotificationsList .cam-av-count .cam-av-icon.is-down { stroke:var(--av-down)!important; transform:rotate(180deg)!important; }
+  html body #aeNotificationsList .cam-av-count b { color:var(--av-ink)!important; font:700 27px/1.1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #aeNotificationsList .cam-av-what { color:var(--av-ink)!important; font:600 13px/1.3 Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
+  html body #aeNotificationsList .cam-av-on { color:var(--av-ink)!important; font:500 14px/1.4 Inter,system-ui,sans-serif!important; text-wrap:pretty; }
+  html body #aeNotificationsList :is(.cam-av-people,.cam-av-person) { color:var(--av-muted)!important; font:400 13px/1.45 Inter,system-ui,sans-serif!important; }
+
+  html body #aeNotificationsList .cam-av-empty { margin:0!important; padding:18px 14px!important; color:var(--av-muted)!important; font:400 15px/1.5 Inter,system-ui,sans-serif!important; text-align:left!important; text-wrap:pretty; }
+
+  /* ---------- pie: solo si algo falla o quedan sin marcar ---------- */
+  html body #aeNotificationsDialog .ae-notifications-footer { display:flex!important; flex:none!important; flex-wrap:wrap!important; align-items:center!important; justify-content:space-between!important; gap:4px 12px!important; margin:0!important; padding:8px 8px 0!important; border:0!important; border-radius:0!important; background:none!important; }
+  html body #aeNotificationsDialog .ae-notifications-footer:not(:has(#aeNotificationsStatus:not(:empty),button:not([hidden]))) { display:none!important; }
+  html body #aeNotificationsDialog #aeNotificationsStatus { margin:0!important; color:var(--av-ink)!important; font:500 14px/1.4 Inter,system-ui,sans-serif!important; }
+  html body #aeNotificationsDialog #aeNotificationsStatus:empty, html body #aeNotificationsDialog #aeNotificationsReadAll[hidden] { display:none!important; }
+  html body #aeNotificationsDialog #aeNotificationsReadAll { width:auto!important; min-height:44px!important; margin:0 0 0 auto!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--av-action)!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-decoration:none!important; text-transform:none!important; cursor:pointer!important; }
+
+  html body #aeNotificationsDialog :is(button,.cam-av-scroll):focus-visible { outline:2px solid var(--av-gold)!important; outline-offset:-2px!important; }
+  @media (hover:hover) {
+    html body #aeNotificationsList .cam-av-entry:hover :is(.cam-av-name,.cam-av-on), html body #aeNotificationsList .cam-av-more:hover { text-decoration:underline!important; text-underline-offset:3px!important; }
+  }
+  /* Teléfonos de 320–350 px: el nombre de la columna entra en una línea. */
+  @media (max-width:350px) {
+    html body #aeNotificationsList .cam-av-band .cam-av-icon { display:none!important; }
+  }
+  /* Ordenador: más aire. */
+  @media (min-width:761px) {
+    html body #aeNotificationsDialog .ae-notifications-shell { padding:6px 16px 16px!important; }
+    html body #aeNotificationsList { gap:14px!important; }
+    html body #aeNotificationsList .cam-av-band { padding:0 16px!important; }
+    html body #aeNotificationsList .cam-av-head { padding:16px 16px 11px!important; }
+    html body #aeNotificationsList .cam-av-title { font-size:19px!important; }
+    html body #aeNotificationsList :is(.cam-av-reply,.cam-av-reaction) { padding-inline:16px!important; }
+    html body #aeNotificationsList .cam-av-more { padding-inline:16px!important; }
+  }
+}

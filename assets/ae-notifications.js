@@ -2,10 +2,14 @@
    9 nov 2026: los avisos ya no tienen botón en la cabecera. El número sin leer
    es un globito sobre el icono de Perfil (cabecera del teléfono y navegación
    del ordenador) y la campana vive en la cabecera del perfil propio,
-   justo debajo del botón de cerrar. El panel es el mismo de siempre, abierto como hoja desde abajo en
-   el teléfono y panel lateral en el ordenador; al abrirlo se marcan como
+   justo debajo del botón de cerrar. El panel es una hoja desde abajo en el
+   teléfono y un panel lateral en el ordenador; al abrirlo se marcan como
    leídos (los nuevos siguen resaltados mientras está abierto). Tocar el
-   globito abre el perfil directamente con el panel. */
+   globito abre el perfil directamente con el panel.
+   23 dic 2026: dos columnas, también en el teléfono, cada una con su propio
+   desplazamiento: Respuestas a la izquierda, con lo que escribió cada persona,
+   y Reacciones a la derecha, sumadas. Los avisos de una misma publicación van
+   juntos bajo su título. Estilos en cam-avisos.css. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -17,6 +21,14 @@
   let unreadTotal = 0;
   // Avisos que estaban sin leer al abrir el panel: siguen resaltados hasta cerrarlo.
   const fresh = new Set();
+  // Lo que escribió cada persona: id de la respuesta → texto (null si ya no está).
+  const texts = new Map();
+  const expanded = new Set();
+  let painted = '';
+  const REACTIONS = new Set(['take_vote','pick_vote','comment_vote','article_like']);
+  // En segundo plano bastan los últimos; con el panel abierto se piden más para
+  // que la suma de cada publicación salga entera.
+  const LIMIT = 70, LIMIT_OPEN = 160;
   const short = total => total > 9 ? '9+' : String(total);
   const profileButton = () => $('camNavProfile');
   function profileBadge() {
@@ -59,6 +71,9 @@
     alerts = [];
     unreadTotal = 0;
     fresh.clear();
+    texts.clear();
+    expanded.clear();
+    painted = '';
     paintProfileBadge();
     $('aeNotificationsButton').hidden = true;
     $('aeNotificationsBadge').hidden = true;
@@ -69,39 +84,203 @@
     $('aeNotificationsList').replaceChildren();
   }
 
-  function label(notification) {
-    const who = '@' + (notification.actor_name || 'Usuario');
-    const entry = {
-      take_reply: 'respondió en tu Take',
-      pick_reply: 'respondió en tu Pick',
-      article_reply: 'respondió a tu comentario o noticia',
-      take_vote: notification.vote_value === -1 ? 'votó en contra de tu Take' : 'votó a favor de tu Take',
-      pick_vote: notification.vote_value === -1 ? 'votó en contra de tu Pick' : 'votó a favor de tu Pick',
-      comment_vote: notification.vote_value === -1 ? 'votó en contra de tu comentario' : 'votó a favor de tu comentario',
-      article_like: 'dio me gusta a tu noticia'
-    };
-    return who + ' ' + (entry[notification.event_key] || 'interactuó con tu publicación');
-  }
-  function dateLabel(iso) {
+  // «hace 5 min», «hace 3 h», «ayer», «hace 3 días» y, desde la semana, la fecha.
+  function ago(iso) {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return '';
-    return new Intl.DateTimeFormat('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(date);
+    const minutes = Math.floor((Date.now() - date.getTime()) / 6e4);
+    if (minutes < 1) return 'ahora';
+    if (minutes < 60) return 'hace ' + minutes + ' min';
+    if (minutes < 24 * 60) return 'hace ' + Math.floor(minutes / 60) + ' h';
+    const midnight = value => { const day = new Date(value); day.setHours(0,0,0,0); return day.getTime(); };
+    const days = Math.round((midnight(Date.now()) - midnight(date)) / 864e5);
+    if (days <= 1) return 'ayer';
+    if (days < 7) return 'hace ' + days + ' días';
+    return new Intl.DateTimeFormat('es',{day:'numeric',month:'short'}).format(date);
   }
-  function eventIcon(item) {
-    const negative = item.vote_value === -1;
-    const reaction = ['take_vote','pick_vote','comment_vote','article_like'].includes(item.event_key);
-    const icon = create('span',null,'ae-notification-event-icon'+(reaction ? (negative ? ' is-dislike' : ' is-like') : ''));
-    icon.setAttribute('aria-hidden','true');
+  function timeTag(iso) {
+    const time = create('time',ago(iso),'cam-av-time');
+    time.dateTime = iso;
+    return time;
+  }
+  // Un usuario largo parte después de «_», no en mitad de una palabra.
+  function person(name, className) {
+    const element = create('span',null,className);
+    (('@' + (name || 'Usuario')).match(/[^_]*_+|[^_]+$/g) || []).forEach((part,index) => {
+      if (index) element.append(document.createElement('wbr'));
+      element.append(part);
+    });
+    return element;
+  }
+  const ICONS = {
+    reply:'<path d="M20 11.4c0 4-3.6 7.2-8 7.2-1 0-2-.2-2.9-.5L4.5 20l1.3-3.6A6.8 6.8 0 0 1 4 11.4c0-4 3.6-7.2 8-7.2s8 3.2 8 7.2Z"/>',
+    like:'<path d="M12 20s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/>',
+    vote:'<path d="M7.5 11v9H4.3v-9h3.2Zm0 0 4-7.5a2.5 2.5 0 0 1 2.1 3.1L12.9 10h5a1.9 1.9 0 0 1 1.9 2.3l-1.3 6.1a2 2 0 0 1-2 1.6h-9"/>'
+  };
+  function icon(kind, className) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 24 24');
-    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
-    path.setAttribute('d',reaction
-      ? 'M7 10v11H3V10h4Zm0 0 5-8a3 3 0 0 1 2 4l-1 4h6a2 2 0 0 1 2 2l-2 7a3 3 0 0 1-3 2H7'
-      : 'M8 7H5v10h3l4 4v-4h7V7H8Zm0 4h8M8 14h5');
-    if (reaction && negative) path.setAttribute('transform','rotate(180 12 12)');
-    svg.append(path);
-    icon.append(svg);
-    return icon;
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('focusable','false');
+    svg.setAttribute('class','cam-av-icon' + (className ? ' ' + className : ''));
+    svg.innerHTML = ICONS[kind];
+    return svg;
+  }
+  const KIND = { article:'Noticia', take:'Take', pick:'Pick' };
+  const titleOf = item => (item.context_title || '').trim() || 'Publicación de CAM Sports';
+  const isNew = item => !item.read_at || fresh.has(item.id);
+  // Junta los avisos por publicación, en el orden del más reciente de cada una.
+  function groupBy(items, keyOf) {
+    const groups = new Map();
+    for (const item of items) {
+      const key = keyOf(item);
+      if (!groups.has(key)) groups.set(key,{ key, first:item, items:[] });
+      groups.get(key).items.push(item);
+    }
+    return [...groups.values()];
+  }
+  function excerpt(value) {
+    const clean = String(value || '').replace(/\s+/g,' ').trim();
+    if (clean.length <= 120) return clean;
+    const cut = clean.slice(0,112);
+    return cut.slice(0,Math.max(cut.lastIndexOf(' '),80)).replace(/[\s,;:.¿¡(]+$/,'') + '…';
+  }
+
+  function replyRow(item) {
+    const text = texts.get(item.source_id);
+    const row = create('li',null,'cam-av-row');
+    const action = create('button',null,'cam-av-entry cam-av-reply' + (isNew(item) ? ' is-unread' : ''));
+    action.type = 'button';
+    action.append(person(item.actor_name,'cam-av-name'));
+    if (text === undefined) action.append(create('span',null,'cam-av-wait'));
+    else action.append(create('span',text ? excerpt(text) : 'Te respondió.','cam-av-text'));
+    action.append(timeTag(item.created_at));
+    action.setAttribute('aria-label','@' + (item.actor_name || 'Usuario') + ' respondió en «' + titleOf(item) + '»' +
+      (text ? ': ' + excerpt(text) : '') + '. ' + ago(item.created_at) + (isNew(item) ? '. Nueva' : ''));
+    action.addEventListener('click',()=>void openItem(item));
+    row.append(action);
+    return row;
+  }
+  function replyGroup(group) {
+    const block = create('li',null,'cam-av-group');
+    const head = create('div',null,'cam-av-head');
+    head.append(create('span',KIND[group.first.target_kind] || 'Publicación','cam-av-kind'),create('h4',titleOf(group.first),'cam-av-title'));
+    const list = create('ul',null,'cam-av-items');
+    // Tres a la vista; con cuatro salen todas, para no pedir un toque por una sola.
+    const all = expanded.has(group.key) || group.items.length <= 4;
+    for (const item of all ? group.items : group.items.slice(0,3)) list.append(replyRow(item));
+    block.append(head,list);
+    if (!all) {
+      const more = create('button','Ver ' + (group.items.length - 3) + ' más ›','cam-av-more');
+      more.type = 'button';
+      more.addEventListener('click',()=>{
+        expanded.add(group.key);
+        renderPanel();
+        [...$('aeNotificationsList').querySelectorAll('[data-group]')].find(node=>node.dataset.group === group.key)
+          ?.querySelectorAll('.cam-av-entry')[3]?.focus({preventScroll:true});
+      });
+      block.append(more);
+    }
+    block.dataset.group = group.key;
+    return block;
+  }
+  function reactionRow(group) {
+    const { first, items } = group;
+    const total = items.length;
+    const against = first.vote_value === -1;
+    const like = first.event_key === 'article_like';
+    const what = like ? 'me gusta' : against ? 'en contra' : 'a favor';
+    const unread = items.some(isNew);
+    const row = create('li',null,'cam-av-row');
+    const action = create('button',null,'cam-av-entry cam-av-reaction' + (unread ? ' is-unread' : '') + (against ? ' is-against' : ''));
+    action.type = 'button';
+    const count = create('span',null,'cam-av-count');
+    count.append(icon(like ? 'like' : 'vote',against ? 'is-down' : ''),create('b',total),create('span',what,'cam-av-what'));
+    const names = create('span',null,'cam-av-people');
+    const shown = items.slice(0,total === 3 ? 3 : 2);
+    shown.forEach((item,index) => {
+      if (index) names.append(index === total - 1 ? ' y ' : ', ');
+      names.append(person(item.actor_name,'cam-av-person'));
+    });
+    if (total > shown.length) names.append(' y ' + (total - shown.length) + ' más');
+    const title = titleOf(first);
+    action.append(count,create('span',(first.event_key === 'comment_vote' ? 'Tu comentario en ' : '') + title,'cam-av-on'),names,timeTag(first.created_at));
+    action.setAttribute('aria-label',total + ' ' + what + (first.event_key === 'comment_vote' ? ' en tu comentario de «' : ' en «') + title + '»: ' +
+      names.textContent + '. ' + ago(first.created_at) + (unread ? '. Nueva' : ''));
+    action.addEventListener('click',()=>void openItem(first));
+    row.append(action);
+    return row;
+  }
+  function column(side, title, iconKind, nodes, empty) {
+    const section = create('section',null,'cam-av-col is-' + side);
+    section.setAttribute('aria-labelledby','camAvisos-' + side);
+    const band = create('header',null,'cam-av-band');
+    const name = create('h3',title);
+    name.id = 'camAvisos-' + side;
+    band.append(icon(iconKind),name);
+    const scroll = create('div',null,'cam-av-scroll');
+    scroll.dataset.side = side;
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role','region');
+    scroll.setAttribute('aria-labelledby','camAvisos-' + side);
+    if (nodes.length) {
+      const list = create('ul',null,'cam-av-list');
+      list.append(...nodes);
+      scroll.append(list);
+    } else {
+      const blank = create('p',empty,'cam-av-empty');
+      scroll.append(blank);
+    }
+    section.append(band,scroll);
+    return section;
+  }
+  function renderPanel() {
+    const panel = $('aeNotificationsList');
+    if (!panel || !dialog()?.open) return;
+    const replies = groupBy(alerts.filter(item=>!REACTIONS.has(item.event_key)),item=>item.target_kind + '|' + item.target_id);
+    let reactions = groupBy(alerts.filter(item=>REACTIONS.has(item.event_key)),
+      item=>item.event_key + '|' + (item.source_id || item.target_id) + '|' + (item.vote_value === -1 ? '-' : '+'));
+    // Si la lista llegó cortada, la publicación más vieja podría sumar de menos: no sale.
+    if (alerts.length >= LIMIT_OPEN && reactions.length > 1) reactions = reactions.slice(0,-1);
+    // Se repinta solo si algo cambió: ni parpadeos ni saltos cada 30 segundos.
+    const signature = JSON.stringify([alerts.map(item=>[item.id,isNew(item),item.vote_value,item.actor_name,ago(item.created_at),
+      REACTIONS.has(item.event_key) ? 0 : texts.get(item.source_id) === undefined ? 1 : 2]),[...expanded]]);
+    if (signature === painted && panel.childElementCount) return;
+    painted = signature;
+    const tops = new Map([...panel.querySelectorAll('.cam-av-scroll')].map(node=>[node.dataset.side,node.scrollTop]));
+    panel.replaceChildren(
+      column('replies','Respuestas','reply',replies.map(replyGroup),'Cuando alguien te conteste, lo lees aquí.'),
+      column('reactions','Reacciones','like',reactions.map(reactionRow),'Aquí verás a quién le gusta lo que publicas.')
+    );
+    dialog().toggleAttribute('data-empty',!alerts.length);
+    for (const node of panel.querySelectorAll('.cam-av-scroll')) node.scrollTop = tops.get(node.dataset.side) || 0;
+  }
+  // Trae el texto de las respuestas que faltan. Si algo falla, el aviso sale sin él.
+  async function loadTexts() {
+    const uid = userId;
+    const missing = alerts.filter(item=>!REACTIONS.has(item.event_key) && !texts.has(item.source_id));
+    if (!missing.length || !uid) return;
+    const idsOf = key => [...new Set(missing.filter(item=>item.event_key === key).map(item=>item.source_id).filter(Boolean))];
+    const read = async (table, ids) => {
+      if (!ids.length) return [];
+      const result = await db.from(table).select('id,body').in('id',ids);
+      if (result.error) throw result.error;
+      return result.data || [];
+    };
+    const takes = [...new Set(missing.filter(item=>item.event_key === 'take_reply').map(item=>item.target_id))].slice(0,12);
+    const found = await Promise.allSettled([
+      read('comments',idsOf('article_reply')),
+      read('ae_pick_comments',idsOf('pick_reply')),
+      ...takes.map(async id=>{
+        const result = await db.rpc('ae_take_comment_thread',{p_take_id:id});
+        if (result.error) throw result.error;
+        return result.data || [];
+      })
+    ]);
+    if (userId !== uid) return;
+    for (const result of found) if (result.status === 'fulfilled') for (const row of result.value) texts.set(row.id,row.body || null);
+    for (const item of missing) if (!texts.has(item.source_id)) texts.set(item.source_id,null);
+    renderPanel();
   }
   function paint(unread) {
     // Display absolutely nothing around the bell if there are no unread alerts.
@@ -115,83 +294,8 @@
       total === 0 ? 'Notificaciones, ninguna sin leer'
         : total === 1 ? 'Notificaciones, 1 sin leer'
           : 'Notificaciones, ' + total + ' sin leer');
-    const panel = $('aeNotificationsList');
-    if (!panel || !dialog()?.open) return;
-    // Preserve list positions when Realtime refreshes alerts.
-    const panelScrollTop = panel.scrollTop;
-    const scrollPositions = new Map(
-      [...panel.querySelectorAll('[data-ae-notification-group]')]
-        .map(list=>[list.dataset.aeNotificationGroup,list.scrollTop])
-    );
-    panel.replaceChildren();
-    const reactionTypes = new Set(['take_vote','pick_vote','comment_vote','article_like']);
-    const groups = [
-      {
-        id:'aeNotificationsReactionsTitle',
-        title:'Reacciones',
-        subtitle:'Votos y me gusta',
-        items:alerts.filter(item=>reactionTypes.has(item.event_key)),
-        empty:'Todavía no has recibido reacciones.'
-      },
-      {
-        id:'aeNotificationsCommentsTitle',
-        title:'Comentarios',
-        subtitle:'Respuestas a tus publicaciones',
-        items:alerts.filter(item=>!reactionTypes.has(item.event_key)),
-        empty:'Todavía no has recibido comentarios.'
-      }
-    ];
-    groups.reverse(); // Comentarios primero; reacciones a su derecha.
-    for (const group of groups) {
-      const section = create('section',null,'ae-notifications-group '+(group.id === 'aeNotificationsReactionsTitle' ? 'is-reactions' : 'is-comments'));
-      section.setAttribute('aria-labelledby',group.id);
-      const heading = create('header',null,'ae-notifications-group-heading');
-      const headingText = create('div',null,'ae-notifications-group-titles');
-      const title = create('h3',group.title);
-      title.id = group.id;
-      headingText.append(title,create('p',group.subtitle));
-      heading.append(headingText);
-      // El encabezado solo nombra la lista; los avisos sin leer resaltan individualmente.
-      section.append(heading);
-      const list = create('div',null,'ae-notifications-list');
-      list.setAttribute('role','list');
-      list.dataset.aeNotificationGroup = group.id;
-      list.setAttribute('aria-label','Lista de '+group.title.toLowerCase());
-      list.tabIndex = 0;
-      if (!group.items.length) {
-        const empty = create('p',group.empty,'ae-notifications-empty');
-        empty.setAttribute('role','listitem');
-        list.append(empty);
-      }
-      for (const item of group.items) {
-        const row = create('div',null,'ae-notification-row');
-        row.setAttribute('role','listitem');
-        const action = create('button',null,'ae-notification-entry'+(item.read_at&&!fresh.has(item.id)?'':' is-unread'));
-        action.type = 'button';
-        const icon = eventIcon(item);
-        const content = create('span',null,'ae-notification-text');
-        const actor = '@' + (item.actor_name || 'Usuario');
-        content.append(create('strong',actor),create('span',label(item).slice(actor.length).trim(),'ae-notification-action'),create('small',item.context_title || 'Publicación de CAM SPORTS'));
-        action.setAttribute('aria-label',label(item)+'. '+(item.context_title || 'Publicación de CAM SPORTS'));
-        content.append(create('time',dateLabel(item.created_at)));
-        const dot = create('span',null,'ae-notification-dot');
-        dot.setAttribute('aria-hidden','true');
-        if (reactionTypes.has(item.event_key)) {
-          const heading = create('span',null,'ae-notification-reaction-heading');
-          heading.append(icon,create('span',item.vote_value === -1 ? 'En contra' : item.event_key === 'article_like' ? 'Me gusta' : 'A favor','ae-notification-reaction-label'));
-          action.append(heading,content,dot);
-        } else {
-          action.append(icon,content,dot);
-        }
-        action.addEventListener('click',()=>void openItem(item));
-        row.append(action);
-        list.append(row);
-      }
-      section.append(list);
-      panel.append(section);
-      list.scrollTop = scrollPositions.get(group.id) || 0;
-    }
-    panel.scrollTop = panelScrollTop;
+    if (!dialog()?.open) return;
+    renderPanel();
     const all = $('aeNotificationsReadAll');
     all.disabled = total === 0;
     all.hidden = total === 0;
@@ -205,7 +309,7 @@
       const availableAt = new Date().toISOString();
       const [recent,count] = await Promise.all([
         db.from('ae_notifications').select('id,recipient_id,event_key,target_kind,target_id,source_id,actor_name,context_title,vote_value,created_at,read_at')
-          .eq('recipient_id',uid).neq('event_key','welcome').lte('created_at',availableAt).order('created_at',{ascending:false}).limit(70),
+          .eq('recipient_id',uid).neq('event_key','welcome').lte('created_at',availableAt).order('created_at',{ascending:false}).limit(dialog()?.open ? LIMIT_OPEN : LIMIT),
         db.from('ae_notifications').select('id',{count:'exact',head:true})
           .eq('recipient_id',uid).neq('event_key','welcome').is('read_at',null).lte('created_at',availableAt)
       ]);
@@ -214,6 +318,7 @@
       alerts = recent.data || [];
       $('aeNotificationsStatus').textContent = '';
       paint(Number(count.count)||0);
+      if (dialog()?.open) void loadTexts();
     } catch (error) {
       if (seq !== loadToken || userId !== uid) return;
       $('aeNotificationsStatus').textContent = 'No se pudieron cargar las notificaciones. Inténtalo de nuevo.';
@@ -331,7 +436,11 @@
     if (panel.open) { panel.close(); return; }
     fresh.clear();
     for (const item of alerts) if (!item.read_at) fresh.add(item.id);
+    painted = '';
+    expanded.clear();
     panel.showModal();
+    // El foco va al título: sin aro en la × al abrir.
+    $('aeNotificationsTitle')?.focus({preventScroll:true});
     $('aeNotificationsButton').setAttribute('aria-expanded','true');
     paint(unreadTotal);
     await refresh();

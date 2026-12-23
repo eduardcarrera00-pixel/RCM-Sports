@@ -17,6 +17,7 @@ tests/fake-supabase.js (sin red). Cubre, a 320, 390 y 1366 px, de día y de noch
     panel (hoja desde abajo en el teléfono, panel lateral en el ordenador),
     marca los avisos como leídos al abrirlos (siguen resaltados mientras está
     abierto) y cada aviso lleva a su publicación cerrando el perfil;
+    (las dos columnas del panel, en tests/avisos-columnas.py);
   · tocar el globito abre el perfil directamente con el panel;
   · tocar el rango abre el perfil en la pestaña «Rangos» (11 nov 2026: el
     detalle del rango vive ahí; en «Perfil» solo queda «Rango: <nombre>»);
@@ -124,8 +125,8 @@ PANEL = """() => {
   const p = document.getElementById('aeNotificationsDialog');
   const r = p.getBoundingClientRect();
   return {open: p.open, x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom, vw: innerWidth, vh: innerHeight,
-    rows: p.querySelectorAll('.ae-notification-entry').length, unreadRows: p.querySelectorAll('.ae-notification-entry.is-unread').length,
-    empty: [...p.querySelectorAll('.ae-notifications-empty')].map(n => n.textContent.trim()),
+    rows: p.querySelectorAll('.cam-av-entry').length, unreadRows: p.querySelectorAll('.cam-av-entry.is-unread').length,
+    empty: [...p.querySelectorAll('.cam-av-empty')].map(n => n.textContent.trim()),
     readAll: !document.getElementById('aeNotificationsReadAll').hidden,
     stored: window.__fake.tables.ae_notifications.filter(n => !n.read_at).length,
     updates: window.__fake.calls.filter(c => c.table === 'ae_notifications' && c.op === 'update').length};
@@ -232,7 +233,7 @@ def run(width, dark):
             if width <= 760:
                 check(abs(s['bottom'] - s['vh']) < 1 and abs(s['w'] - s['vw']) < 1 and s['y'] > 0, f'{t}: no es una hoja desde abajo {s}')
             else:
-                check(abs(s['right'] - s['vw']) < 1 and abs(s['h'] - s['vh']) < 1 and s['w'] <= 440.5, f'{t}: no es un panel lateral {s}')
+                check(abs(s['right'] - s['vw']) < 1 and abs(s['h'] - s['vh']) < 1 and s['w'] <= 660.5, f'{t}: no es un panel lateral {s}')
             check(s['rows'] == unread + 1, f'{t}: {s["rows"]} avisos en el panel, se esperaban {unread + 1}')
             check(s['stored'] == 0, f'{t}: quedan {s["stored"]} sin leer tras abrir')
             check(s['updates'] == (1 if unread else 0), f'{t}: {s["updates"]} escrituras al abrir')
@@ -254,7 +255,7 @@ def run(width, dark):
                 s = page.evaluate(PANEL)
                 check(s['unreadRows'] == 0, f'{t}: siguen resaltados al reabrir ({s["unreadRows"]})')
                 page.evaluate("window.__opened=[];window.aeOpenPickDetail=id=>window.__opened.push(id);0")
-                page.locator('#aeNotificationsDialog .ae-notification-entry').first.click(); page.wait_for_timeout(600)
+                page.locator('#aeNotificationsDialog .cam-av-reaction').first.click(); page.wait_for_timeout(600)
                 gone = page.evaluate("[document.getElementById('aeNotificationsDialog').open,document.getElementById('aeProfileDialog').open,window.__opened]")
                 check(gone[0] is False and gone[1] is False and gone[2] == ['c1000000'], f'{t}: el aviso no lleva a su Pick {gone}')
             check(not page.errors, f'{t}: errores {page.errors[:2]}')
