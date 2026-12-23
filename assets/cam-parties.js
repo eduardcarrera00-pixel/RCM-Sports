@@ -1,12 +1,12 @@
 /* CAM SPORTS · Parties (1 nov 2026; Quiniela, 3 nov 2026).
    Grupos privados de amigos con su propia clasificación de Quiniela, Picks o Takes.
-   · Se entra desde la pestaña «Mi grupo» del perfil y desde «Mis grupos» junto
+   · Se entra desde la pestaña Grupo del perfil y desde «Mis grupos» junto
      a las clasificaciones y en las quinielas NFL y Fútbol.
    · Invitación: camsports.github.io/?party=CÓDIGO (6 caracteres).
    · Cuota de Supabase: nada en bucle ni en tiempo real. Una llamada al abrir
      el party (clasificación de «Este mes» y «Total» juntas), otra al abrir la
-     actividad, una al abrir la pestaña «Mi grupo» del perfil (cam_profile_party)
-     y una al abrir «Mis grupos». Cambiar de periodo no llama. */
+     actividad y una al abrir «Mis grupos». Cambiar de periodo no llama.
+   · La pestaña Grupo del perfil: cam-grupo-perfil.js (23 dic 2026). */
 (() => {
 'use strict';
 
@@ -182,7 +182,7 @@ function frame({kicker, title, back, menu, lead, after, tabs, body, foot, cls}) 
   scroll.append(bar);
   if (lead) head.append(lead);
   if (kicker) head.append(el('p', kicker, 'cam-party-kicker'));
-  head.append(el('h2', title, 'cam-party-title', {id: 'camPartyTitle', tabindex: '-1'}));
+  head.append(el('h2', title, 'cam-party-title', {id: 'camPartyTitle', tabindex: '-1', autofocus: ''}));
   if (after) head.append(...[].concat(after).filter(Boolean));
   scroll.append(head);
   if (tabs) scroll.append(tabs);
@@ -284,7 +284,7 @@ function renderHub() {
   actions.append(create, join);
   const body = [seg, list];
   if (isAdmin()) body.push(button('Moderar todos los grupos', 'cam-party-link', () => openAdmin()));
-  mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: 'Mis grupos', body, foot: actions}));
+  mount(frame({title: 'Mis grupos', body, foot: actions}));
   fillMine();
 }
 function fillMine() {
@@ -346,7 +346,14 @@ function choice(label, options, value, name) {
   group.append(seg);
   return {node: group, value: () => current};
 }
-function openCreate(kind, sport) {
+async function createGroup(name, kind, sport, from = null) {
+  const r = await rpc('cam_party_create', {p_name: name, p_kind: kind, p_sport: sport});
+  changed();
+  S.context.kind = kind;
+  openParty(r.id, from, {justCreated: true});
+  return r;
+}
+function openCreate(kind, sport, given = '') {
   if (KINDS[kind]) S.context.kind = kind;
   if (SPORTS[sport]) S.context.sport = sport;
   S.view = 'create';
@@ -359,6 +366,7 @@ function openCreate(kind, sport) {
   const name = el('input', null, 'cam-party-input', {id: 'camPartyName', type: 'text', autocomplete: 'off', maxlength: '120', enterkeyhint: 'done', placeholder: 'Los del barrio ⚽', 'aria-describedby': 'camPartyNameCount'});
   name.addEventListener('input', () => { const n = chars(cleanName(name.value)); count.textContent = n + '/40'; count.classList.toggle('is-over', n > 40); showError(status, ''); });
   field.append(top, name);
+  if (given) { name.value = given; name.dispatchEvent(new Event('input')); }
   const kindChoice = choice('Tipo', KINDS, S.context.kind, 'Kind');
   kindChoice.node.append(line('No se puede cambiar después.', 'cam-party-hint'));
   const sportChoice = choice('Deporte', SPORTS, S.context.sport || 'all', 'Sport');
@@ -373,19 +381,16 @@ function openCreate(kind, sport) {
     e.preventDefault();
     const value = cleanName(name.value), n = chars(value);
     if (n < 3 || n > 40) { showError(status, 'El nombre debe tener entre 3 y 40 caracteres.'); name.focus(); return; }
-    if (!await currentUser()) { requireLogin(() => openCreate(kindChoice.value(), sportChoice.value()), 'Para crear un grupo, inicia sesión o crea una cuenta.'); return; }
+    if (!await currentUser()) { requireLogin(() => openCreate(kindChoice.value(), sportChoice.value(), value), 'Para crear un grupo, inicia sesión o crea una cuenta.'); return; }
     submit.disabled = true; showError(status, '');
     try {
-      const r = await rpc('cam_party_create', {p_name: value, p_kind: kindChoice.value(), p_sport: sportChoice.value()});
-      changed();
-      S.context.kind = kindChoice.value();
-      openParty(r.id, 'hub', {justCreated: true});
+      await createGroup(value, kindChoice.value(), sportChoice.value(), 'hub');
     } catch (err) {
       showError(status, message(err));
       submit.disabled = false;
     }
   });
-  mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: 'Crear grupo', back: backToHub, body: form}), '#camPartyName');
+  mount(frame({title: 'Crear grupo', back: backToHub, body: form}), '#camPartyName');
 }
 
 /* ---------- unirse con código ---------- */
@@ -406,7 +411,7 @@ function openJoin() {
     if (!CODE_RE.test(code)) { showError(status, 'El código tiene 6 letras y números.'); input.focus(); return; }
     openInvite(code, {from: 'join'});
   });
-  mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: 'Unirme con código', back: backToHub, body: form}), '#camPartyCode');
+  mount(frame({title: 'Unirme con código', back: backToHub, body: form}), '#camPartyCode');
 }
 
 /* ---------- invitación ---------- */
@@ -451,9 +456,8 @@ function renderInvite() {
     foot = actions;
   }
   const back = inv.from === 'join' ? () => openJoin() : null;
-  const lead = el('span', null, 'cam-party-emblem');
-  lead.append(icon('users'));
-  mount(frame({kicker: ok ? 'Te invitaron a' : 'Invitación · CAM SPORTS', title: ok ? d.name : 'Grupo', back, lead, body, foot, cls: 'is-invite'}));
+  const lead = ok ? podium(['member', 'you', 'member'], {label: 'Tu sitio en el grupo'}) : null;
+  mount(frame({kicker: ok ? 'Te invitaron a' : 'Invitación', title: ok ? d.name : 'Grupo', back, lead, body, foot, cls: 'is-invite'}));
 }
 async function joinInvite(btn, status) {
   const inv = S.invite;
@@ -516,7 +520,7 @@ function renderParty() {
   S.view = 'party';
   const back = partyBack();
   if (S.error || !S.data) {
-    mount(frame({kicker: 'CAM SPORTS · GRUPOS', title: S.error ? 'Grupo no disponible' : 'Grupo', back, body: line(S.error || 'Cargando…')}));
+    mount(frame({title: S.error ? 'Grupo no disponible' : 'Grupo', back, body: line(S.error || 'Cargando…')}));
     return;
   }
   const p = S.data.party;
@@ -549,7 +553,7 @@ function renderParty() {
   });
   const board = el('section', null, 'cam-party-panel', {id: 'camPartyBoard', role: 'tabpanel', 'aria-labelledby': 'camPartyTabRanking'});
   const feed = el('section', null, 'cam-party-panel', {id: 'camPartyFeed', role: 'tabpanel', 'aria-labelledby': 'camPartyTabActivity'});
-  const kicker = 'Grupo · ' + kindLabel(p) + (p.sport && p.sport !== 'all' ? ' · ' + SPORTS[p.sport] : '');
+  const kicker = kindLabel(p) + (p.sport && p.sport !== 'all' ? ' · ' + SPORTS[p.sport] : '');
   mount(frame({kicker, title: p.name, back, menu, after: row, tabs, body: [board, feed], cls: 'is-party'}));
   setTab(S.tab, false);
 }
@@ -779,6 +783,50 @@ function openItem(it) {
   window.openAePublicProfile?.(it.user_id, true, 'takes');
 }
 
+/* Compartir la invitación desde fuera de la ventana (pestaña Grupo): el menú del
+   teléfono o, si no lo hay, el enlace copiado. Devuelve lo que hay que decir. */
+async function shareInvite(p) {
+  const link = inviteLink(p.code);
+  if (typeof navigator.share === 'function') {
+    try { await navigator.share({title: p.name + ' · CAM SPORTS', text: 'Únete a mi grupo «' + p.name + '» en CAM SPORTS', url: link}); return ''; }
+    catch (e) { if (e?.name === 'AbortError') return ''; }
+  }
+  try { await navigator.clipboard.writeText(link); return 'Enlace copiado. Pégalo donde quieras.'; }
+  catch { return 'Tu enlace: ' + link; }
+}
+
+/* El podio: quién está y qué sitios quedan. seats, de izquierda (2.º) a derecha
+   (3.º): {name, user} una persona · 'free' un sitio libre (toca onFree) · 'member'
+   alguien del grupo sin decir quién · 'you' tu sitio, si te invitaron. */
+function shield(cls, text) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 48 56'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+  s.setAttribute('class', 'cam-gr-shield ' + cls);
+  s.innerHTML = '<path d="M24 2 43 10 41 36 24 54 7 36 5 10Z"/>' + (cls === 'is-free' ? '<path class="cam-gr-plus" d="M24 19v18M15 28h18"/>' : '');
+  if (text) { const t = document.createElementNS(s.namespaceURI, 'text'); t.setAttribute('x', '24'); t.setAttribute('y', '28'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central'); t.textContent = text; s.append(t); }
+  return s;
+}
+function podium(seats, {label = '', onFree = null} = {}) {
+  const box = el('div', null, 'cam-gr-podium', onFree ? null : {role: 'img', 'aria-label': label});
+  const row = el('div', null, 'cam-gr-steps');
+  [2, 1, 3].forEach((place, i) => {
+    const seat = seats[i], col = el('div', null, 'cam-gr-step is-' + place);
+    let who;
+    if (seat === 'free' && onFree) { who = button('', 'cam-gr-seat', onFree, {'aria-label': 'Sitio libre: invita a alguien'}); who.append(shield('is-free')); }
+    else {
+      who = el('span', null, 'cam-gr-seat');
+      if (seat === 'free') who.append(shield('is-free'));
+      else if (seat === 'member') who.append(shield('is-member'));
+      else if (seat === 'you') who.append(shield('is-you', 'Tú'));
+      else who.append(face(seat.name, seat.user, 'cam-gr-face'), el('span', seat.label || '', 'cam-gr-seat-name'));
+    }
+    col.append(who, el('span', String(place), 'cam-gr-plinth', {'aria-hidden': 'true'}));
+    row.append(col);
+  });
+  box.append(row, el('span', null, 'cam-gr-frieze', {'aria-hidden': 'true'}));
+  return box;
+}
+
 /* Invitar */
 function openInviteSheet() {
   const p = S.data?.party;
@@ -930,179 +978,10 @@ async function openAdmin() {
   } catch (e) { if (list.isConnected) list.replaceChildren(line(message(e))); }
 }
 
-/* ---------- perfil: pestaña «Mi grupo» ----------
-   Propio: invitación a armar una party de quiniela (o «Tus parties de
-   quiniela»), «Mi quiniela» compacta y «Otros parties»; debajo, «Mis
-   jornadas» (cam-profile-quiniela.js).
-   Público: sus parties visibles (Quiniela primero), su quiniela compacta y
-   una línea para armar la tuya. Una llamada (cam_profile_party) por perfil;
-   cambiar de pestaña no vuelve a llamar. */
-const P = {userId: null, own: false, tab: null, data: null, error: '', req: 0, stale: false};
-const profileNode = () => $('camProfileParties');
-const SPORT_SHORT = {nfl: 'NFL', football: 'Fútbol'};
-async function loadProfile() {
-  const finishEntrance=window.camPageLoader?.begin?.();
-  const req = ++P.req, id = P.userId;
-  P.data = null; P.error = ''; P.stale = false;
-  renderProfile();
-  try {
-    const d = await rpc('cam_profile_party', {p_user: id});
-    if (req !== P.req) return;
-    P.data = d || {parties: [], quiniela: {}, recent: []};
-  } catch (e) {
-    if (req !== P.req) return;
-    P.error = message(e);
-  }finally{finishEntrance?.();}
-  renderProfile();
-}
-function block(title, cls) {
-  const box = el('section', null, 'cam-pp-block' + (cls ? ' ' + cls : ''));
-  if (title) box.append(el('h3', title, 'cam-pp-title'));
-  return box;
-}
-function quinielaRows(q) {
-  const list = el('div', null, 'cam-pp-standings');
-  for (const [key, label] of [['nfl', 'NFL'], ['football', 'Fútbol']]) {
-    const s = q?.[key];
-    const row = P.own ? button('', 'cam-pp-standing', () => window.camGoQuiniela?.(key), {'aria-label': 'Jugar la quiniela ' + label}) : el('div', null, 'cam-pp-standing');
-    row.append(el('span', label, 'cam-pp-standing-name'));
-    if (s && s.position) {
-      row.append(el('span', placeText(s.position, s.of), 'cam-pp-standing-rank'),
-        el('span', Math.round(Number(s.points) || 0) + ' pts', 'cam-pp-standing-pts'),
-        el('span', (Number(s.hits) || 0) + '/' + (Number(s.resolved) || 0), 'cam-pp-standing-hits', {'aria-label': (Number(s.hits) || 0) + ' aciertos de ' + (Number(s.resolved) || 0)}));
-    } else row.append(el('span', 'Sin resultados', 'cam-pp-standing-none'));
-    list.append(row);
-  }
-  return list;
-}
-function recentList(items) {
-  const list = el('ol', null, 'cam-pp-recent', {'aria-label': 'Últimos pronósticos resueltos'});
-  for (const it of items) {
-    const li = el('li', null, 'cam-pp-recent-row ' + (it.state === 'won' ? 'is-won' : 'is-lost'));
-    li.append(el('span', it.state === 'won' ? '✓' : '✗', 'cam-pp-mark', {'aria-label': it.state === 'won' ? 'Acierto' : 'Fallo'}));
-    li.append(el('span', matchTitle(it), 'cam-pp-recent-match', {title: 'Eligió ' + (it.pick_label || '')}));
-    li.append(el('span', it.state === 'won' ? '+' + Math.round(Number(it.points) || 0) : '0', 'cam-pp-recent-pts'));
-    list.append(li);
-  }
-  return list;
-}
-function partyRow(p, weekly) {
-  const open = p.id ? () => openParty(p.id, null) : null;
-  const card = open ? button('', 'cam-party-card cam-pp-party', open) : el('div', null, 'cam-party-card cam-pp-party');
-  const copy = el('span', null, 'cam-party-card-copy');
-  copy.append(el('span', p.name, 'cam-party-card-name'));
-  const meta = el('span', null, 'cam-party-card-meta');
-  if (weekly) {
-    meta.append(el('span', placeText(p.week_position, p.member_count) + ' · esta semana'));
-    meta.append(el('span', membersText(p.member_count)));
-  } else {
-    meta.append(el('span', kindLabel(p) + (p.sport && p.sport !== 'all' ? ' · ' + SPORTS[p.sport] : '')));
-    meta.append(el('span', placeText(p.position, p.member_count)));
-  }
-  copy.append(meta);
-  if (P.own && p.show_on_profile === false) copy.append(el('span', 'Oculto en tu perfil', 'cam-party-card-tag cam-pp-hidden'));
-  card.append(copy);
-  if (open) {
-    card.setAttribute('aria-label', p.name + ', ' + kindLabel(p) + ', ' + (weekly ? placeText(p.week_position, p.member_count) + ' esta semana' : placeText(p.position, p.member_count)));
-    card.append(icon('chevron', 'cam-party-card-chevron'));
-  }
-  return card;
-}
-function renderProfile() {
-  const node = profileNode();
-  if (!node) return;
-  if (P.tab !== 'party' || !P.userId || !$('aeProfileDialog')?.open) { node.hidden = P.tab !== 'party'; return; }
-  node.hidden = false;
-  if (!P.data) { node.replaceChildren(line(P.error || 'Cargando…', 'cam-party-profile-empty')); return; }
-  const d = P.data, parties = Array.isArray(d.parties) ? d.parties : [];
-  const quiniela = parties.filter(p => p.kind === 'quiniela'), others = parties.filter(p => p.kind !== 'quiniela');
-  const q = d.quiniela || {}, recent = Array.isArray(d.recent) ? d.recent : [];
-  const played = Boolean(q.nfl?.position || q.football?.position);
-  const nodes = [];
-  if (P.own) {
-    // 1 · Invitación (o «Tus grupos de quiniela»).
-    const invite = block(quiniela.length ? 'Tus grupos de quiniela' : '¿Ya tienes tu grupo de quiniela?', 'cam-pp-invite');
-    if (quiniela.length) {
-      const list = el('div', null, 'cam-party-profile-list');
-      for (const p of quiniela) list.append(partyRow(p, true));
-      const other = button('Crear otro', 'cam-pp-link', () => openCreate('quiniela', 'all'));
-      other.prepend(icon('plus'));
-      invite.append(list, other);
-    } else {
-      invite.prepend(el('span', null, 'cam-pp-emblem'));
-      invite.firstChild.append(icon('users'));
-      invite.append(line('Arma un grupo con tus amigos y compitan cada semana con su propia clasificación.', 'cam-pp-text'));
-      const actions = el('div', null, 'cam-party-actions');
-      const create = button('Crear grupo', 'cam-party-btn is-primary', () => openCreate('quiniela', 'all'));
-      create.prepend(icon('plus'));
-      const join = button('Unirme con código', 'cam-party-btn', () => { S.context.kind = 'quiniela'; openJoin(); });
-      join.prepend(icon('ticket'));
-      actions.append(create, join);
-      invite.append(actions);
-    }
-    nodes.push(invite);
-    // 2 · Mi quiniela. Los pronósticos, jornada a jornada, van al final de
-    // esta pestaña («Mis jornadas», cam-profile-quiniela.js).
-    const mine = block('Mi quiniela', 'cam-pp-quiniela');
-    mine.append(quinielaRows(q));
-    const sport = d.last_sport === 'football' ? 'football' : 'nfl';
-    mine.append(button('Jugar esta semana ›', 'cam-party-btn is-wide cam-pp-play', () => window.camGoQuiniela?.(sport)));
-    nodes.push(mine);
-    // 3 · Otros grupos.
-    if (others.length) {
-      const box = block('Otros grupos', 'cam-pp-others');
-      const list = el('div', null, 'cam-party-profile-list');
-      for (const p of others) list.append(partyRow(p, false));
-      box.append(list);
-      nodes.push(box);
-    }
-  } else {
-    if (parties.length) {
-      const box = block('Grupos', 'cam-pp-others');
-      const list = el('div', null, 'cam-party-profile-list');
-      for (const p of parties) list.append(partyRow(p, false));
-      box.append(list);
-      nodes.push(box);
-    }
-    if (played) {
-      const box = block('Quiniela', 'cam-pp-quiniela');
-      box.append(quinielaRows(q));
-      if (recent.length) box.append(recentList(recent));
-      nodes.push(box);
-    }
-    if (!parties.length && !played) nodes.push(line('@' + String(document.getElementById('aeProfileTitle')?.textContent || '').replace(/^@+/, '') + ' todavía no ha participado', 'cam-party-profile-empty'));
-    const cta = button('¿Juegas la quiniela? Arma tu grupo ›', 'cam-pp-link cam-pp-cta', () => armYourParty());
-    nodes.push(cta);
-  }
-  node.replaceChildren(...nodes);
-  // El perfil espera a esto para bajar hasta «Mis jornadas» si se pidió.
-  document.dispatchEvent(new CustomEvent('cam:profile-party-rendered'));
-}
-// Desde un perfil ajeno: con sesión, crear tu grupo de quiniela; sin sesión,
-// iniciar sesión y volver a la invitación de tu pestaña «Mi grupo».
-async function armYourParty() {
-  if (await currentUser()) { openCreate('quiniela', 'all'); return; }
-  window.closeAeProfile?.();
-  requireLogin(() => window.openAeProfile?.('party'), 'Para armar tu grupo, inicia sesión o crea una cuenta. Después volverás a la invitación.');
-}
-document.addEventListener('cam:profile-view', e => {
-  const d = e.detail || {};
-  if (!d.userId) { P.userId = null; P.data = null; P.req++; P.tab = null; const n = profileNode(); if (n) { n.replaceChildren(); n.hidden = true; } return; }
-  const changedUser = d.userId !== P.userId || Boolean(d.own) !== P.own;
-  P.userId = d.userId; P.own = Boolean(d.own); P.tab = d.tab;
-  if (changedUser) { P.req++; P.data = null; P.error = ''; P.stale = true; }
-  if (P.tab === 'party' && (P.stale || (!P.data && !P.error))) loadProfile();
-  else renderProfile();
-});
-
-/* Tras crear, unirse, salir, renombrar… la pestaña «Mi grupo» se pone al día
-   (una llamada si está abierta; si no, al volver a ella). */
+/* Tras crear, unirse, salir, renombrar… la pestaña Grupo del perfil se pone al
+   día sola (cam-grupo-perfil.js escucha este aviso). */
 function changed() {
   S.mineStale = true;
-  if (P.userId && P.own) {
-    P.stale = true;
-    if (P.tab === 'party' && $('aeProfileDialog')?.open) loadProfile();
-  }
   document.dispatchEvent(new CustomEvent('cam:parties-changed'));
 }
 
@@ -1165,7 +1044,8 @@ function init() {
     if (raw && !(dialog?.open && S.view === 'invite' && S.invite?.code === cleanCode(raw))) openInvite(raw, {from: 'link'});
   });
 }
-window.camParties = {openHub, openParty, openInvite, openCreate, openJoin, inviteLink, _state: () => S};
+window.camParties = {openHub, openParty, openInvite, openCreate, openJoin, inviteLink, shareInvite, createGroup, requireLogin,
+  currentUser, cleanName, chars, message, podium, face, kindLabel, membersText, formatPoints, kinds: KINDS, sports: SPORTS, _state: () => S};
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once: true});
 else init();
 })();

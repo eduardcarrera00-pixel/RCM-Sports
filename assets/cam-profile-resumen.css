@@ -221,116 +221,13 @@
   }
 
   /* ---------- «Mi Party» ---------- */
-  html body #aeProfileDialog #camProfileParties.cam-profile-party {
-    display:grid!important;
-    gap:14px!important;
-    margin:0!important;
-    padding:18px 30px 28px!important;
-    border:0!important;
-    border-radius:0!important;
-    background:transparent!important;
-    background-image:none!important;
-  }
-  html body #aeProfileDialog #camProfileParties.cam-profile-party[hidden] { display:none!important; }
-  html body #camProfileParties .cam-pp-block {
-    display:grid!important;
-    gap:12px!important;
-    min-width:0!important;
-    margin:0!important;
-    padding:16px!important;
-    border:1px solid var(--rs-line)!important;
-    border-radius:16px!important;
-    background:var(--rs-card)!important;
-    box-shadow:inset 0 2px 0 var(--rs-gold)!important;
-    color:var(--rs-text)!important;
-  }
-  html body #camProfileParties .cam-pp-title {
-    margin:0!important; padding:0!important; color:var(--rs-ink)!important;
-    font:600 20px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important;
-  }
-  html body #camProfileParties .cam-pp-invite .cam-pp-title { font-size:22px!important; }
-  html body #camProfileParties .cam-pp-emblem {
-    display:grid!important; place-items:center!important; width:44px!important; height:44px!important;
-    border:1px solid var(--rs-line-strong)!important; border-radius:50%!important;
-    background:var(--rs-accent-soft)!important; color:var(--rs-accent)!important;
-  }
-  html body #camProfileParties .cam-pp-emblem .cam-party-icon { width:22px!important; height:22px!important; }
-  html body #camProfileParties .cam-pp-text {
-    margin:0!important; padding:0!important; color:var(--rs-text)!important;
-    font:400 14.5px/1.55 "Libre Baskerville",Georgia,serif!important;
-  }
-  html body #camProfileParties .cam-party-profile-list { margin:0!important; }
-  html body #camProfileParties .cam-party-card { background:var(--rs-soft)!important; }
-  html body #camProfileParties .cam-pp-hidden { display:block!important; font:700 12px/1.4 Inter,system-ui,sans-serif!important; }
-  html body #camProfileParties .cam-pp-link {
-    justify-self:start!important;
-    display:inline-flex!important; align-items:center!important; gap:6px!important;
-    min-height:36px!important; margin:0!important; padding:0 2px!important;
-    border:0!important; background:transparent!important; background-image:none!important; box-shadow:none!important;
-    color:var(--rs-accent)!important; font:750 14px/1.3 Inter,system-ui,sans-serif!important;
-    text-align:left!important; text-transform:none!important; cursor:pointer!important;
-  }
-  html body #camProfileParties .cam-pp-link .cam-party-icon { width:16px!important; height:16px!important; }
-  html body #camProfileParties .cam-pp-link:hover { text-decoration:underline!important; }
-  html body #camProfileParties .cam-pp-cta { justify-self:center!important; }
-  html body #camProfileParties .cam-pp-play { display:flex!important; width:100%!important; }
 
   /* Mi quiniela: NFL y Fútbol en una fila cada una; separadores rectos. */
-  html body #camProfileParties .cam-pp-standings { display:grid!important; margin:0!important; border-top:1px solid var(--rs-line)!important; }
-  html body #camProfileParties .cam-pp-standing {
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) auto auto auto!important;
-    align-items:baseline!important;
-    gap:10px!important;
-    width:100%!important;
-    min-height:44px!important;
-    margin:0!important;
-    padding:10px 2px!important;
-    border:0!important;
-    border-bottom:1px solid var(--rs-line)!important;
-    border-radius:0!important;
-    background:transparent!important;
-    background-image:none!important;
-    box-shadow:none!important;
-    color:var(--rs-text)!important;
-    text-align:left!important;
-    text-transform:none!important;
-  }
-  html body #camProfileParties button.cam-pp-standing { cursor:pointer!important; }
-  html body #camProfileParties button.cam-pp-standing:hover { background:var(--rs-accent-soft)!important; }
-  html body #camProfileParties .cam-pp-standing-name { color:var(--rs-ink)!important; font:700 15px/1.35 Inter,system-ui,sans-serif!important; }
-  html body #camProfileParties .cam-pp-standing-rank { color:var(--rs-accent)!important; font:600 16px/1.2 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; white-space:nowrap!important; }
-  html body #camProfileParties .cam-pp-standing-pts { color:var(--rs-ink)!important; font:700 13px/1.35 Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
-  html body #camProfileParties .cam-pp-standing-hits { color:var(--rs-muted)!important; font:600 12.5px/1.35 Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
-  html body #camProfileParties .cam-pp-standing-none { grid-column:2/-1!important; color:var(--rs-muted)!important; font:600 13px/1.35 Inter,system-ui,sans-serif!important; }
-  html body #camProfileParties .cam-pp-recent { display:grid!important; gap:6px!important; margin:0!important; padding:0!important; list-style:none!important; }
-  html body #camProfileParties .cam-pp-recent-row {
-    display:grid!important; grid-template-columns:22px minmax(0,1fr) auto!important; align-items:center!important; gap:10px!important;
-    margin:0!important; padding:0!important; list-style:none!important;
-  }
-  html body #camProfileParties .cam-pp-mark {
-    display:grid!important; place-items:center!important; width:22px!important; height:22px!important; border-radius:50%!important;
-    font:800 12px/1 Inter,system-ui,sans-serif!important;
-  }
-  html body #camProfileParties .is-won .cam-pp-mark { background:var(--rs-won-soft)!important; color:var(--rs-won)!important; }
-  html body #camProfileParties .is-lost .cam-pp-mark { background:var(--rs-lost-soft)!important; color:var(--rs-lost)!important; }
-  html body #camProfileParties .cam-pp-recent-match {
-    min-width:0!important; overflow:hidden!important; padding:1px 0!important; color:var(--rs-text)!important;
-    font:600 13.5px/1.4 Inter,system-ui,sans-serif!important; text-overflow:ellipsis!important; white-space:nowrap!important;
-  }
-  html body #camProfileParties .cam-pp-recent-pts { color:var(--rs-muted)!important; font:700 13px/1.35 Inter,system-ui,sans-serif!important; }
-  html body #camProfileParties .is-won .cam-pp-recent-pts { color:var(--rs-won)!important; }
 
   /* ---------- acceso «Mis parties» en las quinielas ---------- */
   html body .cam-party-entry-row.is-quiniela { justify-content:center!important; margin:16px 0 4px!important; }
 
   /* ---------- ordenador ---------- */
-  @media (min-width:761px) {
-    html body #aeProfileDialog #camProfileParties.cam-profile-party { grid-template-columns:repeat(2,minmax(0,1fr))!important; align-items:start!important; }
-    html body #camProfileParties .cam-pp-invite { grid-column:1/-1!important; }
-    html body #camProfileParties .cam-pp-cta,
-    html body #camProfileParties > .cam-party-profile-empty { grid-column:1/-1!important; }
-  }
 
   /* ---------- teléfono ---------- */
   @media (max-width:760px) {
@@ -339,14 +236,13 @@
     html body #aeProfileDialog #camProfileOverview { padding:14px 14px 22px!important; }
     html body #camProfileOverview .cam-ov-grid { grid-template-columns:minmax(0,1fr)!important; gap:12px!important; }
     html body #camProfileOverview .cam-ov-card { padding:13px 14px 8px!important; }
-    html body #aeProfileDialog #camProfileParties.cam-profile-party { padding:14px 14px 22px!important; gap:12px!important; }
-    html body #camProfileParties .cam-pp-block { padding:14px!important; }
+
   }
   @media (max-width:360px) {
     html body #aeProfileDialog .ae-profile-tabs:not([hidden]) { gap:4px!important; padding:10px 8px!important; }
     html body #aeProfileDialog .ae-profile-tabs button { padding:0 7px!important; font-size:9.5px!important; letter-spacing:.03em!important; }
     html body #aeProfileDialog .ae-profile-tabs .cam-tab-icon { width:12px!important; height:12px!important; }
-    html body #camProfileParties .cam-pp-standing { gap:7px!important; }
+
   }
 }
 
@@ -355,72 +251,26 @@
    tarjetas y botones. Los textos con «…» y los separadores siguen rectos. */
 @layer cam-header {
   html body #aeProfileDialog .ae-profile-tabs button,
-  html body #camProfileOverview :is(.cam-ov-tag, .cam-ov-medal, .cam-ov-cta),
-  html body #camProfileParties .cam-party-btn { border-radius:999px!important; }
-  html body #camProfileOverview .cam-ov-card,
-  html body #camProfileParties .cam-pp-block { border-radius:16px!important; }
-  html body #camProfileOverview .cam-ov-item,
-  html body #camProfileParties .cam-party-card { border-radius:12px!important; }
-  html body #camProfileParties :is(.cam-pp-emblem, .cam-pp-mark) { border-radius:50%!important; }
+  html body #camProfileOverview :is(.cam-ov-tag, .cam-ov-medal, .cam-ov-cta){ border-radius:999px!important; }
+  html body #camProfileOverview .cam-ov-card{ border-radius:16px!important; }
+  html body #camProfileOverview .cam-ov-item{ border-radius:12px!important; }
+
 }
 
 /* Historial propio («Mis jornadas»): desde el 4 nov va al final de «Mi Party»; cuatro pestañas. */
 @layer cam-banners {
   html body #aeProfileDialog .ae-profile-tabs button[hidden] { display:none!important; }
   html body #aeProfileDialog .ae-profile-tabs:not([hidden]) { overflow-x:auto!important; }
-  html body #aeProfileDialog #camProfileQuiniela {
-    display:grid!important; gap:14px!important; margin:0!important; padding:18px 30px 28px!important;
-    color:var(--rs-ink)!important; font:14px/1.5 Inter,system-ui,sans-serif!important;
-  }
-  html body #aeProfileDialog #camProfileQuiniela[hidden] { display:none!important; }
-  html body #camProfileQuiniela * { box-sizing:border-box!important; }
-  html body #camProfileQuiniela h3 { margin:0!important; color:var(--rs-ink)!important; font:600 24px/1.2 "Playfair Display",Georgia,serif!important; }
-  html body #camProfileQuiniela p { margin:0!important; }
-  html body #camProfileQuiniela .cam-qh-intro,
-  html body #camProfileQuiniela .cam-qh-message { color:var(--rs-muted)!important; font-size:12px!important; }
-  html body #camProfileQuiniela .cam-qh-sports { display:flex!important; gap:8px!important; }
-  html body #camProfileQuiniela .cam-qh-button {
-    display:inline-flex!important; align-items:center!important; justify-content:center!important;
-    min-height:44px!important; width:auto!important; padding:9px 16px!important; margin:0!important;
-    border:1px solid var(--rs-line-strong)!important; background:var(--rs-card)!important;
-    color:var(--rs-accent)!important; font:700 12px/1.4 Inter,system-ui,sans-serif!important; cursor:pointer!important;
-  }
-  html body #camProfileQuiniela .cam-qh-button[aria-pressed="true"] { background:var(--rs-accent-soft)!important; border-color:var(--rs-gold)!important; }
-  html body #camProfileQuiniela .cam-qh-filters { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important; gap:10px!important; }
-  html body #camProfileQuiniela .cam-qh-filter { display:grid!important; gap:6px!important; min-width:0!important; font-size:12px!important; color:var(--rs-muted)!important; }
-  html body #camProfileQuiniela select {
-    min-height:44px!important; min-width:0!important; width:100%!important; max-width:100%!important; padding:10px!important;
-    border:1px solid var(--rs-line-strong)!important; background:var(--rs-card)!important; color:var(--rs-ink)!important;
-    font:600 13px/1.4 Inter,system-ui,sans-serif!important;
-  }
-  html body #camProfileQuiniela .cam-qh-summary { color:var(--rs-accent)!important; font-size:12px!important; }
-  html body #camProfileQuiniela .cam-qh-games { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:12px!important; margin:0!important; padding:0!important; list-style:none!important; }
-  html body #camProfileQuiniela .cam-qh-game { display:grid!important; gap:8px!important; min-width:0!important; padding:14px!important; border:1px solid var(--rs-line)!important; background:var(--rs-card)!important; }
-  html body #camProfileQuiniela .cam-qh-game-head { display:flex!important; flex-wrap:wrap!important; justify-content:space-between!important; gap:6px!important; font-size:11px!important; color:var(--rs-muted)!important; }
-  html body #camProfileQuiniela .cam-qh-state { font-weight:700!important; color:var(--rs-accent)!important; }
-  html body #camProfileQuiniela .is-won .cam-qh-state { color:var(--rs-won)!important; }
-  html body #camProfileQuiniela .is-lost .cam-qh-state { color:var(--rs-lost)!important; }
-  html body #camProfileQuiniela .cam-qh-team { display:flex!important; align-items:center!important; gap:8px!important; min-width:0!important; }
-  html body #camProfileQuiniela .cam-qh-team img { flex:0 0 28px!important; width:28px!important; height:28px!important; object-fit:contain!important; }
-  html body #camProfileQuiniela .cam-qh-team span { flex:1!important; overflow-wrap:anywhere!important; }
-  html body #camProfileQuiniela .cam-qh-choice { padding-top:8px!important; border-top:1px solid var(--rs-line)!important; font-size:12px!important; color:var(--rs-text)!important; overflow-wrap:anywhere!important; }
-  html body #camProfileQuiniela :is(button,select):focus-visible { outline:2px solid var(--rs-gold)!important; outline-offset:3px!important; }
+
   @media(max-width:760px) {
-    html body #aeProfileDialog #camProfileQuiniela { padding:14px 14px 22px!important; }
+
     html body #aeProfileDialog .ae-profile-tabs button { min-height:44px!important; padding:0 10px!important; font-size:11px!important; letter-spacing:.04em!important; }
-    html body #camProfileQuiniela .cam-qh-games { grid-template-columns:minmax(0,1fr)!important; }
-    html body #camProfileQuiniela .cam-qh-filters:has(>label:nth-child(3)) > label:last-child { grid-column:1/-1!important; }
+
   }
   @media(max-width:360px) {
     html body #aeProfileDialog .ae-profile-tabs button { padding:0 6px!important; font-size:10px!important; letter-spacing:.02em!important; }
   }
 }
-@layer cam-header {
-  html body #camProfileQuiniela .cam-qh-button { border-radius:999px!important; }
-  html body #camProfileQuiniela :is(select,.cam-qh-game) { border-radius:14px!important; }
-  html body #camProfileQuiniela img { border-radius:0!important; }
-}
-
 
 /* ===========================================================================
    4 nov 2026 · Perfil más claro
@@ -569,13 +419,6 @@
   html body #camProfileOverview .cam-ov-step-chevron { color:var(--rs-accent)!important; font:400 24px/1 Inter,system-ui,sans-serif!important; }
 
   /* ---------- «Mis jornadas» al final de «Mi Party» ---------- */
-  html body #aeProfileDialog #camProfileParties.cam-profile-party:has(+ #camProfileQuiniela:not([hidden])) { padding-bottom:14px!important; }
-  html body #aeProfileDialog #camProfileQuiniela.cam-profile-jornadas {
-    margin:0 30px 28px!important; padding:16px!important;
-    border:1px solid var(--rs-line)!important; background:var(--rs-card)!important; box-shadow:inset 0 2px 0 var(--rs-gold)!important;
-  }
-  html body #camProfileQuiniela h3 { font-size:20px!important; }
-  html body #camProfileQuiniela .cam-qh-game { background:var(--rs-soft)!important; }
 
   /* ---------- ordenador ---------- */
   @media (min-width:761px) {
@@ -592,8 +435,7 @@
     html body #aeProfileDialog .cam-profile-identity { gap:12px!important; }
     html body #aeProfileDialog .cam-profile-identity .cam-profile-avatar { flex-basis:52px!important; width:52px!important; height:52px!important; font-size:25px!important; }
     html body #aeProfileDialog .cam-profile-head .cam-profile-names p { font-size:12.5px!important; }
-    html body #aeProfileDialog #camProfileParties.cam-profile-party:has(+ #camProfileQuiniela:not([hidden])) { padding-bottom:12px!important; }
-    html body #aeProfileDialog #camProfileQuiniela.cam-profile-jornadas { margin:0 14px 22px!important; padding:14px!important; }
+
   }
 }
 @layer cam-header {
@@ -601,7 +443,7 @@
   html body #camProfileOverview :is(.cam-ov-votes, .cam-ov-champ-state) { border-radius:999px!important; }
   html body #camProfileOverview :is(.cam-ov-crest, .cam-ov-step-mark) { border-radius:50%!important; }
   html body #camProfileOverview .cam-ov-progress > span { border-radius:2px!important; }
-  html body #aeProfileDialog #camProfileQuiniela.cam-profile-jornadas { border-radius:16px!important; }
+
 }
 
 /* Mi liguilla (10 nov 2026): los 8 elegidos para la liguilla de la Liga MX, en una fila de escudos. */

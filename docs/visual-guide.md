@@ -1,5 +1,23 @@
 # AE SPORTS · Guía visual v1
 
+### Perfil › Grupo: arma tu grupo · 23 dic 2026
+
+Pedido de Eduard: unificar la zona, que dé ganas de crear un grupo, que los grupos que se tienen salgan en juego y que
+al final estén las clasificaciones, también las públicas. Mismo boleto que Rangos (`cam-rangos-boleto.css` vale para `.cam-gr`).
+
+- **Sin grupo:** el podio (tú arriba, dos sitios libres con «+», suelo de meandro), «¿Quién sabe más de los tuyos?» y, en el
+  papel, el nombre con tres ideas y «Crear grupo». Se crea ahí mismo (quiniela, NFL y Fútbol) y sale la invitación.
+- **Con grupos:** un boleto por grupo, tres como mucho y los demás en lista: su tabla (Semana · Mes · Total, desde el primero
+  con resultados), a cuánto vas y, en el papel, los partidos que faltan por elegir e «Invitar». Con una sola persona, el podio.
+- **Tus jornadas:** el resumen de la última jornada; los partidos y los filtros, con «Partido por partido».
+- **Tus clasificaciones, siempre al final:** NFL, Fútbol, cada liga y Picks. Se toca una y se abre su trozo de tabla; donde
+  falta entrar, «Entra ›». Solo se piden las tablas que se juegan.
+- **Perfil ajeno:** sus grupos visibles y sus clasificaciones; sin papel ni jornadas.
+- **Ventanas de grupos** (crear, unirse, invitación, Mis grupos): mismos colores planos, Playfair e Inter, botones de 14 px
+  de esquina. La invitación enseña el podio con tu sitio.
+- `cam-grupo-perfil.js`, `cam-profile-quiniela.js`, `cam-parties.js` (podio); estilos en `cam-grupos.css` y `cam-parties.css`.
+- Prueba: `python3 -B tests/grupo-perfil.py`.
+
 ### Notificaciones: dos columnas · 23 dic 2026
 
 Pedido de Eduard: más bonitas y en dos barras, las respuestas a la izquierda y las reacciones a la derecha.

@@ -1,7 +1,8 @@
 /* CAM SPORTS · Parties (1 nov 2026).
    Ventana del party (a pantalla completa en el teléfono), invitación, «Mis
-   parties», bloque del perfil y accesos junto a las clasificaciones.
-   Papel crema de día, azul noche de noche, dorado y títulos en Playfair.
+   grupos» y accesos junto a las clasificaciones. Desde el 23 dic 2026, con los
+   colores planos y las letras de Inicio unificado (Playfair Display e Inter); la
+   pestaña Grupo del perfil está en cam-grupos.css y cam-rangos-boleto.css.
 
    Se carga al final del <body> y va entera en la capa cam-banners con
    !important: las reglas antiguas (la esquina global de 14 px de
@@ -13,64 +14,59 @@
 @layer cam-banners {
   /* ---------- paleta ---------- */
   html body #camParty.cam-party,
-  html body #camProfileParties.cam-party-profile,
-  html body .cam-party-entry-row {
-    --pt-paper:#fffcf8;
-    --pt-paper-soft:#f6efe4;
-    --pt-card:#ffffff;
-    --pt-ink:#13324d;
-    --pt-text:#34444f;
-    --pt-muted:#66727c;
-    --pt-line:rgba(133,91,67,.2);
-    --pt-line-strong:rgba(133,91,67,.36);
-    --pt-accent:#855b43;
-    --pt-accent-soft:rgba(133,91,67,.09);
-    --pt-gold:#b0803f;
-    --pt-gold-soft:rgba(185,138,78,.14);
-    --pt-action:#13324d;
-    --pt-action-ink:#fffaf3;
-    --pt-me:rgba(185,138,78,.13);
+  html body .cam-party-entry-row{
+    --pt-paper:#f3ebdd;
+    --pt-paper-soft:#e9dcc3;
+    --pt-card:#fffbf4;
+    --pt-ink:#021b43;
+    --pt-text:#021b43;
+    --pt-muted:#465f73;
+    --pt-line:#d9cbae;
+    --pt-line-strong:#c4ad7c;
+    --pt-accent:#7a5229;
+    --pt-accent-soft:rgba(122,82,41,.1);
+    --pt-gold:#7a5229;
+    --pt-gold-soft:rgba(122,82,41,.12);
+    --pt-action:#0f3566;
+    --pt-action-ink:#f3ebdd;
+    --pt-me:#f3e3c3;
     --pt-won:#2c6a4c;
     --pt-won-soft:rgba(44,106,76,.1);
-    --pt-lost:#a3433a;
+    --pt-lost:#9e2a1c;
     --pt-lost-soft:rgba(163,67,58,.09);
-    --pt-shadow:0 26px 70px rgba(31,40,48,.28);
-    --pt-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23855b43' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    --pt-shadow:none;
+    --pt-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a5229' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   }
   html.dark body #camParty.cam-party,
-  html.dark body #camProfileParties.cam-party-profile,
-  html.dark body .cam-party-entry-row {
-    --pt-paper:#0f2639;
-    --pt-paper-soft:#13304a;
-    --pt-card:#122d44;
-    --pt-ink:#f6ecdf;
-    --pt-text:#dcd3c8;
-    --pt-muted:#a9b6bf;
-    --pt-line:rgba(214,166,112,.2);
-    --pt-line-strong:rgba(214,166,112,.38);
-    --pt-accent:#e0b37c;
-    --pt-accent-soft:rgba(224,179,124,.1);
-    --pt-gold:#e0b37c;
-    --pt-gold-soft:rgba(224,179,124,.14);
-    --pt-action:#d9a66d;
-    --pt-action-ink:#132232;
-    --pt-me:rgba(224,179,124,.12);
+  html.dark body .cam-party-entry-row{
+    --pt-paper:#061426;
+    --pt-paper-soft:#0a1d3a;
+    --pt-card:#021b43;
+    --pt-ink:#f3ebdd;
+    --pt-text:#f3ebdd;
+    --pt-muted:#b9c6d6;
+    --pt-line:#1d3557;
+    --pt-line-strong:#2b4a76;
+    --pt-accent:#fabc55;
+    --pt-accent-soft:rgba(250,188,85,.1);
+    --pt-gold:#fabc55;
+    --pt-gold-soft:rgba(250,188,85,.14);
+    --pt-action:#fabc55;
+    --pt-action-ink:#021b43;
+    --pt-me:#0f3566;
     --pt-won:#93d3aa;
     --pt-won-soft:rgba(147,211,170,.12);
     --pt-lost:#f2a397;
     --pt-lost-soft:rgba(242,163,151,.12);
-    --pt-shadow:0 30px 80px rgba(0,0,0,.55);
-    --pt-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e0b37c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    --pt-shadow:none;
+    --pt-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fabc55' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   }
 
   /* Base: sin esquinas heredadas, sin sombras ni fondos de otras capas. */
   html body #camParty *,
   html body #camParty *::before,
   html body #camParty *::after,
-  html body #camProfileParties *,
-  html body #camProfileParties *::before,
-  html body #camProfileParties *::after,
-  html body .cam-party-entry-row * {
+  html body .cam-party-entry-row *{
     box-sizing:border-box!important;
     border-radius:0!important;
     letter-spacing:normal;
@@ -94,7 +90,7 @@
     background:var(--pt-paper)!important;
     background-image:none!important;
     color:var(--pt-text)!important;
-    font:400 15px/1.5 "Libre Baskerville",Georgia,serif!important;
+    font:400 15px/1.5 Inter,system-ui,sans-serif!important;
     box-shadow:none!important;
     transform:none!important;
   }
@@ -188,16 +184,16 @@
     margin:0 0 8px!important;
     padding:0!important;
     color:var(--pt-accent)!important;
-    font:800 11px/1.4 Inter,system-ui,sans-serif!important;
-    letter-spacing:.14em!important;
-    text-transform:uppercase!important;
+    font:600 14px/1.4 Inter,system-ui,sans-serif!important;
+    letter-spacing:0!important;
+    text-transform:none!important;
   }
   html body #camParty .cam-party-title {
     display:block!important;
     margin:0!important;
     padding:0!important;
     color:var(--pt-ink)!important;
-    font:600 clamp(28px,7.6vw,36px)/1.14 "Playfair Display",Georgia,serif!important;
+    font:700 clamp(28px,7.6vw,36px)/1.14 "Playfair Display",Georgia,serif!important;
     letter-spacing:-.01em!important;
     overflow-wrap:anywhere!important;
     text-transform:none!important;
@@ -264,12 +260,11 @@
   html body #camParty .cam-party-panel[hidden] { display:none!important; }
 
   html body #camParty .cam-party-empty,
-  html body #camParty .cam-party-hint,
-  html body #camProfileParties .cam-party-profile-empty {
+  html body #camParty .cam-party-hint{
     margin:6px 0!important;
     padding:0!important;
     color:var(--pt-muted)!important;
-    font:400 14.5px/1.55 "Libre Baskerville",Georgia,serif!important;
+    font:400 14.5px/1.55 Inter,system-ui,sans-serif!important;
   }
   html body #camParty .cam-party-hint { margin:8px 0 0!important; font-size:13px!important; }
   html body #camParty .cam-party-error {
@@ -291,17 +286,16 @@
   }
 
   /* ---------- botones y controles ---------- */
-  html body #camParty .cam-party-btn,
-  html body #camProfileParties .cam-party-btn {
+  html body #camParty .cam-party-btn {
     display:inline-flex!important;
     align-items:center!important;
     justify-content:center!important;
     gap:8px!important;
-    min-height:46px!important;
+    min-height:48px!important;
     margin:0!important;
     padding:0 18px!important;
     border:1px solid var(--pt-line-strong)!important;
-    border-radius:999px!important;
+    border-radius:14px!important;
     background:var(--pt-paper)!important;
     background-image:none!important;
     color:var(--pt-ink)!important;
@@ -313,40 +307,31 @@
     cursor:pointer!important;
     transition:background-color .15s ease,border-color .15s ease!important;
   }
-  html body #camProfileParties .cam-party-btn { background:transparent!important; }
-  html body #camParty .cam-party-btn:hover,
-  html body #camProfileParties .cam-party-btn:hover { background:var(--pt-accent-soft)!important; }
-  html body #camParty .cam-party-btn.is-primary,
-  html body #camProfileParties .cam-party-btn.is-primary {
+
+  html body #camParty .cam-party-btn:hover{ background:var(--pt-accent-soft)!important; }
+  html body #camParty .cam-party-btn.is-primary{
     border-color:var(--pt-action)!important;
     background:var(--pt-action)!important;
     color:var(--pt-action-ink)!important;
   }
-  html body #camParty .cam-party-btn.is-primary:hover,
-  html body #camProfileParties .cam-party-btn.is-primary:hover { filter:brightness(1.08)!important; }
+  html body #camParty .cam-party-btn.is-primary:hover{ filter:brightness(1.08)!important; }
   html body #camParty .cam-party-btn.is-danger { color:var(--pt-lost)!important; border-color:var(--pt-lost)!important; background:transparent!important; }
   html body #camParty .cam-party-btn.is-danger:hover { background:var(--pt-lost-soft)!important; }
   html body #camParty .cam-party-btn.is-quiet { border-color:transparent!important; background:transparent!important; color:var(--pt-muted)!important; }
   html body #camParty .cam-party-btn.is-wide { display:flex!important; width:100%!important; }
   html body #camParty .cam-party-btn.is-small { min-height:38px!important; padding:0 14px!important; font-size:13.5px!important; }
   html body #camParty .cam-party-btn[disabled] { opacity:.55!important; cursor:default!important; filter:none!important; }
-  html body #camParty .cam-party-btn .cam-party-icon,
-  html body #camProfileParties .cam-party-btn .cam-party-icon { width:18px!important; height:18px!important; }
-  html body #camProfileParties .cam-party-icon {
-    display:block!important; width:18px!important; height:18px!important; flex:0 0 auto!important;
-    fill:none!important; stroke:currentColor!important; stroke-width:1.8!important; stroke-linecap:round!important; stroke-linejoin:round!important;
-  }
+  html body #camParty .cam-party-btn .cam-party-icon{ width:18px!important; height:18px!important; }
+
   /* Dos botones en una fila si caben; si no, uno debajo del otro (nunca un texto partido). */
-  html body #camParty .cam-party-actions,
-  html body #camProfileParties .cam-party-actions {
+  html body #camParty .cam-party-actions{
     display:flex!important;
     flex-wrap:wrap!important;
     gap:10px!important;
     margin:0!important;
     padding:0!important;
   }
-  html body #camParty .cam-party-actions > .cam-party-btn,
-  html body #camProfileParties .cam-party-actions > .cam-party-btn { flex:1 1 auto!important; white-space:nowrap!important; }
+  html body #camParty .cam-party-actions > .cam-party-btn{ flex:1 1 auto!important; white-space:nowrap!important; }
   html body #camParty .cam-party-actions.is-stacked { flex-direction:column!important; gap:6px!important; }
   html body #camParty .cam-party-link {
     display:inline-block!important;
@@ -369,19 +354,19 @@
     max-width:100%!important;
     margin:0!important;
     padding:3px!important;
-    border:1px solid var(--pt-line-strong)!important;
-    border-radius:999px!important;
-    background:var(--pt-paper-soft)!important;
+    border:1px solid var(--pt-line)!important;
+    border-radius:14px!important;
+    background:var(--pt-card)!important;
   }
   html body #camParty .cam-party-seg.is-period { display:flex!important; width:100%!important; }
   html body #camParty .cam-party-seg.is-period .cam-party-seg-btn { flex:1 1 0!important; }
   html body #camParty .cam-party-seg-btn {
     flex:0 1 auto!important;
-    min-height:36px!important;
+    min-height:44px!important;
     margin:0!important;
     padding:0 14px!important;
     border:0!important;
-    border-radius:999px!important;
+    border-radius:11px!important;
     background:transparent!important;
     color:var(--pt-muted)!important;
     font:700 13.5px/1.2 Inter,system-ui,sans-serif!important;
@@ -401,11 +386,11 @@
   html body #camParty .cam-party-label {
     margin:0!important;
     color:var(--pt-ink)!important;
-    font:800 11.5px/1.4 Inter,system-ui,sans-serif!important;
-    letter-spacing:.12em!important;
-    text-transform:uppercase!important;
+    font:600 14px/1.4 Inter,system-ui,sans-serif!important;
+    letter-spacing:0!important;
+    text-transform:none!important;
   }
-  html body #camParty .cam-party-count { color:var(--pt-muted)!important; font:600 12.5px/1.4 Inter,system-ui,sans-serif!important; }
+  html body #camParty .cam-party-count { color:var(--pt-muted)!important; font:500 13px/1.4 Inter,system-ui,sans-serif!important; }
   html body #camParty .cam-party-count.is-over { color:var(--pt-lost)!important; }
   html body #camParty .cam-party-input {
     display:block!important;
@@ -417,7 +402,7 @@
     border-radius:14px!important;
     background:var(--pt-card)!important;
     color:var(--pt-ink)!important;
-    font:400 17px/1.4 "Libre Baskerville",Georgia,serif!important;
+    font:400 17px/1.4 Inter,system-ui,sans-serif!important;
     box-shadow:none!important;
     outline:none!important;
   }
@@ -433,11 +418,11 @@
   html body #camParty .cam-party-select {
     display:block!important;
     width:100%!important;
-    min-height:42px!important;
+    min-height:46px!important;
     margin:0!important;
     padding:0 40px 0 16px!important;
     border:1px solid var(--pt-line-strong)!important;
-    border-radius:999px!important;
+    border-radius:14px!important;
     background:var(--pt-paper) var(--pt-arrow) no-repeat right 14px center/16px 16px!important;
     color:var(--pt-ink)!important;
     font:600 14px/1.2 Inter,system-ui,sans-serif!important;
@@ -449,16 +434,14 @@
   html body #camParty .cam-party-select option { background:var(--pt-paper)!important; color:var(--pt-ink)!important; }
 
   /* ---------- tarjetas de party (Mis parties, perfil, moderación) ---------- */
-  html body #camParty .cam-party-list,
-  html body #camProfileParties .cam-party-profile-list {
+  html body #camParty .cam-party-list{
     display:grid!important;
     gap:10px!important;
     margin:16px 0 0!important;
     padding:0!important;
   }
-  html body #camProfileParties .cam-party-profile-list { margin:12px 0 14px!important; }
-  html body #camParty .cam-party-card,
-  html body #camProfileParties .cam-party-card {
+
+  html body #camParty .cam-party-card{
     display:grid!important;
     grid-template-columns:minmax(0,1fr) auto auto!important;
     align-items:center!important;
@@ -475,45 +458,33 @@
     text-align:left!important;
     box-shadow:none!important;
   }
-  html body #camProfileParties .cam-party-card { grid-template-columns:minmax(0,1fr) auto!important; }
-  html body #camProfileParties button.cam-party-card { grid-template-columns:minmax(0,1fr) auto auto!important; }
-  html body #camParty button.cam-party-card,
-  html body #camProfileParties button.cam-party-card { cursor:pointer!important; }
-  html body #camParty button.cam-party-card:hover,
-  html body #camProfileParties button.cam-party-card:hover { border-color:var(--pt-line-strong)!important; background:var(--pt-paper-soft)!important; }
-  html body #camParty .cam-party-card-copy,
-  html body #camProfileParties .cam-party-card-copy { display:grid!important; gap:4px!important; min-width:0!important; }
-  html body #camParty .cam-party-card-name,
-  html body #camProfileParties .cam-party-card-name {
+
+  html body #camParty button.cam-party-card{ cursor:pointer!important; }
+  html body #camParty button.cam-party-card:hover{ border-color:var(--pt-line-strong)!important; background:var(--pt-paper-soft)!important; }
+  html body #camParty .cam-party-card-copy{ display:grid!important; gap:4px!important; min-width:0!important; }
+  html body #camParty .cam-party-card-name{
     display:block!important;
     color:var(--pt-ink)!important;
     font:600 18px/1.25 "Playfair Display",Georgia,serif!important;
     overflow-wrap:anywhere!important;
   }
-  html body #camParty .cam-party-card-meta,
-  html body #camProfileParties .cam-party-card-meta {
+  html body #camParty .cam-party-card-meta{
     display:flex!important;
     flex-wrap:wrap!important;
     gap:2px 0!important;
     color:var(--pt-muted)!important;
-    font:600 12.5px/1.45 Inter,system-ui,sans-serif!important;
+    font:500 13px/1.45 Inter,system-ui,sans-serif!important;
   }
-  html body #camParty .cam-party-card-meta > span + span::before,
-  html body #camProfileParties .cam-party-card-meta > span + span::before { content:"·"!important; margin:0 6px!important; color:var(--pt-line-strong)!important; }
-  html body #camParty .cam-party-card-tag,
-  html body #camProfileParties .cam-party-card-tag { color:var(--pt-accent)!important; }
-  html body #camParty .cam-party-card-rank,
-  html body #camProfileParties .cam-party-card-rank { display:grid!important; justify-items:end!important; gap:0!important; min-width:34px!important; }
-  html body #camParty .cam-party-card-rank strong,
-  html body #camProfileParties .cam-party-card-rank strong {
+  html body #camParty .cam-party-card-meta > span + span::before{ content:"·"!important; margin:0 6px!important; color:var(--pt-line-strong)!important; }
+  html body #camParty .cam-party-card-tag{ color:var(--pt-accent)!important; }
+  html body #camParty .cam-party-card-rank{ display:grid!important; justify-items:end!important; gap:0!important; min-width:34px!important; }
+  html body #camParty .cam-party-card-rank strong{
     color:var(--pt-accent)!important;
     font:600 22px/1.1 "Playfair Display",Georgia,serif!important;
-    font-variant-numeric:tabular-nums!important;
+    font-variant-numeric:lining-nums tabular-nums!important;
   }
-  html body #camParty .cam-party-card-rank small,
-  html body #camProfileParties .cam-party-card-rank small { color:var(--pt-muted)!important; font:600 11.5px/1.3 Inter,system-ui,sans-serif!important; }
-  html body #camParty .cam-party-card-chevron,
-  html body #camProfileParties .cam-party-card-chevron { width:18px!important; height:18px!important; color:var(--pt-muted)!important; }
+  html body #camParty .cam-party-card-rank small{ color:var(--pt-muted)!important; font:500 13px/1.3 Inter,system-ui,sans-serif!important; }
+  html body #camParty .cam-party-card-chevron{ width:18px!important; height:18px!important; color:var(--pt-muted)!important; }
 
   /* ---------- clasificación ---------- */
   html body #camParty .cam-party-board {
@@ -543,7 +514,7 @@
     height:30px!important;
     color:var(--pt-muted)!important;
     font:600 17px/1 "Playfair Display",Georgia,serif!important;
-    font-variant-numeric:tabular-nums!important;
+    font-variant-numeric:lining-nums tabular-nums!important;
   }
   html body #camParty .cam-party-row.is-top .cam-party-pos {
     border:1.5px solid var(--pt-gold)!important;
@@ -572,7 +543,7 @@
     overflow:hidden!important;
     padding:1px 0!important;
     color:var(--pt-ink)!important;
-    font:700 15px/1.35 "Libre Baskerville",Georgia,serif!important;
+    font:700 15px/1.35 Inter,system-ui,sans-serif!important;
     text-overflow:ellipsis!important;
     white-space:nowrap!important;
     text-decoration:none!important;
@@ -584,27 +555,27 @@
     align-items:center!important;
     gap:4px 8px!important;
     color:var(--pt-muted)!important;
-    font:600 12.5px/1.4 Inter,system-ui,sans-serif!important;
+    font:500 13px/1.4 Inter,system-ui,sans-serif!important;
   }
   html body #camParty .cam-party-owner {
     display:inline-block!important;
-    padding:2px 7px!important;
-    border:1px solid var(--pt-line-strong)!important;
-    border-radius:999px!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
     color:var(--pt-accent)!important;
-    font:800 9.5px/1.3 Inter,system-ui,sans-serif!important;
-    letter-spacing:.1em!important;
-    text-transform:uppercase!important;
+    font:600 13px/1.3 Inter,system-ui,sans-serif!important;
+    letter-spacing:0!important;
+    text-transform:none!important;
   }
   html body #camParty .cam-party-pts { display:grid!important; justify-items:end!important; gap:0!important; }
   html body #camParty .cam-party-pts strong {
     color:var(--pt-ink)!important;
     font:600 20px/1.15 "Playfair Display",Georgia,serif!important;
-    font-variant-numeric:tabular-nums!important;
+    font-variant-numeric:lining-nums tabular-nums!important;
     white-space:nowrap!important;
   }
   html body #camParty .cam-party-pts strong.is-negative { color:var(--pt-lost)!important; }
-  html body #camParty .cam-party-pts small { color:var(--pt-muted)!important; font:700 10.5px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:.08em!important; text-transform:uppercase!important; }
+  html body #camParty .cam-party-pts small { color:var(--pt-muted)!important; font:500 13px/1.3 Inter,system-ui,sans-serif!important; }
   html body #camParty .cam-party-row-open {
     position:absolute!important;
     inset:0!important;
@@ -651,7 +622,7 @@
     text-overflow:ellipsis!important;
     white-space:nowrap!important;
   }
-  html body #camParty .cam-party-item-date { margin-left:auto!important; flex:0 0 auto!important; color:var(--pt-muted)!important; font:600 12.5px/1.35 Inter,system-ui,sans-serif!important; }
+  html body #camParty .cam-party-item-date { margin-left:auto!important; flex:0 0 auto!important; color:var(--pt-muted)!important; font:500 13px/1.35 Inter,system-ui,sans-serif!important; }
   html body #camParty .cam-party-item-title {
     display:block!important;
     color:var(--pt-ink)!important;
@@ -665,7 +636,7 @@
     overflow:hidden!important;
     padding:0 0 1px!important;
     color:var(--pt-text)!important;
-    font:400 14px/1.55 "Libre Baskerville",Georgia,serif!important;
+    font:400 14px/1.55 Inter,system-ui,sans-serif!important;
     overflow-wrap:anywhere!important;
   }
   html body #camParty .cam-party-state {
@@ -675,7 +646,7 @@
     margin:3px 0 0!important;
     padding:5px 11px!important;
     border-radius:999px!important;
-    font:700 12.5px/1.25 Inter,system-ui,sans-serif!important;
+    font:600 13px/1.25 Inter,system-ui,sans-serif!important;
   }
   html body #camParty .cam-party-state.is-pending { background:var(--pt-accent-soft)!important; color:var(--pt-accent)!important; }
   html body #camParty .cam-party-state.is-won { background:var(--pt-won-soft)!important; color:var(--pt-won)!important; }
@@ -720,7 +691,7 @@
     border-radius:999px!important;
     background:var(--pt-card)!important;
     color:var(--pt-ink)!important;
-    font:700 13.5px/1.25 Inter,system-ui,sans-serif!important;
+    font:600 14px/1.25 Inter,system-ui,sans-serif!important;
     list-style:none!important;
   }
 
@@ -759,7 +730,7 @@
     border-top:1px solid var(--pt-line-strong)!important;
     border-radius:24px 24px 0 0!important;
     background:var(--pt-paper)!important;
-    box-shadow:0 -18px 50px rgba(10,20,30,.22)!important;
+    box-shadow:none!important;
   }
   html body #camParty .cam-party-sheet-head {
     display:flex!important;
@@ -776,7 +747,7 @@
     font:600 21px/1.25 "Playfair Display",Georgia,serif!important;
     overflow-wrap:anywhere!important;
   }
-  html body #camParty .cam-party-sheet-text { margin:0 0 18px!important; color:var(--pt-text)!important; font:400 15px/1.55 "Libre Baskerville",Georgia,serif!important; }
+  html body #camParty .cam-party-sheet-text { margin:0 0 18px!important; color:var(--pt-text)!important; font:400 15px/1.55 Inter,system-ui,sans-serif!important; }
   html body #camParty .cam-party-sheet-list { display:block!important; margin:0!important; padding:0!important; }
   html body #camParty .cam-party-sheet-item {
     display:flex!important;
@@ -791,7 +762,7 @@
     border-bottom:1px solid var(--pt-line)!important;
     background:transparent!important;
     color:var(--pt-ink)!important;
-    font:400 16px/1.35 "Libre Baskerville",Georgia,serif!important;
+    font:600 16px/1.35 Inter,system-ui,sans-serif!important;
     text-align:left!important;
     box-shadow:none!important;
     cursor:pointer!important;
@@ -861,44 +832,10 @@
     overflow:hidden!important;
     padding:1px 0!important;
     color:var(--pt-ink)!important;
-    font:700 15px/1.35 "Libre Baskerville",Georgia,serif!important;
+    font:700 15px/1.35 Inter,system-ui,sans-serif!important;
     text-overflow:ellipsis!important;
     white-space:nowrap!important;
   }
-
-  /* ---------- bloque «Parties» del perfil ---------- */
-  html body #aeProfileDialog #camProfileParties.cam-party-profile {
-    display:block!important;
-    margin:0 18px 22px!important;
-    padding:16px!important;
-    border:1px solid var(--pt-line-strong)!important;
-    border-radius:14px!important;
-    background:radial-gradient(circle at 10% 10%,rgba(193,127,59,.08),transparent 42%),linear-gradient(110deg,#fffaf3,#f6efe4)!important;
-    color:var(--pt-text)!important;
-    box-shadow:none!important;
-  }
-  html.dark body #aeProfileDialog #camProfileParties.cam-party-profile {
-    background:radial-gradient(circle at 10% 10%,rgba(224,179,124,.08),transparent 42%),linear-gradient(110deg,#11283c,#0d2234)!important;
-  }
-  html body #camProfileParties .cam-party-profile-head { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; margin:0!important; }
-  html body #camProfileParties .cam-party-profile-title {
-    margin:0!important;
-    padding:0!important;
-    color:var(--pt-accent)!important;
-    font:800 11px/1.4 Inter,system-ui,sans-serif!important;
-    letter-spacing:.14em!important;
-    text-transform:uppercase!important;
-  }
-  html body #camProfileParties .cam-party-profile-kind {
-    color:var(--pt-muted)!important;
-    font:700 11px/1.4 Inter,system-ui,sans-serif!important;
-    letter-spacing:.08em!important;
-    text-transform:uppercase!important;
-  }
-  html body #camProfileParties .cam-party-profile-empty { margin:10px 0 14px!important; }
-  html body #camProfileParties .cam-party-card { min-height:62px!important; padding:11px 12px 11px 14px!important; }
-  html body #camProfileParties .cam-party-card-name { font-size:17px!important; }
-  html body #camProfileParties .cam-party-btn { min-height:44px!important; padding:0 12px!important; font-size:13.5px!important; }
 
   /* ---------- acceso «Mis parties» ---------- */
   html body .cam-party-entry-row {
@@ -967,7 +904,7 @@
       padding:6px 26px 24px!important;
       border:1px solid var(--pt-line-strong)!important;
       border-radius:22px!important;
-      box-shadow:0 24px 60px rgba(10,20,30,.3)!important;
+      box-shadow:none!important;
     }
     html body #camParty .is-invite .cam-party-foot .cam-party-actions { max-width:360px!important; margin:0 auto!important; }
   }

@@ -89,6 +89,10 @@ const PARTY = {
 };
 F.rpc.cam_profile_overview = ({p_user}) => ok(OVERVIEW[p_user] || null);
 F.rpc.cam_profile_party = ({p_user}) => ok(Object.assign({own: p_user === me()}, PARTY[p_user] || PARTY[U.carla]));
+// La tabla de cada grupo: Ana va detrás de Beto por 2.
+F.rpc.cam_party_ranking = ({p_party}) => { const p = PARTY[U.ana].parties.find(x => x.id === p_party); if (!p) return {data: null, error: {message: 'no'}};
+  const rows = [{user_id: U.beto, username: 'beto_crack', points: 12, correct: 6, attempts: 9, position: 1}, {user_id: U.ana, username: 'ana_futbolera', points: 10, correct: 5, attempts: 9, position: 2, is_me: true}];
+  return ok(Object.assign({party: {...p, code: 'K7M2QX'}, month: rows, total: rows}, p.kind === 'quiniela' ? {week: rows} : {})); };
 // Lo que cargan las pestañas Takes y Picks (solo al abrirlas).
 const mine = {author_id: U.ana, author: 'ana_futbolera', hidden: false};
 const takes = [take('d1000000-0000-4000-8000-000000000001', 'El Madrid gana la Champions', mine),
@@ -284,18 +288,18 @@ def scenario_own(dark, width, tag):
         page.evaluate("document.getElementById('cpDialog')?.close()")
         page.wait_for_timeout(250)
 
-        # Grupo: una fila de la quiniela lleva allí, con «Mis jornadas» al final.
+        # Grupo: una fila de la quiniela lleva allí, con las jornadas y las clasificaciones debajo.
         page.click('#aeProfileTabOverview')
         page.wait_for_timeout(200)
         page.click('#camProfileOverview [data-mode=football]')
-        page.wait_for_selector('#camProfileParties .cam-pp-block', timeout=8000)
+        page.wait_for_selector('#camProfileParties [data-group] .cam-rg-task', timeout=8000)
         page.wait_for_selector('#camProfileQuiniela .cam-qh-message', timeout=8000)
         page.wait_for_timeout(250)
         st = state(page)
         assert st['tab'] == 'aeProfileTabParty' and st['party'] and st['jornadas'] and not st['overview'], (tag, st)
         txt = st['partyText']
-        assert txt.startswith('Tus grupos de quiniela') and 'Los Compas 1.º de 5 · esta semana 5 miembros' in txt and 'Oculto en tu perfil' in txt, txt
-        assert 'Crear otro' in txt and 'NFL 4.º de 12 28 pts 7/12' in txt and 'Otros grupos' in txt and 'parties' not in txt, txt
+        assert txt.startswith('Tus grupos') and 'Los Compas Vas 2.º de 2, a 2 puntos de @beto_crack.' in txt and 'Oculto en tu perfil' in txt, txt
+        assert 'Crear otro' in txt and 'Más grupos' in txt and 'Takes de la oficina' in txt and 'parties' not in txt, txt
         check_clean(page, tag + ' grupo')
         shot_full(page, f'{tag}-grupo-completo', 'camProfileQuiniela')
         assert st['calls'].count('cam_profile_party') == 1 and st['calls'].count('cam_profile_overview') == 1, (tag, 'sin llamadas repetidas', st['calls'])
@@ -333,9 +337,9 @@ def scenario_own_empty(dark, width, tag):
         assert '1 de 4' in state(page)['mission']
         # Grupo vacío: invitación con las palabras de la web.
         page.click('#aeProfileTabParty')
-        page.wait_for_selector('#camProfileParties .cam-pp-invite')
+        page.wait_for_selector('#camProfileParties .cam-gr-start')
         txt = state(page)['partyText']
-        assert txt.startswith('¿Ya tienes tu grupo de quiniela?') and 'Crear grupo' in txt and 'Unirme con código' in txt, txt
+        assert txt.startswith('Arma tu grupo') and 'Crear grupo' in txt and 'Tengo un código' in txt, txt
         check_clean(page, tag + ' grupo vacío')
         # La misión «Juega la quiniela» lleva a la quiniela NFL.
         page.click('#aeProfileTabOverview')
@@ -389,10 +393,10 @@ def scenario_public(dark, width, tag):
         close(page)
     page = open_page('dani', dark, width, f"?perfil={U['beto']}&tab=party")
     try:
-        page.wait_for_selector('#camProfileParties .cam-pp-cta', timeout=8000)
+        page.wait_for_selector('#camProfileParties .cam-gr-line', timeout=8000)
         txt = state(page)['partyText']
-        assert txt.startswith('Grupos Los Compas Quiniela 4.º de 5') and 'Cowboys @ 49ers' in txt and 'Crear grupo' not in txt, txt
-        assert page.locator('#camProfileParties button.cam-party-card').count() == 0, 'sin id no se abre'
+        assert txt.startswith('Sus grupos Grupos de amigos 4.º Los Compas Quiniela · 5 miembros') and 'Crear grupo' not in txt, txt
+        assert page.locator('#camProfileParties button.cam-gr-line').count() == 0, 'sin id no se abre'
         check_clean(page, tag + ' grupo público')
     finally:
         close(page)
@@ -408,7 +412,7 @@ def scenario_public(dark, width, tag):
 
 
 def scenario_jornadas(dark, width, tag):
-    # ?perfil=<propio>&tab=quiniela y «Ver mis jornadas» abren Mi Party en las jornadas.
+    # ?perfil=<propio>&tab=quiniela y «Ver mis jornadas» abren Grupo en las jornadas.
     page = open_page('ana', dark, width, f"?perfil={U['ana']}&tab=quiniela")
     try:
         page.wait_for_function("document.getElementById('aeProfileTabParty').getAttribute('aria-selected') === 'true'", timeout=8000)
@@ -416,10 +420,10 @@ def scenario_jornadas(dark, width, tag):
         page.wait_for_timeout(400)
         st = state(page)
         assert st['jornadas'] and st['party'] and 'tab=party' in st['url'], (tag, st)
-        # Baja hasta Mis jornadas (con el historial vacío, hasta el final).
+        # Baja hasta Tus jornadas (con el historial vacío, hasta el final).
         pos = page.evaluate("""(() => { const d = document.getElementById('aeProfileDialog'), r = document.getElementById('camProfileQuiniela').getBoundingClientRect();
           return {top: r.top, bottom: r.bottom, h: innerHeight, scrolled: d.scrollTop, max: d.scrollHeight - d.clientHeight}; })()""")
-        assert pos['top'] < pos['h'] - 80 and (pos['top'] < 260 or pos['scrolled'] >= pos['max'] - 2), (tag, 'baja hasta Mis jornadas', pos)
+        assert pos['top'] < pos['h'] - 80 and (pos['top'] < 260 or pos['scrolled'] >= pos['max'] - 2), (tag, 'baja hasta Tus jornadas', pos)
         page.click('#aeProfileTabOverview')
         page.wait_for_timeout(200)
         assert not state(page)['jornadas']

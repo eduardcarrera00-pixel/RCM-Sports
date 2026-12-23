@@ -479,5 +479,10 @@ function render(target, next) {
 }
 function forget() { store.clear(); boards.clear(); }
 document.addEventListener('ae:picks-updated', forget);
-window.CamRangos = Object.freeze({render, forget, story, route, nearby, daysLeft});
+// Para la pestaña Grupo: cuántos partidos le quedan por elegir en la jornada que viene.
+async function pending(key, user) {
+  const {games, mine} = await remember('games|' + key + '|' + user, () => openGames(key, user)), round = roundOf(key, games);
+  return {total: round.length, missing: round.filter(g => !mine.has(g.id)).length, week: key === 'nfl' ? round[0]?.week : null, month: round[0] ? monthName(monthKey(round[0].kickoff)) : ''};
+}
+window.CamRangos = Object.freeze({render, forget, story, route, nearby, daysLeft, pending, score, gapText, monthName});
 })();

@@ -285,12 +285,12 @@ def scenario_create_and_ranking(dark, width, tag):
         page.wait_for_timeout(300)
         assert not visible(page, '#camProfileParties'), 'Takes sin bloque de grupos'
         page.click('#aeProfileTabParty')
-        page.wait_for_selector('#camProfileParties .cam-pp-block', timeout=8000)
+        page.wait_for_selector('#camProfileParties [data-group] .cam-rg-task', timeout=8000)
         txt = page.inner_text('#camProfileParties')
-        assert txt.startswith('Tus grupos de quiniela') and 'Los Compas 🏈' in txt and '1.º de 2 · esta semana' in txt, txt
-        assert 'Otros grupos' in txt and 'Los del barrio ⚽' in txt and 'Takes de la oficina' in txt and '1.º de 3' in txt, txt
+        assert txt.startswith('Tus grupos') and 'Los Compas 🏈' in txt and 'Vas primero y le sacas 6 puntos a @beto_crack.' in txt, txt
+        assert 'Los del barrio ⚽' in txt and 'Takes de la oficina' in txt and 'Vas 2.º de 3' in txt, txt
         assert len(calls(page, 'cam_profile_party')) == 1 and len(calls(page, 'cam_party_mine')) == 0, 'una sola llamada al abrir la pestaña'
-        page.evaluate("document.querySelector('#camProfileParties .cam-pp-others').scrollIntoView({block:'center'})")
+        page.evaluate("document.getElementById('camProfileParties').scrollIntoView({block:'start'})")
         page.wait_for_timeout(250)
         check_clean(page, tag + ' perfil propio')
         shot(page, f'{tag}-perfil-propio')
@@ -331,10 +331,11 @@ def scenario_create_and_ranking(dark, width, tag):
         assert '@ana' in rows[1] and '+0,50' in rows[1] and '1/2 aciertos' in rows[1] and 'creador' in rows[1], rows
         assert 'sin resultados' in rows[2] and '0,00' in rows[2], rows
         assert page.locator('#camPartyBoard .cam-party-row.is-me').count() == 1
+        before = len(calls(page, 'cam_party_ranking'))
         page.click('#camPartyBoard .cam-party-seg-btn >> text="Total"')
         rows = page.eval_on_selector_all('#camPartyBoard .cam-party-row', "rs => rs.map(r => r.innerText.replace(/\\s+/g,' ').trim().toLowerCase())")
         assert '@ana' in rows[0] and '+3,50' in rows[0] and '2/3 aciertos' in rows[0], rows
-        assert len(calls(page, 'cam_party_ranking')) == 2, 'Este mes / Total no vuelven a llamar'
+        assert len(calls(page, 'cam_party_ranking')) == before, 'Este mes / Total no vuelven a llamar'
         page.click('#camPartyBoard .cam-party-seg-btn >> text="Este mes"')
         check_clean(page, tag + ' clasificación')
         shot(page, f'{tag}-party-clasificacion')
@@ -539,10 +540,10 @@ def scenario_public_profile(dark, width, tag):
     try:
         # Beto ve la pestaña «Party» de Ana: nombre, tipo y posición de sus parties.
         page.evaluate(f"window.openAePublicProfile({USERS['ana']!r}, true, 'party')")
-        page.wait_for_selector('#camProfileParties .cam-party-card', timeout=8000)
+        page.wait_for_selector('#camProfileParties .cam-gr-line', timeout=8000)
         txt = page.inner_text('#camProfileParties')
-        assert txt.startswith('Grupos') and 'Los Compas 🏈' in txt and 'Los del barrio ⚽' in txt and '1.º de 3' in txt, txt
-        assert 'Crear grupo' not in txt and '¿Juegas la quiniela? Arma tu grupo ›' in txt
+        assert txt.startswith('Sus grupos') and 'Los Compas 🏈' in txt and 'Los del barrio ⚽' in txt and '3 miembros' in txt, txt
+        assert 'Crear grupo' not in txt and 'Arma tu propio grupo ›' in txt
         page.evaluate("document.getElementById('camProfileParties').scrollIntoView({block:'center'})")
         page.wait_for_timeout(250)
         check_clean(page, tag + ' perfil público')
@@ -565,7 +566,7 @@ def scenario_public_profile(dark, width, tag):
         page.evaluate("document.getElementById('camParty').close()")
         page.evaluate("window.__fake.user = window.__fake.asUser('beto')")
         page.evaluate(f"window.openAePublicProfile({USERS['ana']!r}, true, 'party')")
-        page.wait_for_selector('#camProfileParties .cam-party-card', timeout=8000)
+        page.wait_for_selector('#camProfileParties .cam-gr-title', timeout=8000)
         txt = page.inner_text('#camProfileParties')
         assert 'Los del barrio' not in txt, 'el grupo oculto no sale'
         assert 'Takes de la oficina' in txt, txt

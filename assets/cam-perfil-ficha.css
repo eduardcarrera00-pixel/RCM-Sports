@@ -219,7 +219,7 @@
   html body #aeProfileDialog .cam-fj-pick-points { font:700 13px/1.4 Inter,system-ui,sans-serif!important; }
 
   /* ---------- Rangos: sin repetir la cabecera, tarjetas en fila y lo demás plegado ---------- */
-  html body #aeProfileDialog :is(#camProfileRanks .cam-rk-block,#camProfileParties .cam-pp-block,#camProfileQuiniela) { box-shadow:none!important; border-top:1px solid var(--rs-line)!important; }
+  html body #aeProfileDialog :is(#camProfileRanks .cam-rk-block) { box-shadow:none!important; border-top:1px solid var(--rs-line)!important; }
   html body #aeProfileDialog #camProfileRanks .cam-rk-hero { gap:14px!important; padding:0 2px!important; border:0!important; background:none!important; }
   html body #aeProfileDialog #camProfileRanks .cam-rk-hero-crest { display:none!important; }
   html body #aeProfileDialog #camProfileRanks .cam-rk-hero { grid-template-columns:minmax(0,1fr)!important; }
