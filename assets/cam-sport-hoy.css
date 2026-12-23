@@ -16,7 +16,7 @@ html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent {
 }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > * { order: 9 !important; min-width: 0 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > nav#camSectionTabs { order: 0 !important; flex: none !important; }
-html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #freeTakes { order: 1 !important; min-height: 0 !important; margin: 0 !important; padding-bottom: 0 !important; }
+html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #freeTakes { order: 1 !important; min-height: 0 !important; margin: 0 0 26px !important; padding: 0 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy { order: 2 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camSportNews { order: 3 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #aeFootballMobileStage { display: contents !important; }
@@ -31,54 +31,144 @@ html body[data-cam-section="nfl"][data-cam-tab="hoy"] #mainContent #camNflSemana
 }
 
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy {
-  --hoy-ink: #102e47; --hoy-muted: #465f73; --hoy-gold: #7a5229; --hoy-line: rgba(16, 46, 71, .16);
-  --hoy-up: #2f6f45; --hoy-down: #a8432f;
+  --hoy-line: #e6dac2; --hoy-up: #2f6f45; --hoy-down: #a8432f;
   display: flex !important;
   flex-direction: column !important;
-  gap: 36px !important;
-  margin: 0 0 36px !important;
-  color: var(--hoy-ink) !important;
+  gap: 26px !important;
+  margin: 0 0 26px !important;
+  color: var(--ag-ink) !important;
   font-family: Inter, system-ui, sans-serif !important;
 }
 html.dark body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy {
-  --hoy-ink: #f6efe3; --hoy-muted: #b4c7d6; --hoy-gold: #ecca8f; --hoy-line: rgba(180, 199, 214, .2);
-  --hoy-up: #93d3a8; --hoy-down: #f2a48f;
+  --hoy-line: #1d3557; --hoy-up: #93d3a8; --hoy-down: #f2a48f;
 }
 html body #camHoy [hidden] { display: none !important; }
 html body #camHoy :is(h2, h3, p, ol) { margin: 0 !important; padding: 0 !important; }
 html body #camHoy button { font-family: Inter, system-ui, sans-serif !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent; }
-html body #camHoy button:focus-visible { outline: 3px solid var(--hoy-gold) !important; outline-offset: 2px !important; }
+html body #camHoy button:focus-visible { outline: 3px solid var(--ag-action) !important; outline-offset: 2px !important; }
 
-html body #camHoy .cam-hoy-all { display: flex !important; justify-content: center !important; margin: 4px 0 -12px !important; }
-html body #camHoy .cam-hoy-more {
-  min-height: 44px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important; box-shadow: none !important;
-  color: var(--hoy-gold) !important; font-size: 14px !important; font-weight: 600 !important; white-space: nowrap !important;
-}
-html body #camHoy .cam-hoy-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 8px !important; }
-html body #camHoy .cam-hoy-title { color: var(--hoy-ink) !important; font: 600 24px/1.2 'Playfair Display', serif !important; }
-html body #camHoy .cam-hoy-edition { margin-top: 3px !important; color: var(--hoy-muted) !important; font: 400 13px/1.4 Inter, system-ui, sans-serif !important; }
+html:not(.cam-global-edit-active) body[data-cam-tab="hoy"] #mainContent #camHoy .cam-hoy-edit { display: none !important; }
 
-html:not(.cam-global-edit-active) body #camHoy .cam-hoy-edit { display: none !important; }
-
-/* Power Rankings: lista quieta */
-html body #camHoy .cam-hoy-list { display: flex !important; flex-direction: column !important; list-style: none !important; }
+/* Power Rankings: el boleto con la lista quieta */
+html body #mainContent #camHoy .cam-hoy-list { display: flex !important; flex-direction: column !important; padding: 4px 18px 6px !important; list-style: none !important; }
 html body #camHoy .cam-hoy-list > .rcm-team {
-  display: grid !important; grid-template-columns: 24px 34px minmax(0, 1fr) auto !important; align-items: center !important; gap: 12px !important;
-  width: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 54px !important; height: auto !important; margin: 0 !important; padding: 6px 0 !important;
-  border: 0 !important; border-top: 1px solid var(--hoy-line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer !important;
+  display: grid !important; grid-template-columns: 20px 34px minmax(0, 1fr) auto !important; align-items: center !important; gap: 12px !important;
+  width: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 50px !important; height: auto !important; margin: 0 !important; padding: 6px 0 !important;
+  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer !important;
 }
+html body #camHoy .cam-hoy-list > .rcm-team + .rcm-team { border-top: 1px solid var(--hoy-line) !important; }
+html body #camHoy .cam-hoy-list > .rcm-team:focus-visible { outline: 3px solid var(--ag-action) !important; outline-offset: -1px !important; }
 html body #camHoy .cam-hoy-list > .rcm-team::before, html body #camHoy .cam-hoy-list > .rcm-team::after { content: none !important; }
-html body #camHoy .cam-hoy-list > .rcm-team > strong { color: var(--hoy-gold) !important; font: 600 21px/1 'Playfair Display', serif !important; font-variant-numeric: lining-nums !important; text-align: left !important; }
+html body #camHoy .cam-hoy-list > .rcm-team > strong { color: var(--ag-action) !important; font: 700 20px/24px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-align: left !important; }
+html body #camHoy .cam-hoy-list > .rcm-team:nth-child(10) > strong { margin-right: -6px !important; letter-spacing: -.5px !important; }
 html body #camHoy .cam-hoy-list .ae-team-emblem { position: relative !important; display: grid !important; place-items: center !important; width: 34px !important; height: 34px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; background: none !important; box-shadow: none !important; }
 html body #camHoy .cam-hoy-list .ae-team-emblem > * { grid-area: 1 / 1 !important; }
-html body #camHoy .cam-hoy-list .ae-team-emblem img { position: static !important; width: 32px !important; height: 32px !important; max-width: none !important; margin: 0 !important; padding: 0 !important; object-fit: contain !important; }
-html body #camHoy .cam-hoy-list .ae-logo-initials { color: var(--hoy-muted) !important; font: 700 12px/1 Inter, system-ui, sans-serif !important; }
+html body #camHoy .cam-hoy-list .ae-team-emblem img { position: static !important; width: 34px !important; height: 34px !important; max-width: none !important; margin: 0 !important; padding: 0 !important; object-fit: contain !important; }
+html body #camHoy .cam-hoy-list .ae-logo-initials { color: var(--ag-muted) !important; font: 700 12px/1 Inter, system-ui, sans-serif !important; }
 html body #camHoy .cam-hoy-list .ae-logo-loaded .ae-logo-initials { visibility: hidden !important; }
-html body #camHoy .cam-hoy-list .ae-team-name { color: var(--hoy-ink) !important; font: 600 16px/1.25 Inter, system-ui, sans-serif !important; white-space: normal !important; text-align: left !important; }
-html body #camHoy .cam-hoy-list .ae-rank-trend { min-width: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--hoy-muted) !important; font: 600 13px/1 Inter, system-ui, sans-serif !important; }
+html body #camHoy .cam-hoy-list .ae-team-name { color: var(--ag-body-ink) !important; font: 600 16px/1.25 Inter, system-ui, sans-serif !important; white-space: normal !important; text-align: left !important; }
+html body #camHoy .cam-hoy-list .ae-rank-trend { min-width: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--ag-muted) !important; font: 600 14px/1 Inter, system-ui, sans-serif !important; }
 html body #camHoy .cam-hoy-list .ae-rank-up { color: var(--hoy-up) !important; }
 html body #camHoy .cam-hoy-list .ae-rank-down { color: var(--hoy-down) !important; }
-html body #camHoy .cam-hoy-list .ae-rank-new { color: var(--hoy-gold) !important; }
+html body #camHoy .cam-hoy-list .ae-rank-new { color: var(--ag-action) !important; }
+html body #camHoy .cam-ag-ticket button.cam-ag-main { margin: 0 !important; border: 0 !important; box-shadow: none !important; }
+html body #camHoy .cam-ag-go svg { width: 20px !important; height: 20px !important; fill: none !important; stroke: currentColor !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+
+/* ¿Quién gana?: los dos equipos sobre el cuerpo y la respuesta en el papel (cam-duelo-boleto.js) */
+html body[data-cam-tab="hoy"] #mainContent :is(#camNflSemana, #camFootballSemana) { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html body #mainContent .cam-dl { display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+html body #mainContent .cam-dl :is(p, span, strong, button) { font-family: Inter, system-ui, sans-serif !important; }
+html body #mainContent :is(.cam-dl, .cam-dl-body, .cam-dl-sides, .cam-dl-side, .cam-dl-stub, .cam-dl-foot, #camHoyRank, #camHoyRankList, .cam-boleto-foot) { border-radius: 0 !important; }
+html body #mainContent .cam-dl .cam-dl-body { position: relative !important; padding: 18px 18px 14px !important; }
+html body #mainContent .cam-dl .cam-dl-sides { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+html body #mainContent .cam-dl .cam-dl-side { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; text-align: center !important; }
+html body #mainContent .cam-dl .cam-dl-side::before { content: '' !important; position: absolute !important; top: 0 !important; bottom: 0 !important; left: 0 !important; width: 5px !important; background: var(--duel-team-accent) !important; }
+html body #mainContent .cam-dl .cam-dl-side + .cam-dl-side::before { left: auto !important; right: 0 !important; }
+html body #mainContent .cam-dl .cam-dl-side .cam-ns-crest { width: 92px !important; height: 92px !important; margin: 0 !important; font-size: 22px !important; }
+html body #mainContent .cam-dl .cam-dl-side .cam-ns-crest:not(.is-loaded) { border-radius: 50% !important; background: var(--ag-stair) !important; color: var(--ag-body-ink) !important; }
+html body #mainContent .cam-dl .cam-dl-side .cam-ns-crest img { width: 92px !important; height: 92px !important; padding: 0 !important; object-fit: contain !important; }
+html body #mainContent .cam-dl .cam-dl-sub { color: var(--ag-muted) !important; font: 500 13px/17px Inter, system-ui, sans-serif !important; }
+html body #mainContent .cam-dl .cam-dl-name { max-width: 100% !important; color: var(--ag-body-ink) !important; font: 700 16px/20px Inter, system-ui, sans-serif !important; overflow-wrap: break-word !important; }
+html body #mainContent .cam-dl .cam-dl-name + .cam-dl-sub { margin-top: -5px !important; }
+html body #mainContent .cam-dl .cam-dl-score { color: var(--ag-body-ink) !important; font: 700 40px/44px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums tabular-nums !important; }
+html body #mainContent .cam-dl .cam-dl-score + .cam-dl-name { margin-top: -6px !important; }
+html body #mainContent .cam-dl .cam-dl-side.is-winner .cam-dl-score { color: var(--ag-action) !important; }
+html body #mainContent .cam-dl .cam-dl-side.is-loser :is(.cam-dl-score, .cam-dl-name) { color: var(--ag-muted) !important; }
+html body #mainContent .cam-dl .cam-dl-vs { position: absolute !important; left: 0 !important; right: 0 !important; top: 50px !important; color: var(--ag-action) !important; font: italic 700 22px/28px 'Playfair Display', Georgia, serif !important; text-align: center !important; pointer-events: none !important; }
+html body #mainContent .cam-dl .cam-dl-foot { margin: 14px 0 2px !important; padding: 12px 0 0 !important; border-top: 1px solid var(--ag-line) !important; }
+html body #mainContent .cam-dl .cam-dl-stub { padding: 7px 18px 18px !important; background: var(--ag-paper) !important; color: var(--ag-paper-ink) !important; }
+html body #mainContent .cam-dl .cam-dl-options { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+html body #mainContent .cam-dl .cam-dl-options.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+html body #mainContent .cam-dl button.cam-dl-pick {
+  min-width: 0 !important; min-height: 48px !important; height: auto !important; margin: 0 !important; padding: 6px 4px !important; border: 0 !important; border-radius: 14px !important; box-shadow: none !important;
+  background: var(--ag-band) !important; color: var(--ag-band-ink) !important; font: 700 15px/1.2 Inter, system-ui, sans-serif !important; letter-spacing: normal !important; text-align: center !important; text-transform: none !important;
+  overflow-wrap: anywhere !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+html body #mainContent .cam-dl button.cam-dl-pick.is-other { background: #e2d7c2 !important; color: var(--ag-navy) !important; }
+html body #mainContent .cam-dl button.cam-dl-pick.is-selected { background: var(--ag-gold) !important; color: var(--ag-navy) !important; }
+html body #mainContent .cam-dl button.cam-dl-pick:disabled { cursor: progress !important; }
+html body #mainContent .cam-dl button:focus-visible { outline: 3px solid var(--ag-action) !important; outline-offset: 2px !important; }
+html body #mainContent .cam-dl .cam-dl-stub button:focus-visible { outline-color: var(--ag-navy) !important; }
+/* Lo que va debajo: la línea de estado, la comunidad y Tu jornada (NFL) */
+html body #mainContent .cam-dl :is(.cam-ns-hint, .cam-ns-note) { display: block !important; margin: 0 !important; color: var(--ag-muted) !important; font: 500 13.5px/18px Inter, system-ui, sans-serif !important; text-align: center !important; text-wrap: balance; }
+html body #mainContent .cam-dl .cam-dl-stub :is(.cam-ns-hint, .cam-ns-note) { margin: 12px 0 0 !important; color: var(--ag-paper-muted) !important; }
+html body #mainContent .cam-dl .cam-ns-hint.is-saved { font-weight: 600 !important; }
+html body #mainContent .cam-dl .cam-dl-foot .cam-ns-hint.is-saved { color: var(--ag-body-ink) !important; }
+html body #mainContent .cam-dl .cam-ns-hint .cam-ns-ico { width: 15px !important; height: 15px !important; margin: 0 5px 0 0 !important; vertical-align: -2px !important; color: inherit !important; }
+html body #mainContent .cam-dl .cam-ns-hint.is-error { color: var(--ag-no) !important; font-weight: 600 !important; }
+html body #mainContent .cam-dl .cam-ns-note + .cam-ns-note, html body #mainContent .cam-dl .cam-ns-hint + .cam-ns-note { margin-top: 6px !important; }
+html body #mainContent .cam-dl .cam-ns-next { margin: 14px 0 0 !important; padding: 12px 0 0 !important; border: 0 !important; border-top: 1px solid #d9cbae !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; animation: none !important; }
+html body #mainContent .cam-dl .cam-ns-next-title { margin: 0 !important; color: inherit !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; text-align: left !important; }
+html body #mainContent .cam-dl .cam-ns-days { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)) !important; gap: 8px !important; margin: 8px 0 0 !important; }
+html body #mainContent .cam-dl .cam-ns-day {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 1px !important; min-width: 0 !important; min-height: 48px !important; margin: 0 !important; padding: 5px 4px !important;
+  border: 1.5px solid var(--ag-band) !important; border-radius: 14px !important; background: none !important; box-shadow: none !important; opacity: 1 !important; color: var(--ag-paper-ink) !important; font: 400 13px/17px Inter, system-ui, sans-serif !important; text-transform: none !important;
+}
+html body #mainContent .cam-dl .cam-ns-day strong { color: inherit !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; }
+html body #mainContent .cam-dl .cam-ns-day .cam-ns-day-status { color: var(--ag-paper-muted) !important; font: 500 13px/17px Inter, system-ui, sans-serif !important; }
+html body #mainContent .cam-dl .cam-ns-day.is-done { border-color: transparent !important; background: #e2d7c2 !important; }
+html body #mainContent .cam-dl .cam-dl-foot .cam-ns-next { border-top: 0 !important; margin-top: 4px !important; }
+html body #mainContent .cam-dl .cam-dl-foot :is(.cam-ns-next-title, .cam-ns-day) { color: var(--ag-body-ink) !important; }
+html body #mainContent .cam-dl .cam-dl-foot .cam-ns-day { border-color: var(--ag-muted) !important; }
+html body #mainContent .cam-dl .cam-dl-foot .cam-ns-day .cam-ns-day-status { color: var(--ag-muted) !important; }
+html body #mainContent .cam-dl .cam-dl-foot .cam-ns-day.is-done { border-color: transparent !important; background: var(--ag-stair) !important; }
+/* «En juego»: los otros partidos en marcha, encima del boleto */
+html body[data-cam-tab="hoy"] #mainContent :is(#camNflSemana, #camFootballSemana) .cam-ns-block.cam-ns-live { margin: 0 0 14px !important; padding: 0 18px !important; border: 0 !important; border-radius: 14px !important; background: var(--ag-body) !important; box-shadow: none !important; }
+html body[data-cam-tab="hoy"] #mainContent .cam-ns-live :is(.cam-ns-kicker, .cam-ns-result-score) { color: var(--ag-body-ink) !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; }
+html body[data-cam-tab="hoy"] #mainContent .cam-ns-live :is(.cam-ns-aside, .cam-ns-result-tag) { color: var(--ag-muted) !important; font: 500 13px/17px Inter, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; }
+html body[data-cam-tab="hoy"] #mainContent :is(#camNflSemana, #camFootballSemana) :is(.cam-ns-loading, .cam-ns-text) { color: var(--ag-muted) !important; font: 400 15px/1.45 Inter, system-ui, sans-serif !important; }
+
+/* Las cuatro ligas de Fútbol */
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-ns-head { margin: 0 0 14px !important; }
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-leagues { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 !important; overflow: visible !important; }
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana button.cam-football-league {
+  width: auto !important; min-width: 0 !important; height: 80px !important; min-height: 80px !important; margin: 0 !important; padding: 0 !important; gap: 4px !important;
+  border: 2px solid transparent !important; border-radius: 14px !important; background: var(--ag-body) !important; box-shadow: none !important; color: var(--ag-muted) !important;
+}
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league .cam-football-league-logo { width: 42px !important; height: 42px !important; }
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league .cam-football-league-label { color: inherit !important; font: 600 12.5px/16px Inter, system-ui, sans-serif !important; }
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana button.cam-football-league.is-active { border-color: var(--ag-gold) !important; background: var(--ag-band) !important; color: var(--ag-band-ink) !important; }
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league.is-active .cam-football-league-label { font-weight: 700 !important; }
+html body[data-cam-tab="hoy"] #mainContent #camFootballSemana button.cam-football-league:focus-visible { outline: 3px solid var(--ag-action) !important; outline-offset: 2px !important; }
+/* De día, el escudo de la liga elegida va sobre azul: el dorado. */
+html:not(.dark) body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league.is-active .cam-football-league-logo--night { display: block !important; }
+html:not(.dark) body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league.is-active .cam-football-league-logo--day { display: none !important; }
+
+/* Las pestañas de NFL y Fútbol, con los colores planos de la barra de abajo. En las tres, para que no cambien al tocarlas. */
+html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs:not([hidden]) { background: var(--ag-dock) !important; border-bottom: 1px solid var(--ag-line) !important; box-shadow: none !important; }
+html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button:is(.cam-section-tab, .cam-intro-info) { color: var(--ag-dock-ink) !important; }
+html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab { font-size: 14px !important; }
+html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab::after { left: 0 !important; right: 0 !important; border-radius: 0 !important; }
+html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab[aria-current="true"] { color: var(--ag-dock-on) !important; }
+html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button.cam-section-tab[aria-current="true"]::after { background: var(--ag-gold) !important; }
+html body[data-cam-tabs="sport"] #mainContent > nav#camSectionTabs > button:focus-visible { outline: 2px solid var(--ag-dock-on) !important; outline-offset: -4px !important; }
+@media (max-width: 360px) {
+  html body #mainContent .cam-dl .cam-dl-stub { padding-inline: 12px !important; }
+  html body #mainContent .cam-dl button.cam-dl-pick { font-size: 14px !important; }
+  html body #mainContent .cam-dl .cam-dl-options.is-3 button.cam-dl-pick { padding-inline: 2px !important; font-size: 13px !important; }
+  html body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-leagues { gap: 6px !important; }
+  html body[data-cam-tab="hoy"] #mainContent #camFootballSemana .cam-football-league .cam-football-league-label { font-size: 11.5px !important; letter-spacing: -.1px !important; }
+}
 
 /* Últimas noticias: el final de Hoy en el teléfono y de la página en escritorio. */
 html body #camSportNews { display: none !important; }
@@ -113,4 +203,11 @@ html body #mainContent #camSportNews .cam-news-interaction {
   display: inline-flex !important; align-items: center !important; gap: 6px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
   color: var(--sn-muted) !important; font: 500 13px/1 Inter, system-ui, sans-serif !important;
 }
+/* En Hoy, sin rayas: las separa el aire, y los colores son los del boleto. */
+html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #camSportNews:not([hidden]) { --sn-ink: var(--ag-ink); --sn-muted: var(--ag-muted); --sn-gold: var(--ag-action); --sn-empty: var(--ag-band); margin-bottom: 26px !important; }
+html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-list { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-item { padding: 0 !important; border-top: 0 !important; }
+html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-open { font: 700 17px/22px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-wrap: pretty !important; }
+html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-news-interactions { margin: -4px 0 -8px !important; }
+html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-news-interaction { --cam-news-action-muted: var(--ag-muted); --cam-news-action-accent: var(--ag-action); }
 }

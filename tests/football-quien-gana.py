@@ -99,7 +99,9 @@ CLIPPED = """() => {
 
 def open_football(page, comp):
     page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Fútbol"]')
-    page.wait_for_timeout(1800)
+    page.wait_for_timeout(900)
+    page.evaluate("camSectionTabs.select('semana')")   # 22 dic 2026: en Hoy es un boleto (nfl-futbol-unificado.py)
+    page.wait_for_timeout(900)
     if comp != 'ligamx':
         page.locator(f'#camFootballSemana [data-competition="{comp}"]').click()
         page.wait_for_timeout(900)

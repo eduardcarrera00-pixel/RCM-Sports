@@ -1,13 +1,15 @@
 /* CAM SPORTS · NFL y Fútbol, pestaña «Hoy» (22 dic 2026, pedido de Eduard). Teléfono.
    Las dos secciones abren con el mismo orden:
-     1. ¿Quién gana?: el duelo de cam-nfl-semana.js / cam-football-semana.js, sin tocar.
+     1. ¿Quién gana?: el partido de cam-nfl-semana.js / cam-football-semana.js, dibujado como boleto
+        (cam-duelo-boleto.js).
      2. El Take: un solo Take abierto de ese deporte (cam-take-boleto.js).
-     3. Power Rankings: los cinco primeros en una lista quieta; el resto, al tocar «Ver los diez».
+     3. Power Rankings: un boleto con los cinco primeros; el resto, al tocar «Ver los diez». El papel
+        pregunta «¿Cambiarías algo?» y abre la nota de ese ranking, donde se comenta.
         Con el modo edición encendido, los admins tienen aquí «Editar ranking».
      4. Últimas noticias: las tres más nuevas de ese deporte, en lista (#camSportNews). La pestaña
         Noticias y el bloque grande se quitaron el mismo día (pedidos de Eduard). En escritorio
         cierran la página (cam-escritorio.js las coloca).
-   Este archivo solo pinta el enlace a la quiniela, el hueco del Take y la lista (#camHoy). El orden y lo
+   Este archivo solo pinta el hueco del Take, el ranking y las noticias (#camHoy, #camSportNews). El orden y lo
    que se ve en cada pestaña están en cam-sport-hoy.css. La lista copia el ranking publicado
    (#rankingList / #championsList): ni otra consulta ni posiciones propias. */
 (() => {
@@ -17,8 +19,8 @@
   if (!main || !takesRoot || document.getElementById('camHoy')) return;
 
   const SPORTS = {
-    nfl: { title: 'El Take de la NFL', takes: ['nfl'], list: 'rankingList', edition: 'rankingEdition', edit: 'rankingEditButton', ranking: 'Power Rankings' },
-    futbol: { title: 'El Take del fútbol', takes: ['football', 'laliga', 'premier', 'ligamx', 'champions'], list: 'championsList', edition: 'championsEdition', edit: 'championsEditButton', ranking: 'Power Rankings' }
+    nfl: { title: 'El Take de la NFL', takes: ['nfl'], list: 'rankingList', edition: 'rankingEdition', edit: 'rankingEditButton', scope: 'nfl', league: 'NFL' },
+    futbol: { title: 'El Take del fútbol', takes: ['football', 'laliga', 'premier', 'ligamx', 'champions'], list: 'championsList', edition: 'championsEdition', edit: 'championsEditButton', scope: 'ucl', league: 'Champions' }
   };
   const el = (tag, cls, text, attrs) => {
     const n = document.createElement(tag);
@@ -36,14 +38,12 @@
   const sportNow = () => (document.body.dataset.camTab === 'hoy' && SPORTS[document.body.dataset.camSection] ? document.body.dataset.camSection : null);
 
   const root = el('div', 'cam-hoy', null, { id: 'camHoy' });
-  const all = el('div', 'cam-hoy-all');
-  all.append(button('cam-hoy-more', 'Ver todos los partidos ›', () => window.camSectionTabs?.select('semana')));
   // Un boleto por deporte (cam-take-boleto.js); solo se ve el de la sección abierta.
   const boletos = Object.fromEntries(Object.entries(SPORTS).map(([key, cfg]) =>
     [key, window.camTakeBoleto?.create({ id: 'camHoyTake-' + key, title: cfg.title, sports: cfg.takes, active: () => sportNow() === key })]).filter(([, b]) => b));
   const rankBox = el('section', 'cam-hoy-rank', null, { id: 'camHoyRank', 'aria-labelledby': 'camHoyRankTitle' });
   rankBox.hidden = true;
-  root.append(all, ...Object.values(boletos).map(b => b.node), rankBox);
+  root.append(...Object.values(boletos).map(b => b.node), rankBox);
   const newsBox = el('section', 'cam-sn', null, { id: 'camSportNews', 'aria-labelledby': 'camSportNewsTitle' });
   newsBox.hidden = true;
   takesRoot.after(root, newsBox);
@@ -56,6 +56,8 @@
   }
 
   /* ---------- Power Rankings ---------- */
+  // La nota publicada de ese ranking (la que ya usa «por qué está en este puesto»); sin nota no hay pregunta.
+  const rankingNote = scope => { try { return window.aeRankingNotes?.notesFor(scope).article || null; } catch { return null; } };
   function paintRank() {
     const sport = sportNow();
     if (!sport) return;
@@ -65,11 +67,7 @@
     if (rankBox.hidden) { rankBox.replaceChildren(); return; }
     const open = Boolean(state.ranksOpen[sport]);
     const head = el('div', 'cam-hoy-head');
-    const label = el('div');
-    const edition = document.getElementById(cfg.edition)?.textContent.trim();
-    label.append(el('h2', 'cam-hoy-title', cfg.ranking, { id: 'camHoyRankTitle' }));
-    if (edition) label.append(el('p', 'cam-hoy-edition', (sport === 'futbol' ? 'Champions · ' : '') + edition));
-    head.append(label);
+    head.append(el('h2', 'cam-hoy-title', 'Power Rankings', { id: 'camHoyRankTitle' }));
     if (rows.length > 5) head.append(button('cam-hoy-more', open ? 'Ver cinco' : 'Ver los diez ›', () => {
       state.ranksOpen[sport] = !open; paintRank();
       rankBox.querySelector('.cam-hoy-more')?.focus({ preventScroll: true });
@@ -88,7 +86,21 @@
       }
       list.append(copy);
     }
-    rankBox.replaceChildren(head, list);
+    const ticket = el('article', 'cam-ag-ticket');
+    const band = el('div', 'cam-ag-band');
+    band.append(el('span', null, document.getElementById(cfg.edition)?.textContent.trim() || 'Los diez mejores'), el('span', null, cfg.league));
+    ticket.append(band, list);
+    const note = rankingNote(cfg.scope);
+    if (note) {
+      const text = el('span', 'cam-ag-main-text');
+      text.append(el('strong', 'cam-ag-main-title', '¿Cambiarías algo?'), el('span', 'cam-ag-main-note', 'Lee el análisis y dilo'));
+      const go = el('span', 'cam-ag-go', null, { 'aria-hidden': 'true' });
+      go.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="m9 5 7 7-7 7"/></svg>';
+      const ask = button('cam-ag-main', null, () => window.openArticleModal?.(note.id));
+      ask.append(text, go);
+      ticket.append(el('div', 'cam-ag-cut', null, { 'aria-hidden': 'true' }), ask);
+    }
+    rankBox.replaceChildren(head, ticket);
     // El editor de siempre: solo existe para admins y cam-global-edit.css lo enseña en modo edición.
     const edit = document.getElementById(cfg.edit);
     if (edit && !edit.classList.contains('hidden')) rankBox.append(button('cam-hoy-more cam-hoy-edit', edit.textContent.trim(), () => edit.click()));

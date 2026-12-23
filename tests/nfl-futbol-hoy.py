@@ -42,7 +42,7 @@ STATE = """() => {
   const sem = document.body.dataset.camSection === 'nfl' ? '#camNflSemana' : '#camFootballSemana';
   return {
     tab: document.body.dataset.camTab, tabs: [...document.querySelectorAll('.cam-section-tab')].map(b => b.textContent),
-    order: [sem + ' .cam-ns-sides', '#camHoy .cam-boleto:not([hidden]) .cam-boleto-card', '#camHoyRankList', '#camSportNews'].map(top),
+    order: [sem + ' .cam-dl-sides', '#camHoy .cam-boleto:not([hidden]) .cam-boleto-card', '#camHoyRankList', '#camSportNews'].map(top),
     hidden: ['#nflRankings', '#championsRankings', '#camSportNewsCommunity', '#camNflScore', '#camFootballScore', '#freeTakesFeed', '#camNflQuiniela', '#camFootballQuiniela'].filter(s => top(s) != null),
     take: document.querySelector('#camHoy .cam-boleto:not([hidden]) .cam-boleto-title')?.textContent, league: document.querySelector('#camHoy .cam-boleto:not([hidden]) .cam-boleto-top > :last-child')?.textContent, trend: [...document.querySelectorAll('#camHoyRankList .ae-rank-trend')].map(n => n.textContent),
     pct: /\\d+ ?%/.test(document.querySelector('#camHoy .cam-boleto:not([hidden])')?.textContent || ''),

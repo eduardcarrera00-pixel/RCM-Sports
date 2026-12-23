@@ -159,14 +159,35 @@ Sustituye a la tarjeta «¿Por qué competir?» y a los colores de Inicio de aba
   y enlace dorado a la derecha. «Cómo subir ›» abre las reglas de rango.
 - **Rangos en una sola escalera** con el borde dorado; el escalón propio (o Cobre,
   sin rango) va con la huella dorada gruesa.
-- La barra de abajo toma estos colores solo mientras se está en Inicio: en NFL,
-  Fútbol, Picks y Takes sigue igual que sus pestañas de arriba.
+- La barra de abajo y las pestañas toman estos colores en Inicio, NFL y Fútbol; en
+  Picks y Takes siguen como estaban.
 - En el ordenador, los mismos boletos; en el de la noticia, la foto va a la
   izquierda y el titular a la derecha.
 
 Todo en `assets/cam-home-olimpo.css` (variables `--ag-*` en `body.cam-agora`),
-`cam-home-olimpo.js` y `cam-home-jornada.js`. El boleto de Hoy en NFL y Fútbol
-(`cam-take-boleto.css`) no cambia. Prueba: `tests/inicio-unificado.py`.
+`cam-home-olimpo.js` y `cam-home-jornada.js`. Prueba: `tests/inicio-unificado.py`.
+
+### NFL y Fútbol · Hoy con el mismo boleto · 22 dic 2026
+
+Lo aprobó Eduard («Aplica») sobre el lienzo «CAM Sports · NFL y Fútbol unificados».
+Solo la pestaña Hoy del teléfono; Quiniela, Takes y el ordenador siguen igual.
+
+- **Mismas piezas que Inicio** (`cam-home-olimpo.css` las comparte con
+  `[data-cam-tab="hoy"]`): encabezado, banda, filete, línea de corte, papel y botones.
+  «¿Quién gana?», el Take y Power Rankings son boletos; las noticias, una lista sin rayas.
+- **¿Quién gana?** (`cam-duelo-boleto.js`): banda con la semana o la liga y la fecha
+  («vie 25 · 4:30 p.m.», hora de Toronto; «hoy» y «mañana» si toca), escudos de 92 px,
+  franja del color de cada club y los botones con el nombre en el papel. Elegido en
+  dorado; los demás en `#e2d7c2`. En la NFL, «Tu jornada» sale debajo al elegir.
+- **Sin papel cuando no te toca**: en juego, terminado o sin cuotas no hay botones; el
+  nombre y los puntos van bajo cada escudo y quien gana lleva el número dorado. Si el
+  único partido en juego es el del boleto, no se repite en «En juego».
+- **Power Rankings**: el papel pregunta «¿Cambiarías algo?» y abre la nota de ese
+  ranking. Sin nota publicada, no sale.
+- Las pestañas (Hoy · Quiniela · Takes) y la barra de abajo son planas en las tres,
+  para que no cambien de color al tocarlas. La cabecera mide 60 px, como en Inicio.
+
+Prueba: `python3 -B tests/nfl-futbol-unificado.py`.
 
 ### Últimos Takes · mismo selector que Últimos Picks · 22 dic 2026
 

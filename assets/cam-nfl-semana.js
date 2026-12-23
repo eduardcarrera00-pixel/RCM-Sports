@@ -190,6 +190,20 @@
     window.aeOpenTakeComposer('NFL', title ? { competition: 'NFL', title } : { competition: 'NFL' });
   }
 
+  // Team accents belong only to the featured duel, not the weekly quiniela.
+  const ACCENTS = { ARI:'#97233f', ATL:'#a71930', BAL:'#7562a3', BUF:'#3181ca', CAR:'#0085ca', CHI:'#c95627', CIN:'#fb4f14', CLE:'#d56a24', DAL:'#869cae', DEN:'#fb4f14', DET:'#0076b6', GB:'#b59a45', HOU:'#b52b40', IND:'#497cbd', JAX:'#279b9d', KC:'#e31837', LAC:'#0080c6', LAR:'#4586d3', LV:'#a5acaf', MIA:'#008e97', MIN:'#8e69b8', NE:'#c6364c', NO:'#d3bc8d', NYG:'#4178b8', NYJ:'#35896d', PHI:'#388b84', PIT:'#ffb612', SEA:'#69be28', SF:'#c7464b', TB:'#d50a0a', TEN:'#4b92db', WAS:'#ba8e4b' };
+  async function savePick(g, id, snap) {
+    const q = quiniela();
+    if (!q || ui.savingGame != null || snap.mine.get(g.id) === id) return;
+    ui.savingGame = g.id;
+    ui.saveResult = null;
+    try {
+      const saved = await q.save(g.id, id);
+      if (saved) { ui.saveResult = { game: g.id, ok: true }; ui.focusTeam = id; }
+      else if (snap.user) ui.saveResult = { game: g.id, ok: false, text: document.getElementById('camNflStatus')?.textContent || 'No se pudo guardar. Inténtalo de nuevo.' };
+    } finally { ui.savingGame = null; schedule(); }
+  }
+
   function sideTile(g, id, snap, open) {
     const home = id === g.home_id;
     const chosen = snap.mine.get(g.id) === id;
@@ -198,9 +212,7 @@
     let cls = 'cam-ns-side' + (chosen ? ' is-selected' : '') + (other ? ' is-other' : '') + (open ? '' : ' is-static');
     if (finished(g) && g.winner_id) cls += g.winner_id === id ? ' is-winner' : ' is-loser';
     const tile = el(open ? 'button' : 'div', null, cls, { 'data-side': home ? 'home' : 'away', 'data-team': id });
-    // Team accents belong only to the featured duel, not the weekly quiniela.
-    const accents = { ARI:'#97233f', ATL:'#a71930', BAL:'#7562a3', BUF:'#3181ca', CAR:'#0085ca', CHI:'#c95627', CIN:'#fb4f14', CLE:'#d56a24', DAL:'#869cae', DEN:'#fb4f14', DET:'#0076b6', GB:'#b59a45', HOU:'#b52b40', IND:'#497cbd', JAX:'#279b9d', KC:'#e31837', LAC:'#0080c6', LAR:'#4586d3', LV:'#a5acaf', MIA:'#008e97', MIN:'#8e69b8', NE:'#c6364c', NO:'#d3bc8d', NYG:'#4178b8', NYJ:'#35896d', PHI:'#388b84', PIT:'#ffb612', SEA:'#69be28', SF:'#c7464b', TB:'#d50a0a', TEN:'#4b92db', WAS:'#ba8e4b' };
-    tile.style.setProperty('--duel-team-accent', accents[id] || 'var(--ns-gold)');
+    tile.style.setProperty('--duel-team-accent', ACCENTS[id] || 'var(--ns-gold)');
     const mark = el('span', null, 'cam-ns-side-mark', { 'aria-hidden': 'true' });
     if (chosen) mark.append(icon('check'));
     const label = el('span', null, 'cam-ns-side-label');
@@ -214,17 +226,10 @@
     tile.disabled = ui.savingGame != null;
     tile.setAttribute('aria-pressed', String(chosen));
     tile.setAttribute('aria-label', (chosen ? 'Tu pick: ' : 'Elegir a ') + name);
-    tile.addEventListener('click', async () => {
-      const q = quiniela();
-      if (!q || ui.savingGame != null || snap.mine.get(g.id) === id) return;
-      ui.savingGame = g.id;
-      ui.saveResult = null;
+    tile.addEventListener('click', () => {
+      if (ui.savingGame != null || snap.mine.get(g.id) === id) return;
       for (const button of tile.parentElement.querySelectorAll('button')) button.disabled = true;
-      try {
-        const saved = await q.save(g.id, id);
-        if (saved) { ui.saveResult = { game: g.id, ok: true }; ui.focusTeam = id; }
-        else if (snap.user) ui.saveResult = { game: g.id, ok: false, text: document.getElementById('camNflStatus')?.textContent || 'No se pudo guardar. Inténtalo de nuevo.' };
-      } finally { ui.savingGame = null; schedule(); }
+      void savePick(g, id, snap);
     });
     return tile;
   }
@@ -246,7 +251,7 @@
     } else if (mine) {
       hint.classList.add('is-saved');
       const rel = relativeDay(duel.kickoff);
-      hint.append(icon('check'), el('span', 'Guardado. Puedes cambiarlo hasta ' + (rel || 'el ' + dayLong(duel.kickoff)) + ' a las ' + clock(duel.kickoff) + '.'));
+      hint.append(icon('check'), el('span', 'Guardado. Puedes cambiarlo hasta ' + (rel || 'el ' + dayLong(duel.kickoff)) + ' a las ' + (window.camDueloBoleto?.on() ? window.camDueloBoleto.clock(duel.kickoff).slice(0, -1) : clock(duel.kickoff)) + '.'));
     } else {
       // Sin texto promocional ni cuenta atrás antes de elegir.
     }
@@ -322,7 +327,32 @@
     return box;
   }
 
+  function splitLine(snap, duel) {
+    const share = snap.split?.get(duel.id);
+    if (!share || Number(share.total) < 5) return null;
+    const away = Math.round(100 * Number(share.away_picks) / Number(share.total));
+    return el('p', 'La comunidad: ' + away + ' % ' + nick(duel.away_id) + ' · ' + (100 - away) + ' % ' + nick(duel.home_id), 'cam-ns-note');
+  }
+  // En Hoy (teléfono) el duelo es un boleto: cam-duelo-boleto.js. En escritorio, las dos tarjetas de siempre.
+  function duelTicket(snap, duel, weekGames) {
+    const open = !started(duel) && !!quiniela()?.isOpen?.(duel), over = finished(duel);
+    const scored = started(duel) && duel.away_score != null && duel.home_score != null;
+    const full = id => teamOf(id)?.name || id, ids = [duel.away_id, duel.home_id];
+    return window.camDueloBoleto.build({
+      title: over ? '¿Quién ganó?' : '¿Quién gana?', titleId: 'camNsPickTitle',
+      summary: full(duel.away_id) + ' en casa de ' + full(duel.home_id) + (scored ? ': ' + duel.away_score + ' a ' + duel.home_score : ''),
+      band: [weekName(Number(duel.week)), window.camDueloBoleto.moment(duel)],
+      sides: ids.map(id => ({ key: id === duel.home_id ? 'home' : 'away', team: id, name: nick(id), sub: id === duel.home_id ? 'Local' : 'Visitante',
+        color: ACCENTS[id], crest: crest(id, 92), score: scored ? (id === duel.home_id ? duel.home_score : duel.away_score) : null,
+        result: over && duel.winner_id ? (duel.winner_id === id ? 'winner' : 'loser') : '' })),
+      options: open ? ids.map(id => ({ key: id, team: id, label: nick(id), name: 'a ' + full(id), chosen: snap.mine.get(duel.id) === id, saved: snap.mine.get(duel.id) === id, check: true })) : null,
+      saving: ui.savingGame != null, pick: id => void savePick(duel, id, snap),
+      hint: hintLine(snap, duel, open), extras: [splitLine(snap, duel), snap.mine.has(duel.id) ? journeyBlock(snap, weekGames) : null]
+    });
+  }
+
   function duelBlock(snap, duel, rankIds, weekGames) {
+    if (window.camDueloBoleto?.on()) return duelTicket(snap, duel, weekGames);
     const box = el('section', null, 'cam-ns-block', { 'data-block': 'duelo' });
     box.classList.add('cam-ns-feature', 'cam-ns-duelo');
     if (finished(duel)) {
@@ -338,11 +368,8 @@
     pick.append(sides);
     const hint = hintLine(snap, duel, open);
     if (hint.textContent) pick.append(hint);
-    const share = snap.split?.get(duel.id);
-    if (share && Number(share.total) >= 5) {
-      const away = Math.round(100 * Number(share.away_picks) / Number(share.total));
-      pick.append(el('p', 'La comunidad: ' + away + ' % ' + nick(duel.away_id) + ' · ' + (100 - away) + ' % ' + nick(duel.home_id), 'cam-ns-note'));
-    }
+    const share = splitLine(snap, duel);
+    if (share) pick.append(share);
     if (snap.mine.has(duel.id)) {
       const journey = journeyBlock(snap, weekGames);
       if (journey) pick.append(journey);
@@ -352,9 +379,12 @@
   }
 
 
-  function liveBlock(weekGames) {
+  function liveBlock(weekGames, duel) {
     const live = weekGames.filter(g => g.status === 'live' || (g.status === 'scheduled' && started(g) && Date.parse(g.kickoff) + 6 * H > Date.now()))
       .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+    // En Hoy, si el único partido en juego es el del boleto, el marcador ya está ahí.
+    ui.duelLive = !!window.camDueloBoleto?.on() && live.some(g => g.id === duel?.id);
+    if (ui.duelLive && live.length === 1) return null;
     if (!live.length) { ui.liveOpen = false; return null; }
     const box = el('details', null, 'cam-ns-block cam-ns-live', { 'data-block': 'envivo' });
     box.open = ui.liveOpen;
@@ -495,7 +525,7 @@
     const scoreWeek = score?.dataset.week ? Number(score.dataset.week) : null;
     if (scoreWeek != null && snap.expert) void loadDuel(season, scoreWeek, snap.user);
     const blocks = {
-      envivo: liveBlock(snap.liveGames || weekGames),
+      envivo: liveBlock(snap.liveGames || weekGames, duel),
       duelo: duel ? duelBlock(snap, duel, rankIds, weekGames) : null,
             marcador: score
     };
@@ -509,7 +539,7 @@
     if (liveFocused) body.querySelector('.cam-ns-live-toggle')?.focus({ preventScroll: true });
     // Tras guardar el pick, el foco vuelve al equipo elegido (la tarjeta se repinta entera).
     if (ui.focusTeam) {
-      body.querySelector('.cam-ns-side[data-team="' + CSS.escape(ui.focusTeam) + '"]')?.focus({ preventScroll: true });
+      body.querySelector('[data-block="duelo"] button[data-team="' + CSS.escape(ui.focusTeam) + '"]')?.focus({ preventScroll: true });
       ui.focusTeam = null;
     }
     keepAnchor();
@@ -573,7 +603,7 @@
 
   window.camNflSemana = Object.freeze({ render, _ui: ui, _choose: chooseDuel, _phase: phase });
   function refreshLive() {
-    if (active() && !document.hidden && (['hoy','semana'].includes(document.body.dataset.camTab) || document.body.dataset.camSportPage) && ui.liveOpen)
+    if (active() && !document.hidden && (['hoy','semana'].includes(document.body.dataset.camTab) || document.body.dataset.camSportPage) && (ui.liveOpen || ui.duelLive))
       void quiniela()?.refreshLive?.();
   }
   setInterval(refreshLive, 60000);
