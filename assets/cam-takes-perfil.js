@@ -249,10 +249,10 @@ function reader(t) {
   ticket.append(band, body, el('span', null, 'cam-rg-cut', {'aria-hidden': 'true'}), paper);
   return ticket;
 }
-function arrows(list, at) {
+function arrows(list, at, pick = select, what = 'Take') {
   const box = el('div', null, 'cam-tp-nav');
-  for (const [step, name, label] of [[-1, 'back', 'Take anterior'], [1, 'next', 'Take siguiente']]) {
-    const b = button('', 'cam-tp-arrow', () => select(id(list[at + step])), {'aria-label': label, 'data-f': name});
+  for (const [step, name, label] of [[-1, 'back', what + ' anterior'], [1, 'next', what + ' siguiente']]) {
+    const b = button('', 'cam-tp-arrow', () => pick(id(list[at + step])), {'aria-label': label, 'data-f': name});
     b.disabled = !list[at + step];
     b.append(icon(name));
     box.append(b);
@@ -268,7 +268,7 @@ function select(key) {
 }
 // El libro elegido, a la vista dentro del estante (sin mover la página).
 function reveal(track, smooth) {
-  const book = track?.querySelector('.cam-tkv-book[aria-pressed="true"]');
+  const book = track?.querySelector('[aria-pressed="true"]');
   if (!book) return;
   const a = track.getBoundingClientRect(), b = book.getBoundingClientRect();
   if (b.left >= a.left + 16 && b.right <= a.right - 16) return;
@@ -320,6 +320,7 @@ window.CamTakesPerfil = Object.freeze({
   render, verdicts,
   select: key => { P.sel = String(key); P.only = ''; },
   reset: () => { P.user = null; P.data = null; },
+  piezas: Object.freeze({el, button, icon, num, plural, shortDate, meter, arrows, reveal}),   // las usa cam-picks-perfil.js
   _test: {stateOf, state: P}
 });
 })();

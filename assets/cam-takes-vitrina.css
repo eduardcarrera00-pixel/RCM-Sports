@@ -128,13 +128,13 @@ html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam
 html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-book.is-miss::after { content: none !important; }
 html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-book.is-miss .cam-tkv-book-name { writing-mode: horizontal-tb !important; transform: none !important; }
 html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-book.is-miss[aria-pressed="true"] { transform: translateX(9px) !important; }
-html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-keys { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; gap: 0 10px !important; }
-html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-key { display: flex !important; align-items: center !important; gap: 7px !important; height: 46px !important; padding: 3px 2px 0 !important; border-bottom: 3px solid transparent !important; border-radius: 0 !important; background: none !important; color: var(--ag-ink) !important; font: 600 13.5px/18px Inter, system-ui, sans-serif !important; white-space: nowrap !important; }
-html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-key[aria-pressed="true"] { border-bottom-color: var(--ag-gold) !important; }
-html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-key-mark { flex: none !important; width: 8px !important; height: 22px !important; border-radius: 2px !important; background: #fabc55 !important; }
-html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-key.is-miss .cam-tkv-key-mark { width: 22px !important; height: 8px !important; background: #b23a28 !important; }
-html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-key.is-play .cam-tkv-key-mark { width: 18px !important; background: linear-gradient(90deg, var(--shelf-nfl) 8px, transparent 8px 10px, var(--shelf-ball) 10px) !important; }
-html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-key.is-wait .cam-tkv-key-mark { box-sizing: border-box !important; width: 10px !important; border: 2px dashed var(--ag-action) !important; background: none !important; }
+html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-keys { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; gap: 0 10px !important; }
+html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-key { display: flex !important; align-items: center !important; gap: 7px !important; height: 46px !important; padding: 3px 2px 0 !important; border-bottom: 3px solid transparent !important; border-radius: 0 !important; background: none !important; color: var(--ag-ink) !important; font: 600 13.5px/18px Inter, system-ui, sans-serif !important; white-space: nowrap !important; }
+html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-key[aria-pressed="true"] { border-bottom-color: var(--ag-gold) !important; }
+html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-key-mark { flex: none !important; width: 8px !important; height: 22px !important; border-radius: 2px !important; background: #fabc55 !important; }
+html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-key.is-miss .cam-tkv-key-mark { width: 22px !important; height: 8px !important; background: #b23a28 !important; }
+html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-key.is-play .cam-tkv-key-mark { width: 18px !important; background: linear-gradient(90deg, var(--shelf-nfl) 8px, transparent 8px 10px, var(--shelf-ball) 10px) !important; }
+html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-key.is-wait .cam-tkv-key-mark { box-sizing: border-box !important; width: 10px !important; border: 2px dashed var(--ag-action) !important; background: none !important; }
 html body #mainContent #camTakesPage .cam-tkv-shelf-go { display: none !important; }
 html body #mainContent #camTakesPage .cam-tkv-shelf-read { min-height: 118px !important; padding: 14px 0 0 !important; }
 html body #mainContent #camTakesPage .cam-tkv-shelf-title { margin: 0 0 5px !important; color: var(--ag-ink) !important; font: italic 700 22px/29px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-wrap: balance !important; overflow-wrap: anywhere !important; }
@@ -218,7 +218,7 @@ html body #mainContent #camTakesPage .cam-tkv-note { margin: 10px 0 0 !important
 /* Con ratón, el estante se recorre con dos flechas. */
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
   html body #mainContent #camTakesPage .cam-tkv-shelf-go { display: flex !important; }
-  html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-keys { justify-content: flex-start !important; gap: 0 26px !important; }
+  html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-keys { justify-content: flex-start !important; gap: 0 26px !important; }
   html body #mainContent #camTakesPage .cam-tkv-shelf-go { margin-left: auto !important; }
   html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-shelf-track { scroll-behavior: smooth !important; }
 }
@@ -230,8 +230,8 @@ html body #mainContent #camTakesPage .cam-tkv-note { margin: 10px 0 0 !important
   html body #mainContent #camTakesPage .cam-tkv-result .cam-tkv-team { font-size: 12px !important; }
   html body #mainContent #camTakesPage .cam-tkv-result .cam-tkv-score { font-size: 28px !important; }
   html body #mainContent #camTakesPage .cam-tkv-types { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-keys { gap: 0 4px !important; }
-  html body :is(#mainContent #camTakesPage, #aeProfileDialog #aeProfileTakes) .cam-tkv-key { gap: 5px !important; padding: 3px 0 0 !important; font-size: 12px !important; }
+  html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-keys { gap: 0 4px !important; }
+  html body :is(#mainContent #camTakesPage, #aeProfileDialog :is(#aeProfileTakes, #aeProfilePicks)) .cam-tkv-key { gap: 5px !important; padding: 3px 0 0 !important; font-size: 12px !important; }
 }
 @media (min-width: 761px) {
   html body #mainContent #camTakesPage .cam-tkl-slot { flex-basis: 304px !important; }

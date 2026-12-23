@@ -1,5 +1,25 @@
 # AE SPORTS · Guía visual v1
 
+### Perfil › Picks: las comandas · 23 dic 2026
+
+Eduard pidió seguir con Picks después de Takes. Sustituye a la lista de filas del 21 dic, que de un parlay solo enseñaba la
+primera selección. Mismo orden que Takes; lo propio es la comanda, que ya era la tarjeta de un Pick en Inicio (2 dic).
+
+- **Orden:** «Tus Picks» → la barra de papel «Cocina tu próximo Pick» → las comandas → las cifras con las flechas → un Pick a
+  la vez → lo que falta para la tabla de Chefs.
+- **Las comandas** (`cam-picks-perfil.js`): cuelgan de la barra de la cocina, de la más nueva a la más vieja. Dorada con ✓,
+  salió; teja con ✕, no; de papel con su fecha, en juego; azul grisáceo, anulado. Momio, de quién habla cada selección y, a más
+  selecciones, más larga (tres y «y N más»). La elegida baja un poco. En el perfil propio, el primer sitio es el próximo Pick.
+- **Con cuatro o más:** las etiquetas que filtran (acertados, fallados, en juego, anulados).
+- **El Pick que se lee:** «Directa» o «Parlay de N» y el momio; cada selección con su ✓ / ✕ y el marcador, con las piezas de
+  Picks › Historial (`window.camPickPiezas`); la explicación en corto. En el papel, lo que vale («Si sale, +0.7 puntos. Si no,
+  −1.»; «Te dio +2.4 puntos»), los votos y los comentarios. Propio y acertado: «Compartir mi acierto». Ajeno y en juego:
+  «En contra / A favor».
+- **Tabla de Chefs:** solo en el propio y con menos de cinco Picks resueltos este mes.
+- Barra de papel, boleto, votos y flechas, de `cam-takes-perfil.css`; las comandas, en `cam-picks-perfil.css`. Sin cambios en la
+  base de datos. Los marcadores se piden de diez en diez Picks.
+- Prueba: `python3 -B tests/perfil-picks.py`.
+
 ### Perfil › Takes: tu estante · 23 dic 2026
 
 Pedido de Eduard: «en la zona del perfil, mejora y unifica los Takes». Sustituye a la lista de tarjetas del 21 dic.
@@ -315,9 +335,7 @@ fichas repetidas de Takes y Picks.
   datos reales), «Campeones elegidos» plegado y, para admins, «Estadísticas de CAM
   SPORTS». En un perfil ajeno, además, su mejor Take.
 - **Takes:** ver «Perfil › Takes: tu estante» (23 dic).
-- **Picks:** resumen de tres cifras, «Publicar» arriba y una sola lista con
-  orden a elegir. Nada sale repetido ni hay listas con desplazamiento propio; seis
-  y «Ver más». Un Pick es una fila que abre su ficha (compartir está allí).
+- **Picks:** ver «Perfil › Picks: las comandas» (23 dic).
 - **Rangos:** ver «Perfil › Rangos: tus ligas en un boleto» (23 dic).
 - Se dice siempre «grupo», nunca «party».
 

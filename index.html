@@ -480,7 +480,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261223-takes-perfil-2">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261223-picks-perfil-2">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -3671,12 +3671,11 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
  <div class="ae-profile-overview"><strong id="aeProfileCount">0 Takes</strong><p id="aeProfileOverviewText" hidden></p></div>
  <p id="aeProfileStatus" role="status" aria-live="polite"></p>
  <section id="camProfileOverview" class="cam-profile-overview" role="tabpanel" aria-labelledby="aeProfileTabOverview"></section>
- <section id="aeProfileAccuracy" class="ae-profile-accuracy" aria-label="Resumen de Picks" hidden></section>
  <!-- Pestaña «Takes» (23 dic 2026): el estante y el Take que se lee (cam-takes-perfil.js). -->
  <section id="aeProfileTakes" class="cam-gr" role="tabpanel" aria-labelledby="aeProfileTabTakes" hidden></section>
  <section id="aeProfilePrestige" class="ae-profile-prestige" aria-label="Perfil de prestigio de Takes" hidden></section>
- <section id="aeProfilePickHighlights" class="ae-profile-pick-highlights" aria-label="Picks destacados" hidden></section>
- <div id="aeProfilePicks" class="ae-profile-picks" hidden></div>
+ <!-- Pestaña «Picks» (23 dic 2026): las comandas y el Pick que se lee (cam-picks-perfil.js). -->
+ <section id="aeProfilePicks" class="cam-gr" role="tabpanel" aria-labelledby="aeProfileTabPicks" hidden></section>
  <!-- Pestaña «Rangos» (11 nov 2026): la pinta cam-leagues.js con cam_league_profile. -->
  <section id="camProfileRanks" class="cam-profile-ranks" role="tabpanel" aria-labelledby="aeProfileTabRanks" hidden></section>
  <!-- Pestaña «Grupo» (23 dic 2026): grupos (cam-grupo-perfil.js), jornadas propias (cam-profile-quiniela.js) y clasificaciones. -->
@@ -5932,7 +5931,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261222-hoy-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-escudos-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261222-captura-pick-1"></script>
-<script src="assets/community-picks.js?v=20261223-historial-claro-1"></script>
+<script src="assets/community-picks.js?v=20261223-picks-perfil-2"></script>
 <script src="assets/username-auth.js?v=20261223-cuerda-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
@@ -6067,7 +6066,7 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 <script src="assets/cam-weekly-results.js?v=20261025-admin-resolved-pick-1"></script>
 <script src="assets/cam-profile-overview.js?v=20261223-campeon-hoy-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261223-grupo-boleto-1"></script>
-<script src="assets/ae-profile.js?v=20261223-takes-perfil-2"></script>
+<script src="assets/ae-profile.js?v=20261223-picks-perfil-2"></script>
 <script src="assets/cam-rangos-perfil.js?v=20261223-grupo-boleto-1"></script>
 <script src="assets/cam-leagues.js?v=20261223-rangos-boleto-1"></script>
 <style id="cam-nfl-quiniela-theme">
@@ -6866,11 +6865,12 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261223-faltan-2">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261223-picks-perfil-2">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-campeon-hoy-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-boleto-1"></script>
-<script src="assets/cam-takes-perfil.js?v=20261223-takes-perfil-2"></script>
+<script src="assets/cam-takes-perfil.js?v=20261223-picks-perfil-2"></script>
+<script src="assets/cam-picks-perfil.js?v=20261223-picks-perfil-2"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261223-cambio-liga-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261223-campeon-hoy-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>

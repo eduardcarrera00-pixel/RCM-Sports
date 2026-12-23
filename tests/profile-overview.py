@@ -253,7 +253,7 @@ def scenario_own(dark, width, tag):
         st = state(page)
         assert st['tab'] == 'aeProfileTabTakes' and st['calls'].count('ae_my_free_takes') == 1, (tag, st['calls'])
         assert page.locator('#aeProfileTakes .cam-tkv-book').count() == 4 and page.locator('#aeProfileDialog .ae-profile-take-title-link').count() == 1
-        assert not page.locator('#aeProfilePublish').is_visible() and page.locator('#aeProfileTakes .cam-tp-write').is_visible()
+        assert page.locator('#aeProfileTakes .cam-tp-write').is_visible()
         assert page.inner_text('#aeProfileTakes .cam-tp-sum') == '4 Takes · 26 votos', page.inner_text('#aeProfileTakes .cam-tp-sum')
         page.select_option('#aeProfileTakes .cam-tp-order', 'debate')
         assert page.locator('#aeProfileTakes .ae-profile-take-title-link').first.inner_text() == 'Segundo Take', 'el más cuestionado primero'
@@ -267,20 +267,18 @@ def scenario_own(dark, width, tag):
         page.evaluate("document.getElementById('aeTakeDiscussion').close()")
         page.wait_for_timeout(200)
 
-        # Picks: filas completas (ninguna aplastada), filtro y ficha.
+        # Picks: las comandas y un Pick a la vez, que abre su ficha (más, en perfil-picks.py).
         page.click('#aeProfileTabPicks')
-        page.wait_for_selector('#aeProfilePicks .cam-fj-pick')
+        page.wait_for_selector('#aeProfilePicks .cam-pc-ticket')
         page.wait_for_timeout(200)
-        heights = page.eval_on_selector_all('#aeProfilePicks .cam-fj-pick', 'ns => ns.map(n => n.getBoundingClientRect().height)')
-        assert len(heights) == 3 and min(heights) >= 60, heights
-        assert page.locator('#aeProfilePicks .cam-fj-pick').first.inner_text().split('\n') == ['Pendiente', page.locator('.cam-fj-pick-meta span').nth(1).inner_text(), 'Chiefs vs Bills', 'Chiefs gana', '-130'], page.locator('#aeProfilePicks .cam-fj-pick').first.inner_text()
+        assert page.locator('#aeProfilePicks .cam-pc-ticket').count() == 3
+        assert page.inner_text('#aeProfilePicks .cam-pc-line-text').split('\n') == ['Gana Chiefs', 'Chiefs vs. Bills'] and page.inner_text('#aeProfilePicks .cam-pc-price') == '−130', page.inner_text('#aeProfilePicks')
         assert 'MONEYLINE' not in page.inner_text('#aeProfilePicks')
-        assert page.inner_text('#aeProfileAccuracy .cam-fj-strip').split('\n')[-2] == '+1,40'
+        assert page.inner_text('#aeProfilePicks .cam-tp-sum').startswith('+1.4 puntos'), page.inner_text('#aeProfilePicks .cam-tp-sum')
         check_clean(page, tag + ' picks')
         shot(page, f'{tag}-picks')
-        page.click('#aeProfilePicks [data-order=won]')
-        assert page.locator('#aeProfilePicks .cam-fj-pick').count() == 1
-        page.click('#aeProfilePicks .cam-fj-pick')
+        page.click('#aeProfilePicks .cam-pc-ticket.is-won')
+        page.click('#aeProfilePicks [data-f=open]')
         page.wait_for_function("new URL(location.href).searchParams.get('pick') === 'c1000000-0000-4000-8000-000000000001'")
         page.evaluate("document.getElementById('cpDialog')?.close()")
         page.wait_for_timeout(250)
@@ -366,7 +364,7 @@ def scenario_public(dark, width, tag):
         assert 'tab=picks' in st['url'] and st['history'] == before, (tag, 'cambiar de pestaña no suma pasos', st)
         page.click('#aeProfileTabTakes')
         page.wait_for_selector('#aeProfileTakes .cam-tp-choice')
-        assert not page.locator('#aeProfilePublish').is_visible() and page.locator('#aeProfileTakes :is(.cam-tp-write,.cam-tp-slot,.cam-tp-tools)').count() == 0
+        assert page.locator('#aeProfileTakes :is(.cam-tp-write,.cam-tp-slot,.cam-tp-tools)').count() == 0
         page.click('#aeProfileTabOverview')
         page.wait_for_timeout(200)
         assert 'tab=' not in state(page)['url']

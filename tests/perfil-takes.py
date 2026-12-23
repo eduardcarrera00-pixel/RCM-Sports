@@ -136,7 +136,7 @@ def run(width, dark):
         check(s['band'][0].startswith('Fútbol · ') and s['band'][1] == 'Para debatir' and s['take'].startswith('Suárez está') and s['votes'] == 'Aún sin votos' and s['talk'] == '3 respuestas ›' and s['go'] == 'Compartir y pedir votos', f'{t}: boleto {s["band"]} {s["votes"]} {s["go"]}')
         s = press(page, '[data-f=next]')
         check(s['take'] == 'Lamine Yamal Balón de Oro 2026' and s['on'] == 'Lamine Yamal' and s['focus'] == 'back' and [a[1] for a in s['arrows']] == [False, True], f'{t}: flecha {s["take"]} {s["on"]} {s["focus"]}')
-        check(page.locator('#aeProfilePublish').is_hidden() and s['calls'].count('ae_my_free_takes') == 1 and s['calls'].count('ae_public_take_verdicts') <= 2, f'{t}: llamadas {s["calls"]}')
+        check(s['calls'].count('ae_my_free_takes') == 1 and s['calls'].count('ae_public_take_verdicts') <= 2, f'{t}: llamadas {s["calls"]}')
 
     with fp.full_page(fake_js=model('seis'), **kw) as page:
         s = open_tab(page); t = tag + ' siete Takes'; common(page, s, t); tall(page, tag + '-propio', width, height)

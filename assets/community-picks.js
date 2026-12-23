@@ -562,11 +562,15 @@ function plateRow(p,index){
 }
 window.renderCamPickCard=(pick,options={})=>card(pick,Boolean(options.compact),false,
  options.viewerId===undefined?currentViewerId:options.viewerId,options.variant||'feed');
-async function vote(p,value,b){if(!['pending','approved'].includes(p.moderation_status)||!isActive(p))return;b.disabled=true;try{const user=await account();if(!user)return;if(user.id===p.user_id)throw Error('No puedes votar tu propio Pick.');
+// Guarda el voto (repetirlo lo retira). También lo usa el perfil (cam-picks-perfil.js).
+async function castVote(p,value,user){
  let q;if(Number(p.my_vote)===value)q=db.from('ae_pick_votes').delete().eq('pick_id',p.id).eq('user_id',user.id);
  else if(Number(p.my_vote))q=db.from('ae_pick_votes').update({value}).eq('pick_id',p.id).eq('user_id',user.id);
  else q=db.from('ae_pick_votes').insert({pick_id:p.id,value});
- const r=await q;if(r.error)throw r.error;await load();if($('cpDialog')?.open)await showDetail(p.id);
+ const r=await q;if(r.error)throw r.error;
+}
+async function vote(p,value,b){if(!['pending','approved'].includes(p.moderation_status)||!isActive(p))return;b.disabled=true;try{const user=await account();if(!user)return;if(user.id===p.user_id)throw Error('No puedes votar tu propio Pick.');
+ await castVote(p,value,user);await load();if($('cpDialog')?.open)await showDetail(p.id);
  }catch(e){notifyCommunity(message(e),true);}finally{b.disabled=false;}}
 // Picks moderno (9 nov 2026): el feed ya no tiene ventana con scroll propio.
 // Se enseñan FEED_VISIBLE Picks en el flujo de la página y el resto vive en
@@ -1207,6 +1211,8 @@ function historyRow(p,byOdds=false){
  entry.setAttribute('aria-label',label+'. Abrir Pick');
  li.append(entry);return li;
 }
+// Cada selección con su resultado, para los Picks del perfil (cam-picks-perfil.js).
+window.camPickPiezas=Object.freeze({lines:historyLines,scores:historyScores,choice:historyChoice,score:historyScore,mark:historyMark,team:historyTeam,momio:momioText,isActive,castVote,message});
 const historyDate=day=>day?new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{day:'numeric',month:'short',timeZone:'UTC'}).replace('.',''):'Sin fecha';
 const historyMine=()=>historyState.filter==='mios';
 // Los que acertaron o los que fallaron ese día, el momio más alto arriba.

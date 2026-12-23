@@ -1,0 +1,76 @@
+/* CAM SPORTS · Perfil › Picks (23 dic 2026). Ver assets/cam-picks-perfil.js.
+   La barra de papel, el boleto, los votos y las flechas son los de Takes (cam-takes-perfil.css);
+   las líneas con ✓ y ✕, las de Picks › Historial. Aquí, las comandas colgadas de la barra de la
+   cocina: papel dentado como la comanda de Inicio, dorado si salió y rojo si no. */
+@layer cam-display-clarity {
+  html body #aeProfileDialog #aeProfilePicks { --pc-up:#2f6f45; --pc-down:#a8432f; --pc-up-soft:rgba(47,111,69,.13); --pc-down-soft:rgba(168,67,47,.11); --pc-soft:rgba(15,53,102,.08); }
+  html.dark body #aeProfileDialog #aeProfilePicks { --pc-up:#93d3a8; --pc-down:#f2a48f; --pc-up-soft:rgba(147,211,168,.16); --pc-down-soft:rgba(242,164,143,.15); --pc-soft:#0f3566; }
+  html body #aeProfilePicks :is(.cam-pc-rail,.cam-pc-bar,.cam-pc-track,.cam-pc-hook,.cam-pc-names,.cam-pc-head,.cam-pc-lines,.cam-pc-line,.cam-pc-line-text,.cam-pc-odds,.cam-pc-sport) { border-radius:0!important; }
+
+  /* ---------- la barra y las comandas ---------- */
+  html body #aeProfilePicks .cam-pc-rail { min-width:0!important; margin-top:6px!important; }
+  html body #aeProfilePicks .cam-pc-bar { position:relative!important; z-index:1!important; height:13px!important; box-sizing:border-box!important; margin:0 calc(var(--tk-bleed,0px) * -1)!important; border-bottom:3px solid var(--rg-gold)!important; background:#0f3566!important; }
+  html body #aeProfilePicks .cam-pc-track { display:flex!important; align-items:flex-start!important; gap:8px!important; box-sizing:border-box!important; margin:0 calc(var(--tk-bleed,0px) * -1)!important; padding:0 var(--tk-bleed,0px) 16px!important; overflow-x:auto!important; overflow-y:hidden!important; overscroll-behavior-x:contain!important; scrollbar-width:none!important; }
+  html body #aeProfilePicks .cam-pc-track::-webkit-scrollbar { display:none!important; }
+  /* La pinza se queda en la barra; la comanda elegida baja un poco. */
+  html body #aeProfilePicks .cam-pc-hook { position:relative!important; display:block!important; flex:none!important; width:98px!important; }
+  html body #aeProfilePicks .cam-pc-hook:has(.cam-pc-ticket)::before { content:""!important; position:absolute!important; z-index:1!important; top:0!important; left:50%!important; width:22px!important; height:10px!important; margin-left:-11px!important; border-radius:0 0 4px 4px!important; background:var(--rg-gold)!important; }
+  html body #aeProfilePicks .cam-pc-ticket {
+    --pc-paper:var(--rg-paper); --pc-ink:#021b43; --pc-soft-ink:#3e5068; --pc-cut:#c4ad7c;
+    display:flex!important; flex-direction:column!important; align-items:stretch!important; justify-content:flex-start!important; gap:9px!important; width:100%!important; min-width:0!important; min-height:142px!important; margin:0!important; padding:19px 10px 17px!important;
+    border:0!important; border-radius:0!important; background:var(--pc-paper)!important; background-image:none!important; box-shadow:none!important; color:var(--pc-ink)!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; text-align:left!important;
+    -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 100% repeat-x!important; mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 100% repeat-x!important;
+    transition:transform .2s ease!important;
+  }
+  html body #aeProfilePicks .cam-pc-ticket.is-won { --pc-paper:#fabc55; --pc-soft-ink:#021b43; --pc-cut:#a87417; }
+  html body #aeProfilePicks .cam-pc-ticket.is-lost { --pc-paper:#9e2a1c; --pc-ink:#f3ebdd; --pc-soft-ink:#f3ebdd; --pc-cut:#d9806f; }
+  html body #aeProfilePicks .cam-pc-ticket.is-void { --pc-paper:#4d6488; --pc-ink:#f3ebdd; --pc-soft-ink:#f3ebdd; --pc-cut:#93a5c0; }
+  html body #aeProfilePicks .cam-pc-ticket.is-review { --pc-paper:#e2d7c2; }
+  html body #aeProfilePicks .cam-pc-ticket[aria-pressed="true"] { transform:translateY(12px)!important; }
+  html body #aeProfilePicks .cam-pc-odds { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:4px!important; padding:0 0 8px!important; border-bottom:1.5px dashed var(--pc-cut)!important; color:var(--pc-ink)!important; }
+  html body #aeProfilePicks .cam-pc-odds > strong { color:inherit!important; font:700 17px/1.2 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; letter-spacing:-.3px!important; }
+  html body #aeProfilePicks .cam-pc-sport, html body #aeProfilePicks .cam-pc-sport > svg { display:block!important; flex:none!important; width:18px!important; height:18px!important; }
+  html body #aeProfilePicks .cam-pc-names { display:grid!important; gap:5px!important; flex:1 1 auto!important; align-content:start!important; min-width:0!important; }
+  html body #aeProfilePicks .cam-pc-names > span { min-width:0!important; color:var(--pc-ink)!important; font:600 14px/1.25 Inter,system-ui,sans-serif!important; overflow-wrap:anywhere!important; hyphens:auto; }
+  html body #aeProfilePicks .cam-pc-stamp { color:var(--pc-soft-ink)!important; font:600 13px/1.2 Inter,system-ui,sans-serif!important; }
+  html body #aeProfilePicks :is(.is-won,.is-lost) > .cam-pc-stamp { font:700 19px/1 Inter,system-ui,sans-serif!important; }
+  html body #aeProfilePicks :is(.cam-pc-slot,.cam-pc-gap) { box-sizing:border-box!important; display:block!important; width:100%!important; height:142px!important; margin:0!important; padding:0!important; border:2px dashed var(--rg-action)!important; border-top:0!important; border-radius:0 0 4px 4px!important; background:none!important; box-shadow:none!important; }
+  html body #aeProfilePicks .cam-pc-slot { display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:8px!important; padding:0 10px!important; color:var(--rg-action)!important; font:700 16px/1.25 "Playfair Display",Georgia,serif!important; text-align:center!important; }
+  html body #aeProfilePicks .cam-pc-slot > span:last-child { color:inherit!important; font:inherit!important; }
+  html body #aeProfilePicks .cam-pc-gap { height:128px!important; border-width:0 1.5px 1.5px!important; opacity:.32!important; }
+
+  /* Etiquetas: un papelito de cada color. */
+  html body #aeProfileDialog #aeProfilePicks .cam-tkv-keys { margin-top:-6px!important; }
+  html body #aeProfileDialog #aeProfilePicks .cam-tkv-key .cam-tkv-key-mark { width:11px!important; height:17px!important; border-radius:1px!important; }
+  html body #aeProfileDialog #aeProfilePicks .cam-tkv-key.is-lost .cam-tkv-key-mark { background:#b23a28!important; }
+  html body #aeProfileDialog #aeProfilePicks .cam-tkv-key.is-live .cam-tkv-key-mark { box-sizing:border-box!important; border:1.5px solid var(--rg-hole)!important; background:var(--rg-paper)!important; }
+  html body #aeProfileDialog #aeProfilePicks .cam-tkv-key:is(.is-void,.is-review) .cam-tkv-key-mark { background:#6f86aa!important; }
+
+  /* ---------- el Pick que se lee ---------- */
+  html body #aeProfilePicks .cam-pc-head { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; margin:-2px 0 14px!important; }
+  html body #aeProfilePicks .cam-pc-kind { margin:0!important; padding:0!important; border:0!important; color:var(--rg-ink)!important; font:700 23px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-transform:none!important; }
+  html body #aeProfilePicks .cam-pc-price { flex:none!important; color:var(--rg-action)!important; font:700 23px/1.2 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; letter-spacing:-.4px!important; }
+  html body #aeProfilePicks .cam-pc-lines { display:grid!important; gap:12px!important; margin:0!important; padding:0!important; list-style:none!important; }
+  html body #aeProfilePicks .cam-pc-line { position:relative!important; display:grid!important; grid-template-columns:24px minmax(0,1fr)!important; align-items:start!important; gap:10px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--rg-ink)!important; list-style:none!important; }
+  html body #aeProfilePicks .cam-pc-line-text { display:grid!important; gap:2px!important; min-width:0!important; overflow-wrap:anywhere!important; }
+  html body #aeProfilePicks .cam-pc-line-text > strong { color:var(--rg-ink)!important; font:600 16px/24px Inter,system-ui,sans-serif!important; }
+  html body #aeProfilePicks .cam-hist-score { color:var(--rg-muted)!important; font:400 14px/1.4 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; }
+  html body #aeProfilePicks .cam-hist-score > .is-winner { color:var(--rg-ink)!important; font-weight:600!important; }
+  html body #aeProfilePicks .cam-hist-goals { white-space:nowrap!important; }
+  html body #aeProfilePicks .cam-hist-mark { display:grid!important; place-items:center!important; width:24px!important; height:24px!important; border-radius:50%!important; background:var(--pc-soft)!important; color:var(--rg-muted)!important; }
+  html body #aeProfilePicks .cam-hist-mark > svg { width:14px!important; height:14px!important; fill:none!important; stroke:currentColor!important; stroke-width:2.6!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
+  html body #aeProfilePicks .cam-hist-mark[data-outcome="won"] { background:var(--pc-up-soft)!important; color:var(--pc-up)!important; }
+  html body #aeProfilePicks .cam-hist-mark[data-outcome="lost"] { background:var(--pc-down-soft)!important; color:var(--pc-down)!important; }
+  html body #aeProfileDialog #aeProfilePicks .cam-tp-paper > .cam-pc-worth { margin:2px 0 10px!important; color:var(--rg-navy)!important; font:600 15px/1.45 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; }
+
+  /* ---------- lo que falta para la tabla de Chefs ---------- */
+  html body #aeProfilePicks .cam-pc-goal { margin-top:10px!important; }
+  html body #aeProfilePicks .cam-pc-goal > .cam-rg-paper { margin:0!important; padding-top:16px!important; padding-bottom:8px!important; }
+  html body #aeProfilePicks .cam-pc-goal .cam-gr-link { justify-self:start!important; margin:0!important; }
+
+  html body #aeProfilePicks .cam-pc-ticket:focus-visible { outline:3px solid var(--pc-ink)!important; outline-offset:-6px!important; }
+  html body #aeProfilePicks .cam-pc-slot:focus-visible { outline:2px solid var(--rg-action)!important; outline-offset:-7px!important; }
+  @media (prefers-reduced-motion:reduce) {
+    html body #aeProfilePicks .cam-pc-ticket { transition:none!important; }
+  }
+}

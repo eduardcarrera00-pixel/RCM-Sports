@@ -17,6 +17,7 @@
  * Pick sale repetido y ya no hay listas con su propio desplazamiento.
  * 23 dic 2026: Takes la pinta cam-takes-perfil.js (el estante y un Take a la vez);
  * aquí quedan los datos, votar, cambiar de comunidad y elegir el Unpopular Take.
+ * El mismo día, Picks pasa a cam-picks-perfil.js (las comandas y un Pick a la vez).
  */
 (() => {
 'use strict';
@@ -55,7 +56,7 @@ let ownPicks=[];
 let publicAuthorLabel='Aficionado';
 let profileName='';
 let ownUnpopularTakeId=null;
-let takesError='';
+let takesError='',picksError='';
 let prestigeRequest=0;
 const TAKES_WITHOUT_POINTS=true;
 // Cada pestaña carga lo suyo la primera vez que se abre (cuota de Supabase).
@@ -350,51 +351,7 @@ function dateText(value){
   return Number.isNaN(d.getTime())?'':d.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'});
 }
 
-// En las listas, el año solo cuando no es el actual.
-function listDate(value){
-  const d=new Date(value);
-  if(Number.isNaN(d.getTime()))return '';
-  return d.getFullYear()===new Date().getFullYear()?d.toLocaleDateString('es',{day:'numeric',month:'short'}).replace('.',''):dateText(value);
-}
 function numeric(value){const n=Number(value);return Number.isFinite(n)?n:0;}
-
-/* Lista con orden a elegir (21 dic 2026): sin repetir fichas arriba y abajo y
-   sin un desplazamiento dentro de otro. Seis primero; «Ver más» enseña el resto. */
-const PAGE=6;
-const listOrder={picks:'recent'};
-const listShown={picks:PAGE};
-function appendList(target,kind,orders,entries,renderItem,redraw){
-  const usable=orders.filter(o=>o.items.length);
-  const order=usable.find(o=>o.key===listOrder[kind])||usable[0];
-  if(!order)return;
-  if(entries.length>1&&usable.length>1){
-    const bar=el('div',null,'cam-fj-order');
-    bar.setAttribute('role','group');bar.setAttribute('aria-label','Filtrar Picks');
-    for(const o of usable){
-      const b=el('button',o.label,'cam-fj-order-btn');b.type='button';b.dataset.order=o.key;
-      b.setAttribute('aria-pressed',String(o===order));
-      b.addEventListener('click',()=>{listOrder[kind]=o.key;listShown[kind]=PAGE;redraw();target.querySelector('[data-order="'+o.key+'"]')?.focus({preventScroll:true});});
-      bar.append(b);
-    }
-    target.append(bar);
-  }
-  const list=el('div',null,'cam-fj-list');
-  for(const entry of order.items.slice(0,listShown[kind]))list.append(renderItem(entry));
-  target.append(list);
-  if(order.items.length>listShown[kind]){
-    const more=el('button','Ver más','cam-fj-list-more');more.type='button';
-    more.addEventListener('click',()=>{const from=listShown[kind];listShown[kind]+=PAGE;redraw();target.querySelectorAll('.cam-fj-list > *')[from]?.querySelector('button')?.focus({preventScroll:true});});
-    target.append(more);
-  }
-}
-function summaryStrip(target,items,label){
-  target.replaceChildren();
-  target.setAttribute('aria-label',label);
-  const list=el('ul',null,'cam-fj-strip');
-  list.style.setProperty('--cam-figures',String(items.length));
-  for(const [value,name,tone] of items){const li=el('li',null,'cam-fj-figure'+(tone?' is-'+tone:''));li.append(el('strong',value),el('span',name));list.append(li);}
-  target.append(list);
-}
 
 /* La pestaña Takes (cam-takes-perfil.js): el estante y, debajo, el Take que se lee. */
 function paintTakes(){
@@ -416,31 +373,6 @@ function paintTakes(){
   });
 }
 
-function pickOutcomeLabel(p){
-  if(p.outcome==='won')return 'Acertado';
-  if(p.outcome==='lost')return 'Fallado';
-  if(p.outcome==='void')return 'Anulado';
-  return 'Pendiente';
-}
-
-function pickTone(p){
-  return p.outcome==='won'?'won':p.outcome==='lost'?'lost':p.outcome==='void'?'void':'pending';
-}
-
-function pickOdds(p){
-  if(p.american_odds===null||p.american_odds===undefined||p.american_odds==='')return '—';
-  const n=Number(p.american_odds);
-  return Number.isFinite(n)?(n>0?'+':'')+n:'—';
-}
-
-function pickPoints(p){
-  const n=Number(p.result_points);
-  if(!Number.isFinite(n))return '';
-  if(n>0)return '+'+n.toFixed(2)+' pts';
-  if(n<0)return '−'+Math.abs(n).toFixed(2)+' pts';
-  return '0 pts';
-}
-
 function openPick(id){
   if(typeof window.openAeCommunityPick==='function'){
     window.openAeCommunityPick(id);
@@ -454,80 +386,44 @@ function openPick(id){
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-/* Un Pick en una fila: resultado, partido, elección, momio y puntos. Toda la
-   fila abre la ficha completa (compartir, comentarios y votos están allí). */
-function renderPickRow(p){
-  const legs=Array.isArray(p.legs)?p.legs:[],first=legs[0]||{};
-  const match=String(first.event||p.title||'Pick').trim(),extra=legs.length-1;
-  const choice=typeof window.camPickChoiceText==='function'?window.camPickChoiceText(first.selection):String(first.selection||'');
-  const state=pickOutcomeLabel(p),points=p.outcome&&p.outcome!=='pending'?pickPoints(p).replace('.',','):'';
-  const row=el('button',null,'cam-fj-pick is-'+pickTone(p));row.type='button';
-  row.setAttribute('aria-label','Ver Pick: '+match+(choice?', '+choice:'')+'. '+state+(points?', '+points:''));
-  const copy=el('span',null,'cam-fj-pick-copy');
-  const meta=el('span',null,'cam-fj-pick-meta');
-  meta.append(el('span',p.moderation_status==='pending'?'En revisión':state,'cam-fj-pick-state'),el('span',listDate(p.created_at)));
-  copy.append(meta,el('strong',match+(extra>0?' +'+extra:''),'cam-fj-pick-match'));
-  if(choice)copy.append(el('span',choice,'cam-fj-pick-choice'));
-  const side=el('span',null,'cam-fj-pick-side');
-  side.append(el('strong',pickOdds(p),'cam-fj-pick-odds'));
-  if(points)side.append(el('span',points,'cam-fj-pick-points'));
-  row.append(copy,side);
-  row.addEventListener('click',()=>{if(typeof window.aeOpenPickDetail==='function')window.aeOpenPickDetail(p.id);else openPick(p.id);});
-  return row;
-}
+const showPick=id=>{if(typeof window.aeOpenPickDetail==='function')window.aeOpenPickDetail(id);else openPick(id);};
 
-function renderAccuracy(entries){
-  const target=$('aeProfileAccuracy');
-  const won=entries.filter(p=>p.outcome==='won').length,lost=entries.filter(p=>p.outcome==='lost').length;
-  const decided=won+lost;
-  const balance=entries.reduce((n,p)=>n+(p.outcome==='won'||p.outcome==='lost'?numeric(p.result_points):0),0);
-  const points=(balance>0?'+':balance<0?'−':'')+Math.abs(balance).toFixed(2).replace('.',',');
-  summaryStrip(target,[
-    [decided?Math.round(won/decided*100)+' %':'—','Acierto'],
-    [won+'–'+lost,'Ganados–perdidos'],
-    [decided?points:'—','Puntos',decided&&balance>0?'won':decided&&balance<0?'lost':'']
-  ],'Resumen de Picks');
-  target.hidden=activeTab!=='picks'||!entries.length;
-}
-
-function renderPicks(entries,isPublic=false){
-  const target=$('aeProfilePicks');
-  $('aeProfilePickHighlights').replaceChildren();
-  $('aeProfilePickHighlights').hidden=true;
-  target.replaceChildren();
-  $('aeProfileCount').textContent=entries.length+' '+(entries.length===1?'Pick':'Picks');
+/* La pestaña Picks (cam-picks-perfil.js): las comandas y, debajo, el Pick que se lee. */
+function paintPicks(){
+  const target=$('aeProfilePicks'),owner=activeAuthor;
+  $('aeProfileCount').textContent=ownPicks.length+' '+(ownPicks.length===1?'Pick':'Picks');
   setOverview('');
-  renderAccuracy(entries);
-  if(!entries.length){
-    target.append(el('p',isPublic?'Este aficionado no tiene Picks públicos disponibles.':'Aún no has publicado Picks.','ae-profile-empty'));
-    return;
-  }
-  const newest=(a,b)=>new Date(b.created_at)-new Date(a.created_at);
-  const of=o=>entries.filter(p=>p.outcome===o);
-  appendList(target,'picks',[
-    {key:'recent',label:'Recientes',items:entries.slice().sort(newest)},
-    {key:'won',label:'Acertados',items:of('won').sort((a,b)=>numeric(b.result_points)-numeric(a.result_points)||newest(a,b))},
-    {key:'lost',label:'Fallados',items:of('lost').sort((a,b)=>numeric(a.result_points)-numeric(b.result_points)||newest(a,b))},
-    {key:'pending',label:'Pendientes',items:entries.filter(p=>!p.outcome||p.outcome==='pending').sort(newest)}
-  ],entries,renderPickRow,()=>renderPicks(ownPicks,!privateView));
+  if(!target||typeof window.CamPicksPerfil?.render!=='function')return;
+  window.CamPicksPerfil.render(target,{
+    user:owner,picks:ownPicks,own:privateView,error:picksError,
+    act:{
+      open:p=>showPick(p.id),
+      vote:votePick,
+      compose:()=>{if(typeof window.aeOpenPickComposer!=='function')return;close();window.aeOpenPickComposer();},
+      table:()=>{setPrivateTab('rangos');$('aeProfileTabs')?.scrollIntoView?.({block:'nearest'});},
+      retry:()=>{picksLoaded=false;setPrivateTab('picks');}
+    }
+  });
 }
-
-function renderPublishAction(){
-  let action=$('aeProfilePublish');
-  if(!action){
-    action=el('button','Publicar mi Pick','ae-participate-cta ae-take-button');
-    action.id='aeProfilePublish';
-    action.type='button';
-    action.setAttribute('aria-controls','cpComposePanel');
-    action.addEventListener('click',()=>{
-      if(typeof window.aeOpenPickComposer!=='function')return;
-      close();
-      window.aeOpenPickComposer();
-    });
-    // Arriba de Picks, donde se ve al entrar. En Takes se escribe desde su barra de papel.
-    $('aeProfilePickHighlights').before(action);
-  }
-  action.hidden=!privateView||activeTab!=='picks';
+// Devuelve el aviso si no se pudo; lo enseña el propio Pick.
+async function votePick(p,value){
+  const piezas=window.camPickPiezas;
+  if(working||!piezas?.isActive(p))return '';
+  try{
+    const viewer=await me();
+    if(!viewer){window.openUserAuthModal?.();return '';}
+    if(viewer.id===p.user_id)return '';
+    working=true;
+    await piezas.castVote(p,value,viewer);
+    // El voto se ve al momento; la lectura de después lo confirma.
+    const was=Number(p.my_vote)||0,now=was===value?0:value;
+    for(const [v,key] of [[1,'upvotes'],[-1,'downvotes']])p[key]=Math.max(0,numeric(p[key])-(was===v?1:0)+(now===v?1:0));
+    p.my_vote=now;
+    if(activeTab==='picks')paintPicks();
+    return '';
+  }catch(e){
+    return piezas.message?.(e)||e.message||'No se pudo votar.';
+  }finally{working=false;}
 }
 
 function setPrivateTab(tab,options={}){
@@ -546,12 +442,9 @@ function setPrivateTab(tab,options={}){
   const dialog=$('aeProfileDialog');
   if(dialog){dialog.dataset.tab=activeTab;dialog.dataset.own=String(privateView);}
 
-  renderPublishAction();
   const isTakes=activeTab==='takes',isPicks=activeTab==='picks';
   $('aeProfileTakes').hidden=!isTakes;
-  $('aeProfilePickHighlights').hidden=true;
   $('aeProfilePicks').hidden=!isPicks;
-  $('aeProfileAccuracy').hidden=!isPicks||!ownPicks.length;
   const prestige=$('aeProfilePrestige');
   if(prestige)prestige.hidden=!isTakes||!prestige.childElementCount;
   if($('camProfileOverview'))$('camProfileOverview').hidden=activeTab!=='perfil';
@@ -572,10 +465,9 @@ function setPrivateTab(tab,options={}){
       loading=loadTakes();
     }
   }else if(isPicks){
-    if(picksLoaded)renderPicks(ownPicks,!privateView);
+    if(picksLoaded)paintPicks();
     else{
-      $('aeProfilePickHighlights').hidden=true;
-      $('aeProfilePicks').replaceChildren(el('p',privateView?'Cargando tus Picks…':'Cargando Picks…','ae-profile-empty'));
+      $('aeProfilePicks').replaceChildren(el('p',privateView?'Cargando tus Picks…':'Cargando Picks…','cam-rg-empty'));
       loading=loadPicks();
     }
   }
@@ -646,7 +538,7 @@ function resetLoads(){
   takesLoaded=false;takesLoading=null;picksLoaded=false;picksLoading=null;
   overview=null;overviewError='';overviewStale=false;clearTimeout(overviewTimer);
   extras=null;steps=null;stepsTicket++;
-  listOrder.picks='recent';listShown.picks=PAGE;takesError='';
+  takesError='';picksError='';
 }
 
 /* ---------- Resumen («Perfil») ---------- */
@@ -770,7 +662,7 @@ function renderOverview(){
     crestsReady:()=>loadNflCrests(),
     tab:tab=>{setPrivateTab(tab);$('aeProfileTabs')?.scrollIntoView?.({block:'nearest'});},
     openTake:t=>openProfileTake({...t,author_id:owner,hidden:false},owner),
-    openPick:id=>{if(typeof window.aeOpenPickDetail==='function')window.aeOpenPickDetail(id);else openPick(id);},
+    openPick:showPick,
     newTake:()=>{if(typeof window.aeOpenTakeComposer!=='function')return;close();window.aeOpenTakeComposer();},
     newPick:()=>{if(typeof window.aeOpenPickComposer!=='function')return;close();window.aeOpenPickComposer();},
     play:sport=>window.camGoQuiniela?.(sport)
@@ -812,8 +704,9 @@ function loadPicks(){
     try{ownPicks=await loadOwnPicks(author);}catch(e){error=e;ownPicks=[];}
     if(ticket!==request||activeAuthor!==author)return;
     picksLoaded=true;
-    $('aeProfileStatus').textContent=error?'Picks no disponibles. '+(error.message||''):'';
-    if(activeTab==='picks')renderPicks(ownPicks,!own);
+    picksError=error?(own?'No se pudieron cargar tus Picks.':'No se pudieron cargar sus Picks.'):'';
+    $('aeProfileStatus').textContent='';
+    if(activeTab==='picks')paintPicks();
   })().finally(()=>{if(ticket===request)picksLoading=null;finishEntrance?.();});
   return picksLoading;
 }
@@ -836,8 +729,10 @@ async function refreshProfilePicks(){
   try{
     const fresh=await loadOwnPicks(author);
     if(token!==request||!dialog.open||activeAuthor!==author||privateView!==isOwn)return;
-    ownPicks=fresh;
-    if(activeTab==='picks')renderPicks(ownPicks,!isOwn);
+    // Se mira cada medio minuto: sin nada nuevo, no se repinta.
+    if(!picksError&&JSON.stringify(fresh)===JSON.stringify(ownPicks))return;
+    ownPicks=fresh;picksError='';
+    if(activeTab==='picks')paintPicks();
   }catch(error){
     // Retain the previous view during transient network problems.
     console.warn('No fue posible actualizar los Picks del perfil',error);
@@ -845,10 +740,9 @@ async function refreshProfilePicks(){
 }
 
 function clearSections(){
-  for(const id of ['aeProfileTakes','aeProfilePickHighlights','aeProfilePicks','aeProfileAccuracy','camProfileOverview','camProfileQuiniela']){
+  for(const id of ['aeProfileTakes','aeProfilePicks','camProfileOverview','camProfileQuiniela']){
     const n=$(id);if(n)n.replaceChildren();
   }
-  $('aeProfileAccuracy').hidden=true;
   if($('camProfileQuiniela'))$('camProfileQuiniela').hidden=true;
   if($('aeProfilePrestige')){$('aeProfilePrestige').replaceChildren();$('aeProfilePrestige').hidden=true;}
 }
@@ -865,12 +759,11 @@ async function showOwn(tab='perfil'){
   activeAuthor=null;
   ownTakes=[];ownPicks=[];ownUnpopularTakeId=null;
   resetLoads();
-  if($('aeProfilePublish'))$('aeProfilePublish').hidden=true;
   publicAuthorLabel='Aficionado';
   $('aeProfileTabs').hidden=false;
   setIdentity('Tu perfil','');
   clearSections();
-  for(const id of ['aeProfileTakes','aeProfilePickHighlights','aeProfilePicks'])$(id).hidden=true;
+  for(const id of ['aeProfileTakes','aeProfilePicks'])$(id).hidden=true;
   $('aeProfileStatus').textContent='Cargando tu perfil…';
   if(!dialog.open)dialog.showModal();
 
@@ -901,7 +794,6 @@ async function showPublic(id,push=true,tab='perfil'){
   if(user?.id===id){await showOwn(tab);return;}
 
   privateView=false;
-  if($('aeProfilePublish'))$('aeProfilePublish').hidden=true;
   activeAuthor=id;
   ownTakes=[];ownPicks=[];
   resetLoads();
