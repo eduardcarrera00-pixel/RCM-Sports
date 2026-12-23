@@ -1,5 +1,6 @@
-/* CAM SPORTS · El Ágora (Inicio) y el boleto que comparte con la pestaña Hoy de NFL y Fútbol
-   ([data-cam-tab="hoy"], 22 dic 2026). Lo propio de Hoy está en cam-sport-hoy.css.
+/* CAM SPORTS · El Ágora (Inicio) y el boleto que comparte con NFL y Fútbol en el teléfono
+   ([data-cam-tabs="sport"], 22 dic 2026). Lo propio de Hoy está en cam-sport-hoy.css y lo de
+   Quiniela y Takes en cam-sport-quiniela-takes.css.
    15 dic 2026 · diseño «D · Fusión A + B»: barra para escribir el Take,
    «¿Por qué competir?» con escalones de rangos y Actualidad.
    22 dic 2026: un solo Take para votar y «¿Por qué competir?» con un botón.
@@ -25,64 +26,64 @@
     --ag-dock:#021b43; --ag-dock-ink:#b9c6d6; --ag-dock-on:#fabc55;
   }
   /* Fondo liso: las muescas del boleto son agujeros y dejan ver la página. */
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) {background:var(--ag-page)!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"])::before, html body:is(.cam-agora,[data-cam-tab="hoy"])::after {content:none!important;display:none!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) {background:var(--ag-page)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"])::before, html body:is(.cam-agora,[data-cam-tabs="sport"])::after {content:none!important;display:none!important}
   html body.cam-agora #camHomeJornada {
     display:flex!important;flex-direction:column!important;
     margin:0!important;gap:26px!important;min-width:0!important;
   }
 
   /* ---------- El boleto: banda, línea de corte y encabezado de sección ---------- */
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-head,.cam-ag-head,.cam-hoy-head,.cam-sn-head,[data-row="news"] > .cam-hj-head) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-head,.cam-ag-head,.cam-hoy-head,.cam-sn-head,[data-row="news"] > .cam-hj-head) {
     display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
     min-height:44px!important;margin:0 0 4px!important;padding:0!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-heading,.cam-ag-heading,.cam-hj-heading,.cam-hoy-title,.cam-sn-title) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-heading,.cam-ag-heading,.cam-hj-heading,.cam-hoy-title,.cam-sn-title) {
     margin:0!important;padding:0!important;color:var(--ag-ink)!important;text-align:left!important;text-transform:none!important;
     font:700 24px/1.25 "Playfair Display",Georgia,serif!important;letter-spacing:-.4px!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-more,.cam-ag-info,.cam-hj-more,.cam-hoy-more,.cam-sn-more) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-more,.cam-ag-info,.cam-hj-more,.cam-hoy-more,.cam-sn-more) {
     display:inline-flex!important;align-items:center!important;flex:none!important;min-height:44px!important;margin:0!important;padding:0!important;
     border:0!important;background:none!important;box-shadow:none!important;color:var(--ag-action)!important;opacity:1!important;
     font:600 14px/1.3 Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;white-space:nowrap!important;cursor:pointer!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-card,.cam-ag-ticket) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-card,.cam-ag-ticket) {
     display:block!important;position:relative!important;overflow:hidden!important;margin:0!important;padding:0!important;
     border:0!important;border-radius:22px!important;box-shadow:none!important;text-align:left!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) .cam-boleto-card {background:var(--ag-paper)!important;color:var(--ag-paper-ink)!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) .cam-ag-ticket {background:var(--ag-body)!important;color:var(--ag-body-ink)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-card {background:var(--ag-paper)!important;color:var(--ag-paper-ink)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-ag-ticket {background:var(--ag-body)!important;color:var(--ag-body-ink)!important}
   html body .cam-hj-band, html body .cam-hj-cut {display:none!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-top,.cam-ag-band,.is-lead .cam-hj-band) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-top,.cam-ag-band,.is-lead .cam-hj-band) {
     display:flex!important;justify-content:space-between!important;gap:12px!important;margin:0!important;padding:13px 18px!important;
     background:var(--ag-band)!important;border:0!important;border-bottom:2px solid var(--ag-gold)!important;border-radius:0!important;color:var(--ag-band-ink)!important;
     font:600 14px/18px Inter,system-ui,sans-serif!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-ag-band,.cam-hj-band) > span {min-width:0!important;color:inherit!important;font:inherit!important;overflow-wrap:anywhere!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-ag-band,.cam-hj-band) > span + span {flex:none!important;max-width:60%!important;text-align:right!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.is-lead .cam-hj-cut) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-ag-band,.cam-hj-band) > span {min-width:0!important;color:inherit!important;font:inherit!important;overflow-wrap:anywhere!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-ag-band,.cam-hj-band) > span + span {flex:none!important;max-width:60%!important;text-align:right!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.is-lead .cam-hj-cut) {
     display:block!important;position:relative!important;height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:var(--ag-paper)!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.cam-hj-cut)::before {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.cam-hj-cut)::before {
     content:''!important;position:absolute!important;inset:6px 16px!important;height:6px!important;border:0!important;
     background:radial-gradient(circle,var(--ag-hole) 1.5px,transparent 2px) center/10px 6px!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.cam-hj-cut)::after {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.cam-hj-cut)::after {
     content:''!important;position:absolute!important;inset:0 -9px!important;pointer-events:none!important;
     background:radial-gradient(circle at 9px 9px,var(--ag-page) 9px,transparent 9.5px),radial-gradient(circle at calc(100% - 9px) 9px,var(--ag-page) 9px,transparent 9.5px)!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) .cam-boleto-title {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-title {
     padding:20px 18px 16px!important;color:var(--ag-paper-ink)!important;font:italic 700 22px/1.36 "Playfair Display",Georgia,serif!important;
   }
   /* Los dos botones de respuesta son iguales en el Take y en la Actualidad: no a la izquierda, sí a la derecha. */
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-choice,.cam-hj-ask-btn) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-choice,.cam-hj-ask-btn) {
     min-height:48px!important;height:auto!important;margin:0!important;padding:8px 6px!important;border:1.5px solid transparent!important;border-radius:14px!important;box-shadow:none!important;
     color:var(--ag-band-ink)!important;font:700 15px/1.2 Inter,system-ui,sans-serif!important;text-align:center!important;cursor:pointer!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-choice.is-no,.cam-hj-ask-btn:first-child) {background:var(--ag-no)!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-choice.is-yes,.cam-hj-ask-btn:last-child) {background:var(--ag-band)!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) .cam-boleto-choice.is-plain {background:none!important;border-color:var(--ag-band)!important;color:var(--ag-paper-ink)!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-said,.cam-boleto-title) {color:var(--ag-paper-ink)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-choice.is-no,.cam-hj-ask-btn:first-child) {background:var(--ag-no)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-choice.is-yes,.cam-hj-ask-btn:last-child) {background:var(--ag-band)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice.is-plain {background:none!important;border-color:var(--ag-band)!important;color:var(--ag-paper-ink)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-said,.cam-boleto-title) {color:var(--ag-paper-ink)!important}
 
   /* ---------- Bienvenida ---------- */
   html body.cam-agora #camHomeJornada > .cam-ag-welcome {
@@ -194,16 +195,16 @@
     background:var(--ag-stair)!important;color:var(--ag-body-ink)!important;font:600 13px/18px Inter,system-ui,sans-serif!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-ends > span {color:inherit!important;font:inherit!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) :is(#camHomeJornada,#camHoy) .cam-ag-ticket button.cam-ag-main {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) :is(#camHomeJornada,#camHoy,#freeTakes) :is(.cam-ag-ticket,.cam-nfl-games,.cam-ql-ticket) button.cam-ag-main {
     display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;box-sizing:border-box!important;
     min-height:60px!important;width:100%!important;padding:4px 14px 16px 18px!important;border-radius:0!important;text-align:left!important;
     background:var(--ag-paper)!important;color:var(--ag-paper-ink)!important;
   }
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) :is(#camHomeJornada,#camHoy) .cam-ag-ticket button.cam-ag-main:focus-visible {outline:3px solid var(--ag-band)!important;outline-offset:-5px!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) :is(#camHomeJornada,#camHoy) .cam-ag-main-text {display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) :is(#camHomeJornada,#camHoy) .cam-ag-main-title {color:inherit!important;font:700 16px/1.3 Inter,system-ui,sans-serif!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) :is(#camHomeJornada,#camHoy) .cam-ag-main-note {color:var(--ag-paper-muted)!important;font:400 13.5px/1.35 Inter,system-ui,sans-serif!important}
-  html body:is(.cam-agora,[data-cam-tab="hoy"]) :is(#camHomeJornada,#camHoy) .cam-ag-go {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) :is(#camHomeJornada,#camHoy,#freeTakes) :is(.cam-ag-ticket,.cam-nfl-games,.cam-ql-ticket) button.cam-ag-main:focus-visible {outline:3px solid var(--ag-band)!important;outline-offset:-5px!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) :is(#camHomeJornada,#camHoy,#freeTakes) .cam-ag-main-text {display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) :is(#camHomeJornada,#camHoy,#freeTakes) .cam-ag-main-title {color:inherit!important;font:700 16px/1.3 Inter,system-ui,sans-serif!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) :is(#camHomeJornada,#camHoy,#freeTakes) .cam-ag-main-note {color:var(--ag-paper-muted)!important;font:400 13.5px/1.35 Inter,system-ui,sans-serif!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) :is(#camHomeJornada,#camHoy,#freeTakes) .cam-ag-go {
     flex:0 0 44px!important;width:44px!important;height:44px!important;border-radius:22px!important;display:grid!important;place-items:center!important;
     background:var(--ag-gold)!important;color:var(--ag-navy)!important;
   }
@@ -347,7 +348,7 @@
   }
 
   @media(max-width:360px){
-    html body:is(.cam-agora,[data-cam-tab="hoy"]) #mainContent :is(#camHomeJornada,#camHoy,#camNflSemana,#camFootballSemana,#camSportNews) :is(.cam-boleto-heading,.cam-ag-heading,.cam-hj-heading,.cam-hoy-title,.cam-sn-title) {font-size:21px!important}
+    html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-heading,.cam-ag-heading,.cam-hj-heading,.cam-hoy-title,.cam-sn-title) {font-size:21px!important}
   }
   html body.cam-agora[data-cam-desk] #camDeskAside :is(.cam-desk-panel,#aeTrendingPortada) {background:var(--ag-body)!important;border-color:var(--ag-line)!important}
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading {background:none!important}

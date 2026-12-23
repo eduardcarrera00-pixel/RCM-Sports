@@ -163,5 +163,5 @@
     for (const b of boletos) b.reset();
     if (store.takes) setTimeout(load, 0);
   });
-  window.camTakeBoleto = Object.freeze({ create });
+  window.camTakeBoleto = Object.freeze({ create, leagueOf });
 })();

@@ -75,7 +75,7 @@ def go(page, cat, width):
         page.evaluate(f"filterByCategory({cat!r})")
     page.wait_for_timeout(500)
     page.evaluate("window.camSectionTabs?.select?.('takes')")
-    page.wait_for_function("() => document.querySelectorAll('#freeTakesFeed article.cam-tk').length > 0", timeout=6000)
+    page.wait_for_function("() => document.querySelectorAll('#freeTakesFeed article[data-take-id]').length > 0", timeout=6000)
     page.wait_for_timeout(700)
     return page.evaluate(STATE)
 
@@ -98,7 +98,7 @@ def visitor(width, dark):
         st = page.evaluate(STATE)
         assert st['historic'] and st['historicTitle'] == 'Green Bay anotará al menos 30 puntos ante Miami' and st['laurel'], f'{where}: {st}'
         heading, hist, cta = st['order']
-        assert heading < hist < cta, f'{where}: orden {st["order"]}'
+        assert (heading < hist < cta if width > 760 else cta is None), f'{where}: orden {st["order"]}'
         assert not st['buttons'] and st['over'] <= 0, f'{where}: {st}'
         shot(page, f'visitante-nfl-{width}-{"noche" if dark else "dia"}')
         # Fútbol sin elegir: nada; el de NFL no se cuela.
@@ -116,10 +116,10 @@ def admin(width, dark):
         assert not st['ranking'], f'{where}: aún se ve la clasificación'
         assert st['historic'] and 'Hacer Take histórico' in st['hint'], f'{where}: sin elegir, el admin ve cómo elegirlo {st}'
         assert [b[1:] for b in st['buttons']] == [['false', 'Hacer Take histórico']] * 2, f'{where}: botones {st["buttons"]}'
-        page.locator('#freeTakesFeed article.cam-tk').nth(1).locator('.cam-tk-historic').click()
+        page.locator('#freeTakesFeed article[data-take-id]').nth(1).locator('.cam-tk-historic').click()
         page.wait_for_function("() => document.querySelector('#aeSportTakeHistoricTake .ae-discovery-title')", timeout=4000)
         call = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_set_sport_take_historic').pop().args")
-        chosen = page.evaluate("document.querySelectorAll('#freeTakesFeed article.cam-tk')[1].dataset.takeId")
+        chosen = page.evaluate("document.querySelectorAll('#freeTakesFeed article[data-take-id]')[1].dataset.takeId")
         assert call == {'p_sport': 'nfl', 'p_take_id': chosen}, f'{where}: llamada {call}'
         page.wait_for_timeout(300)
         st = page.evaluate(STATE)
@@ -135,7 +135,7 @@ def admin(width, dark):
         # Fútbol: sus Takes eligen el de Fútbol.
         st = go(page, 'Fútbol', width)
         assert not st['ranking'] and len(st['buttons']) == 2, f'{where} Fútbol: {st}'
-        page.locator('#freeTakesFeed article.cam-tk .cam-tk-historic').first.click()
+        page.locator('#freeTakesFeed article .cam-tk-historic').first.click()
         page.wait_for_function("() => document.querySelector('#aeSportTakeHistoricTake .ae-discovery-title')", timeout=4000)
         call = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_set_sport_take_historic').pop().args")
         assert call['p_sport'] == 'football', f'{where}: deporte {call}'

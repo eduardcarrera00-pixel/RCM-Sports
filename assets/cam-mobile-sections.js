@@ -295,6 +295,7 @@
     window.camEscritorio?.restore?.();
     render();
     syncUrl();
+    document.dispatchEvent(new CustomEvent('cam:sport-layout'));
   }
   if (typeof mobile.addEventListener === 'function') mobile.addEventListener('change', onLayoutChange);
   else if (typeof mobile.addListener === 'function') mobile.addListener(onLayoutChange);

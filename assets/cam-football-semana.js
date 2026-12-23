@@ -24,6 +24,7 @@
   const q=()=>{const api=window.camFootballQuiniela;return api&&typeof api.snapshot==='function'?api:null;};
   // 8 nov 2026: también en escritorio (cam-escritorio.css la compone en columnas).
   const active=()=>document.body.classList.contains('ae-is-football');
+  const onPhone=()=>document.body.dataset.camTabs==='sport';
   const el=(tag,text,cls,attrs)=>{
     const n=document.createElement(tag);
     if(text!=null)n.textContent=String(text);
@@ -377,7 +378,8 @@
   const LEAGUE_SHORT={ligamx:'Liga MX',champions:'Champions',laliga:'LaLiga',premier:'Premier'};
   function scoreBlock(snap){
     const finals=snap.results.filter(g=>g.home_score!=null&&g.away_score!=null).sort((a,b)=>Date.parse(b.kickoff)-Date.parse(a.kickoff));
-    let content=null,teaser='';
+    let content=null,teaser='',more=null;
+    const phone=onPhone();
     if(finals.length){
       const target=finals.some(g=>Number(g.matchday)===snap.matchday)?snap.matchday:Number(finals[0].matchday);
       const results=finals.filter(g=>Number(g.matchday)===target);
@@ -395,7 +397,7 @@
         list.append(row);
       }
       content.append(list);
-      if(results.length>3){const b=button(ui.scoreOpen?'Ver menos':'Ver los '+results.length+' resultados ›',()=>{ui.scoreOpen=!ui.scoreOpen;render();});b.setAttribute('aria-expanded',String(ui.scoreOpen));content.append(b);}
+      if(results.length>3){more=button(ui.scoreOpen?'Ver menos':'Ver los '+results.length+(phone?' ›':' resultados ›'),()=>{ui.scoreOpen=!ui.scoreOpen;render();});more.setAttribute('aria-expanded',String(ui.scoreOpen));if(!phone)content.append(more);}
       teaser=snap.competitionName+' · '+results.length+(results.length===1?' resultado':' resultados');
     }
     const tables=window.camSportTables;
@@ -405,7 +407,7 @@
     }
     return tables.menu({
       sport:'futbol',competition:snap.competition,league:LEAGUE_SHORT[snap.competition]||snap.competitionName,label:snap.competitionName,
-      score:content?{title:'El marcador',teaser,content}:null,rebuild:schedule
+      score:content?{title:'El marcador',teaser,content,more}:null,rebuild:schedule
     });
   }
   // Mostrar la Liguilla en La semana incluso cuando el complemento todavía carga.

@@ -93,7 +93,7 @@
  // Cada fila ocupa todo el ancho: posición, título, autor y balance de votos.
  // Se ven las tres primeras; «Ver las N» despliega el resto (hasta 10).
  const VISIBLE_ROWS=3;
- function renderList(id,items,mode){
+ function renderList(id,items,mode,empty){
    const list=$(id);if(!list)return;
    const root=list.closest('#aeSportTakeLeaders');
    const sport=root?.dataset.sport==='football'?'football':'nfl';
@@ -105,7 +105,7 @@
    list.style.removeProperty('scroll-behavior');
    list.removeAttribute('tabindex');
    list.setAttribute('role','list');
-   const label=mode==='up'?'Takes populares':'Takes impopulares';
+   const label=mode==='up'?'Takes populares':mode==='debate'?'Takes más debatidos':'Takes impopulares';
    list.setAttribute('aria-label',label+' de '+(sport==='nfl'?'NFL':'Fútbol')+'; '+items.length+' '+(items.length===1?'Take':'Takes')+'.');
    list.replaceChildren();
    for(const [i,t] of items.entries()){
@@ -127,7 +127,7 @@
      author.setAttribute('aria-label','Ver perfil y Takes de '+name);
      author.addEventListener('click',()=>{if(t.author_id)window.openAePublicProfile?.(t.author_id);});
      meta.append(author);
-     const competition=String(t.competition||'').trim();
+     const competition=String(window.camTakeBoleto?.leagueOf(t)||t.competition||'').trim();
      if(competition&&competition.toUpperCase()!=='NFL')meta.append(el('span',competition,'cam-op-competition'));
      main.append(open,meta);
      const up=Number(t.upvotes||0),down=Number(t.downvotes||0),net=up-down;
@@ -140,6 +140,13 @@
      const value=el('strong',String(Math.abs(net)),'cam-op-score-value');
      value.setAttribute('aria-hidden','true');
      score.append(arrow,value);
+     if(mode==='debate'){
+       // Aquí cuentan las respuestas, no el balance de votos.
+       score.dataset.trend='talk';
+       score.setAttribute('aria-label',t.reply_count+(t.reply_count===1?' respuesta':' respuestas'));
+       value.textContent=t.reply_count+' resp.';
+       arrow.remove();
+     }
      li.append(rank,main,score);
      li.addEventListener('click',event=>{
        if(!event.target.closest('button'))window.aeTakeReplies?.open(t);
@@ -147,8 +154,8 @@
      list.append(li);
    }
    if(!items.length){
-     const empty=el('li','Aún sin votos '+(mode==='up'?'positivos.':'negativos.'),'cam-op-empty');
-     list.append(empty);
+     const none=el('li',mode==='debate'?empty||'Aún no hay debates con respuestas.':'Aún sin votos '+(mode==='up'?'positivos.':'negativos.'),'cam-op-empty');
+     list.append(none);
    }
    // Botón propio para ver el resto; el antiguo «Ver todos» queda oculto.
    const group=list.closest('.ae-sport-takes-group');
@@ -167,7 +174,34 @@
      list.after(more);
    }
    if(more)paintMore(more,list);
+   paintVoted();
  }
+ /* ---------- «Los más votados» (22 dic 2026, pedido de Eduard). Teléfono ----------
+    Populares, Impopulares y Debatidos en un boleto con tres pestañas; «Ver los 10 ›» va junto al
+    título y abre la lista elegida. Los debatidos llegan de cam-sport-news-community.js. */
+ const VOTED={supported:'aeSportTakePositive',questioned:'aeSportTakeNegative',debated:'aeSportTakeDebated'};
+ function paintVoted(){
+   const root=$('aeSportTakeLeaders');if(!root)return;
+   const tab=VOTED[root.dataset.tv]?root.dataset.tv:(root.dataset.tv='supported');
+   root.querySelectorAll('[data-tv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tv===tab)));
+   const list=$(VOTED[tab]),more=root.querySelector('[data-tv-more]');
+   const total=list.querySelectorAll(':scope > .cam-op-row').length,open=list.dataset.expanded==='true';
+   more.hidden=total<=VISIBLE_ROWS;
+   more.textContent=open?'Ver tres':'Ver los '+total+' ›';
+   more.setAttribute('aria-expanded',String(open));
+   more.setAttribute('aria-controls',list.id);
+ }
+ $('aeSportTakeLeaders')?.addEventListener('click',event=>{
+   const root=$('aeSportTakeLeaders'),tab=event.target.closest('.cam-tv-tabs button');
+   if(tab){root.dataset.tv=tab.dataset.tv;paintVoted();return;}
+   if(!event.target.closest('[data-tv-more]'))return;
+   const list=$(VOTED[root.dataset.tv]);
+   list.dataset.expanded=String(list.dataset.expanded!=='true');
+   const own=list.closest('.ae-sport-takes-group')?.querySelector(':scope > .cam-op-more');
+   if(own)paintMore(own,list);
+   paintVoted();
+ });
+ window.aeSportTakeRows=(rows,empty)=>renderList('aeSportTakeDebated',rows,'debate',empty);
  function paintMore(more,list){
    const total=list.querySelectorAll(':scope > .cam-op-row').length;
    const open=list.dataset.expanded==='true';

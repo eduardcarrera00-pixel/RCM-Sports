@@ -19,7 +19,10 @@
   const format=value=>number(value).toLocaleString('es');
   const client=()=>{try{return typeof db!=='undefined'?db:window.db;}catch{return null;}};
   const LEAGUES={'':'Fútbol',ligamx:'Liga MX',champions:'Champions League',laliga:'LaLiga',premier:'Premier League'};
+  const LEAGUE_SHORT={ligamx:'Liga MX',champions:'Champions',laliga:'LaLiga',premier:'Premier'};
   const FRESH=15000;
+  // Las pestañas de NFL y Fútbol solo existen en el teléfono (cam-mobile-sections.js).
+  const onPhone=()=>document.body.dataset.camTabs==='sport';
 
   // Compartir (3 dic 2026): la ficha se dibuja en cam-standings-share.js, que
   // solo se descarga al tocar el botón.
@@ -62,6 +65,7 @@
     const sport=root.dataset.sport,$=name=>root.querySelector('[data-ql="'+name+'"]');
     const list=$('list'),cols=$('cols'),me=$('me'),legend=$('legend'),actions=$('actions'),olimpo=$('olimpo'),board=list.closest('.cam-cl-board');
     const tables=new Map(),open=new Set();
+    const heading=root.querySelector('.cam-cl-head h3'),fullTitle=heading.textContent,rules=root.querySelector('.cam-cl-rules');
     let period='all',view='best',league=null,followed=null,god=0,everyone=false,ticket=0,userId=null;
     const key=()=>period+'|'+(league||'');
     const month=data=>window.CamTablaLiga.month(data?.month).toLocaleLowerCase('es');
@@ -96,7 +100,16 @@
       li.append(b,more);return li;
     }
 
+    // En el teléfono las ligas de Fútbol ya son el friso del templo: aquí no se repiten. La tabla dice de cuál es
+    // y un enlace la cambia por la de las cuatro.
+    function arrange(){
+      const phone=onPhone();
+      heading.textContent=!phone?fullTitle:sport==='nfl'?'Clasificación':league?'Clasificación '+LEAGUE_SHORT[league]:'Las cuatro ligas';
+      root.querySelector('.cam-ql-all')?.remove();
+      if(phone&&sport==='football'&&followed)rules.before(button(league?'Todas las ligas ›':'Solo '+LEAGUE_SHORT[followed]+' ›','cam-ql-all',()=>{league=league?null:followed;god=0;everyone=false;void load();}));
+    }
     function paintControls(){
+      arrange();
       for(const b of root.querySelectorAll('[data-ql-view]'))b.setAttribute('aria-pressed',String(b.dataset.qlView===view));
       for(const b of root.querySelectorAll('[data-ql-period]'))b.setAttribute('aria-pressed',String(b.dataset.qlPeriod===period));
       for(const b of root.querySelectorAll('[data-ql-league]'))b.setAttribute('aria-pressed',String(b.dataset.qlLeague===(league||'')));
@@ -118,7 +131,7 @@
         else message('Aún no hay clasificación. Aparecerá cuando terminen los primeros partidos.');
         return;
       }
-      const best=view==='best',shown=best?rows.slice(0,everyone?rows.length:10)
+      const best=view==='best',shown=best?rows.slice(0,everyone?rows.length:onPhone()?5:10)
         // Los tres del Olimpo no salen en Peores aunque haya poca gente.
         :rows.filter(r=>r.regular&&r.position>3).sort((a,b)=>b.position-a.position).slice(0,10);
       // Las quinielas llegan a dos y tres cifras de partidos: columnas más anchas.
@@ -133,8 +146,9 @@
     }
     function paintActions(data,best){
       actions.replaceChildren();actions.hidden=false;
-      if(best&&data.rows.length>10){
-        const more=button(everyone?'Ver solo los 10 primeros':'Ver los '+format(data.rows.length),'cam-ql-more',()=>{everyone=!everyone;paint();});
+      const first=onPhone()?5:10;
+      if(best&&data.rows.length>first){
+        const more=button(everyone?'Ver solo los '+first+' primeros':'Ver los '+format(data.rows.length),'cam-ql-more',()=>{everyone=!everyone;paint();});
         more.setAttribute('aria-expanded',String(everyone));more.setAttribute('aria-controls',list.id);actions.append(more);
       }
       const share=button(null,'cam-ql-share',async()=>{
@@ -160,8 +174,9 @@
       const copy=el('span',null,'cam-cl-me-copy');
       copy.append(el('strong',data.signed?'Tú':'¿Y tú?'),el('small',data.signed?'Entras cuando termine tu primer partido':'Elige quién gana y entra en la tabla'));
       me.append(copy,window.CamTablaLiga.go('Jugar',()=>{
-        const games=document.getElementById(sport==='nfl'?'camNflMatchPanel':'camFootballMatchPanel');
-        games?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+        // En el teléfono, al templo de «¿Quién gana?», donde empieza la quiniela.
+        const phone=onPhone(),games=document.getElementById((sport==='nfl'?'camNfl':'camFootball')+(phone?'Semana':'MatchPanel'));
+        games?.scrollIntoView({block:phone?'start':'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
       }));
     }
 
@@ -234,6 +249,8 @@
       else if(b.dataset.qlPeriod)setPeriod(b.dataset.qlPeriod);
       else if((league||'')!==b.dataset.qlLeague){league=b.dataset.qlLeague||null;god=0;everyone=false;void load();}
     });
+    // Al girar o ensanchar la pantalla cambian las filas y el título.
+    document.addEventListener('cam:sport-layout',()=>{everyone=false;paintControls();if(tables.get(key()))paint();});
     return {refresh(options={}){
       if((options.userId||null)!==userId){userId=options.userId||null;tables.clear();}
       // La tabla sigue a la liga que se está jugando; quien toca otra aquí, se queda en ella.

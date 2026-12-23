@@ -2,7 +2,7 @@
 Uso: python3 -B tests/quiniela-tabla.py [--shots DIR]
 Comprueba en 320/390/1366 px, día y noche:
   · mismo diseño que Chefs: fuente, color y medidas de título, selector, filas y columnas del Olimpo;
-  · abre en Histórico; Mejores 1.º–10.º, «Ver los N», Peores solo con quien juega y sin los tres primeros;
+  · abre en Histórico; Mejores 1.º–10.º (cinco en el teléfono), «Ver los N», Peores solo con quien juega y sin los tres primeros;
   · Diciembre con zonas (verde sube, rojo baja) y sin zonas cuando la liga no las trae;
   · nombres enteros, también «marcoramireztrejo12» y en El Olimpo;
   · fila: su acierto más improbable (en Peores, el favorito que le falló), % y distancia al 1.º;
@@ -52,7 +52,7 @@ CALLS = "window.__fake.calls.filter(c=>c.rpc==='cam_quiniela_table').map(c=>[c.a
 READ = """A => { const root = document.getElementById('cam' + A + 'Liga'), vis = e => !!e && e.getClientRects().length > 0;
   const q = s => [...root.querySelectorAll(s)], items = q('#cam' + A + 'Ranking > .cam-cl-item'), one = s => root.querySelector(s);
   return {
-    overflow: document.documentElement.scrollWidth - innerWidth,
+    overflow: document.documentElement.scrollWidth - innerWidth, heading: one('.cam-cl-head h3').textContent,
     pos: items.map(i => +i.querySelector('.cam-cl-pos').textContent), zones: items.map(i => i.dataset.zone || ''),
     pts: items.map(i => i.querySelector('.cam-cl-pts').textContent), form: items.every(i => i.querySelectorAll('.cam-cl-form i').length === 5),
     whole: q('.cam-cl-word').filter(vis).filter(w => w.getClientRects().length !== 1).map(w => w.textContent),
@@ -90,10 +90,12 @@ for width in (320, 390, 1366):
     for dark in (False, True):
         for sport in ('nfl', 'football'):
             where = f'{sport}-{width}-{"noche" if dark else "dia"}'
+            # 22 dic 2026 (noche): en el teléfono, cinco puestos y las ligas solo en el friso del templo.
+            phone = width < 761; first_rows = 5 if phone else 10
             with fp.full_page(fake(), dark=dark, width=width, height=900) as page:
                 A = visit(page, sport)
                 st = page.evaluate(READ, A)
-                assert st['pos'] == list(range(1, 11)) and st['pts'][0] == '168' and st['form'], f'{where}: Mejores {st["pos"]}'
+                assert st['pos'] == list(range(1, first_rows + 1)) and st['pts'][0] == '168' and st['form'], f'{where}: Mejores {st["pos"]}'
                 assert st['pressed'][-2:] == ['Histórico', 'Mejores'] and set(st['zones']) == {''} and st['legend'] == 0, f'{where}: abre en Histórico {st["pressed"]}'
                 assert not st['whole'], f'{where}: nombres partidos {st["whole"]}'
                 assert st['league'] == 'Liga CAM ›' and st['actions'] == ['Ver los 14', 'Compartir'], f'{where}: {st["league"]} {st["actions"]}'
@@ -110,7 +112,7 @@ for width in (320, 390, 1366):
                 st = click(page, A, '.cam-cl-row >> nth=1')
                 assert 'Su acierto más improbable' in st['more'][0] and rare in st['more'][0] and '65 % de acierto · a 10 puntos del 1.º' in st['more'][0] and 'Ver perfil' in st['more'][0], f'{where}: fila {st["more"]}'
                 st = click(page, A, '.cam-ql-more')
-                assert st['pos'] == list(range(1, 15)) and st['actions'][0] == 'Ver solo los 10 primeros', f'{where}: todos {st["pos"]}'
+                assert st['pos'] == list(range(1, 15)) and st['actions'][0] == f'Ver solo los {first_rows} primeros', f'{where}: todos {st["pos"]}'
                 st = click(page, A, '[data-ql-view="worst"]')
                 assert st['pos'] == list(range(13, 3, -1)) and st['actions'] == ['Compartir'], f'{where}: Peores {st["pos"]}'
                 st = click(page, A, '.cam-cl-row >> nth=0')
@@ -120,11 +122,17 @@ for width in (320, 390, 1366):
                 if sport == 'football':
                     first = page.evaluate("camFootballQuiniela.snapshot().competition")
                     assert calls[-1] == f'football|all|{first}', f'{where}: sigue a la liga {calls} {first}'
-                    st = click(page, A, '[data-ql-league=""]')
-                    assert st['pressed'][0] == 'Todas' and st['sub'] == 'Los tres mejores de las cuatro ligas' and page.evaluate(CALLS)[-1] == 'football|all|', f'{where}: Todas {st["pressed"]}'
+                    st = click(page, A, '.cam-ql-all' if phone else '[data-ql-league=""]')
+                    assert st['heading'] == ('Las cuatro ligas' if phone else 'Clasificación Quiniela') and (phone or st['pressed'][0] == 'Todas') and st['sub'] == 'Los tres mejores de las cuatro ligas' and page.evaluate(CALLS)[-1] == 'football|all|', f'{where}: Todas {st["pressed"]}'
                 st = click(page, A, '[data-ql-period="month"]')
                 assert st['pressed'][-2] == 'Diciembre' and st['zones'][:4] == ['ascenso'] * 3 + [''] and st['legend'] == 2 and st['sub'].endswith('en diciembre'), f'{where}: mes {st["zones"]} {st["sub"]}'
-                if sport == 'football':
+                if sport == 'football' and phone:
+                    st = click(page, A, '.cam-ql-all')
+                    assert st['heading'].startswith('Clasificación ') and page.evaluate("camFootballQuiniela.snapshot().competition") == first, f'{where}: vuelve a su liga {st["heading"]}'
+                    page.evaluate("id => camFootballQuiniela.selectCompetition(id)", 'premier' if first != 'premier' else 'ligamx'); page.wait_for_timeout(400)
+                    st = page.evaluate(READ, A)
+                    assert st['heading'] == ('Clasificación Premier' if first != 'premier' else 'Clasificación Liga MX'), f'{where}: sigue a la nueva liga {st["heading"]}'
+                elif sport == 'football':
                     st = click(page, A, '[data-ql-league="laliga"]')
                     assert set(st['zones']) == {''} and st['legend'] == 0 and st['sub'] == 'Los tres mejores de LaLiga en diciembre', f'{where}: LaLiga {st["zones"]}'
                     assert page.evaluate("camFootballQuiniela.snapshot().competition") == first, f'{where}: la tabla no cambia los partidos'
@@ -164,5 +172,5 @@ with fp.full_page(fake() + 'window.__fake.down=true;', width=390, scale=1) as pa
     A = visit(page, 'nfl'); st = page.evaluate(READ, A)
     assert 'Reintentar' in st['empty'] and not st['olimpo'], f'error: {st}'
     page.evaluate("window.__fake.down=false"); st = click(page, A, '.cam-cl-empty button')
-    assert len(st['pos']) == 10 and st['olimpo'], f'reintento: {st}'
+    assert len(st['pos']) == 5 and st['olimpo'], f'reintento: {st}'
 print('PASS: quinielas NFL y Fútbol con la tabla de Chefs y El Olimpo (320/390/1366, día y noche), ligas, meses, nombres enteros, tu puesto, vacío y error.')

@@ -254,12 +254,22 @@
   html body #mainContent #camNflStatus[data-tone="ok"], html body #mainContent #camFootballStatus[data-tone="ok"] { position:absolute!important; width:1px!important; height:1px!important; margin:-1px!important; overflow:hidden!important; clip:rect(0 0 0 0)!important; }
 
   html body #mainContent :is(#camNflQuiniela,#camFootballQuiniela):not([hidden]) { margin-bottom:18px!important; }
+  /* «Bournemouth» y «Commanders», enteros también en los teléfonos estrechos. */
+  @media (max-width:385px) {
+    html body #mainContent #camFootballGames .cam-nfl-team { gap:5px!important; padding-inline:6px!important; }
+    html body #mainContent #camFootballGames .cam-nfl-team .cam-nfl-team-name strong { font-size:13px!important; letter-spacing:-.2px!important; }
+  }
   @media (max-width:360px) {
     html body #mainContent #camFootballGames .cam-nfl-sides { grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)!important; gap:4px!important; }
     html body #mainContent :is(#camNflGames,#camFootballGames).cam-nfl-games { padding-inline:8px!important; }
     html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-team { gap:5px!important; padding-inline:6px!important; }
     html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-team img { width:24px!important; height:24px!important; }
     html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-team .cam-nfl-team-name strong { font-size:13px!important; }
+  }
+  @media (max-width:350px) {
+    html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-team { gap:3px!important; padding-inline:4px!important; }
+    html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-team img { width:22px!important; height:22px!important; }
+    html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-team.cam-nfl-team .cam-nfl-team-name strong { font-size:12px!important; letter-spacing:-.3px!important; }
   }
 
   @media (min-width:761px) {

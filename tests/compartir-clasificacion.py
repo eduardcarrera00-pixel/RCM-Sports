@@ -102,23 +102,26 @@ def shot(page, name):
     if SHOTS: page.screenshot(path=str(SHOTS / f'{name}.png'))
 
 
+SHARE = '[aria-label="Compartir la clasificación como imagen"]'   # 22 dic 2026: en el teléfono es un enlace debajo del boleto
+
+
 def open_quiniela(page, sport):
     page.evaluate('s => filterByCategory(s)', sport)
     page.wait_for_timeout(600)
     target = '#camNflLiga' if sport == 'NFL' else '#camFootballLiga'
-    page.wait_for_selector(target + ' .cam-ql-share', state='attached', timeout=20000)
-    page.evaluate("t => document.querySelector(t + ' .cam-ql-share').scrollIntoView({block: 'center'})", target)
+    page.wait_for_selector(target + ' ' + SHARE, state='attached', timeout=20000)
+    page.evaluate("t => document.querySelector(t).scrollIntoView({block: 'center'})", target + ' ' + SHARE)
     page.wait_for_timeout(300)
     return target
 
 
 def check_button(page, target, where, touch=False):
-    info = page.evaluate("""t => { const b = document.querySelector(t + ' .cam-ql-share'), o = b.closest('.cam-ql-actions');
+    info = page.evaluate("""t => { const b = document.querySelector(t + ' [aria-label="Compartir la clasificación como imagen"]'), o = b.closest('.cam-ql-actions, .cam-ql-links');
       const r = b.getBoundingClientRect(), ro = o.getBoundingClientRect();
       return {text: b.textContent.trim(), label: b.getAttribute('aria-label'), h: r.height, right: r.right, oRight: ro.right,
         overflow: document.documentElement.scrollWidth - innerWidth, inRow: b.parentElement === o,
         loaded: !!window.CamStandingsShare, scripts: [...document.scripts].filter(s => s.src.includes('cam-standings-share')).length}; }""", target)
-    assert info['inRow'] and info['text'] == 'Compartir', f'{where}: botón {info}'
+    assert info['inRow'] and info['text'] in ('Compartir', 'Compartir ›'), f'{where}: botón {info}'
     assert info['right'] <= info['oRight'] + 1 and info['overflow'] <= 0, f'{where}: desborda {info}'
     assert info['h'] >= (44 if touch else 36) - .5, f'{where}: botón bajo {info}'
     return info
@@ -131,7 +134,7 @@ def phone_nfl(dark, width=390):
         info = check_button(page, target, where, touch=True)
         assert not info['loaded'] and info['scripts'] == 0, f'{where}: el módulo se descargó antes de tocar {info}'
         shot(page, where + '-boton')
-        page.click(target + ' .cam-ql-share')
+        page.click(target + ' ' + SHARE)
         st = wait_image(page, 1080, 1920)
         assert st['open'] and st['title'] == 'Comparte la clasificación', st
         assert [v[0] for v in st['views']] == ['Clasificación de CAM Sports', 'Mi puesto'], st['views']
@@ -156,8 +159,8 @@ def phone_nfl(dark, width=390):
         wait_image(page, 1080, 1920)
         page.click('#camStandingsShareDialog .cam-pick-share-close')
         page.wait_for_function("() => !document.getElementById('camStandingsShareDialog').open")
-        focus = page.evaluate("() => document.activeElement?.className")
-        assert focus == 'cam-ql-share', f'{where}: foco al cerrar {focus}'
+        focus = page.evaluate("() => document.activeElement?.getAttribute('aria-label')")
+        assert focus == 'Compartir la clasificación como imagen', f'{where}: foco al cerrar {focus}'
         assert not page.errors, f'{where}: {page.errors}'
 
 
@@ -166,10 +169,10 @@ def my_picks(dark):
     with fp.full_page(fake_js=BASE, dark=dark, width=390, height=844, touch=True) as page:
         page.evaluate("s => filterByCategory(s)", 'NFL')
         page.wait_for_selector('#camNflNav .cam-nfl-share-picks', state='attached', timeout=20000)
-        page.evaluate("() => document.querySelector('#camNflNav').scrollIntoView({block: 'center'})")
+        page.evaluate("() => document.querySelector('#camNflWeekActions').scrollIntoView({block: 'center'})")
         page.wait_for_timeout(300)
-        nav = page.evaluate("""() => { const n = document.getElementById('camNflNav'), b = n.querySelector('.cam-nfl-share-picks');
-          const r = b.getBoundingClientRect(), rn = n.getBoundingClientRect();
+        nav = page.evaluate("""() => { const n = document.getElementById('camNflNav'), b = n.querySelector('.cam-nfl-share-picks'), row = document.getElementById('camNflWeekActions');   // en el teléfono, #camNflNav no tiene caja propia
+          const r = b.getBoundingClientRect(), rn = row.getBoundingClientRect();
           return {texts: [...n.querySelectorAll('button')].map(x => x.textContent.trim()), h: r.height, inside: r.left >= rn.left - 1 && r.right <= rn.right + 1,
             overflow: document.documentElement.scrollWidth - innerWidth}; }""")
         assert nav['texts'][:2] == ['Ver mis jornadas', 'Compartir mis picks'] and nav['inside'] and nav['overflow'] <= 0 and nav['h'] >= 43.5, f'{where}: {nav}'
@@ -200,7 +203,7 @@ def anonymous():
     fake = 'window.__fake = window.__fake || {}; window.__fake.anonymous = true;' + BASE
     with fp.full_page(fake_js=fake, width=390, height=844) as page:
         target = open_quiniela(page, 'NFL')
-        page.click(target + ' .cam-ql-share')
+        page.click(target + ' ' + SHARE)
         st = wait_image(page, 1080, 1920)
         assert [v[0] for v in st['views']] == [], f'sin sesión: una sola vista, sin selector {st["views"]}'
         assert 'Top 10' in st['img'][2], st
@@ -212,7 +215,7 @@ def football():
     with fp.full_page(fake_js=BASE, width=390, height=844) as page:
         target = open_quiniela(page, 'Fútbol')
         check_button(page, target, 'futbol')
-        page.click(target + ' .cam-ql-share')
+        page.click(target + ' ' + SHARE)
         st = wait_image(page, 1080, 1920)
         assert 'Quiniela Liga MX' in st['img'][2] and st['file'] == 'cam-sports-clasificacion-ligamx-historia.png', st
         assert 'Quiniela Liga MX' in st['caption'], st['caption']
@@ -224,7 +227,7 @@ def desktop():
     with fp.full_page(fake_js=BASE, width=1366, height=900) as page:
         target = open_quiniela(page, 'NFL')
         check_button(page, target, 'escritorio')
-        page.click(target + ' .cam-ql-share')
+        page.click(target + ' ' + SHARE)
         st = wait_image(page, 1200, 675)
         assert ['card', 'true'] in st['sizes'] and st['file'].endswith('-x.png'), st
         shot(page, 'escritorio-top')

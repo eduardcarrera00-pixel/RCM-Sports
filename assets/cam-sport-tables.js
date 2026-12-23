@@ -384,10 +384,27 @@
       'aria-label': nfl ? 'El marcador, la clasificación y los mejores anotadores de la NFL'
         : 'El marcador, la clasificación y los goleadores de ' + o.label
     });
+    // 22 dic 2026: en el teléfono el menú es un boleto; los resultados van siempre a la vista y
+    // la clasificación y los anotadores se abren debajo.
+    const phone = document.body.dataset.camTabs === 'sport';
+    let host = root;
+    if (phone) {
+      const top = el('div', null, 'cam-ag-head');
+      top.append(el('h2', o.score?.title || o.label, 'cam-ag-heading'));
+      if (o.score?.more) { o.score.more.classList.add('cam-boleto-more'); top.append(o.score.more); }
+      host = el('article', null, 'cam-ag-ticket');
+      if (o.score) {
+        const band = el('div', null, 'cam-ag-band');
+        band.append(...o.score.teaser.split(' · ').map(text => el('span', text)));
+        host.append(band);
+      }
+      root.append(top, host);
+    }
     for (const it of items) {
-      const open = st.open === it.key;
+      const flat = phone && it.key === 'marcador';
+      const open = flat || st.open === it.key;
       const id = 'camSt-' + o.sport + '-' + it.key;
-      const box = el('div', null, 'cam-st-item' + (open ? ' is-open' : ''), { 'data-block': it.block, 'data-key': it.key });
+      const box = el('div', null, 'cam-st-item' + (open ? ' is-open' : '') + (flat ? ' is-flat' : ''), { 'data-block': it.block, 'data-key': it.key });
       const head = el('h3', null, 'cam-st-heading');
       const btn = el('button', null, 'cam-st-toggle', { type: 'button', 'aria-expanded': String(open), 'aria-controls': id, 'data-cam-st-focus': o.sport + ':toggle:' + it.key });
       const icon = el('span', null, 'cam-st-icon', { 'aria-hidden': 'true' });
@@ -404,7 +421,7 @@
         const next = st.open === it.key ? 'ninguno' : it.key;
         st.open = next;
         // Abrir y cerrar sin repintar La semana: el foco sigue en el botón.
-        for (const other of root.querySelectorAll(':scope > .cam-st-item')) {
+        for (const other of host.querySelectorAll(':scope > .cam-st-item:not(.is-flat)')) {
           const on = other.dataset.key === next;
           other.classList.toggle('is-open', on);
           other.querySelector('.cam-st-toggle')?.setAttribute('aria-expanded', String(on));
@@ -418,8 +435,8 @@
         });
         focusKey = o.sport + ':toggle:' + it.key;
       });
-      box.append(head, panel);
-      root.append(box);
+      box.append(...(flat ? [panel] : [head, panel]));
+      host.append(box);
     }
     if (!e || (e.status === 'ready' && Date.now() - e.at > STALE)) watch(root, o.competition);
     // Al repintar (datos nuevos), el foco vuelve al mismo control si se había perdido.

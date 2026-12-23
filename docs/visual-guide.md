@@ -42,8 +42,8 @@ quinielas»: la pestaña Quiniela del teléfono y la página del ordenador. En H
 - **Lista:** un partido por fila, agrupados por hora, sin caja con desplazamiento propio. El
   partido del templo no se repite. El estado solo se escribe si el color no lo dice ya.
 - **El laurel** (NFL, x2) se pone bajo el templo y bajo cada fila elegida.
-- **Colores lisos de Inicio** también en el fondo de Quiniela. La clasificación no cambia: sigue
-  siendo la misma tabla que la de Picks.
+- **Colores lisos de Inicio** también en el fondo de Quiniela. La clasificación del
+  teléfono va en boleto (apartado siguiente de Quiniela y Takes); en escritorio, la tabla de Picks.
 - **Ir a la quiniela** desde Inicio o el perfil deja en el templo, donde empieza.
 - **Con la Liguilla en marcha,** las ligas van solas arriba, luego la Liguilla y luego el templo.
 
@@ -221,7 +221,8 @@ Todo en `assets/cam-home-olimpo.css` (variables `--ag-*` en `body.cam-agora`),
 ### NFL y Fútbol · Hoy con el mismo boleto · 22 dic 2026
 
 Lo aprobó Eduard («Aplica») sobre el lienzo «CAM Sports · NFL y Fútbol unificados».
-Solo la pestaña Hoy del teléfono; Quiniela, Takes y el ordenador siguen igual.
+Solo la pestaña Hoy del teléfono; el ordenador sigue igual. Quiniela y Takes, en el
+apartado siguiente.
 
 - **Mismas piezas que Inicio** (`cam-home-olimpo.css` las comparte con
   `[data-cam-tab="hoy"]`): encabezado, banda, filete, línea de corte, papel y botones.
@@ -240,6 +241,30 @@ Solo la pestaña Hoy del teléfono; Quiniela, Takes y el ordenador siguen igual.
 
 Prueba: `python3 -B tests/nfl-futbol-unificado.py`.
 
+### NFL y Fútbol · Quiniela y Takes con el mismo boleto · 22 dic 2026 (noche)
+
+Lo aprobó Eduard («Porfavor») sobre el lienzo «CAM Sports · Quiniela y Takes de NFL y
+Fútbol». Solo el teléfono (`body[data-cam-tabs="sport"]`); el ordenador no cambia. Todo
+en `cam-sport-quiniela-takes.css`, con las piezas y los colores de `cam-home-olimpo.css`.
+
+- **Quiniela**: arriba, el templo de «¿Quién gana?» con sus partidos (lo eligió Eduard
+  después y sustituye al boleto por día de aquel lienzo). Lo demás, en boletos azules.
+- **Papel solo donde te toca hacer algo**: los Takes por votar y «¿Y tú?» van en papel;
+  lo que es para leer (tabla, Olimpo, resultados) va en azul.
+- **Clasificación y El Olimpo**: la hoja compartida con Chefs (`cam-chefs-liga.css`, «Picks
+  unificado»), con dos cambios en el teléfono: cinco puestos y «Ver los N», y en Fútbol las ligas
+  salen una sola vez, en el friso del templo; el título dice de cuál es la tabla y «Todas las
+  ligas ›» la cambia por la de las cuatro. «¿Y tú?» lleva al templo. Los resultados, la tabla de
+  la liga y los anotadores, en un boleto.
+- **Takes**: Populares, Impopulares y Debatidos en un bloque con pestañas; los últimos
+  Takes, tres boletos con «No va a pasar / Va a pasar» («En contra / A favor» si ya no
+  está abierto) y «Ver 10 Takes más ›». La lista ya no tiene desplazamiento propio.
+- **Nombres enteros** en la lista del templo desde 320 px, también «Bournemouth» y
+  «Commanders» (`cam-templo.css`). Nunca una palabra partida.
+
+Pruebas: `python3 -B tests/quiniela-takes-unificado.py`, `tests/templo.py`,
+`tests/quiniela-tabla.py` y `tests/takes-ultimos-orden.py`.
+
 ### Últimos Takes · mismo selector que Últimos Picks · 22 dic 2026
 
 En NFL y Fútbol › Takes, bajo «Últimos Takes»: Recientes · Amados ·
@@ -250,7 +275,8 @@ Si empatan, el más reciente va antes. Votar no mueve la tarjeta. Al cambiar de
 deporte vuelve a Recientes. Sin Takes, no sale. Por debajo de unos 355 px los
 botones van sin icono.
 
-La lista enseña 20. Debajo, «Ver N Takes anteriores ›» (en Amados y
+En el ordenador la lista enseña 20 (en el teléfono, tres boletos y de diez en diez;
+sin frase del orden). Debajo, «Ver N Takes anteriores ›» (en Amados y
 Controversiales, «Ver N Takes más ›») trae el resto de 20 en 20 en el mismo
 orden y lleva al primero de los nuevos (`#aeTakesMore`). Sin más Takes, no sale.
 

@@ -162,6 +162,7 @@
       author.append(face);
       const header = el('div', null, 'cam-snc-comment-head');
       header.append(el('span', '#' + rank, 'cam-snc-comment-position'), author);
+      author.append(el('span', '@' + (row.author || 'Aficionado').replace(/^@+/, ''), 'cam-snc-comment-name'));
       item.append(header);
       window.CamLeagues?.avatar(face, row.author_id);
     } else if (type === 'take') {
@@ -206,6 +207,22 @@
     actions.append(votes, reply); item.append(actions);
     return item;
   }
+  // Teléfono: un boleto con dos pestañas; en escritorio, los dos grupos a la vez.
+  function leaderTabs(target) {
+    const tabs = el('div', null, 'cam-tv-tabs');
+    tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Qué opinadores ver');
+    if (!target.dataset.tv) target.dataset.tv = 'supported';
+    for (const [key, label] of [['supported', 'Más apoyados'], ['questioned', 'Más cuestionados']]) {
+      const button = el('button', label); button.type = 'button';
+      button.setAttribute('aria-pressed', String(target.dataset.tv === key));
+      button.onclick = () => {
+        target.dataset.tv = key;
+        for (const other of tabs.children) other.setAttribute('aria-pressed', String(other === button));
+      };
+      tabs.append(button);
+    }
+    return tabs;
+  }
   function render() {
     const sport = sportNow(), state = cache.get(sport);
     if (!sport || !state) return;
@@ -215,18 +232,23 @@
       .map(track => [track.dataset.group, track.scrollLeft]));
     debated.replaceChildren(); distinguished.replaceChildren();
     document.getElementById('camSportDebatedTitle').textContent='Takes más debatidos • '+sports[sport].category;
-    document.getElementById('camSportLeadersTitle').textContent='Opinadores distinguidos · '+sports[sport].category;
+    const phone = document.body.dataset.camTabs === 'sport';
+    document.getElementById('camSportLeadersTitle').textContent='Opinadores distinguidos'+(phone ? '' : ' · '+sports[sport].category);
     for (const [kind, target] of [['debates', debated], ['leaders', distinguished]]) {
       target.setAttribute('aria-busy', String(Boolean(state.loading && !state[kind])));
       if (state.errors[kind]) message(target, 'No pudimos cargar ' + (kind === 'debates' ? 'los debates.' : 'los opinadores.'), true);
       if (!state[kind]) {
         if (!state.errors[kind]) message(target, 'Cargando…');
+        if (kind === 'debates') window.aeSportTakeRows?.([], state.errors[kind] ? 'No pudimos cargar los debates.' : 'Cargando…');
         continue;
       }
       if (kind === 'debates') {
+        // En el teléfono son una pestaña de «Los más votados» (ae-sport-top-takes.js).
+        window.aeSportTakeRows?.(state.debates);
         if (!state.debates.length) message(target, 'Aún no hay debates con respuestas en ' + sports[sport].category + '.');
         state.debates.forEach((row, i) => target.append(card(row, 'take', i + 1)));
       } else {
+        if (phone) target.append(leaderTabs(target));
         for (const [key, label] of [['supported', 'Más apoyados'], ['questioned', 'Más cuestionados']]) {
           const group = el('section', null, 'cam-snc-leaders-group is-' + key);
           group.append(el('h3', (key === 'supported' ? '▲ ' : '▼ ') + label, 'cam-snc-group-title'));
@@ -301,6 +323,7 @@
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; void refresh(); });
   };
   new MutationObserver(schedule).observe(document.body, {attributes: true, attributeFilter: ['class', 'data-cam-tab', 'data-cam-tabs']});
+  document.addEventListener('cam:sport-layout', schedule);
   document.addEventListener('ae:takes-updated', () => { for (const state of cache.values()) state.time = 0; schedule(); });
   document.addEventListener('cam:community-updated', () => { for (const state of cache.values()) state.time = 0; schedule(); });
   // Invalidate personalized vote state after signing in or out. Avoid requests

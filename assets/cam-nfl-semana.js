@@ -51,6 +51,7 @@
   const teamOf = id => window.CamNFLQuinielaTeams?.getTeam?.(id) || catalog().find(t => t.id === id) || null;
   const nick = id => { const words = String(teamOf(id)?.name || id).trim().split(/\s+/); return words[words.length - 1] || id; };
   const published = () => { try { return typeof rankingPublished !== 'undefined' ? rankingPublished : null; } catch { return null; } };
+  const onPhone = () => document.body.dataset.camTabs === 'sport';
   const nflOn = () => document.body.classList.contains('ae-is-nfl');
   // 8 nov 2026: también en escritorio (cam-escritorio.css la compone en columnas).
   const active = () => nflOn();
@@ -406,7 +407,7 @@
     const has = w => games.some(g => Number(g.season) === season && Number(g.week) === w && finished(g));
     const target = has(week) ? week : (week > 1 && has(week - 1) ? week - 1 : null);
     const title = mode === 'cronica' ? 'La crónica' : 'El marcador';
-    let content = null, teaser = '';
+    let content = null, teaser = '', more = null;
     if (target != null) {
       const results = games.filter(g => Number(g.season) === season && Number(g.week) === target && finished(g));
       const pos = id => { const i = rankIds.indexOf(id); return i < 0 ? null : i + 1; };
@@ -420,14 +421,17 @@
         else if (fall) { tag = 'Cae el n.º ' + fall; weight = 50 - fall; }
         return { g, tag, weight };
       }).sort((a, b) => b.weight - a.weight || Date.parse(a.g.kickoff) - Date.parse(b.g.kickoff));
+      const phone = onPhone();
       content = el('div', null, 'cam-st-score');
       const list = el('ul', null, 'cam-ns-results');
       const shown = ui.scoreOpen ? scored : scored.slice(0, 3);
       for (const { g, tag } of shown) {
         const row = el('li', null, 'cam-ns-result');
         const score = el('span', null, 'cam-ns-result-score');
-        const team = (id, value) => { const s = el('span', id + ' ' + value, g.winner_id === id ? 'is-winner' : null); return s; };
-        score.append(team(g.away_id, g.away_score), el('span', ' – ', 'cam-ns-dash'), team(g.home_id, g.home_score));
+        const team = (text, id) => el('span', text, g.winner_id === id ? 'is-winner' : null);
+        // En el teléfono, con el apodo y los puntos por dentro: «Patriots 23 – 20 Chiefs».
+        score.append(team((phone ? nick(g.away_id) : g.away_id) + ' ' + g.away_score, g.away_id), el('span', ' – ', 'cam-ns-dash'),
+          team(phone ? g.home_score + ' ' + nick(g.home_id) : g.home_id + ' ' + g.home_score, g.home_id));
         score.setAttribute('aria-label', (teamOf(g.away_id)?.name || g.away_id) + ' ' + g.away_score + ', ' + (teamOf(g.home_id)?.name || g.home_id) + ' ' + g.home_score);
         row.append(score);
         if (tag) row.append(el('span', tag, 'cam-ns-result-tag' + (tag.startsWith('Sorpresa') ? ' is-surprise' : '')));
@@ -437,9 +441,9 @@
       }
       content.append(list);
       if (scored.length > 3) {
-        const more = link(ui.scoreOpen ? 'Ver menos' : 'Ver los ' + scored.length + ' resultados ›', () => { ui.scoreOpen = !ui.scoreOpen; render(); });
+        more = link(ui.scoreOpen ? 'Ver menos' : 'Ver los ' + scored.length + (phone ? ' ›' : ' resultados ›'), () => { ui.scoreOpen = !ui.scoreOpen; render(); });
         more.setAttribute('aria-expanded', String(ui.scoreOpen));
-        content.append(more);
+        if (!phone) content.append(more);
       }
       teaser = weekName(target) + ' · ' + scored.length + (scored.length === 1 ? ' resultado' : ' resultados');
     }
@@ -455,7 +459,7 @@
     }
     const box = tables.menu({
       sport: 'nfl', competition: 'nfl', league: 'NFL', label: 'NFL',
-      score: content ? { title, teaser, content } : null,
+      score: content ? { title, teaser, content, more } : null,
       team: id => { const t = teamOf(id); return t ? { name: t.name, nick: nick(id), logo: t.logo } : null; },
       rebuild: schedule
     });

@@ -11,8 +11,9 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
   · Votar no mueve la tarjeta; cambiar de deporte vuelve a Recientes.
   · «Ver N Takes…» bajo la lista (18:31, «Porfavor»): trae el resto en el orden elegido,
     lleva la lista al primero de los nuevos y desaparece cuando ya están todos.
-  · Mismo aspecto que el de Picks (medidas, letra y colores), sin texto cortado:
-    320, 390 y 1366 px, noche y día. Sin Takes, el selector no sale.
+  · En escritorio, mismo aspecto que el de Picks (medidas, letra y colores). En el teléfono son boletos:
+    tres por orden y «Ver 10 Takes más ›» (ver también quiniela-takes-unificado.py).
+  · Sin texto cortado: 320, 360, 390 y 1366 px, noche y día. Sin Takes, el selector no sale.
 
 Uso: python3 -B tests/takes-ultimos-orden.py [--shots DIR]
 """
@@ -54,6 +55,8 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
 STATE = """() => {
   const q = s => document.querySelector(s), bar = q('#aeTakesPickOrder');
   const cards = [...document.querySelectorAll('#freeTakesFeed > article')];
+  const count = (c, way, words) => { const n = c.querySelector('[data-vote=' + way + '] .cam-football-vote-count'); if (n) return Number(n.textContent);
+    return Number((c.querySelector('.cam-tkb-votes').textContent.split(' · ').find(x => words.test(x)) || '0').replace(/\\D/g, '')); };
   const box = n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]; };
   return {
     shown: bar.getClientRects().length > 0,
@@ -61,9 +64,9 @@ STATE = """() => {
     labels: [...bar.querySelectorAll('button')].map(b => b.textContent.trim()),
     hint: q('#aeTakesOrderHint').textContent.trim(),
     ids: cards.map(c => Number(c.dataset.takeId.slice(0, 8))),
-    up: cards.map(c => Number(c.querySelector('[data-vote=up] .cam-football-vote-count').textContent)),
-    down: cards.map(c => Number(c.querySelector('[data-vote=down] .cam-football-vote-count').textContent)),
-    replies: cards.length ? cards[0].querySelector('.ae-take-reply-count').textContent : '',
+    // En el teléfono el Take es un boleto: «6 a favor · 2 en contra» y «5 respuestas ›».
+    up: cards.map(c => count(c, 'up', / a favor/)), down: cards.map(c => count(c, 'down', / en contra/)),
+    replies: cards.length ? (cards[0].querySelector('.ae-take-reply-count') || cards[0].querySelector('.cam-tkb-talk')).textContent.replace(/ respuestas? ›/, '') : '',
     // Texto cortado: el contenido no puede ser más ancho que su botón ni partirse en dos líneas.
     cut: [...bar.querySelectorAll('button')].filter(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), c = b.getBoundingClientRect(); return t.width > c.width - 4 || t.height > 24; }).map(b => b.textContent.trim()),
     boxes: {heading: box(q('#aeTakesFeedHeading')), bar: box(bar), hint: box(q('#aeTakesOrderHint')), feed: box(q('#freeTakesFeed'))},
@@ -187,6 +190,63 @@ def run(width, dark):
         print('ok', where, flush=True)
 
 
+def phone(width, dark):
+    """Con el boleto (22 dic 2026, noche): tres Takes por orden y los demás de diez en diez, sin lista con desplazamiento propio."""
+    where = f'{width} {"noche" if dark else "día"}'
+    with fp.full_page(DATA, dark=dark, width=width, height=900, touch=True) as page:
+        go(page, 'NFL', width)
+        st = page.evaluate(STATE); b = st['boxes']
+        assert st['shown'] and st['labels'] == ['Recientes', 'Amados', 'Controversiales'] and st['pressed'] == ['Recientes'], f'{where}: {st}'
+        assert st['ids'] == [1, 2, 3] and st['more'] == 'Ver 10 Takes más ›', f'{where}: recientes {st["ids"]} {st["more"]!r}'
+        assert b['heading'][3] <= b['bar'][2] and b['bar'][3] < b['feed'][2], f'{where}: orden en pantalla {b}'
+        assert not st['cut'] and st['over'] <= 0 and not st['moreCut'], f'{where}: cortado {st["cut"]} {st["over"]}'
+        assert abs(b['bar'][0] - b['feed'][0]) <= 1 and abs(b['bar'][1] - b['feed'][1]) <= 1, f'{where}: el selector no va a la par de los boletos {b}'
+        shot(page, f'recientes-{width}-{"noche" if dark else "dia"}')
+        # El orden cuenta todos los Takes, no solo los que se ven.
+        st = press(page, 'loved')
+        assert st['pressed'] == ['Amados'] and st['ids'] == [24, 7, 1] and st['up'] == [13, 6, 6] and st['replies'] == '5', f'{where}: amados {st["ids"]} {st["up"]} {st["replies"]}'
+        page.locator('#freeTakesFeed > article').nth(2).locator('[data-vote=up]').click()
+        page.wait_for_timeout(400)
+        voted = page.evaluate(STATE)
+        assert voted['ids'] == st['ids'] and voted['up'][2] == 7, f'{where}: al votar {voted["ids"]} {voted["up"]}'
+        st = press(page, 'disputed')
+        assert st['pressed'] == ['Controversiales'] and st['ids'] == [9, 2, 1] and st['down'] == sorted(st['down'], reverse=True), f'{where}: controversiales {st["ids"]} {st["down"]}'
+        # Los demás, de diez en diez, hasta que no queda ninguno; el foco va al primero de los nuevos.
+        assert press(page, 'recent')['ids'] == [1, 2, 3], f'{where}: vuelta a recientes'
+        for total, more in ((13, 'Ver 10 Takes más ›'), (23, 'Ver 1 Take más ›'), (24, '')):
+            first = len(page.evaluate(STATE)['ids'])
+            page.evaluate("document.getElementById('aeTakesMore').scrollIntoView({block:'center', behavior:'instant'})")
+            page.wait_for_timeout(300)
+            page.locator('#aeTakesMoreButton').click()
+            page.wait_for_timeout(900)
+            st = page.evaluate(STATE)
+            assert st['ids'] == list(range(1, total + 1)) and st['more'] == more, f'{where}: ver más {st["ids"]} {st["more"]!r}'
+            seen = page.evaluate("n => { const c = document.querySelectorAll('#freeTakesFeed > article')[n].getBoundingClientRect(), b = document.querySelector('#camSectionTabs').getBoundingClientRect(); return c.top >= b.bottom - 1 && c.top + 60 < innerHeight; }", first)
+            assert seen, f'{where}: el Take {first + 1} no queda a la vista'
+            assert page.evaluate("() => { const f = document.getElementById('freeTakesFeed'); return f.scrollHeight - f.clientHeight; }") <= 1, f'{where}: la lista tiene su propio desplazamiento'
+        st = press(page, 'disputed')
+        assert len(st['ids']) == 3, f'{where}: cambiar de orden vuelve a tres {st["ids"]}'
+        page.locator('#aeTakesMoreButton').focus()
+        page.keyboard.press('Enter')
+        page.wait_for_timeout(500)
+        st = page.evaluate(STATE)
+        assert len(st['ids']) == 13 and st['focus'] == st['ids'][3], f'{where}: con teclado, foco en {st["focus"]}'
+        for tab in ('semana', 'hoy'):
+            page.evaluate(f"window.camSectionTabs?.select?.({tab!r})")
+            page.wait_for_timeout(300)
+            st = page.evaluate(STATE)
+            assert not st['shown'] and not st['more'], f'{where}: el selector o el botón salen en {tab}'
+        page.evaluate("window.camSectionTabs?.select?.('takes')")
+        page.wait_for_timeout(300)
+        press(page, 'loved')
+        go(page, 'Fútbol', width)
+        st = page.evaluate(STATE)
+        assert st['pressed'] == ['Recientes'] and st['ids'] == [31, 32, 33] and st['more'] == '', f'{where}: Fútbol {st}'
+        assert press(page, 'loved')['ids'] == [32, 31, 33], f'{where}: Fútbol'
+        assert not page.errors, page.errors
+        print('ok', where, flush=True)
+
+
 def empty():
     with fp.full_page('window.__fake.noTakes=true;' + DATA, dark=True, width=390, height=900, touch=True) as page:
         go(page, 'NFL', 390)
@@ -197,6 +257,6 @@ def empty():
 
 
 for w, d in ((320, True), (360, True), (390, True), (390, False), (1366, True), (1366, False)):
-    run(w, d)
+    (phone if w < 761 else run)(w, d)
 empty()
 print('takes-ultimos-orden: todo bien')
