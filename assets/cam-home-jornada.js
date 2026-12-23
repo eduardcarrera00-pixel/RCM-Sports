@@ -394,9 +394,12 @@
       card.append(band);
     }
     card.append(read);
-    const actions = el('div');
-    actions.innerHTML = window.renderArticleInteractions(a);
-    card.append(actions.firstElementChild);
+    // En la grande solo se vota: «me gusta» y comentarios están dentro de la noticia.
+    if (!lead) {
+      const actions = el('div');
+      actions.innerHTML = window.renderArticleInteractions(a);
+      card.append(actions.firstElementChild);
+    }
     if (lead) card.append(el('div', null, 'cam-hj-cut', { 'aria-hidden': 'true' }), askBlock(a));
     return card;
   }
@@ -410,7 +413,7 @@
     newsWaiting = writing();
     if (newsWaiting) return;
     const list = typeof articles !== 'undefined' && Array.isArray(articles) ? articles : [];
-    const shown = list.filter(a => a && a.remote && a.id && a.title).slice(0, 3);
+    const shown = list.filter(a => a && a.remote && a.id && a.title).slice(0, 5);
     fill(rows.news, shown.map(newsCard));
   }
 

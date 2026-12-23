@@ -28,14 +28,13 @@ for (const sport of ['football', 'nfl']) {
     odds_locked_at:new Date().toISOString(),kickoff:new Date(Date.now()+864e5).toISOString()};
   state[sport] = [game];
   const other = sport === 'nfl' ? 'football' : 'nfl';
-  state[other] = [{...game, id:'other-game', kickoff:new Date(Date.now()+3600000).toISOString()}];
+  state[other] = [{...game, id:'other-game', kickoff:new Date(Date.now()+2*864e5).toISOString()}];
   w.eval(fs.readFileSync('assets/cam-home-olimpo.js','utf8'));
-  // 22 dic 2026: el botón grande va a la quiniela que cierra antes (aquí, la del otro deporte) y la otra es un enlace.
+  // El botón va a la quiniela que cierra antes (23 dic 2026: es el único acceso de esta sección).
   const names = {nfl:'Quiniela NFL',football:'Quiniela de fútbol'};
-  assert.match(d.querySelector('.cam-ag-band-name').textContent, new RegExp('^'+names[other]));
-  const links = [...d.querySelectorAll('.cam-ag-link')];
-  assert.deepEqual(links.map(link=>link.textContent), [names[sport]+' ›','Subir un Pick ›']);
-  const button = links[0];
+  assert.match(d.querySelector('.cam-ag-band-name').textContent, new RegExp('^'+names[sport]));
+  assert.equal(d.querySelectorAll('.cam-ag-link').length, 0);
+  const button = d.querySelector('.cam-ag-main');
   button.click();
   await new Promise(r=>setTimeout(r,120));
   assert.deepEqual(calls,[],sport+': wait for the calendar, not only the script');
@@ -63,4 +62,4 @@ for (const sport of ['football', 'nfl']) {
   assert.deepEqual(routes.at(-1),{kind:sport,options:undefined});
   await w.happyDOM.close();
 }
-console.log('PASS: the Home button and link open the chosen sport, wait for its calendar, focus the open match and stay in that sport when no matches are open.');
+console.log('PASS: the Home button opens the quiniela that closes first, wait for its calendar, focus the open match and stay in that sport when no matches are open.');

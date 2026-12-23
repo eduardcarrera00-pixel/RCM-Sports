@@ -5,6 +5,8 @@
   · solo Playfair Display e Inter, sin sombras ni degradados en las tarjetas;
   · los botones de respuesta son iguales en el Take y en la noticia;
   · la escalera sube sin huecos y el escalón dorado es el propio (Cobre sin rango);
+  · el mismo aire (≥ 56 px) antes de cada sección, y la noticia grande sin «me gusta» ni comentarios (23 dic 2026);
+  · cinco noticias en Actualidad;
   · contraste ≥ 4.5 en los textos y botones de 44 px;
   · en Takes, el fondo y la barra de abajo siguen como estaban (Picks: picks-unificado.py).
 
@@ -44,6 +46,8 @@ LOOK = """() => {
     answers: [all('.cam-boleto-choice'), all('.cam-hj-ask-btn')].map(l => l.map(n => [css(n, 'backgroundColor'), css(n, 'color'), css(n, 'borderTopLeftRadius'), css(n, 'fontSize'), css(n, 'fontWeight'), Math.round(n.getBoundingClientRect().width)].join()).join(' / ')),
     low: texts.filter(n => ratio(n) < 4.5).map(n => n.textContent.trim().slice(0, 30) + ' ' + ratio(n).toFixed(1)),
     stairs: steps.every((r, i) => !i || (Math.abs(r.left - steps[i - 1].right) < 1 && Math.abs(r.bottom - steps[0].bottom) < 1 && Math.round(r.height - steps[i - 1].height) === 12)),
+    air: [['.cam-ag-intro', '.cam-boleto-heading'], ['.cam-boleto-card', '.cam-ag-heading'], ['.cam-ag-ticket', '[data-row="news"] .cam-hj-heading']].map(([a, b]) => Math.round(R.querySelector(b).getBoundingClientRect().top - R.querySelector(a).getBoundingClientRect().bottom)),
+    news: [all('.cam-hj-news').filter(shown).length, all('.cam-hj-news.is-lead .cam-news-interactions').length, all('.cam-hj-news .cam-news-interactions').length],
     here: all('.cam-ag-rank.is-here').map(n => n.title), glow: all('.cam-ag-rank svg').some(n => css(n, 'filter') !== 'none'),
     small: all('button, a').filter(n => shown(n) && !n.closest('.cam-news-interactions') && n.getBoundingClientRect().height < 43.5).map(n => n.textContent), over: document.documentElement.scrollWidth - innerWidth
   };
@@ -66,6 +70,8 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
         assert s['page'] in s['cut'][0], f'{where}: las muescas no son del color de la página'
         assert s['fonts'] == ['Inter', 'Playfair Display'], f'{where}: letras {s["fonts"]}'
         assert [h.split('|')[0] for h in s['heads']] == ['El Take del día', 'Ahora, demuéstralo', 'Actualidad'] and len({h.split('|', 1)[1] for h in s['heads']}) == 1, f'{where}: {s["heads"]}'
+        assert min(s['air']) >= 56 and max(s['air']) - min(s['air']) <= 2, f'{where}: aire {s["air"]}'
+        assert s['news'] == [5, 0, 4], f'{where}: noticias {s["news"]}'
         assert not s['low'], f'{where}: contraste {s["low"]}'
         assert s['stairs'] and s['here'] == ['Cobre'] and not s['glow'], f'{where}: escalera {s["here"]}'
         assert not s['small'] and s['over'] <= 0, f'{where}: {s["small"]} {s["over"]}'

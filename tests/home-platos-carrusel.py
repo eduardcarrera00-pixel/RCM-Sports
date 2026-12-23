@@ -109,8 +109,8 @@ def full(width, dark):
         assert all(rule in hint.inner_text() for rule in ['20 % superior', '20 % inferior', 'dos meses', 'Leyenda CAM'])
         info.press('Enter')
         assert not hint.is_visible()
-        # 22 dic 2026: un botón a la quiniela que cierra antes y dos enlaces (el Take y el botón: tests/inicio-take.py).
-        assert page.locator('.cam-ag-main').is_visible() and page.locator('.cam-ag-link').count() == 2
+        # 22 dic 2026: un solo botón, a la quiniela que cierra antes (el Take y el botón: tests/inicio-take.py).
+        assert page.locator('.cam-ag-main').is_visible() and not page.locator('.cam-ag-link').count()
         assert not page.locator('.cam-take-filter,.cam-home-takes-track').count()
         assert page.locator('#camHomeJornada .cam-boleto-card').count() == 1
         assert not page.locator('.cam-ag-more').count()
@@ -129,7 +129,7 @@ def full(width, dark):
             page.evaluate("filterByCategory('Todos')")
             ranks.wait_for(state='visible')
             assert not page.locator('#camHomePicks,#cpWeekly,#cpFeed:visible').count()
-            page.get_by_role('button', name='Subir un Pick ›').click()
+            page.evaluate('window.aeOpenPickComposer()')
         else:
             sample.click()
         page.wait_for_selector('#cpComposePanel[open]')

@@ -22,7 +22,7 @@ ASK = "() => ({lead: [...document.querySelectorAll('#camHomeJornada .cam-hj-news
 for width, dark in ((320, False), (390, True), (1366, True)):
     with fp.full_page(BASE, dark=dark, width=width) as page:
         st = page.evaluate(ASK)
-        assert st['lead'] == [True, False, False], f'{width}: {st}'
+        assert st['lead'] == [True, False, False, False], f'{width}: {st}'
         assert st['q'] == '¿Estás de acuerdo con Eduard?' and st['over'] <= 0 and not st['small'], f'{width}: {st}'
         # Llega una publicación nueva: ocupa la portada con la pregunta de su tipo.
         for title, author, q in (('Con diez, y el Barça ni lo notó: las notas del 3-0 a la Real Sociedad', 'Eduard Carrera', '¿Estás de acuerdo con las notas?'),
@@ -31,7 +31,7 @@ for width, dark in ((320, False), (390, True), (1366, True)):
             page.evaluate("async ([t, a]) => { window.__fake.tables.articles.unshift({...window.__fake.tables.articles[0], id: crypto.randomUUID(), title: t, author: a, created_at: new Date().toISOString()}); await loadArticlesFromStorage(); window.camHomeJornada?.refresh?.(); }", [title, author])
             page.wait_for_timeout(400)
             st = page.evaluate(ASK)
-            assert st['title'] == title and st['q'] == q and st['lead'] == [True, False, False], f'{width}: {st}'
+            assert st['title'] == title and st['q'] == q and st['lead'] == [True, False, False, False, False], f'{width}: {st}'
         assert not page.errors, page.errors
 
 WHY = """() => { const f = document.querySelector('.cam-hj-why-field'), s = document.querySelector('.cam-hj-why-send'), nav = document.querySelector('body > nav.cam-mobile-bottom-nav');

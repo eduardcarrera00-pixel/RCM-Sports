@@ -67,8 +67,6 @@
   const heading = node('h2', 'heading', 'Ahora, demuéstralo');
   heading.id = 'camAgoraCompete';
   compete.setAttribute('aria-labelledby', heading.id);
-  const lead = node('h3', 'lead');
-  lead.append('Opinar es fácil. ', node('em', 'emphasis', 'Acertar te sube.'));
   const hint = node('div', 'hint');
   const rules = [
     ['Clasifica', 'En Picks necesitas 10 aciertos o fallos en el mes. En cada quiniela, pronostica al menos la mitad de los partidos terminados. Tu rango más alto aparece en tus takes.'],
@@ -121,7 +119,7 @@
     if (window.camHomeJornada?.playQuiniela) window.camHomeJornada.playQuiniela(sport);
     else window.camGoQuiniela?.(sport);
   };
-  // Un botón grande a la quiniela que cierra antes; la otra y los Picks, en enlaces pequeños.
+  // Un solo botón, a la quiniela que cierra antes. La otra y los Picks están en la barra de abajo.
   const QUINIELAS = { nfl: 'Quiniela NFL', football: 'Quiniela de fútbol' };
   let soon = 'nfl';
   const main = button('main', '', () => play(soon));
@@ -133,13 +131,6 @@
   go.append(icon('M9 5l7 7-7 7'));
   main.append(mainText, go);
   main.setAttribute('aria-describedby', band.id);
-  const links = node('div', 'links');
-  const other = button('link', '', () => play(soon === 'nfl' ? 'football' : 'nfl'));
-  const pick = button('link', 'Subir un Pick ›', () => {
-    if (window.aeOpenPickComposer) window.aeOpenPickComposer();
-    else window.filterByCategory?.('Picks');
-  });
-  links.append(other, pick);
   function left(iso) {
     const m = Math.max(1, Math.round((Date.parse(iso) - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
     const nb = '\u00a0';   // «2 d 11 h» no se parte en dos líneas
@@ -153,7 +144,6 @@
     mainTitle.textContent = soon === 'nfl' ? '¿Le ganas al editor?' : '¿Quién gana?';
     bandName.textContent = QUINIELAS[soon];
     bandTime.textContent = next ? 'Cierra en ' + left(next.kickoff) : '';
-    other.textContent = QUINIELAS[soon === 'nfl' ? 'football' : 'nfl'] + ' ›';
   }
   paintNext();
   document.addEventListener('cam:home-painted', paintNext);
@@ -162,10 +152,10 @@
   const ticket = node('article', 'ticket');
   const cut = node('div', 'cut');
   cut.setAttribute('aria-hidden', 'true');
-  ticket.append(band, lead);
+  ticket.append(band);
   if (ranks.childElementCount) ticket.append(ranks, ends);
   ticket.append(cut, main);
-  compete.append(top, hint, ticket, links);
+  compete.append(top, hint, ticket);
 
   // El escalón propio sale del escudo de la cabecera (sin sesión: Cobre).
   const headerRank = $('camHeaderRank');

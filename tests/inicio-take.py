@@ -5,7 +5,7 @@
   · nunca pregunta «¿Va a pasar?» de algo que ya pasó, ni en Inicio ni en el mazo de Takes; esos textos
     siguen en la Hemeroteca y en el debate, sin la etiqueta «iba con…»;
   · votar: sin sesión pide entrar; con sesión guarda y ofrece Comentar o el siguiente;
-  · «Ahora, demuéstralo»: un botón a la quiniela que cierra antes y dos enlaces (la otra y Subir un Pick).
+  · «Ahora, demuéstralo»: un solo botón, a la quiniela que cierra antes, sin frase ni enlaces (23 dic 2026).
 
 Uso: python3 -B tests/inicio-take.py [--shots DIR]
 """
@@ -46,7 +46,7 @@ STATE = """() => {
     head: q('.cam-boleto-heading')?.textContent, title: q('.cam-boleto-title')?.textContent, meta: [...document.querySelectorAll('#camHomeJornada .cam-boleto-top > span')].map(n => n.textContent),
     pct: /\\d ?%/.test(q('.cam-boleto')?.textContent || ''), old: [...document.querySelectorAll('.cam-take-filters, .cam-home-takes-track, #aeHomeTakesPopular, #aeHomeTakesUnpopular, .cam-ag-reasons')].filter(shown).length,
     band: [...document.querySelectorAll('.cam-ag-band > span')].map(n => n.textContent.replace(/\\u00a0/g, ' ')),
-    main: [...document.querySelectorAll('.cam-ag-main-text > *')].map(n => n.textContent.replace(/\\u00a0/g, ' ')), links: [...document.querySelectorAll('.cam-ag-link')].map(n => n.textContent),
+    main: [...document.querySelectorAll('.cam-ag-main-text > *')].map(n => n.textContent.replace(/\\u00a0/g, ' ')), extra: document.querySelectorAll('.cam-ag-link, .cam-ag-lead').length,
     small: [...document.querySelectorAll('.cam-boleto button, .cam-ag-compete button')].filter(b => shown(b) && Math.min(b.getBoundingClientRect().height, b.getBoundingClientRect().width) < 44).map(b => b.textContent),
     cut: [...document.querySelectorAll('.cam-boleto button, .cam-ag-compete button, .cam-ag-main-text > *')].filter(b => shown(b) && b.scrollWidth > b.clientWidth + 1).map(b => b.textContent),
     overflow: document.documentElement.scrollWidth - innerWidth
@@ -68,14 +68,11 @@ for width, dark, nfl, football in ((390, True, 59, 90), (390, False, 90, 5), (32
         left = {59: '2 d 11 h', 5: '5 h', 16: '16 h'}[min(nfl, football)]
         assert s['main'] == ['¿Le ganas al editor?' if first else '¿Quién gana?', 'Elige quién gana cada partido'], f'{where}: {s["main"]}'
         assert s['band'] == ['Quiniela NFL' if first else 'Quiniela de fútbol', 'Cierra en ' + left], f'{where}: {s["band"]}'
-        assert s['links'] == ['Quiniela de fútbol ›' if first else 'Quiniela NFL ›', 'Subir un Pick ›'], f'{where}: {s["links"]}'
+        assert s['extra'] == 0, f'{where}: sobran la frase o los enlaces de antes'
         assert not s['small'] and not s['cut'] and s['overflow'] <= 0, f'{where}: {s["small"]} {s["cut"]} {s["overflow"]}'
         if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True); page.screenshot(path=str(SHOTS / f'inicio-{width}-{"noche" if dark else "dia"}.png'), full_page=True)
         page.click('.cam-ag-main'); page.wait_for_timeout(500)
         assert page.evaluate("() => document.body.classList.contains('ae-is-nfl')") == first, f'{where}: el botón abre la otra quiniela'
-        page.evaluate("filterByCategory('Todos')"); page.wait_for_timeout(300)
-        page.click('.cam-ag-link >> nth=0'); page.wait_for_timeout(500)
-        assert page.evaluate("() => document.body.classList.contains('ae-is-nfl')") != first, f'{where}: el enlace abre la misma quiniela'
         assert not page.errors, page.errors
 
 with fp.full_page(BASE + DATA, width=390) as page:

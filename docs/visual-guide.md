@@ -218,6 +218,17 @@ Sustituye a la tarjeta «¿Por qué competir?» y a los colores de Inicio de aba
 Todo en `assets/cam-home-olimpo.css` (variables `--ag-*` en `body.cam-agora`),
 `cam-home-olimpo.js` y `cam-home-jornada.js`. Prueba: `tests/inicio-unificado.py`.
 
+**Más aire · 23 dic 2026** (Eduard lo sentía «muy encimado»). El ritmo de Inicio:
+
+- **El doble de espacio entre secciones que dentro de ellas**: 63 px del final de un
+  bloque al título siguiente, igual en las tres; 28 px de la cabecera al titular.
+- **Una idea y una acción por boleto.** «Ahora, demuéstralo» es título, escalera y un
+  botón: sin la frase «Opinar es fácil…» ni los enlaces a la otra quiniela y a los
+  Picks, que ya están en la barra de abajo.
+- La noticia grande no lleva «me gusta» ni comentarios en Inicio (sí las pequeñas):
+  se vota ahí y lo demás está dentro de la noticia.
+- Actualidad enseña cinco noticias: la grande y cuatro en lista.
+
 ### NFL y Fútbol · Hoy con el mismo boleto · 22 dic 2026
 
 Lo aprobó Eduard («Aplica») sobre el lienzo «CAM Sports · NFL y Fútbol unificados».
