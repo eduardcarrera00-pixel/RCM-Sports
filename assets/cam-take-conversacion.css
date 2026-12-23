@@ -362,7 +362,7 @@
   }
   html body #aeTakeDiscussion #aeDiscussionEditSport[hidden] { display:none!important; }
 
-  /* ---------- Veredicto: Apoyar / Cuestionar ---------- */
+  /* ---------- Veredicto: Burrada / Lo firmo ---------- */
   html body #aeTakeDiscussion .cam-tv-verdict {
     margin:16px 0 0!important;
     padding:16px 18px 14px!important;
@@ -424,26 +424,21 @@
     font-variant-numeric:tabular-nums!important;
     opacity:.8!important;
   }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:not(:disabled):hover { border-color:var(--tv-accent)!important; background:var(--tv-accent-soft)!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"][aria-pressed="true"] {
-    border-color:var(--tv-up)!important;
-    background:var(--tv-up)!important;
-    color:var(--tv-up-ink)!important;
-  }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"][aria-pressed="true"] {
-    border-color:var(--tv-down)!important;
-    background:var(--tv-down)!important;
-    color:var(--tv-down-ink)!important;
-  }
+  /* «Burrada» en rojo a la izquierda y «Lo firmo» en azul a la derecha, como en el resto de la web (23 dic 2026). */
+  html body #aeTakeDiscussion .cam-tv-verdict { --vt-no:#9e2a1c; --vt-yes:#0f3566; }
+  html.dark body #aeTakeDiscussion .cam-tv-verdict { --vt-yes:#1f5091; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"] { border-color:var(--vt-no)!important; background:var(--vt-no)!important; color:#f3ebdd!important; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"] { border-color:var(--vt-yes)!important; background:var(--vt-yes)!important; color:#f3ebdd!important; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes:has(button[aria-pressed="true"]) button[aria-pressed="false"] { border-color:var(--tv-line-strong)!important; background:transparent!important; color:var(--tv-ink)!important; }
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:disabled { cursor:default!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes[data-own="true"] button { color:var(--tv-muted)!important; border-style:dashed!important; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes[data-own="true"] button { border-style:dashed!important; border-color:var(--tv-line-strong)!important; background:transparent!important; color:var(--tv-muted)!important; }
   html body #aeTakeDiscussion .cam-tv-meter {
     position:relative!important;
     height:8px!important;
     margin:14px 0 0!important;
     overflow:hidden!important;
     border-radius:999px!important;
-    background:color-mix(in srgb,var(--tv-down) 32%,transparent)!important;
+    background:var(--vt-no)!important;
   }
   html body #aeTakeDiscussion .cam-tv-meter[data-empty="true"] { background:var(--tv-line)!important; }
   html body #aeTakeDiscussion .cam-tv-meter > span {
@@ -451,7 +446,8 @@
     height:100%!important;
     width:0;
     border-radius:999px!important;
-    background:linear-gradient(90deg,var(--tv-gold),var(--tv-up))!important;
+    margin:0 0 0 auto!important;
+    background:var(--vt-yes)!important;
     transition:width .35s ease!important;
   }
   html body #aeTakeDiscussion .cam-tv-meter-text {

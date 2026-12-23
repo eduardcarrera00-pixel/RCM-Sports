@@ -142,7 +142,7 @@ with fp.full_page(BASE + DATA + USER, width=390) as page:
     page.click('#camHoy .cam-boleto:not([hidden]) .cam-boleto-choice.is-yes'); page.wait_for_timeout(500)
     assert [v['p_value'] for v in page.evaluate(votes)] == [1], page.evaluate(votes)
     text = page.inner_text('#camHoy .cam-boleto:not([hidden])')
-    assert 'Dijiste: Va a pasar' in text and 'Comentar' in text and '%' not in text, text
+    assert 'Lo firmaste. ¿Por qué?' in text and 'Comentar' in text and '%' not in text, text
     page.click('#camHoy .cam-boleto:not([hidden]) .cam-boleto-choice.is-plain'); page.wait_for_timeout(300)
     assert page.inner_text('#camHoy .cam-boleto:not([hidden]) .cam-boleto-title') == 'Un corredor será el MVP', 'siguiente Take'
     page.evaluate("() => { window.__fake.rpc.ae_vote_free_take = () => ({data: null, error: {message: 'x'}}); }")

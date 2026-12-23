@@ -127,15 +127,15 @@
           button('cam-boleto-choice is-plain', 'Ver todos ›', openTakes));
         foot.append(row);
       } else if (said) {
-        foot.append(el('p', 'cam-boleto-said', 'Dijiste: ' + (said.value === 1 ? 'Va a pasar' : 'No va a pasar') + '. ¿Por qué?', { role: 'status' }));
+        foot.append(el('p', 'cam-boleto-said', (said.value === 1 ? 'Lo firmaste.' : 'Para ti es una burrada.') + ' ¿Por qué?', { role: 'status' }));
         const row = el('div', 'cam-boleto-choices');
         row.append(button('cam-boleto-choice is-yes', 'Comentar', () => window.aeTakeReplies?.open(t, { focusComposer: true })),
           !fixed && choose() ? button('cam-boleto-choice is-plain', 'Siguiente Take ›', next)
             : button('cam-boleto-choice is-plain', 'Ver todos ›', openTakes));
         foot.append(row);
       } else {
-        const row = el('div', 'cam-boleto-choices', null, { role: 'group', 'aria-label': '¿Va a pasar?' });
-        for (const [cls, text, value] of [['is-no', 'No va a pasar', -1], ['is-yes', 'Va a pasar', 1]]) {
+        const row = el('div', 'cam-boleto-choices', null, { role: 'group', 'aria-label': '¿Lo firmas o es una burrada?' });
+        for (const [cls, text, value] of [['is-no', 'Burrada', -1], ['is-yes', 'Lo firmo', 1]]) {
           const b = button('cam-boleto-choice ' + cls, text, () => vote(t, value));
           b.disabled = state.busy;
           row.append(b);

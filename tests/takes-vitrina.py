@@ -3,7 +3,7 @@
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red, así que los
 escudos no cargan y queda la abreviatura del equipo). Comprueba, a 390 px (noche y día) y 1366 px:
   · Laureles y Columnas caídas: dos filas de tarjetas que se deslizan, como el 21 dic; sello, equipos,
-    marcador, título sin la fecha, votos en puntos (llenos = le creyeron) y los comentarios;
+    marcador, título sin la fecha, votos en puntos (llenos = lo firmaron) y los comentarios;
   · el estante: un libro por Take con el protagonista en el lomo; de pie lo cumplido, tumbado lo que
     no, y en juego; tocar un libro lo saca y lo lee; las etiquetas filtran sin repintar la página;
   · los nombres de los lomos caben, también los largos, y salen de quién habla el Take;
@@ -12,7 +12,7 @@ escudos no cargan y queda la abreviatura del equipo). Comprueba, a 390 px (noche
     ae_set_take_verdict con p_outcome null;
   · «Ver todos» abre la Hemeroteca filtrada; Atrás vuelve a Takes;
   · Hemeroteca: el estante filtra también la lista; buscador, tipo de Take, orden, páginas y Salón;
-  · dentro del Take sellado: marcador arriba y «iba con …» en cada comentario
+  · dentro del Take sellado: marcador arriba y qué votó cada quien en su comentario
     (ae_take_comment_sides); el bloque «¿Qué opinas?» se oculta;
   · plano (sin sombras ni degradados en los boletos), botones de 44 px, sin errores ni desbordamiento.
 
@@ -126,13 +126,13 @@ def phone(dark):
         # Laureles y Columnas caídas: dos filas de tarjetas (23 dic 2026, Eduard las quiso como antes).
         lau = page.evaluate(ROW, 'hit')
         print(f'[390 {tag}] laureles:', lau)
-        check(lau['title'] == 'Laureles' and lau['sub'] == 'nadie le creyó y pasó' and lau['slides'], f'Laureles se desliza ({lau})')
+        check(lau['title'] == 'Laureles' and lau['sub'] == 'nadie lo firmó y pasó' and lau['slides'], f'Laureles se desliza ({lau})')
         one, two = lau['items'][0], lau['items'][1]
         check(one['stamp'] == 'Se cumplió' and one['crests'] == ['ARS', 'RMA'] and one['score'] == '2–4' and one['title'] == 'Real Madrid ganará en casa del Arsenal', f'laurel: sello, equipos, marcador y título sin la fecha ({one})')
-        check(one['dots'] == 13 and one['on'] == 3 and one['votes'] == 'Solo 3 de 13 le creyeron' and one['cta'] == 'Leer y comentar ›', f'laurel: votos en puntos y comentarios ({one})')
+        check(one['dots'] == 13 and one['on'] == 3 and one['votes'] == 'Solo 3 de 13 lo firmaron' and one['cta'] == 'Leer y comentar ›', f'laurel: votos en puntos y comentarios ({one})')
         check(two['crests'] == ['PIT', 'HOU'] and two['cta'] == '¿Lo viste venir? Comenta ›', f'laurel NFL con los equipos de NFL_TEAMS ({two})')
         miss = page.evaluate(ROW, 'miss')
-        check(miss['title'] == 'Columnas caídas' and miss['sub'] == 'todos lo creían y no pasó' and miss['items'][0]['stamp'] == 'No se cumplió' and miss['items'][0]['score'] == '0–0' and miss['items'][0]['crests'] == ['LIV', 'LEE'] and miss['items'][0]['votes'] == '10 de 12 lo creían', f'columnas caídas ({miss})')
+        check(miss['title'] == 'Columnas caídas' and miss['sub'] == 'todos lo firmaron y no pasó' and miss['items'][0]['stamp'] == 'No se cumplió' and miss['items'][0]['score'] == '0–0' and miss['items'][0]['crests'] == ['LIV', 'LEE'] and miss['items'][0]['votes'] == '10 de 12 lo firmaron', f'columnas caídas ({miss})')
         check('Ya se decidieron' not in page.inner_text('#camTakesPage'), 'sin el boleto «Ya se decidieron»')
         page.evaluate("document.querySelector('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-track').scrollTo({ left: 200, behavior: 'instant' })")
         page.wait_for_timeout(250)
@@ -154,7 +154,7 @@ def phone(dark):
         page.click('#camTakesPage .cam-tkv-book.is-miss:has-text("Buffalo")')
         page.wait_for_timeout(250)
         shelf = page.evaluate(SHELF)
-        check(shelf['out'] == ['Buffalo'] and shelf['read'] == 'Buffalo ganará en New England' and shelf['state'] == 'No se cumplió · 10 de 12 lo creían' and shelf['by'] == '@buffalo_mafia · NFL · terminó 26–24', f'tocar un libro lo lee ({shelf["read"]} / {shelf["state"]} / {shelf["by"]})')
+        check(shelf['out'] == ['Buffalo'] and shelf['read'] == 'Buffalo ganará en New England' and shelf['state'] == 'No se cumplió · 10 de 12 lo firmaron' and shelf['by'] == '@buffalo_mafia · NFL · terminó 26–24', f'tocar un libro lo lee ({shelf["read"]} / {shelf["state"]} / {shelf["by"]})')
         page.click('#camTakesPage .cam-tkv-key.is-hit')
         page.wait_for_timeout(200)
         shelf = page.evaluate(SHELF)
@@ -167,7 +167,7 @@ def phone(dark):
         talk = page.evaluate(TALK)
         print(f'[390 {tag}] debate:', talk)
         check(talk['band'] == ['Premier', '3 comentarios'] and talk['take'] == 'Liverpool marcará al menos dos goles a Tottenham' and talk['pos'] == '1 de 3' and talk['cta'] == 'Responder ›', f'debate: liga, comentarios y Take ({talk})')
-        check(talk['quote'] == '«Tottenham llega sin centrales: el segundo gol cae seguro.»' and talk['who'] == '@greenbay_12 iba con No va a pasar', f'debate: el último comentario y con quién iba ({talk})')
+        check(talk['quote'] == '«Tottenham llega sin centrales: el segundo gol cae seguro.»' and talk['who'] == '@greenbay_12 votó «Burrada»', f'debate: el último comentario y con quién iba ({talk})')
         page.click('#camTakesPage .cam-tkv-arrow.is-back')
         page.wait_for_timeout(150)
         check(page.evaluate(TALK)['pos'] == '3 de 3' and page.evaluate("document.activeElement?.classList.contains('is-back')"), 'las flechas dan la vuelta')
@@ -230,7 +230,7 @@ def phone(dark):
           verdict: getComputedStyle(document.querySelector('#aeTakeDiscussion .cam-tv-verdict')).display })""")
         print(f'[390 {tag}] dentro:', seal)
         check('2–4' in seal['seal'] and 'Laurel' in seal['seal'], f'dentro del Take: marcador sellado ({seal["seal"]!r})')
-        check(seal['sides'] == ['iba con Va a pasar', 'iba con No va a pasar'], f'comentarios con quién iban ({seal["sides"]})')
+        check(seal['sides'] == ['lo firmó', 'votó «Burrada»'], f'comentarios con quién iban ({seal["sides"]})')
         check(seal['verdict'] == 'none', 'Take sellado: sin «¿Qué opinas?»')
         if SHOTS: page.screenshot(path=str(SHOTS / f'take-sellado-390-{tag}.png'))
         check(not page.errors, f'errores de página {tag}: {page.errors[:3]}')

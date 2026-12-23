@@ -131,7 +131,7 @@ def check(page, sport, where):
     assert s['note'].startswith('No se publicó tu razón.') and page.locator(BOX + 'textarea').input_value() == 'Porque no.', f'{where}: fallo al publicar {s["note"]}'
     page.evaluate("window.__fake.failPost = false"); page.locator(BOX + 'textarea').fill('Porque\n' * 8); clean('escribiendo largo')
     page.locator(BOX + 'textarea').fill('Porque nadie los ha visto en diciembre.'); tap(page, '.cam-cu-send', 600); s = read()
-    assert calls(page, 'ae_post_take_reply')[-1]['p_body'] == 'Porque nadie los ha visto en diciembre.' and s['voice'] == 'Porque nadie los ha visto en diciembre.Tú · Va a pasar' and s['links'][1] == 'Retar a un amigo ›' and not s['note'], f'{where}: publicada {s}'
+    assert calls(page, 'ae_post_take_reply')[-1]['p_body'] == 'Porque nadie los ha visto en diciembre.' and s['voice'] == 'Porque nadie los ha visto en diciembre.Tú · Lo firmo' and s['links'][1] == 'Retar a un amigo ›' and not s['note'], f'{where}: publicada {s}'
     clean('publicada')
     # Repetir tu lado retira el voto; si falla, vuelve atrás y lo dice.
     tap(page, '.cam-cu-choice.is-yes', 500); s = read(); assert s['votes'] == ['1 voto · 8 %', '11 votos · 92 %'] and not s['you'], f'{where}: retirar {s}'
@@ -152,7 +152,7 @@ def check(page, sport, where):
     clean('impopulares'); tap(page, '[data-cu=deb]', 500)
     for _ in range(3): tap(page, '.cam-cu-next')
     s = read(); assert s['title'].startswith('Un ala cerrada') and s['pct'] == ['', ''] and s['men'] == [0, 0] and s['votes'] == ['Aún sin votos', 'Aún sin votos'], f'{where}: sin votos {s}'
-    clean('sin votos'); tap(page, '.cam-cu-choice.is-yes', 500); s = read(); assert s['ask'] == 'Eres el primero en creerlo. ¿Por qué sí?' and s['pct'] == ['0 %', '100 %'], f'{where}: primer voto {s}'
+    clean('sin votos'); tap(page, '.cam-cu-choice.is-yes', 500); s = read(); assert s['ask'] == 'Eres el primero en firmarlo. ¿Por qué sí?' and s['pct'] == ['0 %', '100 %'], f'{where}: primer voto {s}'
     # El Take se abre entero al tocarlo.
     tap(page, '.cam-cu-open', 500); assert page.locator('#aeTakeDiscussion').is_visible(), f'{where}: no abre la conversación'
 

@@ -9,7 +9,7 @@
    · Con cuatro o más, el orden (Recientes, Más apoyados, Más cuestionados) y, si terminaron
      de formas distintas, las etiquetas que filtran.
    · El Unpopular Take se elige en su propio boleto y lleva una cinta en el libro.
-   En un perfil ajeno: sin barra ni hueco, y con «No va a pasar / Va a pasar» para votar.
+   En un perfil ajeno: sin barra ni hueco, y con «Burrada / Lo firmo» para votar.
    Los datos y las acciones son de ae-profile.js. Aquí solo se piden los sellos
    (ae_public_take_verdicts, guardados un minuto) y cuántas respuestas tiene cada Take. */
 (() => {
@@ -178,9 +178,9 @@ function meter(t) {
   const {up, down} = votes(t), all = up + down;
   if (!all) return null;
   const raw = Math.round(up / all * 100), yes = up && down ? Math.min(99, Math.max(1, raw)) : raw, no = 100 - yes;
-  const box = el('div', null, 'cam-tp-meter', {role: 'img', 'aria-label': no + ' % en contra, ' + plural(down, 'voto', 'votos') + '. ' + yes + ' % a favor, ' + plural(up, 'voto', 'votos') + '.'});
+  const box = el('div', null, 'cam-tp-meter', {role: 'img', 'aria-label': no + ' % burrada, ' + plural(down, 'voto', 'votos') + '. ' + yes + ' % lo firma, ' + plural(up, 'voto', 'votos') + '.'});
   const legend = el('div', null, 'cam-tp-legend'), track = el('div', null, 'cam-tp-track');
-  for (const [cls, pct, n, word] of [['is-no', no, down, 'en contra'], ['is-yes', yes, up, 'a favor']]) {
+  for (const [cls, pct, n, word] of [['is-no', no, down, down === 1 ? 'burrada' : 'burradas'], ['is-yes', yes, up, up === 1 ? 'firma' : 'firmas']]) {
     const side = el('span', null, cls);
     side.append(el('strong', pct + '\u00a0%'), el('span', n + ' ' + word));
     legend.append(side);
@@ -197,9 +197,9 @@ async function run(t, job) {
   if (typeof failed === 'string' && failed) { P.note = {id: id(t), text: failed}; if (P.target?.isConnected) paint(); }
 }
 function choices(t, st) {
-  const ahead = st === 'play', mine = Number(t.my_vote) || 0;
-  const box = el('div', null, 'cam-tp-choices', {role: 'group', 'aria-label': ahead ? '¿Va a pasar?' : 'Votar este Take'});
-  for (const [value, cls, text] of [[-1, 'is-no', ahead ? 'No va a pasar' : 'En contra'], [1, 'is-yes', ahead ? 'Va a pasar' : 'A favor']])
+  const mine = Number(t.my_vote) || 0;
+  const box = el('div', null, 'cam-tp-choices', {role: 'group', 'aria-label': '¿Lo firmas o es una burrada?'});
+  for (const [value, cls, text] of [[-1, 'is-no', 'Burrada'], [1, 'is-yes', 'Lo firmo']])
     box.append(button(text, 'cam-tp-choice ' + (mine && mine !== value ? 'is-plain' : cls), () => run(t, () => P.data.act.vote(t, value)), {'aria-pressed': String(mine === value), 'data-f': 'vote' + value}));
   return box;
 }

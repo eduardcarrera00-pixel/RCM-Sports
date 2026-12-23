@@ -189,7 +189,7 @@
     const total = items.length;
     const against = first.vote_value === -1;
     const like = first.event_key === 'article_like';
-    const what = like ? 'me gusta' : against ? 'en contra' : 'a favor';
+    const what = like ? 'me gusta' : first.event_key === 'take_vote' ? (against ? 'burrada' : 'firma') + (total === 1 ? '' : 's') : against ? 'en contra' : 'a favor';
     const unread = items.some(isNew);
     const row = create('li',null,'cam-av-row');
     const action = create('button',null,'cam-av-entry cam-av-reaction' + (unread ? ' is-unread' : '') + (against ? ' is-against' : ''));

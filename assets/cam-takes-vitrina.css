@@ -332,6 +332,7 @@ html body dialog#aeTakeDiscussion .cam-tv-seal .cam-tkv-dots > span { width: 14p
 html body dialog#aeTakeDiscussion .cam-tv-seal-legend { display: flex !important; justify-content: space-between !important; margin: 0 !important; font: 600 12px/1.3 Inter, system-ui, sans-serif !important; }
 html body dialog#aeTakeDiscussion .cam-tv-seal-legend .is-yes { color: var(--tkv-gold) !important; }
 html body dialog#aeTakeDiscussion .cam-tv-seal-legend .is-no { color: var(--tkv-muted) !important; }
+html body dialog#aeTakeDiscussion .cam-tv-seal-you { margin: 6px 0 0 !important; padding: 12px 0 0 !important; border-top: 1px solid currentColor !important; border-top-color: color-mix(in srgb, currentColor 22%, transparent) !important; color: var(--tv-ink) !important; font: italic 600 17px/1.35 'Playfair Display', Georgia, serif !important; text-align: center !important; text-wrap: balance; }
 html body dialog#aeTakeDiscussion[data-sealed] .cam-tv-verdict { display: none !important; }
 html body dialog#aeTakeDiscussion .cam-tv-side { display: inline-flex !important; align-items: center !important; margin-left: auto !important; padding: 3px 9px !important; border-radius: 11px !important; font: 600 11px/1.3 Inter, system-ui, sans-serif !important; white-space: nowrap !important; }
 html body dialog#aeTakeDiscussion .cam-tv-side.is-yes { background: color-mix(in srgb, var(--tkv-hit) 14%, transparent) !important; color: var(--tkv-hit) !important; }

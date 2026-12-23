@@ -119,7 +119,7 @@
     fill.style.width=pct+'%';
     if(!votes)bar.classList.add('is-empty');
     bar.append(fill);
-    support.append(bar,make('span',votes?pct+' % lo cree':'Sin votos aún','cam-hj-support-label'));
+    support.append(bar,make('span',votes?pct+' % lo firma':'Sin votos aún','cam-hj-support-label'));
     item.append(support);
 
     const excerpt=String(t.body||'').replace(/^NFL[^\n]*\n\n/,'').replace(/\s+/g,' ').trim();

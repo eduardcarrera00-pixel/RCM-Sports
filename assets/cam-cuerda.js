@@ -108,9 +108,9 @@
   scene.append(share, field);
 
   const choices = make('div', 'cam-cu-choices');
-  choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', '¿Va a pasar?');
+  choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', '¿Lo firmas o es una burrada?');
   const choice = {};
-  for (const [side, value, label] of [['no', -1, 'No va a pasar'], ['yes', 1, 'Va a pasar']]) {
+  for (const [side, value, label] of [['no', -1, 'Burrada'], ['yes', 1, 'Lo firmo']]) {
     const b = button('cam-cu-choice is-' + side, null, () => vote(current(), value));
     b.dataset.vote = value === 1 ? 'up' : 'down';
     b.append(make('span', 'cam-cu-choice-name', label), make('span', 'cam-cu-choice-votes'));
@@ -152,7 +152,7 @@
     titleButton.setAttribute('aria-label', 'Leer el Take y su conversación: ' + (t.title || 'Take'));
     paintBy(t);
     pctNo.textContent = total ? no + ' %' : ''; pctYes.textContent = total ? yes + ' %' : '';
-    field.setAttribute('aria-label', total ? 'La cuerda: ' + plural(down, 'persona jala', 'personas jalan') + ' hacia que no va a pasar y ' + up + ' hacia que sí.' : 'La cuerda está quieta: aún no hay votos.');
+    field.setAttribute('aria-label', total ? 'La cuerda: ' + plural(down, 'persona jala', 'personas jalan') + ' hacia «Burrada» y ' + up + ' hacia «Lo firmo».' : 'La cuerda está quieta: aún no hay votos.');
     paintCrowd(up, down, mine, total ? yes : 50);
     for (const [side, n, share, value] of [['no', down, no, -1], ['yes', up, yes, 1]]) {
       const b = choice[side];
@@ -238,7 +238,7 @@
     under.dataset.kind = kind; under.dataset.take = id;
     under.replaceChildren(...(!kind ? [] : [kind === 'mine' ? said(state.mine.get(id)) : composer(t, vote)]));
   }
-  const question = (n, vote) => (n > 1 ? 'Contigo ya son ' + n + '.' : vote === 1 ? 'Eres el primero en creerlo.' : 'Eres el primero en dudarlo.') + (vote === 1 ? ' ¿Por qué sí?' : ' ¿Por qué no?');
+  const question = (n, vote) => (n > 1 ? 'Contigo ya son ' + n + '.' : vote === 1 ? 'Eres el primero en firmarlo.' : 'Eres el primero que lo ve burrada.') + (vote === 1 ? ' ¿Por qué sí?' : ' ¿Por qué no?');
   function composer(t, vote) {
     const id = String(t.id), form = make('form', 'cam-cu-compose');
     form.noValidate = true;
@@ -246,7 +246,7 @@
     const bar = make('div', 'cam-cu-bar'), field = make('textarea', 'cam-cu-text');
     field.id = 'camCuRazon'; label.htmlFor = field.id;
     field.rows = 1; field.maxLength = 900;
-    field.placeholder = vote === 1 ? 'Va a pasar porque…' : 'No va a pasar porque…';
+    field.placeholder = vote === 1 ? 'Lo firmo porque…' : 'Es una burrada porque…';
     field.value = state.drafts.get(id) || '';
     const grow = () => { field.style.setProperty('height', 'auto', 'important'); field.style.setProperty('height', Math.min(field.scrollHeight, 132) + 'px', 'important'); };
     field.addEventListener('input', () => { state.drafts.set(id, field.value); grow(); });
@@ -275,7 +275,7 @@
     const box = make('div', 'cam-cu-voice'), words = make('div', 'cam-cu-words');
     const text = mine.text.replace(/\s+/g, ' ').trim();
     words.append(make('p', null, text.length > 170 ? text.slice(0, 168).replace(/\s+\S*$/, '') + '…' : text),
-      make('span', null, 'Tú · ' + (mine.side === 1 ? 'Va a pasar' : 'No va a pasar')));
+      make('span', null, 'Tú · ' + (mine.side === 1 ? 'Lo firmo' : 'Burrada')));
     box.append(shield(mine.author, state.me), words);
     return box;
   }

@@ -95,7 +95,7 @@
    $('aeTakesFeedHeading').textContent=left.length?'Te faltan por votar':'Últimos Takes';
    $('aeTakesPickOrder').hidden=true;
    $('aeTakesOrderHint').querySelector('span').textContent=!left.length?'Ya votaste todos los que siguen en juego.'
-     :fresh>1?fresh+' todavía no tienen ningún voto.':fresh?'Uno todavía no tiene ningún voto.':'Di si va a pasar o no.';
+     :fresh>1?fresh+' todavía no tienen ningún voto.':fresh?'Uno todavía no tiene ningún voto.':'¿Lo firmas o es una burrada?';
  }
  function byVotes(a,b){
    if(feedOrder==='recent')return 0;
@@ -226,7 +226,7 @@
  }
  /* ---------- El Take como boleto (22 dic 2026, pedido de Eduard). Teléfono ----------
     La misma pieza que en Inicio y en Hoy (cam-take-boleto.css). Los votos son los de siempre:
-    «Va a pasar» apoya y «No va a pasar» cuestiona; si ya no puede pasar, «A favor» y «En contra». */
+    «Lo firmo» apoya y «Burrada» cuestiona (23 dic 2026, palabras de Eduard), en toda la web. */
  // La barra de votos (23 dic 2026, pedido de Eduard): rojo a la izquierda y azul a la derecha,
  // cada color bajo su botón, con su porcentaje y sus votos encima.
  function boletoMeter(t){
@@ -238,9 +238,9 @@
    // Con votos en los dos lados, ninguno llega a 0 % ni a 100 % por redondeo.
    const raw=Math.round(up/total*100),yes=up&&down?Math.min(99,Math.max(1,raw)):raw,no=100-yes;
    meter.setAttribute('role','img');
-   meter.setAttribute('aria-label',no+' % en contra, '+down+(down===1?' voto. ':' votos. ')+yes+' % a favor, '+up+(up===1?' voto.':' votos.'));
+   meter.setAttribute('aria-label',no+' % burrada, '+down+(down===1?' voto. ':' votos. ')+yes+' % lo firma, '+up+(up===1?' voto.':' votos.'));
    const legend=el('div',null,'cam-tkb-legend');
-   for(const [cls,pct,n,word] of [['is-no',no,down,'en contra'],['is-yes',yes,up,'a favor']]){
+   for(const [cls,pct,n,word] of [['is-no',no,down,down===1?'burrada':'burradas'],['is-yes',yes,up,up===1?'firma':'firmas']]){
      const side=el('span',null,cls);
      side.append(el('strong',pct+'\u00a0%'),el('span',n+' '+word));
      legend.append(side);
@@ -289,11 +289,11 @@
    const foot=el('div',null,'cam-boleto-foot');
    // Nadie vota su propio Take.
    if(!own){
-     const ahead=canHappen(t),mine=Number(t.my_vote)||0;
+     const mine=Number(t.my_vote)||0;
      const choices=el('div',null,'cam-boleto-choices');
      choices.setAttribute('role','group');
-     choices.setAttribute('aria-label',ahead?'¿Va a pasar?':'Votar este Take');
-     for(const [value,cls,text] of [[-1,'is-no',ahead?'No va a pasar':'En contra'],[1,'is-yes',ahead?'Va a pasar':'A favor']]){
+     choices.setAttribute('aria-label','¿Lo firmas o es una burrada?');
+     for(const [value,cls,text] of [[-1,'is-no','Burrada'],[1,'is-yes','Lo firmo']]){
        const b=button(text,()=>vote(t,value),'cam-boleto-choice '+(mine&&mine!==value?'is-plain':cls));
        b.dataset.vote=value===1?'up':'down';
        b.disabled=busy||pendingVotes.has(id);
@@ -407,8 +407,8 @@
      b.append(el('span',String(n),'cam-football-vote-count'));
      b.disabled=busy||own||pending;
      b.setAttribute('aria-pressed',String(Number(t.my_vote)===val));
-     b.setAttribute('aria-label',(val===1?'Apoyar este Take. Votos a favor: ':'Cuestionar este Take. Votos en contra: ')+n+(own?'. No puedes votar tu propio Take.':''));
-     b.title=own?'No puedes votar tu propio Take':(val===1?'Apoyar':'Cuestionar');
+     b.setAttribute('aria-label',(val===1?'Lo firmo. Firmas: ':'Burrada. Votos: ')+n+(own?'. No puedes votar tu propio Take.':''));
+     b.title=own?'No puedes votar tu propio Take':(val===1?'Lo firmo':'Burrada');
      votes.append(b);
    }
    const reply=button(null,()=>toggleQuick(t),'ae-take-reply-link cam-football-replies cam-tk-reply');

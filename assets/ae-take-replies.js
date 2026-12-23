@@ -45,10 +45,10 @@
             <button type="button" id="aeDiscussionEditSport" hidden>Cambiar comunidad</button>
           </section>
           <section class="cam-tv-verdict" aria-labelledby="camTvVerdictTitle">
-            <h3 id="camTvVerdictTitle" class="cam-tv-verdict-title">¿Qué opinas de este Take?</h3>
+            <h3 id="camTvVerdictTitle" class="cam-tv-verdict-title">¿Lo firmas o es una burrada?</h3>
             <div id="aeDiscussionVotes" class="ae-discussion-votes" role="group" aria-labelledby="camTvVerdictTitle">
-              <button type="button" id="aeDiscussionUp" data-vote="up" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5 5 13.5h4.4V19h5.2v-5.5H19z"/></svg><span class="cam-tv-vote-label">Apoyar</span><strong class="cam-tv-vote-count">0</strong></button>
-              <button type="button" id="aeDiscussionDown" data-vote="down" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 18.5 19 10.5h-4.4V5H9.4v5.5H5z"/></svg><span class="cam-tv-vote-label">Cuestionar</span><strong class="cam-tv-vote-count">0</strong></button>
+              <button type="button" id="aeDiscussionDown" data-vote="down" aria-pressed="false"><span class="cam-tv-vote-label">Burrada</span><strong class="cam-tv-vote-count">0</strong></button>
+              <button type="button" id="aeDiscussionUp" data-vote="up" aria-pressed="false"><span class="cam-tv-vote-label">Lo firmo</span><strong class="cam-tv-vote-count">0</strong></button>
             </div>
             <div class="cam-tv-meter" aria-hidden="true"><span id="camTvMeterUp"></span></div>
             <p id="camTvMeterText" class="cam-tv-meter-text"></p>
@@ -160,7 +160,7 @@
       const side=Number(sides.get(String(authorId||'')))||0;
       // Los Takes que recuerdan algo ya visto no se votan (cam-takes-oraculo.js): tampoco llevan «iba con…».
       if(side&&String(authorId)!==String(current?.author_id||'')&&!window.camTakesOraculo?.isMemory?.(current)){
-        const pill=el('span',side===1?'iba con Va a pasar':'iba con No va a pasar','cam-tv-side '+(side===1?'is-yes':'is-no'));
+        const pill=el('span',side===1?'lo firmó':'votó «Burrada»','cam-tv-side '+(side===1?'is-yes':'is-no'));
         meta.append(pill);
       }
       content.append(meta,el('p',r.body,'ae-discussion-text'));
@@ -320,11 +320,11 @@
     const own=Boolean(viewerId&&take.author_id&&String(viewerId)===String(take.author_id));
     const up=Math.max(0,Number(take.upvotes)||0),down=Math.max(0,Number(take.downvotes)||0),total=up+down;
     $('aeDiscussionVotes').dataset.own=String(own);
-    for(const [value,id,name,count] of [[1,'aeDiscussionUp','Apoyar',up],[-1,'aeDiscussionDown','Cuestionar',down]]){
+    for(const [value,id,name,count] of [[1,'aeDiscussionUp','Lo firmo',up],[-1,'aeDiscussionDown','Burrada',down]]){
       const button=$(id);
       button.querySelector('.cam-tv-vote-count').textContent=String(count);
       button.setAttribute('aria-pressed',String(Number(take.my_vote)===value));
-      button.setAttribute('aria-label',name+' este Take: '+count+' '+(count===1?'voto':'votos')+(own?'. No puedes votar tu propio Take.':''));
+      button.setAttribute('aria-label',name+': '+count+' '+(count===1?'voto':'votos')+(own?'. No puedes votar tu propio Take.':''));
       button.disabled=voting||!viewerReady||own;
     }
     // Barra de apoyo: qué parte de los votos apoya el Take.
@@ -333,8 +333,8 @@
     meter.style.width=(total?share:0)+'%';
     meter.parentElement.dataset.empty=String(!total);
     $('camTvMeterText').textContent=own
-      ?(total?'Es tu Take: '+share+' % de apoyo · '+total+' '+(total===1?'voto':'votos')+'.':'Es tu Take: la comunidad todavía no ha votado.')
-      :(total?share+' % lo apoya · '+total+' '+(total===1?'voto':'votos'):'Todavía nadie ha votado. ¿Lo apoyas o lo cuestionas?');
+      ?(total?'Es tu Take: lo firma el '+share+' % · '+total+' '+(total===1?'voto':'votos')+'.':'Es tu Take: la comunidad todavía no ha votado.')
+      :(total?share+' % lo firma · '+total+' '+(total===1?'voto':'votos'):'Todavía nadie ha votado.');
   }
   async function vote(value){
     if(!current||voting)return;

@@ -2,8 +2,8 @@
 
   · un solo Take para votar ahí mismo, sin carrusel, pestañas ni porcentajes;
   · es del último día con Takes y, ese día, van primero los de la gente;
-  · nunca pregunta «¿Va a pasar?» de algo que ya pasó, ni en Inicio ni en el mazo de Takes; esos textos
-    siguen en la Hemeroteca y en el debate, sin la etiqueta «iba con…»;
+  · nunca pide votar algo que ya pasó, ni en Inicio ni en el mazo de Takes; esos textos
+    siguen en la Hemeroteca y en el debate, sin decir qué votó cada quien;
   · votar: sin sesión pide entrar; con sesión guarda y ofrece Comentar o el siguiente;
   · «Ahora, demuéstralo»: un solo botón, a la quiniela que cierra antes, sin frase ni enlaces (23 dic 2026).
 
@@ -87,7 +87,7 @@ with fp.full_page(BASE + DATA + USER, width=390) as page:
         seen.append(page.inner_text('#camHomeJornada .cam-boleto-title'))
         page.click(CHOICE + ('.is-no' if i else '.is-yes')); page.wait_for_timeout(500)
         text = page.inner_text('#camHomeJornada .cam-boleto')
-        assert ('Dijiste: ' + ('No va' if i else 'Va') + ' a pasar') in text and 'Comentar' in text and '%' not in text, text
+        assert ('Para ti es una burrada.' if i else 'Lo firmaste.') in text and 'Comentar' in text and '%' not in text, text
         assert ('Siguiente Take' in text) == (i < 3), text
         if i < 3: page.click(CHOICE + '.is-plain'); page.wait_for_timeout(300)
     assert seen == ['El Arsenal llegará a la final de la Champions', 'El Betis acabará cuarto en LaLiga', 'Real Madrid campeón', 'Buffalo ganará la AFC esta temporada'], seen
@@ -105,7 +105,7 @@ with fp.full_page(BASE + DATA + USER, width=390) as page:
     assert 'Joselu' in body and 'último elegido' in body, 'los Takes de algo ya pasado no están en la Hemeroteca'
     assert not page.errors, page.errors
 
-# Lo ya pasado se comenta sin «iba con…», en «Se está debatiendo» y dentro de la conversación; un Take que se vota sí lo lleva.
+# Lo ya pasado se comenta sin decir qué votó cada quien, en «Se está debatiendo» y dentro de la conversación; un Take que se vota sí lo lleva.
 TALK = r"""
 (() => {
   const F = window.__fake, at = new Date().toISOString();
@@ -124,8 +124,8 @@ with fp.full_page(BASE + DATA + TALK + USER, width=390) as page:
     for _ in range(2):
         name, who, pos = read(); seen[name] = who.replace('@colchonero', '').strip(); assert pos.endswith('de 2'), pos
         page.click('.cam-tkv-talks .cam-tkv-arrow.is-next'); page.wait_for_timeout(200)
-    assert seen == {'Joselu': '', 'Buffalo': 'iba con No va a pasar'}, seen
-    for name, pills in (('Joselu', []), ('Buffalo', ['iba con No va a pasar'])):
+    assert seen == {'Joselu': '', 'Buffalo': 'votó «Burrada»'}, seen
+    for name, pills in (('Joselu', []), ('Buffalo', ['votó «Burrada»'])):
         if read()[0] != name: page.click('.cam-tkv-talks .cam-tkv-arrow.is-next'); page.wait_for_timeout(200)
         page.click('.cam-tkv-talks .cam-tkv-talk-say')
         page.wait_for_selector('#aeTakeDiscussion[open]'); page.wait_for_function("() => document.querySelector('#aeTakeDiscussion').textContent.includes('Lo vi venir.')")

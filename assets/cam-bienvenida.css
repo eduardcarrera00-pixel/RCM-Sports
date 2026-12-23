@@ -188,14 +188,12 @@ html body dialog#camIntro .cam-intro-take-votes > span {
   display: inline-flex !important;
   align-items: center !important;
   gap: 5px !important;
-  padding: 5px 11px 5px 9px !important;
+  padding: 6px 12px !important;
   border: 1px solid var(--ci-line) !important;
   border-radius: 999px !important;
   color: var(--ci-muted) !important;
   font: 600 12px/1 Inter, system-ui, sans-serif !important;
 }
-html body dialog#camIntro .cam-intro-take-votes svg { width: 14px !important; height: 14px !important; flex: none !important; }
-html body dialog#camIntro .cam-intro-take-votes > .is-down svg { transform: rotate(180deg); }
 
 /* Icono en recuadro (cuadros de la bienvenida y de las tarjetas de sección) */
 html body dialog#camIntro .cam-intro-ico {

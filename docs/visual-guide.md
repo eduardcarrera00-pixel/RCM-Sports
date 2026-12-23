@@ -75,6 +75,17 @@ Sustituye a la nota del 3 dic, cuya versión en columnas quedaba apilada por otr
 - Pinta `ae-notifications.js`; estilos en `cam-avisos.css` (capa cam-display-clarity). Sin cambios en la base de datos.
 - Prueba: `python3 -B tests/avisos-columnas.py`.
 
+### Votar un Take: «Burrada» y «Lo firmo» · 23 dic 2026
+
+Palabras de Eduard, iguales en toda la web (sustituyen a «No va a pasar / Va a pasar», «En contra / A favor» y
+«Cuestionar / Apoyar», que aún salen en notas más viejas de esta guía). «Burrada» en rojo a la izquierda, «Lo firmo»
+en azul a la derecha; también dentro del Take y en los que ya pasaron.
+- Cifras: «2 burradas», «8 firmas», «80 % lo firma», «solo 2 de 9 lo firmaron». Razón: «Es una burrada porque…» / «Lo firmo porque…».
+- Junto a un comentario, «lo firmó» o «votó «Burrada»»; nunca «dijo burrada», que se lee como un insulto.
+- Al abrir un Take sellado, quien votó ve su frase (`.cam-tv-seal-you`), y solo la ve esa persona: «Dijiste «Burrada»… y pasó. Te
+  toca ser el burro.», «Lo firmaste y pasó. Lo viste venir.», «La firmaste tú, y era una burrada.», «Dijiste «Burrada» y tenías razón.»
+- «¿Qué crees que va a pasar?», para publicar, no cambia. Los votos a comentarios siguen siendo ▲ y ▼.
+
 ### «Jala la cuerda» en NFL y Fútbol › Takes · 23 dic 2026
 
 Lo eligió Eduard («Pon el 2 la cuerda») sobre el lienzo «CAM Sports · ¿De qué lado estás?». Sustituye a «Los más

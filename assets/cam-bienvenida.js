@@ -278,9 +278,9 @@
       tag.append(svg('take'), el('span', 'Un Take · Fútbol'));
       const quote = el('blockquote', 'Gilberto Mora será Balón de Oro en 2030', null, { 'aria-hidden': 'true' });
       const votes = el('figcaption', null, 'cam-intro-take-votes', { 'aria-hidden': 'true' });
-      const up = el('span', null, 'is-up'); up.append(svg('vote'), el('span', 'Apoyar'));
-      const down = el('span', null, 'is-down'); down.append(svg('vote'), el('span', 'Cuestionar'));
-      votes.append(up, down);
+      const up = el('span', null, 'is-up'); up.append(el('span', 'Lo firmo'));
+      const down = el('span', null, 'is-down'); down.append(el('span', 'Burrada'));
+      votes.append(down, up);
       sample.append(tag, quote, votes);
       body.append(sample);
       return { logo: true, kicker: '', title: 'Demuestra cuánto sabes de deporte', body,

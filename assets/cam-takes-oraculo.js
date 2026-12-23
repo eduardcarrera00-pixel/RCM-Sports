@@ -1,6 +1,6 @@
 /* CAM SPORTS · Sección Takes «El Oráculo» (18 dic 2026, pedido de Eduard).
    Ocupa el lugar de Actualidad en la barra (?s=takes). Un Take a la vez:
-   «¿Va a pasar?» Sí / No cuenta como apoyar / cuestionar (ae_vote_free_take).
+   «Lo firmo» / «Burrada» cuenta como apoyar / cuestionar (ae_vote_free_take).
    Fichas Todo · NFL · Fútbol · Otros filtran todo.
 
    El sello: cuando llega la fecha del Take, un admin lo sella como «se cumplió»
@@ -23,7 +23,7 @@
    assets/cam-takes-vitrina.js; aquí solo se le pasa el contexto.
 
    21 dic 2026 (pedido de Eduard, «como en Tinder»): la ficha del mazo se desliza. A la
-   derecha = «Va a pasar», a la izquierda = «No va a pasar» (con un sello que aparece al
+   derecha = «Lo firmo», a la izquierda = «Burrada» (con un sello que aparece al
    arrastrar); soltarla pasado el punto vota y la ficha muestra el resultado con
    «Comentar» y «Siguiente Take ›». Los botones siguen para quien no quiera deslizar.
 
@@ -354,8 +354,8 @@
     card.setAttribute('data-cam-no-swipe', '');   // no cambia de apartado (cam-section-swipe.js)
     let yes = null, no = null;
     if (stamps) {
-      yes = make('span', 'cam-tk-swipe-stamp is-yes', 'Va a pasar');
-      no = make('span', 'cam-tk-swipe-stamp is-no', 'No va a pasar');
+      yes = make('span', 'cam-tk-swipe-stamp is-yes', 'Lo firmo');
+      no = make('span', 'cam-tk-swipe-stamp is-no', 'Burrada');
       yes.setAttribute('aria-hidden', 'true'); no.setAttribute('aria-hidden', 'true');
       card.append(yes, no);
     }
@@ -654,10 +654,9 @@
     const pct = pctOf(t);
     const { up, down } = votes(t);
     const share = pct == null ? 100 : yes ? pct : 100 - pct;
-    const side = yes ? 'que va a pasar.' : 'que no va a pasar.';
     if (up + down <= 1) return ['Abres el debate.', 'Eres el primero en responder.'];
     if (share === 50) return ['La afición está partida.', 'Mitad y mitad.'];
-    if (share > 50) return ['Vas con la mayoría.', 'El ' + share + ' % cree ' + side];
+    if (share > 50) return ['Vas con la mayoría.', 'El ' + share + ' % ' + (yes ? 'lo firma.' : 'lo ve burrada.')];
     return ['Vas contra la corriente.', 'Si aciertas, entras en los Laureles.'];
   }
   const shortTitleOf = t => window.camTakesVitrina?.shortTitle?.(t) || t.title || 'Take';
@@ -679,7 +678,7 @@
       const field = make('textarea', 'cam-tk-compose-field');
       field.id = 'camTkComment'; label.htmlFor = field.id;
       field.rows = 3; field.maxLength = 900;
-      field.placeholder = yes ? 'Va a pasar porque…' : 'No va a pasar porque…';
+      field.placeholder = yes ? 'Lo firmo porque…' : 'Es una burrada porque…';
       field.value = state.drafts.get(id) || '';
       field.addEventListener('input', () => {
         state.drafts.set(id, field.value);
@@ -799,18 +798,18 @@
       const pct = pctOf(t);
       const reveal = make('div', 'cam-tk-reveal');
       const legend = make('div', 'cam-tk-reveal-legend');
-      legend.append(make('span', 'is-yes', 'Va a pasar ' + (pct ?? 0) + ' %'), make('span', 'is-no', (pct == null ? 0 : 100 - pct) + ' % No'));
+      legend.append(make('span', 'is-yes', 'Lo firma ' + (pct ?? 0) + ' %'), make('span', 'is-no', (pct == null ? 0 : 100 - pct) + ' % burrada'));
       const said = make('div', 'cam-tk-said');
       const [headline, line] = sideLine(t, yes);
       said.append(make('p', 'cam-tk-said-head', headline), make('p', 'cam-tk-reveal-text', line));
-      reveal.append(make('p', 'cam-tk-reveal-mine ' + (yes ? 'is-yes' : 'is-no'), 'Dijiste «' + (yes ? 'Va a pasar' : 'No va a pasar') + '»'), legend, bar(pct, 'is-big'), said);
+      reveal.append(make('p', 'cam-tk-reveal-mine ' + (yes ? 'is-yes' : 'is-no'), yes ? 'Lo firmaste' : 'Votaste «Burrada»'), legend, bar(pct, 'is-big'), said);
       body.append(reveal);
       reveal.append(afterVote(t, n, yes));
     } else {
       body.append(opinion(t, top));
       const choices = make('div', 'cam-tk-choices');
-      const no = make('button', 'cam-tk-choice is-no', 'No va a pasar');
-      const yes = make('button', 'cam-tk-choice is-yes', 'Va a pasar');
+      const no = make('button', 'cam-tk-choice is-no', 'Burrada');
+      const yes = make('button', 'cam-tk-choice is-yes', 'Lo firmo');
       no.type = yes.type = 'button';
       if (top) {
         no.addEventListener('click', e => vote(t, -1, card, { keyboard: e.detail === 0 }));
@@ -884,7 +883,7 @@
       return box;
     }
     const [side, more] = sideLine(t, yes);
-    live.append('Dijiste «' + (yes ? 'Va a pasar' : 'No va a pasar') + '»');
+    live.append(yes ? 'Lo firmaste' : 'Votaste «Burrada»');
     text.append(live, make('p', 'cam-tk-receipt-take', shortTitleOf(t)), make('p', 'cam-tk-receipt-side', side + ' ' + more));
     const pct = pctOf(t);
     if (lv.commentState) {

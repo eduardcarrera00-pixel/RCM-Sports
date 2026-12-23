@@ -149,7 +149,7 @@ def run(width, dark):
             s = press(page, '[data-f=next]', 250); seen.append(s['take'])
             check(s['arrows'][0][0] == top, f'{t}: las flechas se mueven {top} {s["arrows"]}')
             if s['take'].startswith('Hull'): check(s['band'][1] == '✓ Se cumplió' and s['result'] == 'Terminó Bournemouth 0–2 Hull', f'{t}: cumplido {s["band"]} {s["result"]}')
-            if s['take'].startswith('Buffalo ganará en New'): check(s['band'][1] == '✕ No se cumplió' and '83 % a favor, 10 votos' in s['meter'], f'{t}: fallado {s["band"]} {s["meter"]}'); common(page, s, t + ' fallado')
+            if s['take'].startswith('Buffalo ganará en New'): check(s['band'][1] == '✕ No se cumplió' and '83 % lo firma, 10 votos' in s['meter'], f'{t}: fallado {s["band"]} {s["meter"]}'); common(page, s, t + ' fallado')
         page.wait_for_timeout(500); s = page.evaluate(STATE)
         check(len(set(seen)) == 7 and s['onIn'], f'{t}: con las flechas se leen {len(set(seen))} de 7; libro a la vista {s["onIn"]}')
         s = press(page, '.cam-tkv-key.is-play'); check(len(s['books']) == 4 and s['slot'] is None and s['focus'] == 'key-play', f'{t}: filtrar {s["books"]} {s["focus"]}')
@@ -167,13 +167,13 @@ def run(width, dark):
     with fp.full_page(fake_js=model('seis', OTHER), **kw) as page:
         s = open_tab(page, False); t = tag + ' ajeno'; common(page, s, t); tall(page, tag + '-ajeno', width, height)
         check(s['title'] == 'Sus Takes' and not s['write'] and s['slot'] is None and not s['tools'] and s['ribbon'] is None, f'{t}: cabecera {s["title"]} {s["tools"]}')
-        check(s['choices'] == ['No va a pasar:false', 'Va a pasar:false'] and s['votes'] == '11 votos', f'{t}: votar {s["choices"]} {s["votes"]}')
-        s = press(page, '[data-f=vote1]', 700); check(s['choices'] == ['No va a pasar:false', 'Va a pasar:true'] and '25 % a favor, 3 votos' in s['meter'] and s['votes'] == '12 votos' and s['focus'] == 'vote1', f'{t}: voto {s["choices"]} {s["meter"]} {s["focus"]}')
-        s = press(page, '[data-f=vote1]', 700); check(s['choices'][1] == 'Va a pasar:false' and s['votes'] == '11 votos', f'{t}: retirar el voto {s["choices"]} {s["votes"]}')
+        check(s['choices'] == ['Burrada:false', 'Lo firmo:false'] and s['votes'] == '11 votos', f'{t}: votar {s["choices"]} {s["votes"]}')
+        s = press(page, '[data-f=vote1]', 700); check(s['choices'] == ['Burrada:false', 'Lo firmo:true'] and '25 % lo firma, 3 votos' in s['meter'] and s['votes'] == '12 votos' and s['focus'] == 'vote1', f'{t}: voto {s["choices"]} {s["meter"]} {s["focus"]}')
+        s = press(page, '[data-f=vote1]', 700); check(s['choices'][1] == 'Lo firmo:false' and s['votes'] == '11 votos', f'{t}: retirar el voto {s["choices"]} {s["votes"]}')
         page.evaluate("window.__fake.rpc.ae_vote_free_take = () => ({data: null, error: {message: 'Este Take ya está sellado'}})"); s = press(page, '[data-f=vote-1]', 500)
         check('Este Take ya está sellado' in s['all'], f'{t}: no avisa del error al votar')
         s = press(page, '.cam-tkv-book.is-hit'); check(not s['choices'] and s['meter'], f'{t}: un Take sellado no se vota {s["choices"]}')
-        s = press(page, '.cam-tkv-book.is-debate'); check([c.split(':')[0] for c in s['choices']] == ['En contra', 'A favor'] and s['talk'] == 'Responder ›' and s['votes'] == 'Aún sin votos', f'{t}: debate {s["choices"]} {s["talk"]}')
+        s = press(page, '.cam-tkv-book.is-debate'); check([c.split(':')[0] for c in s['choices']] == ['Burrada', 'Lo firmo'] and s['talk'] == 'Responder ›' and s['votes'] == 'Aún sin votos', f'{t}: debate {s["choices"]} {s["talk"]}')
         press(page, '.cam-tp-take button'); check(page.locator('#aeTakeDiscussion[open]').count() == 1, f'{t}: el título no abre la conversación')
 
     if width != 1366:

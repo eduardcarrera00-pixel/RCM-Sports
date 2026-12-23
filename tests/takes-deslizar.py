@@ -145,7 +145,7 @@ def phone(dark):
         }"""), f'boleto plano, título en cursiva sobre la línea de corte y dos botones legibles ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-1-quieto.png'))
 
-        # A mitad del arrastre: la ficha acompaña, asoma «Va a pasar» y la de atrás crece.
+        # A mitad del arrastre: la ficha acompaña, asoma «Lo firmo» y la de atrás crece.
         sx, sy = drag(page, cdp, 170, end=False)
         page.wait_for_timeout(80)
         mid = page.evaluate(STATE)
@@ -172,13 +172,13 @@ def phone(dark):
         second = page.evaluate("document.querySelector('#camTakesPage .cam-tk-card.is-under[data-depth=\"1\"] .cam-tk-card-title').textContent")
         drag(page, cdp, 200, ms=220)
         page.wait_for_timeout(30)
-        check(calls(page, 'ae_vote_free_take')[-1:] == [{'p_take_id': '7c000000-0000-4000-8000-000000000001', 'p_value': 1}], f'derecha = Va a pasar, al soltar ({calls(page, "ae_vote_free_take")})')
+        check(calls(page, 'ae_vote_free_take')[-1:] == [{'p_take_id': '7c000000-0000-4000-8000-000000000001', 'p_value': 1}], f'derecha = Lo firmo, al soltar ({calls(page, "ae_vote_free_take")})')
         page.wait_for_timeout(420)
         st = page.evaluate(STATE)
         print(f'[{tag}] tras deslizar:', st['title'], '|', st['receipt'], '|', st['receiptBtn'])
         check(st['title'] == second and st['choices'], f'la de atrás pasa arriba ({st["title"]} / {second})')
         check(page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark") == 'quieto', 'el resto de la página no se repinta')
-        check('Dijiste «Va a pasar»' in st['receipt'] and 'Vas con la mayoría' in st['receipt'] and 'Liverpool' in st['receipt'] and st['receiptBtn'].startswith('Comentar'), f'«Tu voto» con resultado y Comentar ({st["receipt"]})')
+        check('Lo firmaste' in st['receipt'] and 'Vas con la mayoría' in st['receipt'] and 'Liverpool' in st['receipt'] and st['receiptBtn'].startswith('Comentar'), f'«Tu voto» con resultado y Comentar ({st["receipt"]})')
         long = page.evaluate('window.__long')
         check(all(d < 80 for d in long), f'sin tareas largas al deslizar ({long})')
         page.wait_for_timeout(500)
@@ -201,10 +201,10 @@ def phone(dark):
         drag(page, cdp, -210, ms=220)
         page.wait_for_timeout(500)
         votes = calls(page, 'ae_vote_free_take'); replies = calls(page, 'ae_post_take_reply')
-        check(votes[-1]['p_value'] == -1 and votes[-1]['p_take_id'].endswith('2'), f'izquierda = No va a pasar ({votes})')
+        check(votes[-1]['p_value'] == -1 and votes[-1]['p_take_id'].endswith('2'), f'izquierda = Burrada ({votes})')
         check(replies[-1:] == [{'p_take_id': '7c000000-0000-4000-8000-000000000002', 'p_body': 'Chelsea no defiende nada.', 'p_parent_id': None}], f'la opinión se publica con el voto ({replies})')
         st = page.evaluate(STATE)
-        check('Dijiste «No va a pasar»' in st['receipt'] and 'ya está en la conversación' in st['receipt'] and st['receiptBtn'].startswith('Ver'), f'«Tu voto» confirma la opinión ({st["receipt"]} / {st["receiptBtn"]})')
+        check('Votaste «Burrada»' in st['receipt'] and 'ya está en la conversación' in st['receipt'] and st['receiptBtn'].startswith('Ver'), f'«Tu voto» confirma la opinión ({st["receipt"]} / {st["receiptBtn"]})')
         check(len(st['under']) == 0 and st['title'].startswith('Arsenal'), f'queda una ficha ({st["title"]}, {st["under"]})')
 
         # Con el botón también vuela; al terminar, «Ya dijiste lo tuyo» y repasar.
@@ -217,7 +217,7 @@ def phone(dark):
         page.click('#camTakesPage .cam-tk-card.is-end .cam-tk-link')
         page.wait_for_timeout(250)
         rev = page.evaluate("document.querySelector('#camTakesPage .cam-tk-card.is-top .cam-tk-reveal-mine')?.textContent || ''")
-        check(rev.startswith('Dijiste «'), f'repasar enseña tu voto ({rev!r})')
+        check(rev.startswith(('Lo firmaste', 'Votaste «Burrada»')), f'repasar enseña tu voto ({rev!r})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-6-repaso.png'))
         t1 = page.evaluate(STATE)['title']
         to_deck(page)

@@ -105,7 +105,7 @@ def phone(dark):
         page.click('#camTakesPage .cam-tk-card.is-top .cam-tk-choice.is-yes')
         page.wait_for_timeout(900)
         calls = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_vote_free_take').map(c => c.args)")
-        check(calls and calls[-1]['p_value'] == 1, f'responder «Va a pasar» vota +1 ({calls})')
+        check(calls and calls[-1]['p_value'] == 1, f'responder «Lo firmo» vota +1 ({calls})')
         receipt = page.inner_text('#camTakesPage .cam-tk-receipt')
         check('Vas con la mayoría' in receipt and 'Liverpool' in receipt, f'tras responder dice con quién vas ({receipt!r})')
         check(page.evaluate(STATE)['title'] != first, 'la siguiente ficha pasa arriba')

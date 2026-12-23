@@ -2,7 +2,7 @@
    23 dic 2026 (pedido de Eduard, lienzo «Sección Takes»): el mismo boleto que el resto de la web, y la
    Hemeroteca pasa de un templo a un estante («que esta no tenga ticket»).
 
-   · Laureles (nadie le creyó y pasó) y Columnas caídas (todos lo creían y no pasó): dos filas de
+   · Laureles (nadie lo firmó y pasó) y Columnas caídas (todos lo firmaron y no pasó): dos filas de
      tarjetas que se deslizan, como el 21 dic (pedido de Eduard, 23 dic): escudos y marcador con el sello
      en la esquina, el Take y los votos en puntos (uno por persona; llenos = le creyeron). Admin, en «⋯».
    · El estante: cada Take con fecha o de temporada es un libro, con su protagonista en el lomo. De pie
@@ -351,9 +351,9 @@ next: '<path d="M9 5l7 7-7 7"/>',
   const authorOf = t => '@' + (t.author || 'aficionado');
   function votesText(t, kind, ctx) {
     const { up, down } = ctx.votes(t), total = up + down;
-    if (kind === 'hit') return total ? (up * 2 <= total ? 'solo ' : '') + up + ' de ' + total + (up === 1 ? ' le creyó' : ' le creyeron') : 'nadie votó';
-    if (kind === 'miss') return total ? up + ' de ' + total + (up === 1 ? ' lo creía' : ' lo creían') : 'nadie votó';
-    return total ? pctText(up, total) + (kind === 'wait' ? ' cree que pasó' : ' cree que pasa') : 'sin votos';
+    if (kind === 'hit') return total ? (up * 2 <= total ? 'solo ' : '') + up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron') : 'nadie votó';
+    if (kind === 'miss') return total ? up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron') : 'nadie votó';
+    return total ? pctText(up, total) + ' lo firma' : 'sin votos';
   }
   // Escudo · marcador · escudo. Sin marcador de dos equipos, el texto del sello.
   function scoreRow(t, ctx) {
@@ -398,7 +398,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
   // ---------- Laureles y Columnas caídas: dos filas de tarjetas ----------
   // Como el 21 dic 2026. Unas horas del 23 dic fueron un boleto con pestañas, «Ya se decidieron»; Eduard
   // pidió volver a ponerlas como antes. Sus clases (cam-tkl-) no comparten estilos con el resto de la página.
-  const ROWS = { hit: ['laurel', 'Laureles', 'nadie le creyó y pasó'], miss: ['column', 'Columnas caídas', 'todos lo creían y no pasó'] };
+  const ROWS = { hit: ['laurel', 'Laureles', 'nadie lo firmó y pasó'], miss: ['column', 'Columnas caídas', 'todos lo firmaron y no pasó'] };
   const rowX = { hit: 0, miss: 0 };
   // Tarjeta: escudos de 40 px y marcador con el sello en la esquina, autor, Take sin la fecha, votos en
   // puntos y «Leer y comentar ›». La liga va junto al autor solo si la cabeza no la dice ya.
@@ -674,7 +674,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
       const who = make('span', 'cam-tkv-talk-who');
       who.append(make('strong', null, '@' + (c.author || 'aficionado')));
       // Lo que recuerda algo ya visto no lleva «iba con…»: ahí no se apostaba nada.
-      if (ctx.status(t) !== 'memory' && (talk.side === 1 || talk.side === -1)) who.append(' ' + (talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
+      if (ctx.status(t) !== 'memory' && (talk.side === 1 || talk.side === -1)) who.append(' ' + (talk.side === 1 ? 'lo firmó' : 'votó «Burrada»'));
       say.append(who);
       say.setAttribute('aria-label', 'Leer la conversación: @' + (c.author || 'aficionado') + ' dijo ' + text.slice(0, 120));
     } else if (talk.loading) {
@@ -726,7 +726,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
     return SEASON.test(String(t.title || '')) ? 'play' : 'debate';
   }
   const STATE_LABEL = { hit: 'Se cumplió', miss: 'No se cumplió', play: 'En juego', wait: 'Falta veredicto', debate: 'Debate' };
-  const PCT_TEXT = { hit: ' le creyó', miss: ' lo creía', play: ' cree que pasa', wait: ' cree que pasó', debate: ' de acuerdo' };
+  const PCT_TEXT = { hit: ' lo firmó', miss: ' lo firmó', play: ' lo firma', wait: ' lo firma', debate: ' lo firma' };
   const KINDS = [['quien', 'Quién gana', 'trophy'], ['goles', 'Goles y puntos', 'goal'], ['jugador', 'Jugador', 'shirt'], ['temporada', 'Temporada', 'calendar'], ['debate', 'Debate', 'debate']];
   // Botones de filtro: los mismos cuadros que en el mazo; con icono, los tipos de Take.
   function choices(label, items, isOn, onPick, cls) {
@@ -811,7 +811,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
       pair.append(cell);
     }
     ticket.append(pair);
-    box.append(ctx.heading('El Salón', 'camTkvSalon'), ticket, make('p', 'cam-tkv-note', 'El laurel del mes sale solo: el acierto que menos gente creía. Los históricos los eligen los admins.'));
+    box.append(ctx.heading('El Salón', 'camTkvSalon'), ticket, make('p', 'cam-tkv-note', 'El laurel del mes sale solo: el acierto que menos gente firmó. Los históricos los eligen los admins.'));
     return box;
   }
   function hemeroteca(ctx) {
@@ -962,17 +962,21 @@ next: '<path d="M9 5l7 7-7 7"/>',
       const total = up + down;
       const line = make('div', 'cam-tv-seal-votes');
       const label = make('p', 'cam-tv-seal-label');
-      if (kind === 'hit' && total && up * 2 <= total) label.append(icon('laurel'), make('span', null, 'Laurel · solo ' + up + ' de ' + total + (up === 1 ? ' le creyó' : ' le creyeron')));
-      else if (kind === 'miss' && total && up * 2 > total) label.append(icon('column'), make('span', null, 'Columna caída · ' + up + ' de ' + total + (up === 1 ? ' lo creía' : ' lo creían')));
-      else label.append(make('span', null, total ? up + ' de ' + total + ' creían que pasaba' : 'Nadie votó antes del partido'));
+      if (kind === 'hit' && total && up * 2 <= total) label.append(icon('laurel'), make('span', null, 'Laurel · solo ' + up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron')));
+      else if (kind === 'miss' && total && up * 2 > total) label.append(icon('column'), make('span', null, 'Columna caída · ' + up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron')));
+      else label.append(make('span', null, total ? up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron') : 'Nadie votó antes del partido'));
       line.append(label);
       const dots = voteDots(up, total);
       if (dots) line.append(dots);
       if (total) {
         const legend = make('p', 'cam-tv-seal-legend');
-        legend.append(make('span', 'is-yes', 'Va a pasar · ' + up), make('span', 'is-no', 'No va a pasar · ' + down));
+        legend.append(make('span', 'is-yes', 'Lo firmo · ' + up), make('span', 'is-no', 'Burrada · ' + down));
         line.append(legend);
       }
+      // Cómo quedaste tú. Solo lo ve quien votó.
+      const you = { hit: { '1': 'Lo firmaste y pasó. Lo viste venir.', '-1': 'Dijiste «Burrada»… y pasó. Te toca ser el burro.' },
+        miss: { '1': 'La firmaste tú, y era una burrada.', '-1': 'Dijiste «Burrada» y tenías razón.' } }[kind][String(Number(take.my_vote) || 0)];
+      if (you) line.append(make('p', 'cam-tv-seal-you', you));
       box.append(line);
       scroll.prepend(box);
       dialog.dataset.sealed = kind;

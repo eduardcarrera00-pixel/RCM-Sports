@@ -150,13 +150,13 @@ def takes(page, sport, where):
     shot(page, where.replace(' ', '-') + '-takes')
     tap(page, '#camLaCuerda [data-cu=imp]'); s = read(); assert s['tabs'][1] == 'Impopulares*' and s['votes12'] == ['16 votos · 94 %', '1 voto · 6 %'], f'{where}: impopulares {s}'
     # El boleto: los votos de siempre, y volver a tocar lo retira.
-    assert s['cards'] == 16 and s['band'] == ['@aficionado_1 · ' + s['band'][0].split(' · ')[1], 'NFL' if sport == 'nfl' else 'Premier'] and s['choices'] == ['No va a pasar', 'Va a pasar'] and s['votes'] == '2 votos', f'{where}: boleto {s}'
-    assert s['bar'] == ['50 % 1 en contra', '50 % 1 a favor'] and abs(s['track'][0] - s['track'][1]) <= 1, f'{where}: barra {s["bar"]} {s["track"]}'
+    assert s['cards'] == 16 and s['band'] == ['@aficionado_1 · ' + s['band'][0].split(' · ')[1], 'NFL' if sport == 'nfl' else 'Premier'] and s['choices'] == ['Burrada', 'Lo firmo'] and s['votes'] == '2 votos', f'{where}: boleto {s}'
+    assert s['bar'] == ['50 % 1 burrada', '50 % 1 firma'] and abs(s['track'][0] - s['track'][1]) <= 1, f'{where}: barra {s["bar"]} {s["track"]}'
     assert s['talk'][0] == '5 respuestas ›', f'{where}: respuestas {s["talk"]}'
     tap(page, '#freeTakesFeed > article:first-child [data-vote=up]', 700); s = read()
-    assert s['choices'] == ['No va a pasar', 'Va a pasar*'] and s['votes'] == '3 votos' and s['bar'] == ['33 % 1 en contra', '67 % 2 a favor'] and 1.9 < s['track'][1] / s['track'][0] < 2.15, f'{where}: voto {s["choices"]} {s["votes"]} {s["bar"]} {s["track"]}'
+    assert s['choices'] == ['Burrada', 'Lo firmo*'] and s['votes'] == '3 votos' and s['bar'] == ['33 % 1 burrada', '67 % 2 firmas'] and 1.9 < s['track'][1] / s['track'][0] < 2.15, f'{where}: voto {s["choices"]} {s["votes"]} {s["bar"]} {s["track"]}'
     call = page.evaluate("window.__fake.calls.filter(c=>c.rpc==='ae_vote_free_take').at(-1).args"); assert call['p_value'] == 1, f'{where}: {call}'
-    tap(page, '#freeTakesFeed > article:first-child [data-vote=up]', 700); assert read()['choices'] == ['No va a pasar', 'Va a pasar'], f'{where}: retirar {read()["choices"]}'
+    tap(page, '#freeTakesFeed > article:first-child [data-vote=up]', 700); assert read()['choices'] == ['Burrada', 'Lo firmo'], f'{where}: retirar {read()["choices"]}'
     # Se pasan de lado: cuántos van y las flechas (los gestos, en tests/takes-ultimos-orden.py).
     assert s['next'] == ['1 de 16']; tap(page, '#aeTakesNext', 900); s = read(); assert s['next'] == ['2 de 16'], f'{where}: carrusel {s["next"]}'
     assert not page.evaluate(LOOK), f'{where}: segundo Take {page.evaluate(LOOK)}'
