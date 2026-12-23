@@ -44,7 +44,10 @@ votados» del teléfono y a las listas «Takes populares» e «impopulares» del
 - **La escena** (`cam-cuerda.js`, un solo SVG): rojo a la izquierda, los que no lo creen; azul a la derecha, los que sí;
   el lazo dorado se va hacia donde hay más votos; suelo de meandro. Una persona por voto hasta doce por lado; con más,
   la proporción, y el número exacto va en el botón. Tú sales de dorado al frente de tu lado.
-- **Pestañas**: Populares (más a favor que en contra), Impopulares (al revés) y Debatidos (más respuestas); diez como mucho.
+- **Pestañas**: Populares (más a favor que en contra), Impopulares (al revés) y Debatidos (con respuestas); diez como mucho.
+- **Orden** (Eduard, 23 dic): en las tres, primero los Takes en los que más participó la gente el día anterior (votos y
+  respuestas, día de Toronto), no los más recientes. Lo da `ae_take_participation_yesterday()`, que devuelve solo el
+  puesto. Los que ayer no se movieron van detrás, por votos o respuestas totales; si la consulta falla, todos van así.
 - **Qué entra**: lo que aún se puede cumplir. Fuera los sellados, los de fecha pasada y los que recuerdan algo. Los de
   toda la temporada («ganará la AFC esta temporada») siguen hasta 150 días aunque pasen los 14 de la regla general.
 - **Votar** abre «Contigo ya son 2. ¿Por qué no?» y la barra de papel. El cuadro no se abre solo con el teclado, para que
@@ -55,7 +58,7 @@ votados» del teléfono y a las listas «Takes populares» e «impopulares» del
   completo ›» y «N respuestas ›» («Retar a un amigo ›» después de publicar tu razón). Lo da `cam-take-resumen.js`: los
   de los Takes que ya estaban el 23 dic se escribieron a mano; los demás salen de las propias frases del Take, y los
   textos cortos van enteros. Si no explica nada, no se inventa.
-- Sin cambios en la base de datos. Colores propios `--cu-*` en `cam-cuerda.css`, de día y de noche.
+- Colores propios `--cu-*` en `cam-cuerda.css`, de día y de noche.
 - Prueba: `python3 -B tests/cuerda.py`.
 
 ### Takes y La Hemeroteca: el mismo boleto y un estante · 23 dic 2026

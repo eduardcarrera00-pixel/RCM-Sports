@@ -5,7 +5,8 @@
    Los Takes los trae ae-sport-top-takes.js (camCuerda.show). Votar y comentar son los de siempre
    (ae_vote_free_take y ae_post_take_reply). Debajo, en corto, lo que explica
    quien escribió el Take (cam-take-resumen.js): se toca y se abre entero. Quien no quiera opinar pasa al siguiente sin votar ni escribir.
-   Solo entran Takes que todavía se pueden cumplir. */
+   Solo entran Takes que todavía se pueden cumplir. En cada pestaña van primero los Takes en los que
+   más participó la gente el día anterior (ae_take_participation_yesterday), no los más recientes. */
 (() => {
   'use strict';
   const root = document.getElementById('camLaCuerda');
@@ -28,7 +29,7 @@
   const handle = name => '@' + String(name || 'aficionado').replace(/^@+/, '');
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
-  const state = { sport: '', takes: new Map(), verdicts: new Set(), replies: new Map(), lists: null, tab: 'pop', at: { pop: 0, imp: 0, deb: 0 },
+  const state = { sport: '', takes: new Map(), verdicts: new Set(), replies: new Map(), yesterday: new Map(), lists: null, tab: 'pop', at: { pop: 0, imp: 0, deb: 0 },
     asked: new Set(), drafts: new Map(), mine: new Map(), notes: new Map(), saving: new Set(), posting: new Set(), me: null, status: 'loading', hold: false };
 
   /* ---------- Qué Takes entran ---------- */
@@ -45,13 +46,16 @@
   const net = t => count(t.upvotes) - count(t.downvotes);
   const newest = (a, b) => new Date(b.created_at) - new Date(a.created_at) || String(b.id).localeCompare(String(a.id));
   const talk = t => state.replies.get(String(t.id)) || 0;
+  // Lo que más se movió ayer va delante; lo que ayer no se movió, detrás y en el orden de siempre.
+  const rank = t => state.yesterday.get(String(t.id)) || 1e6;
+  const moved = (a, b) => rank(a) - rank(b);
   function buildLists() {
     const all = [...state.takes.values()].filter(inPlay);
     const ids = rows => rows.slice(0, LIMIT).map(t => String(t.id));
     state.lists = {
-      pop: ids(all.filter(t => net(t) > 0).sort((a, b) => net(b) - net(a) || count(b.upvotes) - count(a.upvotes) || newest(a, b))),
-      imp: ids(all.filter(t => net(t) < 0).sort((a, b) => net(a) - net(b) || count(b.downvotes) - count(a.downvotes) || newest(a, b))),
-      deb: ids(all.filter(t => talk(t) > 0).sort((a, b) => talk(b) - talk(a) || count(b.upvotes) + count(b.downvotes) - count(a.upvotes) - count(a.downvotes) || newest(a, b)))
+      pop: ids(all.filter(t => net(t) > 0).sort((a, b) => moved(a, b) || net(b) - net(a) || count(b.upvotes) - count(a.upvotes) || newest(a, b))),
+      imp: ids(all.filter(t => net(t) < 0).sort((a, b) => moved(a, b) || net(a) - net(b) || count(b.downvotes) - count(a.downvotes) || newest(a, b))),
+      deb: ids(all.filter(t => talk(t) > 0).sort((a, b) => moved(a, b) || talk(b) - talk(a) || count(b.upvotes) + count(b.downvotes) - count(a.upvotes) - count(a.downvotes) || newest(a, b)))
     };
   }
   const list = () => (state.lists?.[state.tab] || []).filter(id => state.takes.has(id));
@@ -377,9 +381,10 @@
     const seen = changed ? null : String(current()?.id || '');
     if (changed) Object.assign(state, { sport, tab: 'pop', at: { pop: 0, imp: 0, deb: 0 }, lists: null });
     const read = q => Promise.resolve(q).catch(() => null);
-    const [verdicts, replies, auth] = await Promise.all([
+    const [verdicts, replies, yesterday, auth] = await Promise.all([
       read(c?.rpc('ae_public_take_verdicts')),
       read(typeof window.camTakeReplyCounts === 'function' ? window.camTakeReplyCounts(c, takes.map(t => t.id)) : null),
+      read(c?.rpc('ae_take_participation_yesterday')),
       read(c?.auth?.getSession?.())
     ]);
     if (sport !== state.sport) return;
@@ -387,6 +392,8 @@
     if (replies && !replies.error && replies.data) {
       state.replies = new Map([...replies.data].map(([id, n]) => [String(id), count(n)]));
     }
+    // Si no llega, se queda el orden de siempre.
+    if (yesterday && !yesterday.error) state.yesterday = new Map((yesterday.data || []).map(r => [String(r.take_id), count(r.place)]));
     state.me = auth?.data?.session?.user?.id || null;
     // Un voto que aún se está guardando manda sobre lo que acaba de llegar.
     state.takes = new Map(takes.map(t => { const id = String(t.id); return [id, state.saving.has(id) && state.takes.has(id) ? state.takes.get(id) : { ...t }]; }));

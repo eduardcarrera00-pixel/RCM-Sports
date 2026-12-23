@@ -3,6 +3,7 @@
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red):
   · Entran solo Takes que aún se pueden cumplir: fuera los sellados, los de fecha pasada y los que recuerdan.
   · Populares, Impopulares y Debatidos en su orden; al último le sigue el primero.
+  · Delante, los Takes que más se movieron el día anterior; si ese dato no llega, el orden de siempre.
   · «No opino, ver el siguiente» pasa de Take sin votar ni escribir.
   · Lo que explica quien lo escribió sale en corto, con su escudo, y al tocarlo se abre el Take entero.
   · Votar mueve la cuerda y te pone de dorado al frente; repetir lo retira; si falla, todo vuelve atrás.
@@ -177,6 +178,21 @@ with fp.full_page('window.__fake.guest = true;' + DATA, dark=True, width=390, to
     page.evaluate("window.__fake.signIn()"); page.evaluate("aeResumePendingPublication()"); page.wait_for_timeout(900)
     s = page.evaluate(READ); assert len(calls(page, 'ae_vote_free_take')) == 1 and s['votes'][1] == '31 votos · 79 %*', f'ya votado {s["votes"]}'
     assert not page.errors, page.errors; print('ok sin cuenta', flush=True)
+
+# Lo que más se movió ayer va delante en las tres pestañas; lo de hoy, aunque tenga más votos, espera.
+# Un Take que no puede entrar (sellado) no se cuela, y votar no cambia el orden.
+YESTERDAY = r"""
+window.__fake.rpc.ae_take_participation_yesterday = () => window.__fake.failYesterday ? {data: null, error: {message: 'sin red'}}
+  : {data: [[21, 1], [3, 2], [5, 3], [2, 4], [6, 5], [1, 5]].flatMap(([n, place]) => [0, 100].map(base => ({take_id: String(base + n).padStart(8, '0') + '-1111-4000-8000-000000000000', place})))};
+"""
+with fp.full_page(DATA + YESTERDAY, dark=True, width=390, touch=True, reduced_motion=True) as page:
+    for sport in ('nfl', 'futbol'):
+        visit(page, sport); s = page.evaluate(READ)
+        assert s['lists'] == {'pop': [3, 2, 1, 8, 7], 'imp': [5, 4], 'deb': [2, 1, 6, 4]} and s['title'].startswith('El suplente') and s['place'] == '1 de 5', f'ayer {sport}: {s["lists"]} {s["title"]}'
+    tap(page, '.cam-cu-choice.is-yes', 600); assert page.evaluate(READ)['lists']['pop'] == [3, 2, 1, 8, 7], 'votar cambia el orden'
+    visit(page, 'nfl'); page.evaluate("window.__fake.failYesterday = true; camCuerda._state.yesterday.clear()"); page.evaluate("refreshAeSportTopTakes(true)"); page.wait_for_timeout(600)
+    assert page.evaluate(READ)['lists']['pop'] == [8, 1, 2, 7, 3], 'sin el dato de ayer no vuelve al orden de siempre'
+    assert not page.errors, page.errors; print('ok ayer', flush=True)
 
 # Sin red, sin Takes.
 with fp.full_page(DATA + 'window.__fake.failFeed = true;', dark=True, width=390, touch=True) as page:
