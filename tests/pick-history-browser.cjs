@@ -25,16 +25,16 @@ const server=http.createServer((req,res)=>{
  await page.addInitScript(()=>{
   window.currentCategory='Picks';window.currentAdmin=null;
   const pick={id:'00000000-0000-0000-0000-000000000001',user_id:'reader',author:'eduardcarrera00',title:'Paris St-G v Barcelona',american_odds:240,event_date:new Date().toISOString().slice(0,10),created_at:new Date().toISOString(),settled_at:new Date().toISOString(),outcome:'won',moderation_status:'approved',result_points:2.4,legs:[{sport:'Fútbol',event:'Paris St-G v Barcelona',selection:'Barcelona gana',odds:240}]};
-  const settled=Array.from({length:20},(_,i)=>({...pick,id:'00000000-0000-0000-0000-'+String(i+1).padStart(12,'0'),title:'Paris St-G v Barcelona #'+i,settled_at:new Date(Date.now()-i*3600000).toISOString(),outcome:i%2?'lost':'won',american_odds:i%2?100+i:200+i,decimal_odds:(i%2?2:3)+i/100}));
+  const settled=Array.from({length:20},(_,i)=>({...pick,id:'00000000-0000-0000-0000-'+String(i+1).padStart(12,'0'),title:'Paris St-G v Barcelona #'+i,settled_at:new Date(Date.now()-i*3600000).toISOString(),outcome:i%2?'lost':'won',american_odds:i%2?-(100+i):200+i,decimal_odds:i%2?1+100/(100+i):3+i/100}));
   let requests=0;
   window.db={auth:{getUser:async()=>({data:{user:null}}),onAuthStateChange(){}},rpc:async()=>({data:[],error:null}),from(table){
    const filters={};
-   const q={select(columns){filters.history=columns?.includes('decimal_odds');return q;},order(k,v){if(k==='decimal_odds')filters.direction=v.ascending?1:-1;return q;},limit(){return q;},range(){return q;},or(){return q;},eq(k,v){filters[k]=v;return q;},in(k,v){filters[k]=v;return q;},gte(k,v){if(k==='american_odds')filters.min=v;return q;},lte(){return q;},gt(){return q;},lt(k,v){if(k==='american_odds')filters.max=v;return q;},
+   const q={select(columns){filters.history=columns?.includes('decimal_odds');return q;},order(k,v){if(k==='decimal_odds')filters.direction=v.ascending?1:-1;return q;},limit(){return q;},range(){return q;},or(){return q;},eq(k,v){filters[k]=v;return q;},in(k,v){filters[k]=v;return q;},gte(k,v){if(k==='american_odds')filters.min=v;return q;},lte(){return q;},gt(){return q;},lt(k,v){if(k==='decimal_odds')filters.max=v;return q;},
     async then(resolve,reject){
      const history=table==='ae_pick_feed'&&filters.history;
-     if(history)await new Promise(r=>setTimeout(r,(++requests%4)*15));
      if(history){
-      const data=settled.filter(p=>[filters.outcome].flat().includes(p.outcome)&&p.american_odds>=(filters.min??-Infinity)&&p.american_odds<(filters.max??Infinity));
+      await new Promise(r=>setTimeout(r,(++requests%4)*15));
+      const data=settled.filter(p=>[filters.outcome].flat().includes(p.outcome)&&p.american_odds>=(filters.min??-Infinity)&&p.decimal_odds<(filters.max??Infinity));
       if(filters.direction)data.sort((a,b)=>filters.direction*(a.decimal_odds-b.decimal_odds));
       return resolve({data,error:null,count:data.length});
      }
@@ -74,7 +74,7 @@ const server=http.createServer((req,res)=>{
     const boxes=rows.map(row=>row.getBoundingClientRect());
     const separate=boxes.every((a,i)=>boxes.every((b,j)=>j<=i||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
     const controls=[...document.querySelectorAll('#cpSettleHistory [data-field]')].map(b=>b.getBoundingClientRect().height);
-    return {columns:new Set(boxes.map(b=>Math.round(b.left))).size,ownScroll:list.scrollHeight>list.clientHeight+2,hasLinks:rows.every(row=>row.querySelector('a').href.includes('pick=')),hasOdds:rows.every(row=>row.querySelector('.cam-hist-odds').textContent==='+'+((row.dataset.outcome==='won'?200:100)+Number(row.dataset.pickId.slice(-2))-1)),noOverflow:list.scrollWidth<=list.clientWidth+1,separate,touch:Math.min(...controls)>=44};
+    return {columns:new Set(boxes.map(b=>Math.round(b.left))).size,ownScroll:list.scrollHeight>list.clientHeight+2,hasLinks:rows.every(row=>row.querySelector('a').href.includes('pick=')),hasOdds:rows.every(row=>{const i=Number(row.dataset.pickId.slice(-2))-1;return row.querySelector('.cam-hist-odds').textContent===(i%2?'−'+(100+i):'+'+(200+i));}),noOverflow:list.scrollWidth<=list.clientWidth+1,separate,touch:Math.min(...controls)>=44};
    });
    assert.deepEqual(grid,{columns:width<900?1:2,ownScroll:false,hasLinks:true,hasOdds:true,noOverflow:true,separate:true,touch:true},JSON.stringify({width,dark,admin,grid}));
    const record=await page.evaluate(()=>{
@@ -94,7 +94,7 @@ const server=http.createServer((req,res)=>{
   }
  }
  await page.setViewportSize({width:360,height:800});
- for(const [label,outcome,first,last] of [['Mejores acertados','won','+218','+200'],['Fallos menos probables','lost','+101','+119']]){
+ for(const [label,outcome,first,last] of [['Mejores acertados','won','+218','+200'],['Fallos menos probables','lost','−119','−101']]){
   await page.getByRole('button',{name:label,exact:true}).click();
   await page.waitForSelector('#cpSettleHistory[aria-busy="false"] .cam-hist-chance');
   const entries=await page.locator('#cpSettleHistory .cam-hist-row').evaluateAll(rows=>rows.map(r=>[r.dataset.outcome,r.querySelector('.cam-hist-odds').firstChild.data]));

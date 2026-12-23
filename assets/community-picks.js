@@ -1256,7 +1256,8 @@ async function historyByOdds(older,current){
  const state=historyState,hits=state.view==='won';
  const size=state.size+(older?HISTORY_ODDS_ROWS:0);
  const query=historyQuery(HISTORY_COLUMNS,{count:'exact'}).eq('outcome',state.view);
- const filtered=hits?query.gte('american_odds',HISTORY_HIGH_ODDS):query.lt('american_odds',HISTORY_HIGH_ODDS);
+ // Solo favoritos: la probabilidad de acierto implícita (1 / cuota) supera el 50 %.
+ const filtered=hits?query.gte('american_odds',HISTORY_HIGH_ODDS):query.lt('decimal_odds',2);
  const r=await filtered.order('decimal_odds',{ascending:!hits})
   .order('event_date',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(size);
  if(!current())return null;
@@ -1267,7 +1268,7 @@ async function historyByOdds(older,current){
  state.more=r.count!=null?rows.length<r.count:rows.length===size;
  if(!rows.length)return [];
  const box=el('section',null,'cam-hist-day'),head=el('header',null,'cam-hist-day-head'),list=el('ol',null,'cam-hist-list');
- head.append(el('h4',hits?'Momios de +'+HISTORY_HIGH_ODDS+' o más':'Momios menores a +'+HISTORY_HIGH_ODDS));
+ head.append(el('h4',hits?'Momios de +'+HISTORY_HIGH_ODDS+' o más':'Favoritos que fallaron'));
  if(r.count!=null)head.append(hits?historyTally(r.count,null):historyTally(null,r.count));
  for(const p of rows){p.scores=scores;list.append(historyRow(p,true));}
  box.append(head,list);
@@ -1285,7 +1286,7 @@ async function loadSettleHistory(older=false){
   if(!parts||!current())return;
   if(!parts.length){
    const empty=state.view==='won'?'Todavía no hay aciertos de +'+HISTORY_HIGH_ODDS+' o más.':
-    state.view==='lost'?'Todavía no hay fallos con momios menores a +'+HISTORY_HIGH_ODDS+'.':
+    state.view==='lost'?'Todavía no hay fallos de favoritos.':
     state.filter==='mios'?'Tus Picks aparecerán aquí cuando se resuelvan.':'Todavía no hay Picks resueltos.';
    parts.push(el('p',empty,'cam-hist-empty'));
   }

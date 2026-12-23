@@ -75,12 +75,12 @@ press('Fútbol');await tick();
 const sport=next('ae_pick_feed');assert(has(sport,'contains','legs','[{"sport":"Fútbol"}]'));success(sport,[fixture('futbol')]);await tick();
 assert.deepEqual(pressed(),['Fútbol','Recientes']);
 for(const [label,outcome,side,ascending,chance,total] of [
- ['Mejores acertados','won','gte',false,'25 %','21 aciertos'],
- ['Fallos menos probables','lost','lt',true,'80 %','21 fallos']
+ ['Mejores acertados','won',['gte','american_odds',200],false,'25 %','21 aciertos'],
+ ['Fallos menos probables','lost',['lt','decimal_odds',2],true,'80 %','21 fallos']
 ]){
  press(label);await tick();
  const list=next('ae_pick_feed');
- assert(has(list,side,'american_odds',200)&&has(list,'contains','legs','[{"sport":"Fútbol"}]'));
+ assert(has(list,...side)&&has(list,'contains','legs','[{"sport":"Fútbol"}]'));
  assert(has(list,'order','decimal_odds',{ascending})&&has(list,'eq','outcome',outcome));
  assert(has(list,'eq','moderation_status','approved')&&has(list,'limit',20));
  assert.equal(list.calls.find(c=>c[0]==='select')[2].count,'exact');
@@ -91,7 +91,7 @@ for(const [label,outcome,side,ascending,chance,total] of [
  assert.equal(rows().length,20);
  area.querySelector('.cam-hist-older').click();await tick();
  const more=next('ae_pick_feed');
- assert(has(more,'limit',40)&&has(more,'eq','outcome',outcome)&&has(more,side,'american_odds',200));
+ assert(has(more,'limit',40)&&has(more,'eq','outcome',outcome)&&has(more,...side));
  success(more,matches,21);await tick();
  assert.equal(rows().length,21);assert.equal(area.querySelector('.cam-hist-older'),null);
  start();await tick();success(next('ae_pick_feed'),[],0);await tick();
