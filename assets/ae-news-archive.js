@@ -1,13 +1,16 @@
 /* AE SPORTS — Archivo de noticias, categorías + búsqueda.
  * Reutiliza exclusivamente "articles" de la fuente editorial existente.
  * No consulta tablas extra, no duplica notas ni modifica sus datos.
- * 22 dic 2026: la más nueva en grande y las demás en lista, agrupadas por mes. */
+ * 22 dic 2026: la más nueva en grande y las demás en lista, agrupadas por mes.
+ * Al cerrar una nota abierta desde aquí se vuelve al mismo punto de la lista. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const categories = new Set(['Todas','Picks','NFL','Fútbol']);
   const mobile = window.matchMedia('(max-width:760px)');
   let category = 'Todas', term = '', shown = 18, opener = null;
+  // place: dónde estaba la lista al abrir una nota (null si la nota no salió de aquí).
+  let place = null, stale = false, justReturned = false;
   const simplify = value => String(value || '').normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const normalizeCategory = value =>
@@ -31,8 +34,34 @@
   function openArticle(article, event){
     if(event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))return;
     event?.preventDefault();
-    modal()?.close();
+    leaveList(article.id,event?.detail===0);
     if(typeof openArticleModal === 'function')openArticleModal(article.id);
+    if(!articleOpen())place=null;
+  }
+  const articleOpen = () => {
+    const reader=$('articleModal');
+    return Boolean(reader)&&!reader.classList.contains('hidden');
+  };
+  function leaveList(id=null,keyboard=false){
+    const dialog=modal();
+    if(!dialog?.open)return;
+    place={top:dialog.scrollTop,id:id==null?null:String(id),keyboard};
+    dialog.close();
+  }
+  function returnToList(){
+    const dialog=modal(),from=place;
+    place=null;
+    if(!dialog||dialog.open||!from)return;
+    updateArchivePresentation();
+    if(stale)render();
+    if(typeof dialog.showModal==='function')dialog.showModal();
+    else dialog.setAttribute('open','');
+    // Con teclado, el foco vuelve a la nota; al tocar, al título, para que no quede un aro.
+    const link=from.keyboard&&from.id?[...dialog.querySelectorAll('.ae-news-archive-card-link')].find(a=>a.dataset.articleId===from.id):null;
+    (link||$('aeNewsArchiveTitle'))?.focus({preventScroll:true});
+    dialog.scrollTop=from.top;
+    justReturned=true;
+    setTimeout(()=>{justReturned=false;},0);
   }
   const published = article => {
     const date=new Date(article.createdAt);
@@ -54,6 +83,7 @@
     const card=element('article',undefined,'ae-news-archive-card'+(lead?' is-lead':''));
     const link=element('a',undefined,'ae-news-archive-card-link');
     link.href=archiveLink(article.id);
+    link.dataset.articleId=String(article.id);
     link.addEventListener('click',event=>openArticle(article,event));
     const media=element('span',undefined,'ae-news-archive-card-media');
     if(article.image){
@@ -101,6 +131,7 @@
   function render(){
     const grid=$('aeNewsArchiveGrid'),status=$('aeNewsArchiveStatus'),more=$('aeNewsArchiveMore');
     if(!grid||!status||!more)return;
+    stale=false;
     const filtered=allArticles()
       .filter(a=>a&&a.id!=null&&(category==='Todas'||normalizeCategory(a.category)===category))
       .filter(a=>!term||simplify([a.title,a.summary,a.category,a.team,a.author].join(' ')).includes(term))
@@ -138,7 +169,7 @@
     if(!dialog)return;
     opener=trigger||document.activeElement;
     category=categories.has(requested)?requested:'Todas';
-    term='';shown=18;
+    term='';shown=18;place=null;
     const input=$('aeNewsArchiveSearch');
     if(input)input.value='';
     updateArchivePresentation();
@@ -152,9 +183,19 @@
     $('aeNewsArchiveTitle')?.focus({preventScroll:true});
   }
   window.aeOpenNewsArchive=openArchive;
-  window.aeRefreshNewsArchive=()=>{if(modal()?.open)render();};
+  window.aeRefreshNewsArchive=()=>{if(modal()?.open)render();else stale=true;};
   function init(){
     mobile.addEventListener('change',()=>{if(modal()?.open)updateArchivePresentation();});
+    // La nota se cierra con la ×, Escape, fuera de ella o «atrás»: todas pasan por aquí.
+    const reader=$('articleModal');
+    if(reader)new MutationObserver(()=>{
+      if(articleOpen()){if(modal()?.open)leaveList();}
+      else if(place&&$('articleMissing')?.classList.contains('hidden')!==false)returnToList();
+    }).observe(reader,{attributes:true,attributeFilter:['class']});
+    // Otro «atrás» con la lista abierta la cierra; no deja la página cambiando debajo.
+    window.addEventListener('popstate',()=>{
+      if(!justReturned&&modal()?.open&&!new URLSearchParams(location.search).has('article'))modal().close();
+    });
     document.addEventListener('click',event=>{
       const trigger=event.target.closest('[data-ae-news-category]');
       if(!trigger)return;

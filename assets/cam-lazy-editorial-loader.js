@@ -6,7 +6,7 @@
   const base=new URL('.',document.currentScript?.src||new URL('assets/',location.href));
   const source={
     opinions:'ae-opinions.js?v=20261215-opinion-noticia-2',
-    archive:'ae-news-archive.js?v=20261222-archivo-por-mes-1'
+    archive:'ae-news-archive.js?v=20261222-archivo-vuelve-1'
   };
   const inFlight=new Map(),loaded=new Set();
   const errorMessage=key=>key==='opinions'

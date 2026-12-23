@@ -5,7 +5,9 @@
   · dentro de un deporte no se repite el deporte; en «Todas», sí se dice;
   · teléfono: pantalla completa y sin desborde; al abrir, el foco va al título (ni aro en la × ni teclado);
   · buscar quita la nota principal y enseña el recuento; Picks solo sale si tiene notas;
-  · tocar una nota la abre y cierra el archivo; «Ver más noticias» trae el resto.
+  · tocar una nota la abre y cierra el archivo; «Ver más noticias» trae el resto;
+  · al cerrar la nota (×, Escape o «atrás») se vuelve al mismo punto, con la búsqueda y las que ya se
+    habían cargado; con otro «atrás» se cierra la lista. Una nota abierta fuera de la lista no la abre.
 
 Uso: python3 -B tests/archivo-noticias.py [--shots DIR]
 """
@@ -73,5 +75,45 @@ for width, dark in ((320, False), (390, True), (1366, False)):
         assert not st['leads'] and st['months'] == [['Octubre 2026', 1]] and st['count'], f'{where}: buscar {st}'
         page.locator('.ae-news-archive-card-link').first.click(); page.wait_for_timeout(500)
         assert page.evaluate("() => !document.getElementById('aeNewsArchiveDialog').open && document.getElementById('modalTitle').textContent") == 'Nota de fútbol 3', f'{where}: abrir'
+        # Volver a la lista donde estaba.
+        PLACE = "() => { const d = document.getElementById('aeNewsArchiveDialog'); return [d.open, Math.round(d.scrollTop), d.querySelectorAll('.ae-news-archive-card').length, document.getElementById('articleModal').classList.contains('hidden')]; }"
+        page.evaluate("() => closeModal()"); page.wait_for_timeout(200)
+        st = page.evaluate(STATE)
+        assert st['open'] and st['months'] == [['Octubre 2026', 1]] and page.input_value('#aeNewsArchiveSearch') == 'futbol 3', f'{where}: volver a la búsqueda {st}'
+        page.click('#aeNewsArchiveClose')
+        open_archive(page, 'Todas'); page.click('#aeNewsArchiveMore'); page.wait_for_timeout(150)
+        for close in ('boton', 'escape', 'atras'):
+            card = page.locator('.ae-news-archive-card-link').nth(16); card.scroll_into_view_if_needed(); page.wait_for_timeout(120)
+            before = page.evaluate(PLACE); assert before[0] and before[1] > 100 and before[2] == len(ROWS), f'{where}: {before}'
+            card.click(); page.wait_for_timeout(350)
+            assert page.evaluate(PLACE)[0::3] == [False, False], f'{where} {close}: abrir'
+            if close == 'boton': page.locator('.ae-article-mobile-close:visible, .ae-article-floating-close:visible').first.click()
+            elif close == 'escape': page.keyboard.press('Escape')
+            else: page.go_back()
+            page.wait_for_timeout(350)
+            assert page.evaluate(PLACE) == [True, *before[1:3], True], f'{where} {close}: {before} → {page.evaluate(PLACE)}'
+            assert page.evaluate("() => document.activeElement.id") == 'aeNewsArchiveTitle' and 'article=' not in page.url, f'{where} {close}: {page.url}'
+        # Con teclado, el foco vuelve a la nota.
+        page.locator('.ae-news-archive-card-link').nth(16).focus(); page.keyboard.press('Enter'); page.wait_for_timeout(350)
+        page.keyboard.press('Escape'); page.wait_for_timeout(350)
+        assert page.evaluate("() => [...document.querySelectorAll('.ae-news-archive-card-link')].indexOf(document.activeElement)") == 16, f'{where}: foco con teclado'
+        # «Atrás» y «adelante» no dejan una nota tapada por la lista.
+        page.go_back(); page.wait_for_timeout(350)
+        assert page.evaluate(PLACE)[0::3] == [False, False], f'{where}: atrás hacia la nota'
+        page.go_back(); page.wait_for_timeout(350); assert page.evaluate(PLACE)[0], f'{where}: vuelve'
+        page.click('#aeNewsArchiveClose')
+        # «Ver todas las noticias» dentro de una nota: la lista entera desde arriba.
+        open_archive(page, 'NFL'); page.locator('.ae-news-archive-card-link').nth(3).click(); page.wait_for_timeout(300)
+        page.evaluate("() => document.getElementById('aeArticleAllNewsCta').click()"); page.wait_for_timeout(300)
+        st = page.evaluate(STATE); assert st['title'] == 'Todas las noticias' and page.evaluate(PLACE)[:2] == [True, 0] and len(st['dates']) == 18, f'{where}: ver todas desde la nota {st}'
+        page.click('#aeNewsArchiveClose')
+        # Primer «atrás», a la lista; el segundo la cierra.
+        page.evaluate("() => history.pushState({}, '', '?s=nfl&prueba=1')"); open_archive(page, 'NFL')
+        page.locator('.ae-news-archive-card-link').nth(3).click(); page.wait_for_timeout(300)
+        page.go_back(); page.wait_for_timeout(300); assert page.evaluate(PLACE)[0::3] == [True, True], f'{where}: primer atrás'
+        page.go_back(); page.wait_for_timeout(300); assert page.evaluate(PLACE)[0] is False, f'{where}: segundo atrás'
+        # Una nota abierta desde fuera se cierra sin abrir la lista.
+        page.evaluate("() => openArticleModal(articles[0].id)"); page.wait_for_timeout(250); page.evaluate("() => closeModal()"); page.wait_for_timeout(250)
+        assert page.evaluate(PLACE)[0::3] == [False, True], f'{where}: nota de fuera'
         assert not page.errors, page.errors
-print('PASS: archivo de noticias por mes, portada entera, teléfono a pantalla completa, búsqueda y apertura.')
+print('PASS: archivo de noticias por mes, portada entera, teléfono a pantalla completa, búsqueda, apertura y vuelta al mismo punto.')

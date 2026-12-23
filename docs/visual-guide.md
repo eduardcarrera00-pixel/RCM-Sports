@@ -14,6 +14,9 @@ Pedido de Eduard: que «Ver todas» se vea mejor y más ordenado.
   va al título: ni aro en la × ni teclado. El buscador mide 16 px para que iOS no amplíe.
 - **Buscar:** sin nota principal, con el recuento. Un deporte sin notas (hoy, Picks) no
   sale en los filtros hasta que tenga alguna.
+- **Volver:** al cerrar una nota abierta desde la lista (×, Escape o «atrás») se vuelve al
+  mismo punto, con el mismo deporte, búsqueda y notas cargadas. Otro «atrás» cierra la
+  lista. Una nota abierta desde otro sitio se cierra como siempre.
 - **Ordenador:** la principal en horizontal y la lista a dos columnas.
 
 Mismos colores y letra que «Últimas noticias» de Hoy. Pinta `assets/ae-news-archive.js`;
