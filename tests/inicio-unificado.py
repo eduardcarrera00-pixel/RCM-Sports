@@ -82,12 +82,12 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
         page.evaluate("() => { const h = document.getElementById('camHeaderRank'); h.hidden = false; h.dataset.rank = 'oro'; }"); page.wait_for_timeout(100)
         assert page.evaluate(LOOK)['here'] == ['Oro'], where
         if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True); page.screenshot(path=str(SHOTS / f'unificado-{width}-{"noche" if dark else "dia"}.png'), full_page=True)
-        # En Takes no cambia nada, y al volver se recupera.
+        # En Takes, los mismos colores desde el 23 dic 2026 (tests/takes-vitrina.py); al volver, todo igual.
         home = page.evaluate(CHROME)
         page.evaluate("filterByCategory('Takes')"); page.wait_for_timeout(500)
         away = page.evaluate(CHROME)
-        assert s['page'] not in away, f'{where}: {away}'
-        if width < 761: assert ('rgb(16, 37, 53)' if dark else 'rgb(248, 242, 232)') in away, f'{where}: barra {away}'
+        assert s['page'] in away, f'{where}: {away}'
+        if width < 761: assert ('rgb(2, 27, 67)' if dark else 'rgb(255, 251, 244)') in away, f'{where}: barra {away}'
         page.evaluate("filterByCategory('Todos')"); page.wait_for_timeout(500)
         assert page.evaluate(CHROME) == home, where
         assert not page.errors, page.errors

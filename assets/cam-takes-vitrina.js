@@ -1,27 +1,28 @@
-/* CAM SPORTS · Takes más visuales y «La Hemeroteca» (21 dic 2026, pedido de Eduard).
-   Diseño aprobado en el lienzo «Takes: tarjeta nueva y La Hemeroteca».
+/* CAM SPORTS · Los Takes que ya se dijeron y «La Hemeroteca» (21 dic 2026, pedido de Eduard).
+   23 dic 2026 (pedido de Eduard, lienzo «Sección Takes»): el mismo boleto que el resto de la web, y la
+   Hemeroteca pasa de un templo a un estante («que esta no tenga ticket»).
 
-   · Tarjeta: arriba el partido (escudos de la quiniela y marcador grande, o «VS» y la
-     fecha si aún se juega) con el sello estampado en la esquina; después el autor, el
-     Take sin la fecha del título, dos líneas de su argumento, los votos en puntos (uno
-     por persona; llenos = le creyeron) y «Leer y comentar ›». Lo de admin va en «⋯».
-   · Filas en carrusel con estandarte: Laureles y Columnas caídas; «Se está debatiendo» al final.
-   · La Hemeroteca: todos los Takes con buscador, cuatro cifras que filtran (se
-     cumplieron, no, en juego, falta veredicto), deporte, tipo de Take y orden; el
-     Salón (laurel del mes y Takes históricos) y la lista por páginas.
-   · Dentro de un Take (ventana de conversación): marcador sellado arriba y, en cada
-     comentario, con quién iba quien lo escribe (ae_take_comment_sides).
+   · Ya se decidieron: un boleto con dos pestañas, Laureles (nadie le creyó y pasó) y Columnas caídas
+     (todos lo creían y no pasó): escudos, marcador, el Take y los votos en puntos (uno por persona;
+     llenos = le creyeron). Lo de admin va en «⋯».
+   · El estante: cada Take con fecha o de temporada es un libro, con su protagonista en el lomo. De pie
+     y dorado, se cumplió; tumbado y rojo, no; azul (NFL) o crema (Fútbol), en juego. El alto sale de los
+     votos y del largo del nombre. Al tocarlo, el Take se lee debajo; las etiquetas filtran.
+   · Se está debatiendo: un debate a la vez, con lo último que se dijo.
+   · La Hemeroteca: el estante arriba, buscador, deporte, tipo de Take, la lista por páginas y el Salón
+     (laurel del mes y Takes históricos).
+   · Dentro de un Take (ventana de conversación): marcador sellado arriba y, en cada comentario,
+     con quién iba quien lo escribe (ae_take_comment_sides).
 
-   Los escudos salen de los mismos catálogos que la quiniela: NFL_TEAMS (nfl-teams.js)
-   y cam_football_teams. Si un escudo no carga, queda la abreviatura del equipo. */
+   Los escudos salen de los mismos catálogos que la quiniela: NFL_TEAMS (nfl-teams.js) y
+   cam_football_teams. Si un escudo no carga, queda la abreviatura del equipo. */
 (() => {
   'use strict';
   if (window.camTakesVitrina) return;
 
-  // Laurel (Laureles), columna rota (Columnas caídas) y templo (La Hemeroteca): dibujos de la casa.
+  // Laurel y columna rota: van de fondo en el marcador sellado, dentro de un Take.
   const ART_WREATH = '<path d="M60 108C30 104 8 78 16 26" fill="none" stroke="currentColor" stroke-width="2"></path><ellipse cx="52.8" cy="100.9" rx="7.5" ry="2.9" transform="rotate(-125 52.8 100.9)"></ellipse><ellipse cx="49.7" cy="111.4" rx="7.5" ry="2.9" transform="rotate(-201 49.7 111.4)"></ellipse><ellipse cx="45.6" cy="98.0" rx="7.5" ry="2.9" transform="rotate(-115 45.6 98.0)"></ellipse><ellipse cx="40.7" cy="107.8" rx="7.5" ry="2.9" transform="rotate(-191 40.7 107.8)"></ellipse><ellipse cx="39.1" cy="94.0" rx="7.5" ry="2.9" transform="rotate(-105 39.1 94.0)"></ellipse><ellipse cx="32.4" cy="102.7" rx="7.5" ry="2.9" transform="rotate(-181 32.4 102.7)"></ellipse><ellipse cx="33.3" cy="88.7" rx="7.5" ry="2.9" transform="rotate(-94 33.3 88.7)"></ellipse><ellipse cx="25.2" cy="96.1" rx="7.5" ry="2.9" transform="rotate(-170 25.2 96.1)"></ellipse><ellipse cx="28.4" cy="82.1" rx="7.5" ry="2.9" transform="rotate(-83 28.4 82.1)"></ellipse><ellipse cx="19.1" cy="87.9" rx="7.5" ry="2.9" transform="rotate(-159 19.1 87.9)"></ellipse><ellipse cx="24.5" cy="74.2" rx="7.5" ry="2.9" transform="rotate(-73 24.5 74.2)"></ellipse><ellipse cx="14.3" cy="78.2" rx="7.5" ry="2.9" transform="rotate(-149 14.3 78.2)"></ellipse><ellipse cx="21.7" cy="64.7" rx="7.5" ry="2.9" transform="rotate(-64 21.7 64.7)"></ellipse><ellipse cx="10.9" cy="67.1" rx="7.5" ry="2.9" transform="rotate(-140 10.9 67.1)"></ellipse><ellipse cx="20.1" cy="53.7" rx="7.5" ry="2.9" transform="rotate(-56 20.1 53.7)"></ellipse><ellipse cx="9.1" cy="54.5" rx="7.5" ry="2.9" transform="rotate(-132 9.1 54.5)"></ellipse><ellipse cx="20.0" cy="41.1" rx="7.5" ry="2.9" transform="rotate(-49 20.0 41.1)"></ellipse><ellipse cx="9.0" cy="40.6" rx="7.5" ry="2.9" transform="rotate(-125 9.0 40.6)"></ellipse><ellipse cx="16.0" cy="21.0" rx="2.8" ry="7" transform="rotate(18 16.0 21.0)"></ellipse><path d="M60 108C90 104 112 78 104 26" fill="none" stroke="currentColor" stroke-width="2"></path><ellipse cx="70.3" cy="111.4" rx="7.5" ry="2.9" transform="rotate(21 70.3 111.4)"></ellipse><ellipse cx="67.2" cy="100.9" rx="7.5" ry="2.9" transform="rotate(-55 67.2 100.9)"></ellipse><ellipse cx="79.3" cy="107.8" rx="7.5" ry="2.9" transform="rotate(11 79.3 107.8)"></ellipse><ellipse cx="74.4" cy="98.0" rx="7.5" ry="2.9" transform="rotate(-65 74.4 98.0)"></ellipse><ellipse cx="87.6" cy="102.7" rx="7.5" ry="2.9" transform="rotate(1 87.6 102.7)"></ellipse><ellipse cx="80.9" cy="94.0" rx="7.5" ry="2.9" transform="rotate(-75 80.9 94.0)"></ellipse><ellipse cx="94.8" cy="96.1" rx="7.5" ry="2.9" transform="rotate(-10 94.8 96.1)"></ellipse><ellipse cx="86.7" cy="88.7" rx="7.5" ry="2.9" transform="rotate(-86 86.7 88.7)"></ellipse><ellipse cx="100.9" cy="87.9" rx="7.5" ry="2.9" transform="rotate(-21 100.9 87.9)"></ellipse><ellipse cx="91.6" cy="82.1" rx="7.5" ry="2.9" transform="rotate(-97 91.6 82.1)"></ellipse><ellipse cx="105.7" cy="78.2" rx="7.5" ry="2.9" transform="rotate(-31 105.7 78.2)"></ellipse><ellipse cx="95.5" cy="74.2" rx="7.5" ry="2.9" transform="rotate(-107 95.5 74.2)"></ellipse><ellipse cx="109.1" cy="67.1" rx="7.5" ry="2.9" transform="rotate(-40 109.1 67.1)"></ellipse><ellipse cx="98.3" cy="64.7" rx="7.5" ry="2.9" transform="rotate(-116 98.3 64.7)"></ellipse><ellipse cx="110.9" cy="54.5" rx="7.5" ry="2.9" transform="rotate(-48 110.9 54.5)"></ellipse><ellipse cx="99.9" cy="53.7" rx="7.5" ry="2.9" transform="rotate(-124 99.9 53.7)"></ellipse><ellipse cx="111.0" cy="40.6" rx="7.5" ry="2.9" transform="rotate(-55 111.0 40.6)"></ellipse><ellipse cx="100.0" cy="41.1" rx="7.5" ry="2.9" transform="rotate(-131 100.0 41.1)"></ellipse><ellipse cx="104.0" cy="21.0" rx="2.8" ry="7" transform="rotate(-18 104.0 21.0)"></ellipse>';
   const ART_COLUMN = '<path d="M34 14h52v8H34zM40 22h40v6H40z"></path><path d="M44 28v24l7 5 6-5 6 6 7-4 6 3V28"></path><path d="M52 32v18M60 32v16M68 32v18"></path><path d="M43 70l7-3 6 5 7-6 6 4 7-3v37H43z" transform="rotate(4 60 88)"></path><path d="M52 76v26M60 74v28M68 76v26" transform="rotate(4 60 88)"></path><path d="M30 106h60v7H30z"></path><path d="M92 96l11-3 3 10-11 3z"></path>';
-  const ART_TEMPLE = '<path d="M20 38L100 8l80 30z"></path><path d="M88 28h24"></path><path d="M24 38h152v12H24z"></path><path d="M34 50h18v44H34z"></path><path d="M40 54v36M46 54v36"></path><path d="M70 50h18v44H70z"></path><path d="M76 54v36M82 54v36"></path><path d="M106 50h18v44H106z"></path><path d="M112 54v36M118 54v36"></path><path d="M142 50h18v44H142z"></path><path d="M148 54v36M154 54v36"></path><path d="M22 94h156v7H22zM14 101h172v7H14z"></path>';
 
   const client = () => { try { return typeof db !== 'undefined' && db ? db : null; } catch { return null; } };
   const isAdmin = () => { try { return typeof currentAdmin !== 'undefined' && Boolean(currentAdmin); } catch { return false; } };
@@ -44,8 +45,6 @@
     debate: '<path d="M15 9.5a6 6 0 0 1-8.7 5.4L3 16l1-3.2A6 6 0 1 1 15 9.5z"/><path d="M17.5 8.6A5.5 5.5 0 0 1 20 17.4l.9 2.9-3-1A5.5 5.5 0 0 1 10 18.3"/>',
     laurel: '<path d="M7 20c-3-3-4-8-2-12M17 20c3-3 4-8 2-12M5.5 14c1.5 0 2.5 1 3 2M4.6 10c1.5 0 2.6.8 3 2M18.5 14c-1.5 0-2.5 1-3 2M19.4 10c-1.5 0-2.6.8-3 2"/>',
     column: '<path d="M6 4h12M7 7h10M8 7v5l3 1.5-3 1.5v4M16 7v12M6 21h12"/>',
-    hourglass: '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>',
-    scale: '<path d="M12 4v16M7 20h10M4 7h16M7 7l-3 6a3 3 0 0 0 6 0zM17 7l-3 6a3 3 0 0 0 6 0z"/>',
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3.5 4M16 6h3a3 3 0 0 1-3.5 4M12 13v4M8 20h8M9.5 17h5"/>',
     goal: '<path d="M3 18V7h18v11M3 7l3 3h12l3-3M6 10v8M18 10v8M10 10v8M14 10v8M6 14h12"/>',
     shirt: '<path d="M8.5 4L4 6.5l2 4 2-1V20h8V9.5l2 1 2-4L15.5 4c-.5 1.6-1.8 2.5-3.5 2.5S9 5.6 8.5 4z"/>',
@@ -53,8 +52,9 @@
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     dots: '<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
-    nfl: '<ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-40 12 12)"/><path d="M9.6 14.4l4.8-4.8M10.4 11.2l2.4 2.4M11.8 9.8l2.4 2.4"/>',
-    ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/>'
+next: '<path d="M9 5l7 7-7 7"/>',
+    nfl: '<path d="M4.5 19.5C3 13 5 8 8.5 5.5S17 3 19.5 4.5C21 11 19 16 15.5 18.5S7 21 4.5 19.5zM9 15l6-6M10 11.5l2.5 2.5M12 9.5l2.5 2.5"/>',
+    ball: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.3l3.5 2.6-1.3 4.1H9.8l-1.3-4.1zM12 8.3V3.6M15.5 10.9l4.5-1.5M14.2 15l2.8 3.8M9.8 15L7 18.8M8.5 10.9L4 9.4"/>'
   };
   const icon = (name, cls, size) => { const n = art(I[name], '0 0 24 24', cls || 'cam-tkv-icon'); if (size) n.style.setProperty('--icon', size + 'px'); return n; };
 
@@ -307,14 +307,6 @@
     for (let i = 0; i < total; i++) dots.append(make('span', i < up ? 'is-on' : null));
     return dots;
   }
-  function stampFor(kind, t, ctx) {
-    if (kind === 'hit') return make('span', 'cam-tkv-stamp is-hit', 'Se cumplió');
-    if (kind === 'miss') return make('span', 'cam-tkv-stamp is-miss', 'No se cumplió');
-    const d = ctx.decides(t);
-    if (kind === 'open' && d) return make('span', 'cam-tkv-stamp is-open', 'Se decide el ' + DAYS[d.getDay()].toLowerCase() + ' ' + d.getDate());
-    if (kind === 'waiting') return make('span', 'cam-tkv-stamp is-wait', 'Falta veredicto');
-    return null;
-  }
   function plaque(t, kind, ctx, big, crestSize) {
     const v = ctx.verdictOf(t);
     const m = matchup(t, v);
@@ -354,60 +346,252 @@
     }
     return box;
   }
-  function voteLine(t, kind, ctx) {
-    const { up, down } = ctx.votes(t);
-    const total = up + down;
-    const pct = total ? Math.round(100 * up / total) : null;
-    let text;
-    if (!total) text = 'Sin votos aún';
-    else if (kind === 'hit') text = (up * 2 <= total ? 'Solo ' : '') + up + ' de ' + total + (up === 1 ? ' le creyó' : ' le creyeron');
-    else if (kind === 'miss') text = up + ' de ' + total + (up === 1 ? ' lo creía' : ' lo creían');
-    else text = 'El ' + pct + ' % cree que pasa';
-    const wrap = make('div', 'cam-tkv-votes');
-    const dots = voteDots(up, total);
-    if (dots) wrap.append(dots);
-    wrap.append(make('span', 'cam-tkv-votes-text', text));
-    return wrap;
+  // ---------- Piezas de la página ----------
+  const pctText = (up, total) => Math.round(100 * up / total) + ' %';
+  const authorOf = t => '@' + (t.author || 'aficionado');
+  function votesText(t, kind, ctx) {
+    const { up, down } = ctx.votes(t), total = up + down;
+    if (kind === 'hit') return total ? (up * 2 <= total ? 'solo ' : '') + up + ' de ' + total + (up === 1 ? ' le creyó' : ' le creyeron') : 'nadie votó';
+    if (kind === 'miss') return total ? up + ' de ' + total + (up === 1 ? ' lo creía' : ' lo creían') : 'nadie votó';
+    return total ? pctText(up, total) + (kind === 'wait' ? ' cree que pasó' : ' cree que pasa') : 'sin votos';
   }
-  // Tarjeta de las filas (21 dic 2026, más baja): escudos de 40 px, título en 2 líneas, sin el
-  // extracto y la liga junto al autor solo si la cabeza no la dice ya.
-  function card(t, kind, ctx) {
-    const card = make('article', 'cam-tkv-card is-' + kind);
-    const stamp = stampFor(kind, t, ctx);
-    if (stamp) card.append(stamp);
-    const head = plaque(t, kind, ctx, false, 40);
-    card.append(head);
-    const body = make('div', 'cam-tkv-body');
-    const by = make('div', 'cam-tkv-by');
-    const avatar = make('span', 'cam-tkv-avatar', (t.author || '?').charAt(0).toUpperCase());
-    avatar.setAttribute('aria-hidden', 'true');
-    by.append(avatar, make('span', 'cam-tkv-author', '@' + (t.author || 'aficionado')));
-    if (!head.querySelector('.cam-tkv-solo')) by.append(make('span', 'cam-tkv-league', '· ' + ctx.league(t)));
-    const title = make('button', 'cam-tkv-title');
-    title.type = 'button';
-    title.append(make('span', 'cam-tkv-title-text', shortTitle(t)));
-    title.setAttribute('aria-label', 'Abrir Take y conversación: ' + (t.title || 'Take'));
-    title.addEventListener('click', () => ctx.openTake(t));
-    body.append(by, title, make('span', 'cam-tkv-grow'), voteLine(t, kind, ctx));
-    const foot = make('div', 'cam-tkv-foot');
+  // Escudo · marcador · escudo. Sin marcador de dos equipos, el texto del sello.
+  function scoreRow(t, ctx) {
+    const v = ctx.verdictOf(t), m = matchup(t, v);
+    if (m.hs == null || !m.home || !m.away) return v?.score ? make('p', 'cam-tkv-result is-text', v.score) : null;
+    const side = team => { const s = make('span', 'cam-tkv-side'); s.append(crest(team, 48), make('span', 'cam-tkv-team', team.name)); return s; };
+    const row = make('div', 'cam-tkv-result');
+    row.setAttribute('role', 'img');
+    row.setAttribute('aria-label', m.home.name + ' ' + m.hs + ', ' + m.away.name + ' ' + m.as);
+    row.append(side(m.home), make('strong', 'cam-tkv-score', m.hs + ' – ' + m.as), side(m.away));
+    return row;
+  }
+  function openButton(t, cls, text, ctx, options) {
+    const b = make('button', cls, text);
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Abrir Take y conversación: ' + (t.title || 'Take'));
+    b.addEventListener('click', () => ctx.openTake(t, options));
+    return b;
+  }
+  // Pestañas sobre la banda azul.
+  function tabs(label, items, current, onPick) {
+    const row = make('div', 'cam-tk-tabs');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label);
+    for (const [key, text] of items) {
+      const b = make('button', null, text);
+      b.type = 'button';
+      b.dataset.key = key;
+      b.setAttribute('aria-pressed', String(key === current));
+      b.addEventListener('click', () => { if (key !== current) onPick(key); });
+      row.append(b);
+    }
+    return row;
+  }
+  // Cambia un bloque por su versión nueva sin repintar la página; el foco vuelve al mismo control.
+  function swap(old, fresh, focus) {
+    if (!old.isConnected) return;
+    if (fresh) old.replaceWith(fresh); else old.remove();
+    if (focus) fresh?.querySelector(focus)?.focus({ preventScroll: true });
+  }
+
+  // ---------- «Ya se decidieron»: Laureles y Columnas caídas ----------
+  let decidedTab = 'hit';
+  const DECIDED = { hit: ['Laureles', 'Nadie le creyó y pasó.'], miss: ['Columnas caídas', 'Todos lo creían y no pasó.'] };
+  function decided(ctx) {
+    ensureTeams(ctx.rerender);
+    const sealed = ctx.takes.filter(t => ctx.inSport(t) && ctx.status(t) === 'sealed');
+    const pct = t => { const { up, down } = ctx.votes(t); return up + down ? up / (up + down) : null; };
+    const lists = {
+      hit: sealed.filter(t => ctx.verdictOf(t).outcome === 'hit' && (pct(t) ?? 0) < .5).sort((a, b) => (pct(a) ?? .5) - (pct(b) ?? .5)).slice(0, 3),
+      miss: sealed.filter(t => ctx.verdictOf(t).outcome === 'miss' && (pct(t) ?? 0) >= .5).sort((a, b) => (pct(b) ?? .5) - (pct(a) ?? .5)).slice(0, 3)
+    };
+    const kinds = ['hit', 'miss'].filter(k => lists[k].length);
+    if (!kinds.length) return null;
+    const kind = kinds.includes(decidedTab) ? decidedTab : kinds[0];
+    countFor([...lists.hit, ...lists.miss], ctx);
+    const box = make('section', 'cam-tkv-decided is-' + kind);
+    box.setAttribute('aria-labelledby', 'camTkvDecided');
+    const ticket = make('article', 'cam-tk-ticket');
+    const list = make('div', 'cam-tkv-decided-list');
+    list.append(make('p', 'cam-tkv-lead', DECIDED[kind][1]));
+    for (const t of lists[kind]) list.append(decidedItem(t, kind, ctx));
+    ticket.append(tabs('Cómo terminaron', kinds.map(k => [k, DECIDED[k][0]]), kind, key => {
+      decidedTab = key;
+      swap(box, decided(ctx), '.cam-tk-tabs [aria-pressed="true"]');
+    }), list);
+    box.append(ctx.heading('Ya se decidieron', 'camTkvDecided', 'Ver todos', () => ctx.openHemeroteca({ st: kind })), ticket);
+    return box;
+  }
+  function decidedItem(t, kind, ctx) {
+    const item = make('div', 'cam-tkv-item-sealed');
+    const score = scoreRow(t, ctx);
+    if (score) item.append(score);
+    item.append(openButton(t, 'cam-tkv-title', shortTitle(t), ctx));
+    const { up, down } = ctx.votes(t);
+    const votes = make('div', 'cam-tkv-votes');
+    const dots = voteDots(up, up + down);
+    if (dots) votes.append(dots);
+    const text = votesText(t, kind, ctx);
+    votes.append(make('span', 'cam-tkv-votes-text', text.charAt(0).toUpperCase() + text.slice(1)));
+    item.append(votes);
     const n = ctx.replies.get(String(t.id)) || 0;
-    const count = make('span', 'cam-tkv-count');
-    count.append(icon('comment'));
-    if (n) count.append(make('span', null, n));
-    count.setAttribute('aria-label', n + (n === 1 ? ' comentario' : ' comentarios'));
-    const sealed = kind === 'hit' || kind === 'miss';
-    const cta = make('button', 'cam-tkv-cta', n ? 'Leer y comentar ›' : sealed ? '¿Lo viste venir? Comenta ›' : 'Sé el primero en comentar ›');
-    cta.type = 'button';
-    cta.addEventListener('click', () => ctx.openTake(t, { focusComposer: !n }));
-    foot.append(count, cta);
-    if (isAdmin()) foot.append(adminMenu(t, sealed, ctx));
-    body.append(foot);
-    card.append(body);
-    return card;
+    const foot = make('div', 'cam-tkv-foot');
+    foot.append(make('span', 'cam-tkv-by', authorOf(t) + ' · ' + ctx.league(t)),
+      openButton(t, 'cam-tk-link cam-tkv-cta', n ? n + (n === 1 ? ' comentario ›' : ' comentarios ›') : 'Comentar ›', ctx, { focusComposer: !n }));
+    if (isAdmin()) foot.append(adminMenu(t, true, ctx));
+    item.append(foot);
+    return item;
+  }
+
+  // ---------- El estante de la Hemeroteca (23 dic 2026) ----------
+  // Cada libro es un Take que se puede cumplir o no. Los de debate (sin fecha ni temporada) no tienen
+  // libro: están en la lista. El orden mezcla lo decidido con lo que se juega, para que se vea todo.
+  const shelf = { id: null, st: '', x: 0 };
+  const SHELF_MAX = 48;
+  const FUTURE_VERB = /^(.+?)\s+(?:no\s+)?(?:se\s+)?(?:(?:va|van)\s+a\s+\p{L}+|\p{L}+r(?:á|án))(?=[^\p{L}]|$)/u;
+  // El nombre del lomo: de quién habla el Take («Un portero mexicano de 23 años o menos» → «Portero mexicano»).
+  function spineName(t) {
+    const title = shortTitle(t);
+    const found = FUTURE_VERB.exec(title);
+    let name = found ? found[1].split(',').pop().trim() : '';
+    if (!name) {
+      if (title.length <= 18) name = title;
+      else name = scan(title, indexFor(t))[0]?.name || /^\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}.'’-]*)*/u.exec(title)?.[0] || title;
+    }
+    name = name.replace(/^(?:el|la|los|las|un|una)\s+/i, '');
+    if (name.length > 18) name = name.split(/\s+(?:de|del|que|con|sin|en|para|por|y|o)\s+/i)[0];
+    while (name.length > 18 && name.includes(' ')) name = name.slice(0, name.lastIndexOf(' '));
+    if (name.length > 18) name = name.slice(0, 17) + '…';
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+  function shelfOrder(rows, ctx) {
+    const total = t => { const { up, down } = ctx.votes(t); return up + down; };
+    const time = t => ctx.decides(t)?.getTime() ?? null;
+    const of = key => rows.filter(([, s]) => s === key);
+    const latest = (a, b) => (time(b[0]) ?? 0) - (time(a[0]) ?? 0);
+    const hits = of('hit').sort(latest), misses = of('miss').sort(latest), waits = of('wait').sort(latest);
+    // Lo que se juega: primero lo que tiene fecha, después lo más votado; un deporte y otro, por turnos.
+    const soon = (a, b) => (time(a[0]) == null) - (time(b[0]) == null) || (time(a[0]) ?? 0) - (time(b[0]) ?? 0) || total(b[0]) - total(a[0]);
+    const lanes = new Map();
+    for (const row of of('play').sort(soon)) { const k = sportKey(row[0]); if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(row); }
+    const plays = [...waits];
+    for (let i = 0; [...lanes.values()].some(l => i < l.length); i++) for (const lane of lanes.values()) if (lane[i]) plays.push(lane[i]);
+    const out = [];
+    let books = 0;
+    while (books < SHELF_MAX && hits.length + misses.length + plays.length) {
+      const group = [hits.splice(0, 2).map(r => [r]), misses.length ? [misses.splice(0, 3)] : [], plays.splice(0, 6).map(r => [r])].flat();
+      out.push(...group);
+      books += group.reduce((n, g) => n + g.length, 0);
+    }
+    return out;   // cada entrada es un libro de pie o una pila de libros tumbados
+  }
+  const sportKey = t => { const s = String(t.sport || '').toLowerCase(); return s === 'nfl' ? 'nfl' : FOOTBALL_SPORTS.has(s) ? 'futbol' : 'otros'; };
+  const SPORT_ICON = { nfl: 'nfl', futbol: 'ball', otros: 'trophy' };
+  function book(t, st, ctx, onPick) {
+    const name = spineName(t), sport = sportKey(t), { up, down } = ctx.votes(t);
+    const b = make('button', 'cam-tkv-book is-' + st + ' is-' + sport);
+    b.type = 'button';
+    b.dataset.take = String(t.id);
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', STATE_LABEL[st] + ': ' + (t.title || 'Take'));
+    if (name.length > 14) b.classList.add('is-long');
+    if (st !== 'miss') {
+      const letter = name.length > 14 ? 15 : 17;
+      b.style.setProperty('--book-h', Math.min(212, Math.max(156 + Math.min(up + down, 13) * 4, Math.round(76 + name.length * letter * .54))) + 'px');
+      b.style.setProperty('--book-w', 46 + (name.length % 3) * 4 + 'px');
+    } else b.style.setProperty('--book-l', Math.max(128, Math.round(66 + name.length * 9.2)) + 'px');
+    b.append(make('span', 'cam-tkv-book-name', name), icon(SPORT_ICON[sport], 'cam-tkv-icon', 18));
+    b.addEventListener('click', () => onPick(t));
+    return b;
+  }
+  function shelfDetail(box, t, st, ctx) {
+    box.className = 'cam-tkv-shelf-read is-' + st;
+    const m = matchup(t, ctx.verdictOf(t)), d = ctx.decides(t);
+    const until = st === 'play' && d ? ' hasta el ' + d.getDate() + ' ' + MONTHS[d.getMonth()].toLowerCase() : '';
+    const foot = make('div', 'cam-tkv-foot');
+    foot.append(make('span', 'cam-tkv-by', [authorOf(t), ctx.league(t), m.hs != null ? 'terminó ' + m.hs + '–' + m.as : ''].filter(Boolean).join(' · ')), openButton(t, 'cam-tk-link', 'Leer ›', ctx));
+    box.replaceChildren(make('h3', 'cam-tkv-shelf-title', shortTitle(t)), make('p', 'cam-tkv-shelf-state', STATE_LABEL[st] + until + ' · ' + votesText(t, st, ctx)), foot);
+  }
+  // rows: [Take, estado]. st: el filtro puesto ('' = todos). onFilter cambia el filtro. first: qué libro sale abierto.
+  function shelfBlock(ctx, rows, st, onFilter, first) {
+    const box = make('div', 'cam-tkv-shelf');
+    const all = rows.filter(([, s]) => s !== 'debate');
+    const count = key => all.filter(([, s]) => s === key).length;
+    const groups = shelfOrder(st ? all.filter(([, s]) => s === st) : all, ctx);
+    const flat = groups.flat();
+    const track = make('div', 'cam-tkv-shelf-track');
+    track.setAttribute('role', 'group');
+    track.setAttribute('aria-label', 'El estante: cada libro es un Take');
+    track.setAttribute('data-cam-no-swipe', '');
+    const read = make('div', 'cam-tkv-shelf-read');
+    const pick = t => {
+      const row = flat.find(([x]) => x === t);
+      if (!row) return;
+      shelf.id = String(t.id);
+      track.querySelectorAll('.cam-tkv-book').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.take === shelf.id)));
+      shelfDetail(read, t, row[1], ctx);
+    };
+    for (const group of groups) {
+      if (group[0][1] !== 'miss') { track.append(book(group[0][0], group[0][1], ctx, pick)); continue; }
+      const pile = make('div', 'cam-tkv-pile');
+      for (const [t, s] of group) pile.append(book(t, s, ctx, pick));
+      track.append(pile);
+    }
+    track.addEventListener('scroll', () => { shelf.x = track.scrollLeft; }, { passive: true });
+    if (shelf.x) queueMicrotask(() => { track.scrollLeft = shelf.x; });
+    const plank = make('div', 'cam-tkv-plank');
+    plank.setAttribute('aria-hidden', 'true');
+    const keys = make('div', 'cam-tkv-keys');
+    keys.setAttribute('role', 'group');
+    keys.setAttribute('aria-label', 'Cómo terminó: toca para filtrar');
+    const hits = count('hit');
+    for (const [key, text] of [['hit', hits === 1 ? 'se cumplió' : 'se cumplieron'], ['miss', 'no'], ['play', 'en juego'], ['wait', 'sin veredicto']]) {
+      const n = count(key);
+      if (key === 'wait' && !n) continue;
+      const b = make('button', 'cam-tkv-key is-' + key);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(st === key));
+      const mark = make('span', 'cam-tkv-key-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      b.append(mark, make('span', null, n + ' ' + text));
+      b.addEventListener('click', () => { shelf.id = null; shelf.x = 0; onFilter(st === key ? '' : key); });
+      keys.append(b);
+    }
+    const arrows = make('div', 'cam-tkv-shelf-go');
+    for (const [step, label, name] of [[-1, 'Libros anteriores', 'back'], [1, 'Más libros', 'next']]) {
+      const b = make('button', 'cam-tkv-arrow');
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.append(icon(name, 'cam-tkv-icon', 18));
+      b.addEventListener('click', () => { track.scrollLeft += step * track.clientWidth * .7; });
+      arrows.append(b);
+    }
+    keys.append(arrows);
+    box.append(track, plank, keys);
+    if (flat.length) {
+      box.append(read);
+      pick((flat.find(([t]) => String(t.id) === shelf.id) || flat.find(([, s]) => s === first) || flat[0])[0]);
+    } else {
+      track.classList.add('is-empty');
+      track.append(make('p', 'cam-tkv-shelf-empty', 'Aquí todavía no hay ningún Take.'));
+    }
+    return box;
+  }
+  const withStates = (takes, ctx) => takes.map(t => [t, stateOf(t, ctx)]);
+  // La entrada en la página de Takes.
+  function entry(ctx) {
+    const rows = withStates(ctx.takes.filter(ctx.inSport), ctx);
+    if (!rows.some(([, s]) => s !== 'debate')) return null;
+    const box = make('section', 'cam-tkv-entry');
+    box.setAttribute('aria-labelledby', 'camTkvEntryTitle');
+    box.append(ctx.heading('La Hemeroteca', 'camTkvEntryTitle', 'Ver todos', () => ctx.openHemeroteca({})), make('p', 'cam-tkv-sub', 'Todo lo que se dijo, y cómo terminó'),
+      shelfBlock(ctx, rows, shelf.st, key => { shelf.st = key; swap(box, entry(ctx), key ? '.cam-tkv-key.is-' + key : '.cam-tkv-key'); }, 'play'));
+    return box;
   }
 
   // ---------- «Se está debatiendo»: lo último que se dijo en la conversación ----------
-  // Cada tarjeta enseña el comentario más reciente, quién lo dijo y con quién iba
+  // El comentario más reciente de cada Take, quién lo dijo y con quién iba
   // (ae_take_comment_thread y ae_take_comment_sides, las mismas de la conversación).
   const talks = new Map();
   function loadTalks(items, ctx) {
@@ -432,158 +616,65 @@
       }
     })).then(() => ctx.rerender());
   }
-  function miniMatch(t, ctx) {
-    const m = matchup(t, ctx.verdictOf(t));
-    const box = make('span', 'cam-tkv-mini');
-    box.setAttribute('aria-hidden', 'true');
-    if (m.home && m.away) box.append(crest(m.home, 30, 'is-mini'), crest(m.away, 30, 'is-mini'));
-    else if (m.home) box.append(crest(m.home, 30, 'is-mini'));
-    else box.append(icon(t.sport === 'nfl' ? 'nfl' : FOOTBALL_SPORTS.has(String(t.sport || '').toLowerCase()) ? 'ball' : 'debate', 'cam-tkv-mini-icon'));
-    return box;
-  }
-  function talkCard(t, ctx) {
-    const id = String(t.id);
-    const talk = talks.get(id) || { loading: true };
-    const card = make('article', 'cam-tkv-card is-talk');
-    const about = make('button', 'cam-tkv-talk-about');
-    about.type = 'button';
-    about.setAttribute('aria-label', 'Abrir Take y conversación: ' + (t.title || 'Take'));
-    about.append(miniMatch(t, ctx), make('span', 'cam-tkv-talk-take', shortTitle(t)));
-    about.addEventListener('click', () => ctx.openTake(t));
-    card.append(about);
-    const say = make('button', 'cam-tkv-talk-say');
-    say.type = 'button';
-    say.addEventListener('click', () => ctx.openTake(t));
-    const c = talk.comment;
-    if (c) {
-      const text = String(c.body).replace(/\s+/g, ' ').trim();
-      say.append(make('span', 'cam-tkv-talk-quote', '«' + (text.length > 170 ? text.slice(0, 167).trimEnd() + '…' : text) + '»'));
-      const who = make('span', 'cam-tkv-talk-who');
-      const avatar = make('span', 'cam-tkv-avatar', String(c.author || '?').charAt(0).toUpperCase());
-      avatar.setAttribute('aria-hidden', 'true');
-      who.append(avatar, make('span', 'cam-tkv-author', '@' + (c.author || 'aficionado')));
-      // Lo que recuerda algo ya visto no lleva «iba con…»: ahí no se apostaba nada.
-      if (ctx.status(t) !== 'memory' && (talk.side === 1 || talk.side === -1)) who.append(make('span', 'cam-tkv-sidepill ' + (talk.side === 1 ? 'is-yes' : 'is-no'), talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
-      say.append(who);
-      say.setAttribute('aria-label', 'Leer la conversación: @' + (c.author || 'aficionado') + ' dijo ' + text.slice(0, 120));
-    } else if (talk.loading) {
-      say.classList.add('is-loading');
-      say.setAttribute('aria-label', 'Leer la conversación');
-      say.append(make('span', 'cam-tkv-talk-line'), make('span', 'cam-tkv-talk-line is-short'));
-    } else {
-      say.append(make('span', 'cam-tkv-talk-quote', excerpt(t) ? '«' + excerpt(t) + '»' : 'La conversación está abierta.'));
-    }
-    card.append(say, make('span', 'cam-tkv-grow'));
-    const foot = make('div', 'cam-tkv-foot');
-    const n = ctx.replies.get(id) || 0;
-    const count = make('span', 'cam-tkv-count');
-    count.append(icon('comment'));
-    if (n) count.append(make('span', null, n === 1 ? '1 comentario' : n + ' comentarios'));
-    const cta = make('button', 'cam-tkv-cta', 'Responder ›');
-    cta.type = 'button';
-    cta.addEventListener('click', () => ctx.openTake(t, { focusComposer: true }));
-    foot.append(count, cta);
-    if (isAdmin()) foot.append(adminMenu(t, false, ctx));
-    card.append(foot);
-    return card;
-  }
-  function banner(kind, title, sub, ctx) {
-    const head = make('div', 'cam-tkv-banner is-' + kind);
-    const badge = icon(kind === 'hit' ? 'laurel' : kind === 'miss' ? 'column' : 'debate', 'cam-tkv-badge');
-    const words = make('div', 'cam-tkv-banner-text');
-    const h = make('h2', 'cam-tkv-banner-title', title);
-    h.id = 'camTkv-' + kind;
-    words.append(h, make('span', 'cam-tkv-banner-sub', sub));
-    const all = make('button', 'cam-tkv-all', 'Ver todos ›');
-    all.type = 'button';
-    all.setAttribute('aria-label', 'Ver todos en la Hemeroteca: ' + title);
-    all.addEventListener('click', () => ctx.openHemeroteca({ st: kind === 'open' ? 'play' : kind }));
-    head.append(badge, words, all);
-    return head;
-  }
-  function row(kind, title, sub, items, ctx) {
-    if (!items.length) return null;
-    const box = make('section', 'cam-tkv-row is-' + kind);
-    box.setAttribute('aria-labelledby', 'camTkv-' + kind);
-    const track = make('div', 'cam-tkv-track');
-    track.setAttribute('role', 'list');
-    for (const t of items) {
-      const item = make('div', 'cam-tkv-slot');
-      item.setAttribute('role', 'listitem');
-      item.append(kind === 'open' ? talkCard(t, ctx) : card(t, kind, ctx));
-      track.append(item);
-    }
-    box.append(banner(kind, title, sub, ctx), track);
-    return box;
-  }
-
-  // ---------- Página Takes: filas y entrada a la Hemeroteca ----------
-  function rows(ctx) {
-    ensureTeams(ctx.rerender);
-    const takes = ctx.takes.filter(ctx.inSport);
-    const sealed = takes.filter(t => ctx.status(t) === 'sealed');
-    const pct = t => { const { up, down } = ctx.votes(t); return up + down ? up / (up + down) : null; };
-    const laurels = sealed.filter(t => ctx.verdictOf(t).outcome === 'hit' && (pct(t) ?? 0) < .5).sort((a, b) => (pct(a) ?? .5) - (pct(b) ?? .5)).slice(0, 6);
-    const fallen = sealed.filter(t => ctx.verdictOf(t).outcome === 'miss' && (pct(t) ?? 0) >= .5).sort((a, b) => (pct(b) ?? .5) - (pct(a) ?? .5)).slice(0, 6);
-    const open = takes.filter(t => ctx.status(t) === 'open');
-    countFor([...open, ...laurels, ...fallen], ctx);
-    return [
-      row('hit', 'Laureles', 'nadie le creyó y pasó', laurels, ctx),
-      row('miss', 'Columnas caídas', 'todos lo creían y no pasó', fallen, ctx)
-    ].filter(Boolean);
-  }
-  // «Se está debatiendo» va al final de la página de Takes (21 dic 2026, pedido de Eduard).
+  // Un debate a la vez: el Take, lo último que se dijo, quién y con quién iba.
+  let talkAt = 0;
   function debates(ctx) {
     const takes = ctx.takes.filter(ctx.inSport);
     const open = takes.filter(t => ['open', 'memory'].includes(ctx.status(t)));
     countFor(open, ctx);
     const time = t => ctx.decides(t)?.getTime() ?? Infinity;
-    const debate = open.filter(t => (ctx.replies.get(String(t.id)) || 0) > 0)
-      .sort((a, b) => (ctx.replies.get(String(b.id)) || 0) - (ctx.replies.get(String(a.id)) || 0) || time(a) - time(b)).slice(0, 4);
-    loadTalks(debate, ctx);
-    return row('open', 'Se está debatiendo', 'los más comentados', debate, ctx);
-  }
-  function entry(ctx) {
-    const takes = ctx.takes.filter(ctx.inSport);
-    let hit = 0, miss = 0, play = 0;
-    // Las mismas cuentas que las cifras de la Hemeroteca.
-    for (const t of takes) {
-      const s = stateOf(t, ctx);
-      if (s === 'hit') hit++; else if (s === 'miss') miss++; else if (s === 'play') play++;
-    }
-    const box = make('section', 'cam-tkv-entry');
-    box.setAttribute('aria-labelledby', 'camTkvEntryTitle');
-    box.append(art(ART_TEMPLE, '0 0 200 120', 'cam-tkv-temple', { sw: 2.2 }));
-    box.append(make('p', 'cam-tkv-kicker', 'La Hemeroteca'));
-    const h = make('h2', 'cam-tkv-entry-title', 'Todo lo que se dijo, y cómo terminó.');
-    h.id = 'camTkvEntryTitle';
-    box.append(h);
-    const stats = make('div', 'cam-tkv-entry-stats');
-    for (const [n, label, cls] of [[hit, hit === 1 ? 'se cumplió' : 'se cumplieron', 'is-hit'], [miss, 'no', 'is-miss'], [play, 'en juego', 'is-open']]) {
-      const s = make('div', 'cam-tkv-entry-stat ' + cls);
-      s.append(make('strong', null, n), make('span', null, label));
-      stats.append(s);
-    }
-    // El veredicto (antes un bloque suelto bajo el mazo): cuántas veces acertó la mayoría.
-    const counted = takes.filter(t => {
-      if (ctx.status(t) !== 'sealed') return false;
-      const { up, down } = ctx.votes(t);
-      return up !== down;
-    });
-    const right = counted.filter(t => { const { up, down } = ctx.votes(t); return (up > down) === (ctx.verdictOf(t).outcome === 'hit'); }).length;
-    const note = counted.length ? make('p', 'cam-tkv-entry-note') : null;
-    if (note) note.append('La mayoría acertó ', make('b', null, right + ' de ' + counted.length), right === counted.length ? '. ¿Te atreves a llevarle la contraria?' : '. Por eso vale la pena decirlo antes que nadie.');
-    const go = make('button', 'cam-tkv-entry-go', 'Abrir la Hemeroteca ›');
-    go.type = 'button';
-    go.addEventListener('click', () => ctx.openHemeroteca({}));
-    box.append(stats);
-    if (note) box.append(note);
-    box.append(go);
+    const replies = t => ctx.replies.get(String(t.id)) || 0;
+    const list = open.filter(t => replies(t) > 0)
+      .sort((a, b) => replies(b) - replies(a) || (time(a) === time(b) ? 0 : time(a) - time(b))).slice(0, 4);
+    if (!list.length) return null;
+    loadTalks(list, ctx);
+    if (talkAt >= list.length) talkAt = 0;
+    const t = list[talkAt], n = replies(t);
+    const box = make('section', 'cam-tkv-talks');
+    box.setAttribute('aria-labelledby', 'camTkvTalks');
+    const ticket = make('article', 'cam-tk-ticket');
+    const body = make('div', 'cam-tkv-talk');
+    body.append(openButton(t, 'cam-tkv-talk-take', shortTitle(t), ctx));
+    const talk = talks.get(String(t.id)) || { loading: true }, c = talk.comment;
+    const say = make('button', 'cam-tkv-talk-say');
+    say.type = 'button';
+    say.setAttribute('aria-label', 'Leer la conversación');
+    say.addEventListener('click', () => ctx.openTake(t));
+    if (c) {
+      const text = String(c.body).replace(/\s+/g, ' ').trim();
+      say.append(make('span', 'cam-tkv-talk-quote', '«' + (text.length > 170 ? text.slice(0, 167).trimEnd() + '…' : text) + '»'));
+      const who = make('span', 'cam-tkv-talk-who');
+      who.append(make('strong', null, '@' + (c.author || 'aficionado')));
+      // Lo que recuerda algo ya visto no lleva «iba con…»: ahí no se apostaba nada.
+      if (ctx.status(t) !== 'memory' && (talk.side === 1 || talk.side === -1)) who.append(' ' + (talk.side === 1 ? 'iba con Va a pasar' : 'iba con No va a pasar'));
+      say.append(who);
+      say.setAttribute('aria-label', 'Leer la conversación: @' + (c.author || 'aficionado') + ' dijo ' + text.slice(0, 120));
+    } else if (talk.loading) {
+      say.classList.add('is-loading');
+      say.append(make('span', 'cam-tkv-talk-line'), make('span', 'cam-tkv-talk-line is-short'));
+    } else say.append(make('span', 'cam-tkv-talk-quote', excerpt(t) ? '«' + excerpt(t) + '»' : 'La conversación está abierta.'));
+    body.append(say);
+    const foot = make('div', 'cam-tkv-foot is-ruled');
+    const go = (step, label, name) => {
+      const b = make('button', 'cam-tkv-arrow is-' + name);
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.append(icon(name, 'cam-tkv-icon', 18));
+      b.addEventListener('click', () => { talkAt = (talkAt + step + list.length) % list.length; swap(box, debates(ctx), '.cam-tkv-arrow.is-' + name); });
+      return b;
+    };
+    const pager = make('span', 'cam-tkv-pager-mini');
+    if (list.length > 1) pager.append(make('span', null, (talkAt + 1) + ' de ' + list.length), go(-1, 'Debate anterior', 'back'), go(1, 'Debate siguiente', 'next'));
+    foot.append(pager, openButton(t, 'cam-tk-link cam-tkv-cta', 'Responder ›', ctx, { focusComposer: true }));
+    if (isAdmin()) foot.append(adminMenu(t, false, ctx));
+    body.append(foot);
+    ticket.append(ctx.band(ctx.league(t), n === 1 ? '1 comentario' : n + ' comentarios'), body);
+    box.append(ctx.heading('Se está debatiendo', 'camTkvTalks', 'Ver todos', () => ctx.openHemeroteca({ or: 'com' })), ticket);
     return box;
   }
 
   // ---------- La Hemeroteca ----------
-  const hem = { st: 'todos', ty: 'todos', or: 'rec', q: '', page: 0, focusSearch: false };
+  const hem = { st: 'todos', ty: 'todos', or: 'rec', q: '', page: 0, focus: null };
   const PER_PAGE = 8;
   const historic = { loaded: false, loading: false, data: { nfl: null, football: null } };
   function loadHistoric(ctx) {
@@ -607,67 +698,48 @@
     return SEASON.test(String(t.title || '')) ? 'play' : 'debate';
   }
   const STATE_LABEL = { hit: 'Se cumplió', miss: 'No se cumplió', play: 'En juego', wait: 'Falta veredicto', debate: 'Debate' };
-  function chip(label, on, onClick, iconName) {
-    const b = make('button', 'cam-tkv-chip');
-    b.type = 'button';
-    b.setAttribute('aria-pressed', String(on));
-    if (iconName) b.append(icon(iconName));
-    b.append(make('span', null, label));
-    b.addEventListener('click', onClick);
-    return b;
-  }
-  function group(label, children, cls) {
-    const g = make('div', 'cam-tkv-group' + (cls ? ' ' + cls : ''));
-    const l = make('p', 'cam-tkv-group-label', label);
-    const id = 'camTkvG' + Math.random().toString(36).slice(2, 8);
-    l.id = id;
-    const list = make('div', 'cam-tkv-group-items');
-    list.setAttribute('role', 'group');
-    list.setAttribute('aria-labelledby', id);
-    list.append(...children);
-    g.append(l, list);
-    return g;
-  }
-  function tile(t, st, ctx) {
-    const box = make('span', 'cam-tkv-tile is-' + st);
-    box.setAttribute('aria-hidden', 'true');
-    const v = ctx.verdictOf(t);
-    const d = ctx.decides(t);
-    const m = v?.score ? matchup(t, v) : null;
-    if (m && m.hs != null) {
-      for (const [team, goals] of [[m.home, m.hs], [m.away, m.as]]) {
-        const line = make('span', 'cam-tkv-tile-line');
-        line.append(crest(team, 18, 'is-mini'), make('span', 'cam-tkv-tile-abbr', team.abbr), make('b', null, goals));
-        box.append(line);
-      }
-    } else if (d) {
-      box.append(make('span', 'cam-tkv-tile-small', DAYS[d.getDay()]), make('strong', 'cam-tkv-tile-day', d.getDate()), make('span', 'cam-tkv-tile-small', MONTHS[d.getMonth()]));
-    } else if (st === 'play') {
-      box.append(icon('trophy', 'cam-tkv-tile-icon'), make('span', 'cam-tkv-tile-small', 'Temporada'));
-    } else {
-      box.append(icon('debate', 'cam-tkv-tile-icon'), make('span', 'cam-tkv-tile-small', 'Debate'));
+  const PCT_TEXT = { hit: ' le creyó', miss: ' lo creía', play: ' cree que pasa', wait: ' cree que pasó', debate: ' de acuerdo' };
+  const KINDS = [['quien', 'Quién gana', 'trophy'], ['goles', 'Goles y puntos', 'goal'], ['jugador', 'Jugador', 'shirt'], ['temporada', 'Temporada', 'calendar'], ['debate', 'Debate', 'debate']];
+  // Botones de filtro: los mismos cuadros que en el mazo; con icono, los tipos de Take.
+  function choices(label, items, isOn, onPick, cls) {
+    const row = make('div', cls);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label);
+    for (const [key, text, ic] of items) {
+      const b = make('button', ic ? 'cam-tkv-type' : 'cam-tk-chip');
+      b.type = 'button';
+      b.dataset.key = key;
+      b.setAttribute('aria-pressed', String(isOn(key)));
+      if (ic) b.append(icon(ic, 'cam-tkv-icon', 22), make('span', null, text));
+      else b.textContent = text;
+      b.addEventListener('click', () => onPick(key));
+      row.append(b);
     }
+    return row;
+  }
+  // El cuadro de cada fila: el marcador, la fecha en que se decide o el tipo de Take.
+  function tile(t, st, ctx) {
+    const box = make('span', 'cam-tkv-tile');
+    box.setAttribute('aria-hidden', 'true');
+    const v = ctx.verdictOf(t), d = ctx.decides(t);
+    const m = v?.score ? matchup(t, v) : null;
+    if (m && m.hs != null) box.append(make('strong', 'cam-tkv-tile-score', m.hs + '–' + m.as), make('span', null, 'final'));
+    else if (d) box.append(make('span', null, DAYS[d.getDay()].toLowerCase()), make('strong', 'cam-tkv-tile-day', d.getDate()), make('span', null, MONTHS[d.getMonth()].toLowerCase()));
+    else box.append(icon((KINDS.find(([k]) => k === kindOf(t, d)) || KINDS[4])[2], 'cam-tkv-icon', 26));
     return box;
   }
-  const PCT_TEXT = { hit: ' % le creyó', miss: ' % lo creía', play: ' % cree que pasa', wait: ' % cree que pasó', debate: ' % de acuerdo' };
   function listItem(t, st, ctx) {
     const b = make('button', 'cam-tkv-item is-' + st);
     b.type = 'button';
     b.setAttribute('aria-label', STATE_LABEL[st] + ': ' + (t.title || 'Take') + '. Abrir Take y conversación');
     b.addEventListener('click', () => ctx.openTake(t));
+    const { up, down } = ctx.votes(t), total = up + down;
     const main = make('span', 'cam-tkv-item-main');
-    const top = make('span', 'cam-tkv-item-top');
-    top.append(make('span', 'cam-tkv-pill is-' + st, STATE_LABEL[st]), make('span', 'cam-tkv-item-league', ctx.league(t)));
-    const { up, down } = ctx.votes(t);
-    const total = up + down;
     const meta = make('span', 'cam-tkv-item-meta');
-    const words = make('span', 'cam-tkv-item-words', (total ? Math.round(100 * up / total) + PCT_TEXT[st] : 'sin votos') + ' · @' + (t.author || 'aficionado'));
+    meta.append(make('span', 'cam-tkv-item-by', authorOf(t) + ' · ' + ctx.league(t)));
     const n = ctx.replies.get(String(t.id));
-    const count = make('span', 'cam-tkv-count');
-    count.append(icon('comment'));
-    if (n) count.append(make('span', null, n));
-    meta.append(words, count);
-    main.append(top, make('span', 'cam-tkv-item-title', shortTitle(t)), meta);
+    if (n) { const count = make('span', 'cam-tkv-count'); count.append(icon('comment', 'cam-tkv-icon', 15), make('span', null, n)); meta.append(count); }
+    main.append(make('span', 'cam-tkv-item-title', shortTitle(t)), make('span', 'cam-tkv-item-state', STATE_LABEL[st] + ' · ' + (total ? pctText(up, total) + PCT_TEXT[st] : 'sin votos')), meta);
     b.append(tile(t, st, ctx), main);
     return b;
   }
@@ -686,108 +758,67 @@
     loadHistoric(ctx);
     const box = make('section', 'cam-tkv-salon');
     box.setAttribute('aria-labelledby', 'camTkvSalon');
-    const head = make('div', 'cam-tkv-salon-head');
-    head.append(icon('laurel'));
-    const h = make('h2', 'cam-tkv-kicker', 'El Salón');
-    h.id = 'camTkvSalon';
-    head.append(h);
-    box.append(head);
+    const ticket = make('article', 'cam-tk-ticket');
     const best = laurelOfMonth(ctx, takes);
+    ticket.append(best ? ctx.band('Laurel de ' + best.month, 'El más valiente') : ctx.band('Takes históricos'));
     if (best) {
-      const t = best.t;
-      const b = make('button', 'cam-tkv-laurel');
-      b.type = 'button';
-      b.setAttribute('aria-label', 'Laurel de ' + best.month + ': ' + (t.title || 'Take') + '. Abrir Take');
-      b.addEventListener('click', () => ctx.openTake(t));
-      b.append(make('span', 'cam-tkv-laurel-kicker', 'Laurel de ' + best.month + ' · el más valiente'));
-      const p = plaque(t, 'hit', ctx);
-      p.classList.add('is-flat');
-      b.append(p, make('span', 'cam-tkv-laurel-title', shortTitle(t)));
-      const { up, down } = ctx.votes(t);
-      b.append(make('span', 'cam-tkv-laurel-meta', (up + down ? 'Solo ' + up + ' de ' + (up + down) + (up === 1 ? ' le creyó' : ' le creyeron') : 'Nadie votó') + ' · @' + (t.author || 'aficionado')));
-      box.append(b);
+      const t = best.t, laurel = make('div', 'cam-tkv-laurel');
+      const score = scoreRow(t, ctx), votes = votesText(t, 'hit', ctx);
+      if (score) laurel.append(score);
+      laurel.append(openButton(t, 'cam-tkv-title', shortTitle(t), ctx));
+      const meta = make('p', 'cam-tkv-laurel-meta');
+      meta.append(make('strong', null, votes.charAt(0).toUpperCase() + votes.slice(1)), ' · ' + authorOf(t));
+      laurel.append(meta);
+      ticket.append(laurel);
     }
     const pair = make('div', 'cam-tkv-historic');
-    for (const [sport, label] of [['nfl', 'NFL'], ['football', 'Fútbol']]) {
+    for (const [sport, label] of [['nfl', 'Take histórico de la NFL'], ['football', 'Take histórico de Fútbol']]) {
       const chosen = historic.data[sport];
-      const cell = chosen ? make('button', 'cam-tkv-historic-cell is-chosen') : make('div', 'cam-tkv-historic-cell');
+      const cell = make(chosen ? 'button' : 'div', 'cam-tkv-historic-row' + (chosen ? ' is-chosen' : ''));
+      cell.append(make('strong', null, label), make('span', null, chosen ? shortTitle(chosen) : 'Aún sin elegir'));
       if (chosen) {
         cell.type = 'button';
-        const full = ctx.takes.find(x => String(x.id) === String(chosen.id)) || chosen;
-        cell.addEventListener('click', () => ctx.openTake(full));
+        cell.addEventListener('click', () => ctx.openTake(ctx.takes.find(x => String(x.id) === String(chosen.id)) || chosen));
       }
-      cell.append(icon('column'), make('span', 'cam-tkv-historic-label', 'Take histórico · ' + label),
-        make('span', 'cam-tkv-historic-title', chosen ? shortTitle(chosen) : 'Aún sin elegir'));
       pair.append(cell);
     }
-    box.append(pair, make('p', 'cam-tkv-note', 'El laurel del mes sale solo: el acierto que menos gente creía. Los históricos los eligen los admins.'));
+    ticket.append(pair);
+    box.append(ctx.heading('El Salón', 'camTkvSalon'), ticket, make('p', 'cam-tkv-note', 'El laurel del mes sale solo: el acierto que menos gente creía. Los históricos los eligen los admins.'));
     return box;
   }
   function hemeroteca(ctx) {
     ensureTeams(ctx.rerender);
-    const nodes = [];
-    const top = make('div', 'cam-tkv-hem-top');
+    const change = (patch, focus) => { Object.assign(hem, { page: 0 }, patch); hem.focus = focus || null; ctx.rerender(); };
     const back = make('button', 'cam-tkv-back');
     back.type = 'button';
-    back.append(icon('back'), make('span', null, 'Takes'));
+    back.append(icon('back', 'cam-tkv-icon', 18), make('span', null, 'Takes'));
     back.addEventListener('click', () => ctx.closeHemeroteca());
-    top.append(back);
-    nodes.push(top);
 
-    const hero = make('header', 'cam-tkv-hero');
-    hero.append(art(ART_TEMPLE, '0 0 200 120', 'cam-tkv-temple', { sw: 2.2 }), make('p', 'cam-tkv-kicker', 'Takes históricos'));
-    const h1 = make('h1', 'cam-tkv-hero-title', 'La Hemeroteca');
-    h1.id = 'camTakesTitle';
-    hero.append(h1, make('p', 'cam-tkv-hero-sub', 'Todo lo que se dijo en CAM Sports, y cómo terminó.'));
-    nodes.push(hero);
+    const q = norm(hem.q.replace(/^@/, ''));
+    const about = t => [t.title, t.author, ctx.league(t), t.competition === 'premier' ? 'premier league' : '', ctx.verdictOf(t)?.score].join(' ');
+    const rows = withStates(ctx.takes.filter(ctx.inSport).filter(t => (hem.ty === 'todos' || kindOf(t, ctx.decides(t)) === hem.ty) && (!q || norm(about(t)).includes(q))), ctx);
 
+    const top = make('header', 'cam-tkv-hem');
+    top.append(back, ctx.heading('La Hemeroteca', 'camTakesTitle', null, null, 'h1'), make('p', 'cam-tkv-sub', 'Todo lo que se dijo, y cómo terminó'),
+      shelfBlock(ctx, rows, hem.st === 'todos' ? '' : hem.st, key => change({ st: key || 'todos' }, key ? '.cam-tkv-key.is-' + key : '.cam-tkv-key'), 'hit'));
+
+    const filters = make('div', 'cam-tkv-filters');
     const search = make('label', 'cam-tkv-search');
-    search.append(icon('search'));
     const input = make('input');
     input.type = 'search'; input.id = 'camTkvSearch';
     input.placeholder = 'Busca un equipo, jugador o @usuario';
     input.setAttribute('aria-label', 'Buscar en la Hemeroteca');
     input.autocomplete = 'off';
     input.value = hem.q;
-    input.addEventListener('input', () => { hem.q = input.value; hem.page = 0; hem.focusSearch = true; ctx.rerender(); });
-    search.append(input);
-    nodes.push(search);
+    input.addEventListener('input', () => change({ q: input.value }, '#camTkvSearch'));
+    const glass = make('span', 'cam-tkv-search-go');
+    glass.append(icon('search', 'cam-tkv-icon', 20));
+    search.append(input, glass);
+    filters.append(search,
+      choices('Deporte', [['todo', 'Todo'], ['nfl', 'NFL'], ['futbol', 'Fútbol'], ['otros', 'Otros']], k => ctx.sport === k, k => { hem.page = 0; hem.focus = '.cam-tk-chip[aria-pressed="true"]'; ctx.setSport(k); }, 'cam-tk-chips'),
+      choices('Tipo de Take', KINDS, k => hem.ty === k, k => change({ ty: hem.ty === k ? 'todos' : k }, '.cam-tkv-type[data-key="' + k + '"]'), 'cam-tkv-types'));
 
-    const q = norm(hem.q.replace(/^@/, ''));
-    const base = ctx.takes.filter(ctx.inSport).filter(t => (hem.ty === 'todos' || kindOf(t, ctx.decides(t)) === hem.ty)
-      && (!q || norm([t.title, t.author, ctx.league(t), ctx.verdictOf(t)?.score].join(' ')).includes(q)));
-    const withState = base.map(t => [t, stateOf(t, ctx)]);
-
-    const stats = make('div', 'cam-tkv-stats');
-    for (const [key, label, ic] of [['hit', 'Se cumplieron', 'laurel'], ['miss', 'No se cumplieron', 'column'], ['play', 'En juego', 'hourglass'], ['wait', 'Falta veredicto', 'scale']]) {
-      const n = withState.filter(([, s]) => s === key).length;
-      const b = make('button', 'cam-tkv-stat is-' + key);
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(hem.st === key));
-      const line = make('span', 'cam-tkv-stat-top');
-      line.append(icon(ic), make('strong', null, n));
-      b.append(line, make('span', 'cam-tkv-stat-label', label));
-      b.addEventListener('click', () => { hem.st = hem.st === key ? 'todos' : key; hem.page = 0; ctx.rerender(); });
-      stats.append(b);
-    }
-    nodes.push(group('Cómo terminó · toca para filtrar', [stats], 'is-stats'));
-
-    nodes.push(group('Deporte', [['todo', 'Todo', null], ['nfl', 'NFL', 'nfl'], ['futbol', 'Fútbol', 'ball'], ['otros', 'Otros', null]].map(([k, l, ic]) =>
-      chip(l, ctx.sport === k, () => { hem.page = 0; ctx.setSport(k); }, ic)), 'is-chips'));
-    nodes.push(group('Tipo de Take', [['quien', 'Quién gana', 'trophy'], ['goles', 'Goles y puntos', 'goal'], ['jugador', 'Jugador', 'shirt'], ['temporada', 'Temporada', 'calendar'], ['debate', 'Debate', 'debate']].map(([k, l, ic]) => {
-      const b = make('button', 'cam-tkv-type');
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(hem.ty === k));
-      b.append(icon(ic), make('span', null, l));
-      b.addEventListener('click', () => { hem.ty = hem.ty === k ? 'todos' : k; hem.page = 0; ctx.rerender(); });
-      return b;
-    }), 'is-types'));
-    nodes.push(group('Ordenar', [['rec', 'Recientes'], ['com', 'Más comentados'], ['val', 'Más valientes']].map(([k, l]) =>
-      chip(l, hem.or === k, () => { hem.or = k; hem.page = 0; ctx.rerender(); })), 'is-chips'));
-
-    nodes.push(salon(ctx, ctx.takes.filter(ctx.inSport)));
-
-    let list = withState.filter(([, s]) => hem.st === 'todos' || s === hem.st);
+    let list = rows.filter(([, s]) => hem.st === 'todos' || s === hem.st);
     const share = t => { const { up, down } = ctx.votes(t); return up + down ? up / (up + down) : 2; };
     if (hem.or === 'com') { countFor(list.map(([t]) => t), ctx); list = list.slice().sort((a, b) => (ctx.replies.get(String(b[0].id)) || 0) - (ctx.replies.get(String(a[0].id)) || 0)); }
     if (hem.or === 'val') list = list.slice().sort((a, b) => share(a[0]) - share(b[0]));
@@ -798,18 +829,16 @@
 
     const results = make('section', 'cam-tkv-results');
     results.setAttribute('aria-labelledby', 'camTkvCount');
-    const head = make('div', 'cam-tkv-results-head');
-    const h2 = make('h2', 'cam-tkv-results-title', list.length + (list.length === 1 ? ' Take' : ' Takes'));
-    h2.id = 'camTkvCount';
+    const head = ctx.heading(list.length + (list.length === 1 ? ' Take' : ' Takes'), 'camTkvCount');
     const hits = list.filter(([, s]) => s === 'hit').length, misses = list.filter(([, s]) => s === 'miss').length;
-    head.append(h2);
-    if (hits + misses) head.append(make('span', 'cam-tkv-results-sub', hits + (hits === 1 ? ' se cumplió' : ' se cumplieron') + ' · ' + misses + ' no'));
-    results.append(head);
+    if (hem.st === 'todos' && hits + misses) head.append(make('span', 'cam-tkv-results-sub', hits + (hits === 1 ? ' se cumplió' : ' se cumplieron') + ' · ' + misses + ' no'));
+    const ticket = make('article', 'cam-tk-ticket');
+    ticket.append(tabs('Orden', [['rec', 'Recientes'], ['com', 'Más comentados'], ['val', 'Más valientes']], hem.or, key => change({ or: key }, '.cam-tkv-results .cam-tk-tabs [aria-pressed="true"]')));
     if (!shown.length) {
-      const empty = make('div', 'cam-tkv-empty');
       const nothing = ctx.sport === 'otros' && !hem.q && hem.ty === 'todos' && hem.st === 'todos';
-      empty.append(make('p', 'cam-tkv-empty-text', nothing ? 'Aquí todavía nadie ha dicho nada. El primero que lo diga se queda con la fecha.' : 'Nada con esos filtros.'));
-      const b = make('button', 'cam-tkv-entry-go', nothing ? 'Publicar mi Take' : 'Quitar filtros');
+      const empty = make('div', 'cam-tkv-empty');
+      empty.append(make('p', null, nothing ? 'Aquí todavía nadie ha dicho nada. El primero que lo diga se queda con la fecha.' : 'Nada con esos filtros.'));
+      const b = make('button', 'cam-tk-link', nothing ? 'Publicar mi Take ›' : 'Quitar filtros ›');
       b.type = 'button';
       b.addEventListener('click', () => {
         if (nothing) { ctx.publish(); return; }
@@ -817,37 +846,40 @@
         ctx.setSport('todo');
       });
       empty.append(b);
-      results.append(empty);
+      ticket.append(empty);
     } else {
       const ol = make('ol', 'cam-tkv-list');
       for (const [t, st] of shown) { const li = make('li'); li.append(listItem(t, st, ctx)); ol.append(li); }
-      results.append(ol);
+      ticket.append(ol);
     }
     if (pages > 1) {
       const pager = make('nav', 'cam-tkv-pager');
       pager.setAttribute('aria-label', 'Páginas de la Hemeroteca');
-      const prev = make('button', 'cam-tkv-page', '‹ Anteriores');
-      const next = make('button', 'cam-tkv-page', 'Siguientes ›');
-      prev.type = next.type = 'button';
-      prev.disabled = hem.page === 0; next.disabled = hem.page >= pages - 1;
-      const go = d => { hem.page = Math.max(0, Math.min(pages - 1, hem.page + d)); ctx.rerender(); document.getElementById('camTkvCount')?.scrollIntoView({ block: 'start' }); };
-      prev.addEventListener('click', () => go(-1));
-      next.addEventListener('click', () => go(1));
-      pager.append(prev, make('span', 'cam-tkv-page-text', (hem.page + 1) + ' de ' + pages), next);
-      results.append(pager);
+      const go = (step, text, off) => {
+        const b = make('button', 'cam-tk-link', text);
+        b.type = 'button'; b.disabled = off;
+        b.addEventListener('click', () => { hem.page = Math.max(0, Math.min(pages - 1, hem.page + step)); ctx.rerender(); document.getElementById('camTkvCount')?.scrollIntoView({ block: 'start' }); });
+        return b;
+      };
+      pager.append(go(-1, '‹ Anteriores', hem.page === 0), make('span', null, (hem.page + 1) + ' de ' + pages), go(1, 'Siguientes ›', hem.page >= pages - 1));
+      ticket.append(pager);
     }
-    nodes.push(results);
-    if (hem.focusSearch) {
-      hem.focusSearch = false;
-      setTimeout(() => {
-        const el = document.getElementById('camTkvSearch');
-        if (el) { el.focus({ preventScroll: true }); const n = el.value.length; try { el.setSelectionRange(n, n); } catch {} }
-      }, 0);
+    results.append(head, ticket);
+    if (hem.focus) {
+      const target = hem.focus;
+      hem.focus = null;
+      queueMicrotask(() => {
+        const el = document.querySelector('#camTakesPage ' + target);
+        if (!el) return;
+        el.focus({ preventScroll: true });
+        if (el.id === 'camTkvSearch') { const n = el.value.length; try { el.setSelectionRange(n, n); } catch {} }
+      });
     }
-    return nodes;
+    return [top, filters, results, salon(ctx, ctx.takes.filter(ctx.inSport))];
   }
   function preset(options = {}) {
-    Object.assign(hem, { st: options.st && options.st !== 'open' ? options.st : options.st === 'open' ? 'play' : 'todos', ty: 'todos', q: '', page: 0 });
+    Object.assign(hem, { st: options.st || 'todos', ty: 'todos', or: options.or || 'rec', q: '', page: 0 });
+    Object.assign(shelf, { id: null, x: 0 });
   }
 
   // ---------- Dentro de un Take (ventana de conversación) ----------
@@ -923,36 +955,16 @@
     if (!ensureTeams(render)) { /* al llegar los escudos se vuelve a pintar */ }
   }
 
-  // En la entrada del mazo, el partido comparte la línea de las comillas.
-  function deckMatch(t, ctx) {
-    lastCtx = ctx;
-    ensureTeams(ctx.rerender);
-    const { home, away, hs, as } = matchup(t, ctx.verdictOf(t));
-    const d = ctx.decides(t);
-    if (!home && !d) return null;
-    const row = make('span', 'cam-tk-match');
-    const badge = team => {
-      const mark = crest(team, 29, 'is-mini');
-      mark.setAttribute('role', 'img');
-      mark.setAttribute('aria-label', team.full || team.name);
-      return mark;
-    };
-    if (home) row.append(badge(home));
-    if (away) row.append(make('span', null, hs == null ? 'VS' : hs + '–' + as), badge(away));
-    if (d) row.append(make('span', 'cam-tk-when', DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]));
-    return row;
-  }
-
   // Tras un voto o un comentario nuevo, «Se está debatiendo» vuelve a leer lo último que se dijo.
   document.addEventListener('ae:takes-updated', () => talks.clear());
 
   window.camTakesVitrina = Object.freeze({
-    deckMatch, shortTitle, miniMatch,
-    rows: ctx => { lastCtx = ctx; return rows(ctx); },
+    shortTitle,
+    decided: ctx => { lastCtx = ctx; return decided(ctx); },
     debates: ctx => { lastCtx = ctx; return debates(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },
     hemeroteca: ctx => { lastCtx = ctx; return hemeroteca(ctx); },
     preset, decorate,
-    _test: { matchup, kindOf, shortTitle, excerpt, scan, parseScore, footballIndex, nflIndex, hem }
+    _test: { matchup, kindOf, spineName, shortTitle, excerpt, scan, parseScore, footballIndex, nflIndex, hem }
   });
 })();

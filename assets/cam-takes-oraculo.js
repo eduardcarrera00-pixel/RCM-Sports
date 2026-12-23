@@ -18,10 +18,9 @@
    y da dos salidas: «Comentar» (cuadro dentro de la tarjeta, publica con
    ae_post_take_reply) o «Siguiente Take».
 
-   21 dic 2026 (pedido de Eduard, «más visual»): Laureles y Columnas caídas pasan a filas
-   en carrusel con tarjetas de partido (escudos, marcador, sello), se añade «Se está
-   debatiendo» y la entrada a «La Hemeroteca» (todos los Takes con buscador y filtros).
-   Todo eso vive en assets/cam-takes-vitrina.js; aquí solo se le pasa el contexto.
+   21 dic 2026 (pedido de Eduard, «más visual»): Laureles y Columnas caídas, «Se está
+   debatiendo» y «La Hemeroteca» (todos los Takes con buscador y filtros) viven en
+   assets/cam-takes-vitrina.js; aquí solo se le pasa el contexto.
 
    21 dic 2026 (pedido de Eduard, «como en Tinder»): la ficha del mazo se desliza. A la
    derecha = «Va a pasar», a la izquierda = «No va a pasar» (con un sello que aparece al
@@ -32,13 +31,17 @@
    verdad, con las dos fichas siguientes asomando detrás. El voto es inmediato (se guarda por
    detrás): la ficha sale volando y la siguiente sube a su sitio, sin repintar la página.
    Debajo queda «Tu voto» (resultado y «Comentar», que abre la conversación). En la ficha,
-   «Añade tu razón» deja escribir antes de votar. La ficha tiene forma de entrada de
-   estadio y conserva el partido junto a las comillas (cam-takes-vitrina.js).
+   «Añade tu razón» deja escribir antes de votar.
 
    21 dic 2026 (pedido de Eduard, «limpiar el texto»): sin «El Oráculo · Takes»; el título es
    «¿Qué crees que solo tú crees?» y debajo «Crea tu Take. Una vez publicado, quedará para la
    historia.». Sobre el mazo solo los puntos (sin «Te faltan N por decidir»). Al entrar en Takes
-   sale la pantalla de carga de CAM SPORTS, como en las demás secciones. */
+   sale la pantalla de carga de CAM SPORTS, como en las demás secciones.
+
+   23 dic 2026 (pedido de Eduard, lienzo «Sección Takes»): el mismo boleto que Inicio, NFL y
+   Fútbol. Barra de papel para escribir; la ficha del mazo es un boleto (banda, fecha en que se
+   decide, el Take, línea de corte y los dos botones); el recibo «Dijiste…» debajo; «Ya se
+   decidieron», el estante de la Hemeroteca y «Se está debatiendo» salen de cam-takes-vitrina.js. */
 (() => {
   'use strict';
   const root = document.getElementById('camTakesPage');
@@ -65,14 +68,12 @@
     svg.append(path);
     return svg;
   }
-  const LAUREL = 'M7 20c-3-3-4-8-2-12M17 20c3-3 4-8 2-12M5.5 14c1.5 0 2.5 1 3 2M4.6 10c1.5 0 2.6.8 3 2M18.5 14c-1.5 0-2.5 1-3 2M19.4 10c-1.5 0-2.6.8-3 2';
-  const COLUMN = 'M6 4h12M7 7h10M8 7v5l3 1.5-3 1.5v4M16 7v12M6 21h12';
-  const PLUS = 'M12 5v14M5 12h14';
 
   const CHIPS = [['todo', 'Todo'], ['nfl', 'NFL'], ['futbol', 'Fútbol'], ['otros', 'Otros']];
   const MONTHS = { enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5, julio: 6, agosto: 7, septiembre: 8, setiembre: 8, octubre: 9, noviembre: 10, diciembre: 11 };
-  const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-  const LEAGUES = new Map([['nfl', 'NFL'], ['premier', 'Premier League'], ['premier league', 'Premier League'], ['ligamx', 'Liga MX'], ['liga mx', 'Liga MX'],
+  const DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const LEAGUES = new Map([['nfl', 'NFL'], ['premier', 'Premier'], ['premier league', 'Premier'], ['ligamx', 'Liga MX'], ['liga mx', 'Liga MX'],
     ['champions', 'Champions'], ['champions league', 'Champions'], ['laliga', 'LaLiga'], ['futbol', 'Fútbol'], ['fútbol', 'Fútbol']]);
   const NO_DATE_DAYS = 14;
 
@@ -118,7 +119,7 @@
     const age = (Date.now() - new Date(t.created_at).getTime()) / 864e5;
     return age <= NO_DATE_DAYS ? 'open' : 'old';
   }
-  const whenLabel = t => { const d = decides(t); return d ? DAYS[d.getDay()] + ' ' + d.getDate() : ''; };
+  const whenLabel = t => { const d = decides(t); return d ? DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()] : ''; };
   const inSport = t => state.sport === 'todo' || sportOf(t) === state.sport;
   const verdictOf = t => state.verdicts.get(String(t.id)) || null;
 
@@ -185,7 +186,7 @@
   const SWIPE_SHARE = 0.28;           // fracción del ancho de la ficha para votar
   const SWIPE_FLICK = 0.5;            // px/ms de un gesto rápido (y al menos 40 px)
   const SLOP = 8;                     // px antes de saber si el dedo va de lado o hacia abajo
-  const UNDER = [{ y: 12, s: 0.95, o: 1 }, { y: 24, s: 0.9, o: 1 }];
+  const UNDER = [{ y: 8, s: 0.93, o: 1 }, { y: 16, s: 0.86, o: 1 }];
   const SWIPED_KEY = 'cam_takes_swiped_v1', HINT_KEY = 'cam_takes_swipe_hint_v1';
 
   // La sesión sale de lo guardado en el navegador (sin ir al servidor): votar no espera.
@@ -211,6 +212,8 @@
       u.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.2,.8,.2,1), opacity ' + ms + 'ms ease' : 'none';
       u.style.transform = 'translate3d(0,' + (a.y + (b.y - a.y) * k).toFixed(1) + 'px,0) scale(' + (a.s + (b.s - a.s) * k).toFixed(4) + ')';
       u.style.opacity = (a.o + (b.o - a.o) * k).toFixed(3);
+      u.style.setProperty('--lift-ms', (ms || 0) + 'ms');
+      u.style.setProperty('--lift', k.toFixed(3));   // el papel de atrás se aclara al subir
     });
   }
   // La ficha de arriba se va. dir 1 = derecha, -1 = izquierda, 0 = hacia arriba (Saltar, Siguiente).
@@ -247,7 +250,7 @@
     card._settle = setTimeout(() => {
       if (card.classList.contains('is-dragging')) return;
       card.style.transition = ''; card.style.transform = '';
-      card.parentElement?.querySelectorAll(':scope > .cam-tk-card.is-under').forEach(u => { u.style.transition = ''; u.style.transform = ''; u.style.opacity = ''; });
+      card.parentElement?.querySelectorAll(':scope > .cam-tk-card.is-under').forEach(u => { u.style.cssText = ''; });
       if (state.pendingRender && !state.busy && !state.dragging) { state.pendingRender = false; render(); }
     }, 440);
   }
@@ -547,7 +550,7 @@
       seal: (t, outcome, input, button) => seal(t, outcome, input, button),
       reload: () => load(true), rerender: () => render(), publish,
       setSport: key => { state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null; render(); },
-      openHemeroteca, closeHemeroteca
+      openHemeroteca, closeHemeroteca, heading, band, mainButton
     };
   }
   function publish() {
@@ -564,6 +567,38 @@
     if (pct == null) track.classList.add('is-empty');
     track.append(fill);
     return track;
+  }
+  // Encabezado de cada bloque: título y, a la derecha, su enlace. Lo usa también cam-takes-vitrina.js.
+  function heading(text, id, link, onLink, tag = 'h2') {
+    const row = make('div', 'cam-tk-h');
+    const h = make(tag, 'cam-tk-h-title', text);
+    if (id) h.id = id;
+    row.append(h);
+    if (link) {
+      const b = make('button', 'cam-tk-link', link + ' ›');
+      b.type = 'button';
+      b.setAttribute('aria-label', link + ': ' + text);
+      b.addEventListener('click', onLink);
+      row.append(b);
+    }
+    return row;
+  }
+  function band(left, right) {
+    const row = make('div', 'cam-tk-band');
+    row.append(make('span', null, left));
+    if (right) row.append(make('span', null, right));
+    return row;
+  }
+  function cutLine() {
+    const cut = make('div', 'cam-tk-cut');
+    cut.setAttribute('aria-hidden', 'true');
+    return cut;
+  }
+  function mainButton(text, onClick) {
+    const b = make('button', 'cam-tk-main', text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
   }
   function titleButton(t, cls, text) {
     const b = make('button', cls, text || t.title || 'Ver Take');
@@ -619,10 +654,10 @@
     const { up, down } = votes(t);
     const share = pct == null ? 100 : yes ? pct : 100 - pct;
     const side = yes ? 'que va a pasar.' : 'que no va a pasar.';
-    if (up + down <= 1) return ['Abres el debate.', 'Eres el primero en responder. Cuenta por qué lo ves así.'];
-    if (share === 50) return ['La afición está partida.', 'Mitad y mitad. Tu razón puede inclinar la balanza.'];
-    if (share > 50) return ['Vas con la mayoría.', 'El ' + share + ' % también cree ' + side];
-    return ['Vas contra la corriente.', 'Solo el ' + share + ' % piensa como tú. Si aciertas, entras en los Laureles.'];
+    if (up + down <= 1) return ['Abres el debate.', 'Eres el primero en responder.'];
+    if (share === 50) return ['La afición está partida.', 'Mitad y mitad.'];
+    if (share > 50) return ['Vas con la mayoría.', 'El ' + share + ' % cree ' + side];
+    return ['Vas contra la corriente.', 'Si aciertas, entras en los Laureles.'];
   }
   const shortTitleOf = t => window.camTakesVitrina?.shortTitle?.(t) || t.title || 'Take';
 
@@ -632,7 +667,7 @@
     const count = state.replies.get(id) || 0;
     const c = state.compose && state.compose.id === id ? state.compose : null;
     const box = make('div', 'cam-tk-after');
-    const next = make('button', 'cam-tk-next', 'Siguiente Take ›');
+    const next = make('button', 'cam-tk-next', 'Siguiente ›');
     next.type = 'button';
     next.addEventListener('click', e => skipTop(e.detail === 0));
     const hasNext = n > 1;
@@ -698,7 +733,7 @@
   }
 
   // Opinar antes de votar (opcional): se publica en la conversación junto con el voto.
-  const PENCIL = 'M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4';
+  const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4';
   const CHEVRON = 'M9 5l7 7-7 7';
   function opinion(t, top) {
     const id = String(t.id);
@@ -729,7 +764,7 @@
     open.type = 'button';
     const label = make('span', null, 'Añade tu razón ');
     label.append(make('span', 'cam-tk-optional', '(opcional)'));
-    open.append(icon(PENCIL, 18), label, icon(CHEVRON, 18));
+    open.append(icon(PENCIL, 19), label, icon(CHEVRON, 18));
     if (top) open.addEventListener('click', () => {
       state.opinion = id;
       const fresh = opinion(t, true);
@@ -738,21 +773,6 @@
     });
     box.append(open);
     return box;
-  }
-
-  const SPORT_ICON = {
-    nfl: 'M4 20C0 16 6 3 17 3Q21 3 21 7C21 17 8 24 4 20ZM8 16l8-8M8.5 12.5l3 3M11 10l3 3M13.5 7.5l3 3',
-    futbol: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7l5 3-2 6H9l-2-6zM12 7V2M17 10l4-1M15 16l3 4M9 16l-3 4M7 10 3 9',
-    otros: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H3q0 6 5 6M17 6h4q0 6-5 6M12 14v6M8 20h8'
-  };
-  function ticketHeader(t) {
-    const row = make('div', 'cam-tk-card-top');
-    const by = make('span', 'cam-tk-by');
-    by.append(make('span', 'cam-tk-avatar', (t.author || '?').charAt(0).toUpperCase()), make('span', null, '@' + (t.author || 'aficionado')));
-    const sport = make('span', 'cam-tk-league');
-    sport.append(icon(SPORT_ICON[sportOf(t)], 23), make('span', null, league(t)));
-    row.append(by, sport);
-    return row;
   }
 
   // Una ficha del mazo. depth 0 = la de arriba; 1 y 2 asoman detrás (sin poder tocarlas).
@@ -766,18 +786,11 @@
     }
     card.classList.add('is-ticket');
     card.dataset.sport = sportOf(t);
-    const quote = make('div', 'cam-tk-quote');
-    const line = make('div', 'cam-tk-quote-line');
-    const mark = make('span', 'cam-tk-quote-mark', '“');
-    mark.setAttribute('aria-hidden', 'true');
-    line.append(mark);
-    const v = vitrina();
-    const match = v?.deckMatch?.(t, context());
-    if (match) line.append(match);
-    quote.append(line, titleButton(t, 'cam-tk-card-title', v?.deckMatch ? shortTitleOf(t) : null));
-    const cut = make('div', 'cam-tk-perforation');
-    cut.setAttribute('aria-hidden', 'true');
-    card.append(ticketHeader(t), quote, cut);
+    const words = make('div', 'cam-tk-card-words');
+    const when = whenLabel(t);
+    if (when) words.append(make('p', 'cam-tk-when', 'Se decide el ' + when));
+    words.append(titleButton(t, 'cam-tk-card-title', shortTitleOf(t)));
+    card.append(band('@' + (t.author || 'aficionado'), league(t)), words, cutLine());
     const body = make('div', 'cam-tk-card-body');
 
     if (voted) {
@@ -789,7 +802,7 @@
       const said = make('div', 'cam-tk-said');
       const [headline, line] = sideLine(t, yes);
       said.append(make('p', 'cam-tk-said-head', headline), make('p', 'cam-tk-reveal-text', line));
-      reveal.append(make('p', 'cam-tk-reveal-mine ' + (yes ? 'is-yes' : 'is-no'), 'Dijiste: ' + (yes ? 'Va a pasar' : 'No va a pasar')), legend, bar(pct, 'is-big'), said);
+      reveal.append(make('p', 'cam-tk-reveal-mine ' + (yes ? 'is-yes' : 'is-no'), 'Dijiste «' + (yes ? 'Va a pasar' : 'No va a pasar') + '»'), legend, bar(pct, 'is-big'), said);
       body.append(reveal);
       reveal.append(afterVote(t, n, yes));
     } else {
@@ -797,8 +810,6 @@
       const choices = make('div', 'cam-tk-choices');
       const no = make('button', 'cam-tk-choice is-no', 'No va a pasar');
       const yes = make('button', 'cam-tk-choice is-yes', 'Va a pasar');
-      no.prepend(icon('M5 5l14 14M19 5 5 19', 20));
-      yes.prepend(icon('M3 12l6 6L21 5', 22));
       no.type = yes.type = 'button';
       if (top) {
         no.addEventListener('click', e => vote(t, -1, card, { keyboard: e.detail === 0 }));
@@ -806,13 +817,11 @@
       }
       choices.append(no, yes);
       const foot = make('div', 'cam-tk-card-foot');
-      const tip = make('p', 'cam-tk-swipe-tip');
+      const tip = make('p', 'cam-tk-swipe-tip', 'Desliza para votar');
       tip.setAttribute('aria-hidden', 'true');
-      tip.append(icon('M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5', 22), 'Desliza para votar');
       foot.append(tip);
       if (n > 1) {
-        const skip = make('button', 'cam-tk-skip', 'Saltar');
-        skip.append(icon(CHEVRON, 18));
+        const skip = make('button', 'cam-tk-skip', 'Saltar ›');
         skip.type = 'button';
         if (top) skip.addEventListener('click', e => skipTop(e.detail === 0));
         foot.append(skip);
@@ -832,23 +841,23 @@
     return card;
   }
 
-  // Ya no queda nada por decidir.
-  function endCard(total) {
+  // Un aviso con forma de boleto: ya no queda nada por decidir, o aún nadie ha dicho nada.
+  function noticeCard(title, text, extra) {
     const card = make('article', 'cam-tk-card is-top is-end' + (state.flew ? ' is-arriving' : ''));
+    const words = make('div', 'cam-tk-card-words');
+    words.append(make('p', 'cam-tk-end-title', title), make('p', 'cam-tk-end-text', text));
     const body = make('div', 'cam-tk-card-body');
-    body.append(make('p', 'cam-tk-end-kicker', 'Al día'),
-      make('p', 'cam-tk-end-title', total === 1 ? 'Ya dijiste lo tuyo.' : 'Ya dijiste lo tuyo en los ' + total + '.'),
-      make('p', 'cam-tk-reveal-text', 'Cuando alguien publique un Take nuevo, aparecerá aquí. ¿Ves venir algo que nadie dice?'));
-    const row = make('div', 'cam-tk-after-row');
-    const again = make('button', 'cam-tk-comment-btn', 'Ver mis votos');
-    const pub = make('button', 'cam-tk-next', 'Publicar mi Take');
-    again.type = pub.type = 'button';
-    again.addEventListener('click', () => { state.review = true; state.index = 0; renderDeck(); root.querySelector('.cam-tk-card.is-top .cam-tk-card-title')?.focus({ preventScroll: true }); });
-    pub.addEventListener('click', publish);
-    row.append(again, pub);
-    body.append(make('span', 'cam-tk-card-grow'), row);
-    card.append(body);
+    body.append(mainButton('Publicar mi Take', publish));
+    if (extra) body.append(extra);
+    card.append(words, cutLine(), body);
     return card;
+  }
+  function endCard(total) {
+    const again = make('button', 'cam-tk-link is-paper', 'Ver mis votos');
+    again.type = 'button';
+    again.addEventListener('click', () => { state.review = true; state.index = 0; renderDeck(); root.querySelector('.cam-tk-card.is-top .cam-tk-card-title')?.focus({ preventScroll: true }); });
+    return noticeCard(total === 1 ? 'Ya dijiste lo tuyo.' : 'Ya dijiste lo tuyo en los ' + total + '.',
+      'Cuando alguien publique un Take nuevo, aparecerá aquí. ¿Ves venir algo que nadie dice?', again);
   }
 
   // «Tu voto»: debajo del mazo, con el resultado y «Comentar» (abre la conversación).
@@ -873,22 +882,19 @@
       box.append(mark, text);
       return box;
     }
-    live.append('Dijiste ', make('b', null, yes ? 'Va a pasar' : 'No va a pasar'), ' · ' + sideLine(t, yes)[0].replace(/\.$/, ''));
-    text.append(live, make('p', 'cam-tk-receipt-take', shortTitleOf(t)));
+    const [side, more] = sideLine(t, yes);
+    live.append('Dijiste «' + (yes ? 'Va a pasar' : 'No va a pasar') + '»');
+    text.append(live, make('p', 'cam-tk-receipt-take', shortTitleOf(t)), make('p', 'cam-tk-receipt-side', side + ' ' + more));
     const pct = pctOf(t);
     if (lv.commentState) {
       const note = { sending: 'Publicando tu opinión…', ok: 'Tu opinión ya está en la conversación.', error: 'No se pudo publicar tu opinión. Te la guardamos para que lo intentes.' }[lv.commentState];
       text.append(make('p', 'cam-tk-receipt-note' + (lv.commentState === 'error' ? ' is-error' : ''), note));
     }
     const row = make('div', 'cam-tk-receipt-row');
-    const meter = make('div', 'cam-tk-receipt-meter');
-    meter.append(bar(pct), make('span', 'cam-tk-receipt-pct', (pct ?? 0) + ' % sí'));
     const posted = lv.commentState === 'ok';
     const count = state.replies.get(id) || 0;
-    const btn = make('button', 'cam-tk-receipt-btn');
+    const btn = make('button', 'cam-tk-receipt-btn cam-tk-link', (posted ? 'Ver' : 'Comentar') + (count ? ' (' + count + ')' : '') + ' ›');
     btn.type = 'button';
-    btn.append(make('span', null, posted ? 'Ver' : 'Comentar'));
-    if (count) btn.append(make('span', 'cam-tk-comment-count', count));
     btn.setAttribute('aria-label', (posted ? 'Ver la conversación' : 'Comentar') + (count ? ' (' + count + ' comentarios)' : ''));
     btn.addEventListener('click', () => {
       openTake(t, posted ? {} : { focusComposer: true });
@@ -898,9 +904,8 @@
         if (f && !f.value) { f.value = draft; f.dispatchEvent(new Event('input', { bubbles: true })); }
       }, 80);
     });
-    row.append(meter, btn);
-    text.append(row);
-    box.append(mark, text);
+    row.append(bar(pct), make('span', 'cam-tk-receipt-pct', (pct ?? 0) + ' % sí'), btn);
+    box.append(mark, text, row);
     return box;
   }
   function refreshReceipt() {
@@ -922,14 +927,11 @@
     const wrap = make('section', 'cam-tk-deck');
     wrap.setAttribute('aria-label', 'Takes que se deciden pronto');
     if (!deck.length) {
-      const empty = make('div', 'cam-tk-empty');
-      empty.append(make('p', 'cam-tk-empty-text', state.sport === 'otros'
-        ? 'Aquí todavía nadie ha dicho nada. El primero que lo diga se queda con la fecha.'
-        : 'No hay Takes por decidir ahora mismo. Di tú lo que ves venir.'));
-      const b = make('button', 'cam-tk-cta', 'Publicar mi Take');
-      b.type = 'button'; b.addEventListener('click', publish);
-      empty.append(b);
-      wrap.append(empty);
+      const stack = make('div', 'cam-tk-stack');
+      stack.append(state.sport === 'otros'
+        ? noticeCard('Aquí todavía nadie ha dicho nada.', 'El primero que lo diga se queda con la fecha.')
+        : noticeCard('No hay Takes por decidir ahora mismo.', 'Di tú lo que ves venir.'));
+      wrap.append(stack);
       const r = receipt();
       if (r) wrap.append(r);
       return wrap;
@@ -971,101 +973,38 @@
     old.replaceWith(deckSection(computeDeck()));
   }
 
-  function verdictBlock(sealed) {
-    const counted = sealed.filter(t => { const { up, down } = votes(t); return up !== down; });
-    const ok = counted.filter(t => { const { up, down } = votes(t); const hit = verdictOf(t).outcome === 'hit'; return (up > down) === hit; }).length;
-    const box = make('section', 'cam-tk-verdict');
-    box.setAttribute('aria-labelledby', 'camTkVerdictTitle');
-    box.append(make('p', 'cam-tk-kicker', 'El veredicto'));
-    const h = make('h2', 'cam-tk-verdict-title');
-    h.id = 'camTkVerdictTitle';
-    if (!counted.length) {
-      h.textContent = 'Todavía no hay Takes sellados.';
-      box.append(h, make('p', 'cam-tk-note', 'Cuando llega la fecha de un Take, queda sellado: se cumplió o no. Aquí verás cuántas veces acertó la mayoría.'));
-      return box;
-    }
-    h.append('La mayoría acertó ', make('em', null, ok + ' de ' + counted.length + '.'));
-    box.append(h);
-    if (counted.length <= 60) {
-      const dots = make('div', 'cam-tk-verdict-dots');
-      dots.setAttribute('role', 'img');
-      dots.setAttribute('aria-label', ok + ' aciertos de la mayoría y ' + (counted.length - ok) + ' fallos');
-      for (let i = 0; i < counted.length; i++) dots.append(make('span', i < ok ? 'is-ok' : 'is-bad'));
-      box.append(dots);
-    }
-    const bad = counted.length - ok;
-    box.append(make('p', 'cam-tk-note', bad
-      ? 'En ' + bad + (bad === 1 ? ' Take' : ' Takes') + ' la afición se equivocó. Por eso vale la pena decirlo antes que nadie.'
-      : 'La afición no ha fallado todavía. ¿Te atreves a llevarle la contraria?'));
-    return box;
-  }
-
-  function sealedList(kind, items) {
-    if (!items.length) return null;
-    const hit = kind === 'hit';
-    const box = make('section', 'cam-tk-list ' + (hit ? 'is-hit' : 'is-miss'));
-    const id = hit ? 'camTkLaurels' : 'camTkFallen';
-    box.setAttribute('aria-labelledby', id);
-    const head = make('div', 'cam-tk-list-head');
-    head.append(icon(hit ? LAUREL : COLUMN, 22));
-    const h = make('h2', 'cam-tk-list-title', hit ? 'Laureles' : 'Columnas caídas');
-    h.id = id;
-    head.append(h, make('span', 'cam-tk-list-sub', hit ? 'nadie le creyó y pasó' : 'todos lo creían'));
-    box.append(head);
-    const list = make('ol', 'cam-tk-items');
-    for (const t of items) {
-      const v = verdictOf(t), pct = pctOf(t);
-      const li = make('li', 'cam-tk-item');
-      li.append(titleButton(t, 'cam-tk-item-title'));
-      const meta = make('p', 'cam-tk-item-meta');
-      if (v.score) meta.append(make('b', null, v.score), ' · ');
-      meta.append((pct == null ? 'sin votos' : (pct < 50 ? 'solo el ' : 'el ') + pct + ' % lo creía') + ' · @' + (t.author || 'aficionado'));
-      li.append(meta);
-      const admin = adminSeal(t, true);
-      if (admin) li.append(admin);
-      list.append(li);
-    }
-    box.append(list);
-    return box;
-  }
-
-  // «Esperan tu veredicto» (21 dic 2026): como las filas, con el partido en pequeño, el Take sin
-  // la fecha y dos botones claros. Los controles de sellar de los admins siguen debajo.
+  // «Esperan tu veredicto»: pasó la fecha y nadie lo ha sellado. Un boleto de papel por Take, con
+  // las mismas dos respuestas que el mazo. Los controles de sellar de los admins van debajo.
   function waitingList(items) {
     if (!items.length) return null;
-    const v = vitrina();
     const box = make('section', 'cam-tk-waiting');
     box.setAttribute('aria-labelledby', 'camTkWaiting');
-    const head = make('div', 'cam-tk-waiting-head');
-    const h = make('h2', 'cam-tk-list-title', 'Esperan tu veredicto');
-    h.id = 'camTkWaiting';
-    head.append(h, make('p', 'cam-tk-waiting-sub', 'Ya pasó la fecha. ¿Se cumplió?'));
-    box.append(head);
+    box.append(heading('Esperan tu veredicto', 'camTkWaiting'));
     for (const t of items) {
       const verdict = verdictOf(t) || {};
       const item = make('article', 'cam-tk-wait');
-      const top = make('div', 'cam-tk-wait-top');
-      if (v?.miniMatch) top.append(v.miniMatch(t, context()));
-      const words = make('div', 'cam-tk-wait-words');
-      words.append(titleButton(t, 'cam-tk-item-title', v?.shortTitle ? v.shortTitle(t) : null));
+      const words = make('div', 'cam-tk-card-words');
+      const when = whenLabel(t);
+      if (when) words.append(make('p', 'cam-tk-when', 'Se decidía el ' + when));
+      words.append(titleButton(t, 'cam-tk-card-title', shortTitleOf(t)));
+      const body = make('div', 'cam-tk-card-body');
       const yes = Number(verdict.yes_votes) || 0, no = Number(verdict.no_votes) || 0;
-      words.append(make('span', 'cam-tk-wait-meta', ['@' + (t.author || 'aficionado'), whenLabel(t).toLowerCase(), yes + no ? yes + ' sí · ' + no + ' no' : ''].filter(Boolean).join(' · ')));
-      top.append(words);
-      item.append(top);
       if (!(state.me && state.me === t.author_id)) {
-        const row = make('div', 'cam-tk-wait-row');
-        const si = make('button', 'cam-tk-wait-btn is-yes', 'Sí, pasó');
-        const nope = make('button', 'cam-tk-wait-btn is-no', 'No pasó');
+        const row = make('div', 'cam-tk-choices' + (verdict.my_verdict == null ? '' : ' is-answered'));
+        const nope = make('button', 'cam-tk-choice cam-tk-wait-btn is-no', 'No pasó');
+        const si = make('button', 'cam-tk-choice cam-tk-wait-btn is-yes', 'Sí, pasó');
         si.type = nope.type = 'button';
         si.setAttribute('aria-pressed', String(verdict.my_verdict === true));
         nope.setAttribute('aria-pressed', String(verdict.my_verdict === false));
         si.addEventListener('click', () => voteVerdict(t, true, si));
         nope.addEventListener('click', () => voteVerdict(t, false, nope));
-        row.append(si, nope);
-        item.append(row);
+        row.append(nope, si);
+        body.append(row);
       }
+      body.append(make('p', 'cam-tk-wait-meta', 'Ya pasó la fecha. ¿Se cumplió?' + (yes + no ? ' ' + yes + ' sí · ' + no + ' no' : '')));
       const admin = adminSeal(t, false);
-      if (admin) item.append(admin);
+      if (admin) body.append(admin);
+      item.append(band('@' + (t.author || 'aficionado'), league(t)), words, cutLine(), body);
       box.append(item);
     }
     return box;
@@ -1074,14 +1013,15 @@
   // ---------- Pintar ----------
   function header() {
     const head = make('header', 'cam-tk-head');
-    const h = make('h1', 'cam-tk-title', '¿Qué crees que solo tú crees?');
-    h.id = 'camTakesTitle';
-    head.append(h, make('p', 'cam-tk-sub', 'Crea tu Take. Una vez publicado, quedará para la historia.'));
+    head.append(heading('¿Qué crees que solo tú crees?', 'camTakesTitle', null, null, 'h1'));
     const b = make('button', 'cam-tk-publish');
     b.type = 'button';
-    b.append(icon(PLUS, 16), make('span', null, 'Publicar mi Take'));
+    b.setAttribute('aria-label', 'Escribir mi Take');
+    const pen = make('span', 'cam-tk-publish-pen');
+    pen.append(icon(PENCIL, 20));
+    b.append(make('span', 'cam-tk-publish-text', '«Gilberto Mora balón de oro 2030»'), pen);
     b.addEventListener('click', publish);
-    head.append(b);
+    head.append(b, make('p', 'cam-tk-sub', 'Una vez publicado, quedará para la historia.'));
     const chips = make('div', 'cam-tk-chips');
     chips.setAttribute('role', 'group');
     chips.setAttribute('aria-label', 'Deporte');
@@ -1121,20 +1061,13 @@
     const takes = state.takes.filter(inSport);
     const byStatus = s => takes.filter(t => status(t) === s);
     const time = t => decides(t)?.getTime() ?? Infinity;
-    const sealed = byStatus('sealed');
-    const laurels = sealed.filter(t => verdictOf(t).outcome === 'hit').sort((a, b) => (pctOf(a) ?? 50) - (pctOf(b) ?? 50)).slice(0, 3);
-    const fallen = sealed.filter(t => verdictOf(t).outcome === 'miss').sort((a, b) => (pctOf(b) ?? 50) - (pctOf(a) ?? 50)).slice(0, 3);
     const waiting = byStatus('waiting').sort((a, b) => time(b) - time(a)).slice(0, isAdmin() ? 12 : 3);
 
-    // El veredicto ya no va suelto bajo el mazo: lo dice la entrada a La Hemeroteca (21 dic 2026).
-    nodes.push(deckSection(computeDeck()));
-    if (!vitrina()) nodes.push(verdictBlock(sealed));
-    const v = vitrina();
-    const showcase = v ? v.rows(context()) : [sealedList('hit', laurels), sealedList('miss', fallen)];
-    // Orden (21 dic 2026): Laureles → Columnas → Esperan → Hemeroteca → «Se está debatiendo» al final.
-    for (const block of [...showcase, waitingList(waiting), v ? v.entry(context()) : null, v?.debates ? v.debates(context()) : null]) if (block) nodes.push(block);
+    // Orden: mazo → Ya se decidieron → Esperan tu veredicto → el estante de la Hemeroteca → Se está debatiendo.
+    const v = vitrina(), ctx = context();
+    nodes.push(deckSection(computeDeck()), v?.decided(ctx), waitingList(waiting), v?.entry(ctx), v?.debates(ctx));
     const keep = document.activeElement && root.contains(document.activeElement) ? document.activeElement.className : null;
-    root.replaceChildren(...nodes);
+    root.replaceChildren(...nodes.filter(Boolean));
     root.setAttribute('aria-busy', 'false');
     if (keep && /cam-tk-chip/.test(keep)) root.querySelector('.cam-tk-chip[aria-pressed="true"]')?.focus({ preventScroll: true });
     const target = state.focusAfter || (keep && /cam-tk-compose-field/.test(keep) ? '#camTkComment' : keep && /cam-tk-opinion-field/.test(keep) ? '#camTkOpinion' : null);

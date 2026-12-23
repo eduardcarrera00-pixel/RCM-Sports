@@ -1,5 +1,21 @@
 # AE SPORTS · Guía visual v1
 
+### Takes y La Hemeroteca: el mismo boleto y un estante · 23 dic 2026
+
+Pedido de Eduard. Lienzo: «CAM Sports · Sección Takes». Sustituye el aspecto de las notas de diciembre sobre Takes (más abajo); lo que hace cada pieza (votar, deslizar, sellar, comentar) no cambia.
+
+- **Colores y piezas**: los `--ag-*` de `cam-home-olimpo.css`, que ahora también valen con `body.cam-is-takes` (fondo liso, cabecera y barra de abajo). Banda azul con filete dorado, línea de corte, títulos Playfair 24 con su enlace a la derecha. Plano: sin sombras, grabados ni degradados; solo Playfair Display e Inter; botones de 44 px o más. De noche, papel crema = te toca a ti; azul = para leer.
+- **Página** (`cam-takes-oraculo.js`): la barra de papel para escribir → las fichas de deporte → el mazo → Ya se decidieron → Esperan tu veredicto → La Hemeroteca → Se está debatiendo.
+- **La ficha del mazo**: autor y liga en la banda; «Se decide el lun 1 mar» si hay fecha; el Take; línea de corte; «Añade tu razón (opcional)»; No va a pasar / Va a pasar; «Desliza para votar» y «Saltar ›». Las dos de atrás se oscurecen (`--tk-shade`) y se aclaran al subir (`--lift`, lo pone `lift()`).
+- **Recibo**: «Dijiste «Va a pasar»», el Take, con quién vas, la barra de sí / no y «Comentar (n) ›».
+- **Ya se decidieron** (`decided` en `cam-takes-vitrina.js`): un boleto con dos pestañas, Laureles y Columnas caídas, tres Takes como mucho en cada una. Escudos sueltos (de noche, su versión de noche), marcador, votos en puntos.
+- **El estante** (`shelfBlock`): Eduard no quiso ni templo ni boleto para la Hemeroteca. Cada Take que se puede cumplir es un libro con su protagonista en el lomo (`spineName`: lo que va antes del verbo en futuro, sin artículo y hasta 18 letras). Dorado y de pie = se cumplió; rojo y tumbado, en pilas de tres = no; azul (NFL), crema (Fútbol) o gris azulado (otros) = en juego; con el canto discontinuo = falta veredicto. El alto sale de los votos y del largo del nombre. Los de debate no tienen libro. Tocar un libro lo levanta y lo lee debajo; las etiquetas filtran. Con ratón, dos flechas. Como mucho 48 libros.
+- **Se está debatiendo**: un debate a la vez, con flechas (cuatro como mucho).
+- **La Hemeroteca**: el mismo estante arriba (sus etiquetas filtran también la lista), buscador, deporte, tipo de Take, la lista en un boleto (Recientes, Más comentados, Más valientes; 8 por página) y El Salón al final.
+- «La mayoría acertó X de Y» ya no sale: no está en el diseño aprobado.
+- La ventana de conversación, con su marcador sellado, no cambia.
+- Pruebas: `python3 -B tests/takes-vitrina.py`, `tests/takes-oraculo.py` y `tests/takes-deslizar.py`.
+
 ### Picks unificado: las tres pestañas con el boleto · 22 dic 2026
 
 Pedido de Eduard: Picks, Chefs e Historial como Inicio y Hoy. Mismas reglas que «Inicio
@@ -965,6 +981,8 @@ sección y la dirección vieja `?s=opiniones` también; un enlace a una opinión
 
 ### Takes más visuales y «La Hemeroteca» · 21 dic 2026
 
+> El aspecto (tarjetas, carruseles, templo, cifras) se cambió el 23 dic 2026: ver «Takes y La Hemeroteca: el mismo boleto y un estante». Siguen valiendo los datos, los filtros y la ventana de conversación.
+
 Pedido de Eduard: que la gente quiera leer y comentar, con Takes históricos y categorías;
 «más visual». Lienzo aprobado: «CAM Sports · Takes: tarjeta nueva y La Hemeroteca».
 No se llama «Los Anales» a propósito (Eduard lo descartó por la burla que puede tener).
@@ -1015,7 +1033,7 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 
 - Mazo de verdad: la ficha de arriba y las dos siguientes asomando detrás (mismo alto, `inert`). Al arrastrar, la de atrás crece; al votar, la ficha sale volando con la velocidad del dedo y la de atrás ocupa su sitio. Si no llega, vuelve con un pequeño rebote.
 - El voto es inmediato: la sesión se lee del navegador (`getSession`) y `ae_vote_free_take` se guarda por detrás. Si falla, el Take vuelve arriba y «Tu voto» lo dice. Al votar solo se repinta el mazo, nunca la página entera; con una ficha en el aire o bajo el dedo, cualquier repintado espera a que termine.
-- La ficha del mazo tiene forma de entrada de estadio en ambos temas. La franja azul reúne el autor y la liga. En el papel crema, las comillas doradas comparten línea con los escudos, «VS» y la fecha cuando corresponda (`camTakesVitrina.deckMatch`). La predicción va en cursiva. El grabado cambia entre casco de NFL, balón de fútbol y trofeo para otros deportes.
+- La ficha del mazo es un boleto (23 dic 2026; antes, una entrada de estadio con grabado).
 - Debajo de la línea perforada, «Añade tu razón (opcional)» abre un cuadro antes de votar. El texto se publica en la conversación con el voto (`ae_post_take_reply`).
 - Debajo del mazo, «Tu voto»: lo que dijiste, con quién vas, el % y «Comentar» (abre la conversación con el cuadro listo) o «Ver» si ya opinaste.
 - Al acabar: «Ya dijiste lo tuyo» con «Ver mis votos» (repasa las fichas votadas, con resultado y comentario) y «Publicar mi Take».

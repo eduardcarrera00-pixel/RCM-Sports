@@ -62,7 +62,7 @@ STATE = """() => ({
   page: !!document.getElementById('camTakesPage') && document.getElementById('camTakesPage').getClientRects().length > 0,
   others: [...document.querySelectorAll('#mainContent > :not(#camTakesPage):not(#camDeskRail)')].filter(n => n.getClientRects().length > 0).map(n => n.id || n.className).slice(0, 5),
   title: document.querySelector('#camTakesPage .cam-tk-card.is-top .cam-tk-card-title')?.textContent || null,
-  leagues: [...document.querySelectorAll('#camTakesPage .cam-tk-stack :is(.cam-tk-league, .cam-tkv-deck-kicker, .cam-tkv-solo-league)')].map(n => n.textContent),
+  leagues: [...document.querySelectorAll('#camTakesPage .cam-tk-stack .cam-tk-band > span:last-child')].map(n => n.textContent),
   overflow: document.documentElement.scrollWidth - innerWidth,
   dock: [...document.querySelectorAll('body > nav.cam-mobile-bottom-nav > button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.category || b.id),
   header: [...document.querySelectorAll('body > header nav.ae-sport-nav > button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.category || b.id)
@@ -92,11 +92,11 @@ def phone(dark):
         check(s['title'] and 'Liverpool marcará al menos dos goles' in s['title'], f'primer Take del mazo {tag}: {s["title"]}')
         check(s['overflow'] <= 0, f'desbordamiento horizontal {tag}: {s["overflow"]}')
         text = page.inner_text('#camTakesPage')
-        # 21 dic 2026: Laureles y Columnas caídas son filas de tarjetas con marcador (tests/takes-vitrina.py).
+        # Lo ya decidido, el estante y los debates: tests/takes-vitrina.py.
         check('Oráculo' not in text and 'Un Take a la vez' not in text, f'sin «El Oráculo · Takes» ni el texto viejo ({tag})')
         progress = page.evaluate("(() => { const p = document.querySelector('#camTakesPage .cam-tk-progress'); return [...p.querySelectorAll('*')].filter(n => n.children.length === 0 && n.textContent.trim() && n.getBoundingClientRect().width > 1).map(n => n.textContent); })()")
         check(not progress, f'sobre el mazo no hay texto a la vista ({progress})')
-        for want in ['¿Qué crees que solo tú crees?', 'Crea tu Take. Una vez publicado, quedará para la historia.', 'La mayoría acertó', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', '2–4', 'Real Madrid']:
+        for want in ['¿Qué crees que solo tú crees?', '«Gilberto Mora balón de oro 2030»', 'Una vez publicado, quedará para la historia.', 'Se decide el', 'Ya se decidieron', 'La Hemeroteca', 'Laureles', 'Columnas caídas', 'Esperan tu veredicto', '2 – 4', 'Real Madrid']:
             check(want in text, f'falta «{want}» ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'takes-390-{tag}.png'), full_page=True)
         first = s['title']
@@ -131,7 +131,7 @@ def phone(dark):
         page.wait_for_timeout(200)
         s = page.evaluate(STATE)
         check(s['leagues'] and all(l == 'NFL' for l in s['leagues']), f'ficha NFL filtra el mazo: {s["leagues"]}')
-        check('Real Madrid' not in page.inner_text('#camTakesPage .cam-tkv-row.is-hit') if page.query_selector('#camTakesPage .cam-tkv-row.is-hit') else True, 'Laureles de NFL')
+        check('Real Madrid' not in page.inner_text('#camTakesPage .cam-tkv-decided'), 'Laureles de NFL')
         page.click('#camTakesPage .cam-tk-chip:has-text("Otros")')
         page.wait_for_timeout(200)
         check('nadie ha dicho nada' in page.inner_text('#camTakesPage'), 'Otros vacío invita a publicar')

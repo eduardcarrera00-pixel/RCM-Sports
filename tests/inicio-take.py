@@ -116,12 +116,18 @@ TALK = r"""
 })();
 """
 with fp.full_page(BASE + DATA + TALK + USER, width=390) as page:
-    page.evaluate("filterByCategory('Takes')"); page.wait_for_selector('.cam-tkv-card.is-talk .cam-tkv-talk-who')
+    page.evaluate("filterByCategory('Takes')"); page.wait_for_selector('.cam-tkv-talks .cam-tkv-talk-who')
     page.wait_for_timeout(600)
-    cards = page.evaluate("() => [...document.querySelectorAll('.cam-tkv-card.is-talk')].map(c => [c.querySelector('.cam-tkv-talk-take').textContent, c.querySelector('.cam-tkv-sidepill')?.textContent || ''])")
-    assert dict((t.split(',')[0].split()[0], pill) for t, pill in cards) == {'Joselu': '', 'Buffalo': 'iba con No va a pasar'}, cards
+    # 23 dic 2026: un debate a la vez, con flechas.
+    read = lambda: page.evaluate("() => { const c = document.querySelector('.cam-tkv-talks'); return [c.querySelector('.cam-tkv-talk-take').textContent.split(/[ ,]/)[0], c.querySelector('.cam-tkv-talk-who').textContent, c.querySelector('.cam-tkv-pager-mini').textContent]; }")
+    seen = {}
+    for _ in range(2):
+        name, who, pos = read(); seen[name] = who.replace('@colchonero', '').strip(); assert pos.endswith('de 2'), pos
+        page.click('.cam-tkv-talks .cam-tkv-arrow.is-next'); page.wait_for_timeout(200)
+    assert seen == {'Joselu': '', 'Buffalo': 'iba con No va a pasar'}, seen
     for name, pills in (('Joselu', []), ('Buffalo', ['iba con No va a pasar'])):
-        page.locator('.cam-tkv-card.is-talk', has_text=name).locator('.cam-tkv-talk-say').click()
+        if read()[0] != name: page.click('.cam-tkv-talks .cam-tkv-arrow.is-next'); page.wait_for_timeout(200)
+        page.click('.cam-tkv-talks .cam-tkv-talk-say')
         page.wait_for_selector('#aeTakeDiscussion[open]'); page.wait_for_function("() => document.querySelector('#aeTakeDiscussion').textContent.includes('Lo vi venir.')")
         assert page.evaluate("() => [...document.querySelectorAll('#aeTakeDiscussion .cam-tv-side')].map(n => n.textContent)") == pills, name
         page.click('#aeDiscussionClose'); page.wait_for_timeout(400)

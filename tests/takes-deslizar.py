@@ -3,7 +3,7 @@
 2.ª vuelta («que sea fluido» y «que puedan comentar antes»). Toques reales con el protocolo
 del navegador (tests/full-page.py, touch=True) a 390 px:
   · mazo de verdad: la ficha de arriba y dos asomando detrás, del mismo alto y sin poder tocarse;
-    cada ficha con el partido y los escudos arriba;
+    cada ficha es un boleto: autor y liga en la banda, cuándo se decide, el Take y los dos botones;
   · amago una vez al día hasta que se desliza (pantalla táctil);
   · a mitad del arrastre la ficha acompaña al dedo, asoma el sello y la de atrás crece;
   · arrastre corto, de vuelta o en vertical: no vota y la ficha vuelve (la página sí baja);
@@ -71,12 +71,13 @@ def touch(cdp, kind, points):
     cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y} for x, y in points]})
 
 
-def grab(page):
-    return page.evaluate("(() => { const r = document.querySelector('#camTakesPage .cam-tk-card.is-top .cam-tk-by').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+def grab(page, dx=0):
+    """El dedo empieza en la banda del boleto, en el lado contrario al que se desliza."""
+    return page.evaluate("dx => { const r = document.querySelector('#camTakesPage .cam-tk-card.is-top .cam-tk-band').getBoundingClientRect(); return [r.left + r.width * (dx < 0 ? .75 : .2), r.top + r.height / 2]; }", dx)
 
 
 def drag(page, cdp, dx, dy=0, ms=260, steps=12, end=True):
-    x0, y0 = grab(page)
+    x0, y0 = grab(page, dx)
     touch(cdp, 'touchStart', [(x0, y0)])
     for i in range(1, steps + 1):
         page.wait_for_timeout(ms / steps)
@@ -98,7 +99,7 @@ STATE = """() => { const top = document.querySelector('#camTakesPage .cam-tk-car
     choices: !!top?.querySelector('.cam-tk-choices'), end: !!top?.classList.contains('is-end'),
     under: under.map(u => [u.dataset.depth, u.getAttribute('aria-hidden'), u.inert, Math.round(u.getBoundingClientRect().height / (+(getComputedStyle(u).transform.match(/matrix\\(([^,]+)/) || [0, 1])[1])), u.style.transform]),
     topH: Math.round(top?.getBoundingClientRect().height || 0),
-    crests: [...(top?.querySelectorAll('.cam-tkv-crest-abbr') || [])].map(n => n.textContent),
+    band: [...(top?.querySelectorAll('.cam-tk-band > span') || [])].map(n => n.textContent), when: top?.querySelector('.cam-tk-when')?.textContent || '',
     receipt: rc ? rc.innerText.replace(/\\s+/g, ' ') : '', receiptBtn: rc?.querySelector('.cam-tk-receipt-btn')?.textContent || '' }; }"""
 
 
@@ -107,14 +108,14 @@ def open_takes(page):
     page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Takes"]')
     page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
     page.wait_for_timeout(300)
-    page.evaluate("document.querySelector('#camTakesPage .cam-tk-deck').scrollIntoView({ block: 'start' }); scrollBy(0, -60)")
+    page.evaluate("document.querySelector('#camTakesPage .cam-tk-deck').scrollIntoView({ block: 'start', behavior: 'instant' }); scrollBy({ top: -60, behavior: 'instant' })")
     page.wait_for_timeout(300)
     page.evaluate("""window.__opened = []; window.aeTakeReplies = { open: (t, o) => window.__opened.push([t.id, o || {}]) };
       window.__long = []; try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__long.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: false }); } catch (e) {}""")
 
 
 def to_deck(page):
-    page.evaluate("document.querySelector('#camTakesPage .cam-tk-deck').scrollIntoView({ block: 'start' }); scrollBy(0, -60)")
+    page.evaluate("document.querySelector('#camTakesPage .cam-tk-deck').scrollIntoView({ block: 'start', behavior: 'instant' }); scrollBy({ top: -60, behavior: 'instant' })")
     page.wait_for_timeout(250)
 
 
@@ -129,21 +130,19 @@ def phone(dark):
         page.wait_for_timeout(1800)
         st = page.evaluate(STATE)
         first = st['title']
-        print(f'[{tag}] mazo:', first, st['under'], st['topH'], st['crests'])
+        print(f'[{tag}] mazo:', first, st['under'], st['topH'], st['band'], st['when'])
         check(len(st['under']) == 2 and all(u[1] == 'true' and u[2] for u in st['under']), f'dos fichas detrás, ocultas al lector y sin tocar ({st["under"]})')
         check(all(abs(u[3] - st['topH']) <= 2 for u in st['under']), f'las tres fichas miden lo mismo ({st["topH"]}, {st["under"]})')
-        check(st['crests'] == ['LIV', 'TOT'] and 'Liverpool marcará al menos dos goles a Tottenham' == first, f'el partido arriba y el título sin la fecha ({st["crests"]}, {first})')
+        check(st['band'] == ['@cule_1899', 'Premier'] and st['when'].startswith('Se decide el ') and 'Liverpool marcará al menos dos goles a Tottenham' == first, f'autor y liga, la fecha aparte y el título sin ella ({st["band"]}, {st["when"]}, {first})')
         ticket = page.locator('#camTakesPage .cam-tk-card.is-top')
         check(ticket.evaluate("""card => {
-          const head = card.querySelector('.cam-tk-card-top');
           const title = card.querySelector('.cam-tk-card-title');
-          const cut = card.querySelector('.cam-tk-perforation');
+          const cut = card.querySelector('.cam-tk-cut');
           const choices = [...card.querySelectorAll('.cam-tk-choice')];
-          return head?.querySelector('.cam-tk-by') && head.querySelector('.cam-tk-league')
-            && card.querySelector('.cam-tk-match .cam-tk-when') && getComputedStyle(title).fontStyle === 'italic'
+          return getComputedStyle(title).fontStyle === 'italic' && getComputedStyle(card).boxShadow === 'none'
             && cut?.getBoundingClientRect().top >= title.getBoundingClientRect().bottom
-            && choices.length === 2 && choices.every(b => b.querySelector('svg') && b.clientWidth >= b.scrollWidth && b.clientHeight >= 44);
-        }"""), f'entrada con autor, liga, fecha, título en cursiva y dos botones legibles ({tag})')
+            && choices.length === 2 && choices.every(b => b.clientWidth >= b.scrollWidth && b.clientHeight >= 44);
+        }"""), f'boleto plano, título en cursiva sobre la línea de corte y dos botones legibles ({tag})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-1-quieto.png'))
 
         # A mitad del arrastre: la ficha acompaña, asoma «Va a pasar» y la de atrás crece.
@@ -152,7 +151,7 @@ def phone(dark):
         mid = page.evaluate(STATE)
         print(f'[{tag}] a mitad:', mid['transform'], mid['yes'], mid['no'], mid['under'][-1][4])
         check('translate3d(16' in mid['transform'] and mid['yes'] > .9 and mid['no'] == 0, f'a mitad del arrastre ({mid["transform"]}, {mid["yes"]})')
-        check('scale(0.9' in mid['under'][-1][4] and 'scale(0.95)' not in mid['under'][-1][4], f'la ficha de atrás crece ({mid["under"]})')
+        check('scale(0.9' in mid['under'][-1][4] and 'scale(0.93' not in mid['under'][-1][4], f'la ficha de atrás crece ({mid["under"]})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-2-arrastre.png'))
         for i in range(1, 7):
             touch(cdp, 'touchMove', [(sx + 170 - 160 * i / 6, sy)]); page.wait_for_timeout(25)
@@ -179,7 +178,7 @@ def phone(dark):
         print(f'[{tag}] tras deslizar:', st['title'], '|', st['receipt'], '|', st['receiptBtn'])
         check(st['title'] == second and st['choices'], f'la de atrás pasa arriba ({st["title"]} / {second})')
         check(page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark") == 'quieto', 'el resto de la página no se repinta')
-        check('Dijiste Va a pasar' in st['receipt'] and 'Vas con la mayoría' in st['receipt'] and 'Liverpool' in st['receipt'] and st['receiptBtn'].startswith('Comentar'), f'«Tu voto» con resultado y Comentar ({st["receipt"]})')
+        check('Dijiste «Va a pasar»' in st['receipt'] and 'Vas con la mayoría' in st['receipt'] and 'Liverpool' in st['receipt'] and st['receiptBtn'].startswith('Comentar'), f'«Tu voto» con resultado y Comentar ({st["receipt"]})')
         long = page.evaluate('window.__long')
         check(all(d < 80 for d in long), f'sin tareas largas al deslizar ({long})')
         page.wait_for_timeout(500)
@@ -198,13 +197,14 @@ def phone(dark):
         page.keyboard.type('Chelsea no defiende nada.')
         page.evaluate('document.activeElement.blur()')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-4-opinion.png'))
+        to_deck(page)
         drag(page, cdp, -210, ms=220)
         page.wait_for_timeout(500)
         votes = calls(page, 'ae_vote_free_take'); replies = calls(page, 'ae_post_take_reply')
         check(votes[-1]['p_value'] == -1 and votes[-1]['p_take_id'].endswith('2'), f'izquierda = No va a pasar ({votes})')
         check(replies[-1:] == [{'p_take_id': '7c000000-0000-4000-8000-000000000002', 'p_body': 'Chelsea no defiende nada.', 'p_parent_id': None}], f'la opinión se publica con el voto ({replies})')
         st = page.evaluate(STATE)
-        check('Dijiste No va a pasar' in st['receipt'] and 'ya está en la conversación' in st['receipt'] and st['receiptBtn'].startswith('Ver'), f'«Tu voto» confirma la opinión ({st["receipt"]} / {st["receiptBtn"]})')
+        check('Dijiste «No va a pasar»' in st['receipt'] and 'ya está en la conversación' in st['receipt'] and st['receiptBtn'].startswith('Ver'), f'«Tu voto» confirma la opinión ({st["receipt"]} / {st["receiptBtn"]})')
         check(len(st['under']) == 0 and st['title'].startswith('Arsenal'), f'queda una ficha ({st["title"]}, {st["under"]})')
 
         # Con el botón también vuela; al terminar, «Ya dijiste lo tuyo» y repasar.
@@ -214,14 +214,15 @@ def phone(dark):
         st = page.evaluate(STATE)
         check(calls(page, 'ae_vote_free_take')[-1]['p_value'] == 1 and st['end'] and 'Ya votaste los 3' in page.text_content('#camTakesPage .cam-tk-progress'), f'fin del mazo ({st["end"]}, {page.text_content("#camTakesPage .cam-tk-progress")})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-5-fin.png'))
-        page.click('#camTakesPage .cam-tk-card.is-end .cam-tk-comment-btn')
+        page.click('#camTakesPage .cam-tk-card.is-end .cam-tk-link')
         page.wait_for_timeout(250)
         rev = page.evaluate("document.querySelector('#camTakesPage .cam-tk-card.is-top .cam-tk-reveal-mine')?.textContent || ''")
-        check(rev.startswith('Dijiste:'), f'repasar enseña tu voto ({rev!r})')
+        check(rev.startswith('Dijiste «'), f'repasar enseña tu voto ({rev!r})')
         if SHOTS: page.screenshot(path=str(SHOTS / f'mazo-{tag}-6-repaso.png'))
         t1 = page.evaluate(STATE)['title']
+        to_deck(page)
         drag(page, cdp, 200, ms=220); page.wait_for_timeout(500)
-        check(page.evaluate(STATE)['title'] != t1 and len(calls(page, 'ae_vote_free_take')) == 3, 'al repasar, deslizar pasa de ficha sin votar')
+        check(page.evaluate(STATE)['title'] != t1 and len(calls(page, 'ae_vote_free_take')) == 3, f'al repasar, deslizar pasa de ficha sin votar ({t1} → {page.evaluate(STATE)["title"]}, {len(calls(page, "ae_vote_free_take"))} votos)')
         check(page.evaluate("document.body.classList.contains('cam-is-takes')"), 'sigue en Takes (no cambia de sección)')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'desbordamiento {tag}')
         check(not page.errors, f'errores {tag}: {page.errors[:3]}')

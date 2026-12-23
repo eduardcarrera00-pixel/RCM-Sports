@@ -1,17 +1,20 @@
-"""Takes más visuales y «La Hemeroteca» (21 dic 2026, assets/cam-takes-vitrina.js).
+"""Los Takes ya dichos y «La Hemeroteca» (21 dic 2026; con el estante, 23 dic 2026). assets/cam-takes-vitrina.js
 
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red, así que los
 escudos no cargan y queda la abreviatura del equipo). Comprueba, a 390 px (noche y día) y 1366 px:
-  · filas Se está debatiendo, Laureles y Columnas caídas con tarjetas de partido: sello,
-    abreviaturas de los equipos (catálogos de la quiniela), marcador, título sin la fecha,
-    votos en puntos (llenos = le creyeron) y «Leer y comentar ›» / «Sé el primero…»;
+  · «Ya se decidieron»: un boleto con las pestañas Laureles y Columnas caídas; equipos, marcador,
+    título sin la fecha, votos en puntos (llenos = le creyeron) y los comentarios;
+  · el estante: un libro por Take con el protagonista en el lomo; de pie lo cumplido, tumbado lo que
+    no, y en juego; tocar un libro lo saca y lo lee; las etiquetas filtran sin repintar la página;
+  · los nombres de los lomos caben, también los largos, y salen de quién habla el Take;
+  · «Se está debatiendo»: un debate a la vez, con lo último que se dijo y con quién iba;
   · admins: «⋯» abre Quitar sello / Hacer Take histórico / Ocultar; Quitar sello llama a
     ae_set_take_verdict con p_outcome null;
-  · «Ver todos ›» de Laureles abre la Hemeroteca filtrada; Atrás vuelve a Takes;
-  · Hemeroteca: cuatro cifras que filtran, buscador, tipo de Take, Salón con el laurel del mes;
+  · «Ver todos» abre la Hemeroteca filtrada; Atrás vuelve a Takes;
+  · Hemeroteca: el estante filtra también la lista; buscador, tipo de Take, orden, páginas y Salón;
   · dentro del Take sellado: marcador arriba y «iba con …» en cada comentario
     (ae_take_comment_sides); el bloque «¿Qué opinas?» se oculta;
-  · sin errores ni desbordamiento horizontal.
+  · plano (sin sombras ni degradados en los boletos), botones de 44 px, sin errores ni desbordamiento.
 
 Uso: python3 -B tests/takes-vitrina.py [--shots DIR]
 """
@@ -80,14 +83,27 @@ def check(cond, msg):
         failures.append(msg)
         print('  ✗', msg)
 
-CARD = """sel => { const c = document.querySelector(sel); if (!c) return null; return {
-  stamp: c.querySelector('.cam-tkv-stamp')?.textContent,
-  crests: [...c.querySelectorAll('.cam-tkv-crest-abbr')].map(n => n.textContent),
-  score: c.querySelector('.cam-tkv-score')?.textContent || null,
-  title: c.querySelector('.cam-tkv-title')?.textContent,
-  dots: c.querySelectorAll('.cam-tkv-dots > span').length, on: c.querySelectorAll('.cam-tkv-dots > span.is-on').length,
-  votes: c.querySelector('.cam-tkv-votes-text')?.textContent, cta: c.querySelector('.cam-tkv-cta')?.textContent,
-  radius: getComputedStyle(c.querySelector('.cam-tkv-crest')).borderRadius } }"""
+SEALED = """() => { const box = document.querySelector('#camTakesPage .cam-tkv-decided'); if (!box) return null;
+  return { tabs: [...box.querySelectorAll('.cam-tk-tabs button')].map(b => [b.textContent, b.getAttribute('aria-pressed')]), lead: box.querySelector('.cam-tkv-lead').textContent,
+    items: [...box.querySelectorAll('.cam-tkv-item-sealed')].map(c => ({
+      teams: [...c.querySelectorAll('.cam-tkv-team')].map(n => n.textContent), crests: [...c.querySelectorAll('.cam-tkv-crest-abbr')].map(n => n.textContent),
+      score: c.querySelector('.cam-tkv-score')?.textContent || null, title: c.querySelector('.cam-tkv-title').textContent,
+      dots: c.querySelectorAll('.cam-tkv-dots > span').length, on: c.querySelectorAll('.cam-tkv-dots > span.is-on').length,
+      votes: c.querySelector('.cam-tkv-votes-text').textContent, cta: c.querySelector('.cam-tkv-cta').textContent })) }; }"""
+SHELF = """() => { const box = document.querySelector('#camTakesPage .cam-tkv-shelf'); if (!box) return null;
+  const books = [...box.querySelectorAll('.cam-tkv-book')];
+  return { books: books.map(b => [b.querySelector('.cam-tkv-book-name').textContent, [...b.classList].filter(c => /^is-(hit|miss|play|wait)$/.test(c))[0].slice(3)]),
+    keys: [...box.querySelectorAll('.cam-tkv-key')].map(k => k.textContent.trim() + (k.getAttribute('aria-pressed') === 'true' ? ' *' : '')),
+    lying: books.filter(b => b.offsetWidth > b.offsetHeight).length, out: books.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.querySelector('.cam-tkv-book-name').textContent),
+    read: box.querySelector('.cam-tkv-shelf-title')?.textContent, state: box.querySelector('.cam-tkv-shelf-state')?.textContent, by: box.querySelector('.cam-tkv-shelf-read .cam-tkv-by')?.textContent,
+    tight: books.filter(b => { const n = b.querySelector('.cam-tkv-book-name').getBoundingClientRect(), r = b.getBoundingClientRect(); return n.top < r.top + 14 && n.height > n.width || n.left < r.left || n.right > r.right; }).map(b => b.textContent) }; }"""
+TALK = """() => { const c = document.querySelector('#camTakesPage .cam-tkv-talks'); return c && { band: [...c.querySelectorAll('.cam-tk-band > span')].map(n => n.textContent), take: c.querySelector('.cam-tkv-talk-take').textContent,
+  quote: c.querySelector('.cam-tkv-talk-quote')?.textContent, who: c.querySelector('.cam-tkv-talk-who')?.textContent, pos: c.querySelector('.cam-tkv-pager-mini').textContent, cta: c.querySelector('.cam-tkv-cta').textContent }; }"""
+FLAT = """() => [...document.querySelectorAll('#camTakesPage *')].filter(n => n.getClientRects().length && !n.closest('.is-under')).flatMap(n => { const s = getComputedStyle(n), r = n.getBoundingClientRect(), out = [];
+  if (s.boxShadow !== 'none') out.push('sombra ' + n.className);
+  if (n.matches('button, input, textarea') && !n.closest('.cam-tkv-search') && r.height < 43.5 && !n.matches('.cam-tk-card-title, .cam-tkv-title, .cam-tkv-talk-take')) out.push('bajo ' + n.className + ' ' + r.height);
+  if (/Cinzel|Baskerville/.test(s.fontFamily) && [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim())) out.push('letra ' + n.className);
+  return out; }).slice(0, 5)"""
 
 
 def open_takes(page):
@@ -101,72 +117,108 @@ def phone(dark):
     tag = 'noche' if dark else 'dia'
     with fp.full_page(fake_js=FAKE, dark=dark, width=390, height=844) as page:
         open_takes(page)
-        text = page.inner_text('#camTakesPage')
-        for want in ['Se está debatiendo', 'Laureles', 'Columnas caídas', 'Abrir la Hemeroteca ›']:
-            check(want in text, f'falta «{want}» ({tag})')
-        lau = page.evaluate(CARD, '#camTakesPage .cam-tkv-row.is-hit .cam-tkv-card')
-        print(f'[390 {tag}] laurel:', lau)
-        check(lau and lau['stamp'] == 'Se cumplió' and lau['crests'] == ['ARS', 'RMA'] and lau['score'] == '2–4', f'laurel con sello, escudos y marcador ({lau})')
-        check(lau and lau['title'] == 'Real Madrid ganará en casa del Arsenal', f'el título va sin la fecha ({lau and lau["title"]})')
-        check(lau and lau['dots'] == 13 and lau['on'] == 3 and lau['votes'] == 'Solo 3 de 13 le creyeron', f'votos en puntos ({lau})')
-        check(lau and lau['cta'] == 'Leer y comentar ›' and lau['radius'] == '50%', f'«Leer y comentar ›» y escudo redondo ({lau})')
-        nfl = page.evaluate(CARD, '#camTakesPage .cam-tkv-row.is-hit .cam-tkv-slot:nth-child(2) .cam-tkv-card')
-        check(nfl and nfl['crests'] == ['PIT', 'HOU'] and nfl['cta'] == '¿Lo viste venir? Comenta ›', f'laurel NFL con escudos de NFL_TEAMS ({nfl})')
-        miss = page.evaluate(CARD, '#camTakesPage .cam-tkv-row.is-miss .cam-tkv-card')
-        check(miss and miss['stamp'] == 'No se cumplió' and miss['score'] == '0–0' and miss['crests'] == ['LIV', 'LEE'], f'columna caída ({miss})')
-        deb = page.evaluate(CARD, '#camTakesPage .cam-tkv-row.is-open .cam-tkv-card')
-        # 21 dic 2026: «Se está debatiendo» enseña lo último que se dijo, quién y con quién iba.
-        talk = page.evaluate("(() => { const c = document.querySelector('#camTakesPage .cam-tkv-row.is-open .cam-tkv-card'); return c && { crests: [...c.querySelectorAll('.cam-tkv-crest-abbr')].map(n => n.textContent), take: c.querySelector('.cam-tkv-talk-take')?.textContent, quote: c.querySelector('.cam-tkv-talk-quote')?.textContent, who: c.querySelector('.cam-tkv-talk-who')?.innerText.replace(/\\s+/g, ' '), cta: c.querySelector('.cam-tkv-cta')?.textContent }; })()")
+        order = page.evaluate("[...document.querySelectorAll('#camTakesPage > *')].map(n => n.className.split(' ')[0])")
+        check(order == ['cam-tk-head', 'cam-tk-deck', 'cam-tkv-decided', 'cam-tk-waiting', 'cam-tkv-entry', 'cam-tkv-talks'], f'orden de la página ({order})')
+        flat = page.evaluate(FLAT)
+        check(not flat, f'plano, con las letras de la casa y botones de 44 px ({flat})')
+
+        # Ya se decidieron: las dos listas en un boleto.
+        lau = page.evaluate(SEALED)
+        print(f'[390 {tag}] laureles:', lau)
+        check(lau['tabs'] == [['Laureles', 'true'], ['Columnas caídas', 'false']] and lau['lead'] == 'Nadie le creyó y pasó.', f'pestañas ({lau["tabs"]})')
+        one, two = lau['items'][0], lau['items'][1]
+        check(one['crests'] == ['ARS', 'RMA'] and one['score'] == '2 – 4' and one['title'] == 'Real Madrid ganará en casa del Arsenal', f'laurel: equipos, marcador y título sin la fecha ({one})')
+        check(one['dots'] == 13 and one['on'] == 3 and one['votes'] == 'Solo 3 de 13 le creyeron' and one['cta'] == '2 comentarios ›', f'laurel: votos en puntos y comentarios ({one})')
+        check(two['crests'] == ['PIT', 'HOU'] and two['cta'] == 'Comentar ›', f'laurel NFL con los equipos de NFL_TEAMS ({two})')
+        page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark = 'quieto'")
+        page.click('#camTakesPage .cam-tk-tabs [data-key="miss"]')
+        page.wait_for_timeout(150)
+        miss = page.evaluate(SEALED)
+        check(miss['lead'] == 'Todos lo creían y no pasó.' and miss['items'][0]['score'] == '0 – 0' and miss['items'][0]['crests'] == ['LIV', 'LEE'] and miss['items'][0]['votes'] == '10 de 12 lo creían', f'columnas caídas ({miss})')
+        check(page.evaluate("document.activeElement?.dataset.key") == 'miss' and page.evaluate("document.querySelector('#camTakesPage .cam-tkv-entry').dataset.mark") == 'quieto', 'cambiar de pestaña no repinta la página y conserva el foco')
+
+        # El estante.
+        shelf = page.evaluate(SHELF)
+        print(f'[390 {tag}] estante:', shelf)
+        check(sorted(shelf['books']) == sorted([['Real Madrid', 'hit'], ['Pittsburgh', 'hit'], ['Liverpool', 'miss'], ['Buffalo', 'miss'], ['George Kittle', 'wait'], ['Liverpool', 'play'], ['Philadelphia', 'play'], ['Joselu', 'play'], ['Chiefs', 'play']]), f'un libro por Take, con su protagonista ({shelf["books"]})')
+        check([b[1] for b in shelf['books'][:4]] == ['hit', 'hit', 'miss', 'miss'] and shelf['lying'] == 2, f'lo cumplido de pie y lo que no, tumbado ({shelf["books"]}, {shelf["lying"]})')
+        check(shelf['keys'] == ['2 se cumplieron', '2 no', '4 en juego', '1 sin veredicto'], f'las etiquetas cuentan ({shelf["keys"]})')
+        check(not shelf['tight'], f'los nombres caben en el lomo ({shelf["tight"]})')
+        check(len(shelf['out']) == 1 and shelf['read'] and shelf['state'].startswith('En juego hasta el'), f'sale abierto uno en juego ({shelf["out"]}, {shelf["state"]})')
+        page.click('#camTakesPage .cam-tkv-book.is-miss:has-text("Buffalo")')
+        page.wait_for_timeout(250)
+        shelf = page.evaluate(SHELF)
+        check(shelf['out'] == ['Buffalo'] and shelf['read'] == 'Buffalo ganará en New England' and shelf['state'] == 'No se cumplió · 10 de 12 lo creían' and shelf['by'] == '@buffalo_mafia · NFL · terminó 26–24', f'tocar un libro lo lee ({shelf["read"]} / {shelf["state"]} / {shelf["by"]})')
+        page.click('#camTakesPage .cam-tkv-key.is-hit')
+        page.wait_for_timeout(200)
+        shelf = page.evaluate(SHELF)
+        check([b[1] for b in shelf['books']] == ['hit', 'hit'] and shelf['keys'][0] == '2 se cumplieron *' and page.evaluate("document.activeElement?.className").startswith('cam-tkv-key'), f'la etiqueta filtra ({shelf["books"]}, {shelf["keys"]})')
+        page.click('#camTakesPage .cam-tkv-key.is-hit')
+        page.wait_for_timeout(200)
+        check(len(page.evaluate(SHELF)['books']) == 9, 'tocarla otra vez los enseña todos')
+
+        # Se está debatiendo: uno a la vez, con el último comentario y con quién iba.
+        talk = page.evaluate(TALK)
         print(f'[390 {tag}] debate:', talk)
-        check(talk and talk['crests'] == ['LIV', 'TOT'] and talk['take'] == 'Liverpool marcará al menos dos goles a Tottenham', f'debate: el partido y el Take arriba ({talk})')
-        check(talk and talk['quote'] == '«Tottenham llega sin centrales: el segundo gol cae seguro.»' and '@greenbay_12' in talk['who'] and 'iba con No va a pasar' in talk['who'] and talk['cta'] == 'Responder ›', f'debate: el último comentario y con quién iba ({talk})')
-        # 21 dic 2026 (12:23): «Se está debatiendo» va al final de Takes, y un Take sin equipos
-        # enseña el deporte en un disco de 32 px (antes el icono ocupaba toda la tarjeta).
-        order = page.evaluate("[...document.querySelectorAll('#camTakesPage > *')].filter(n => n.matches('.cam-tkv-row, .cam-tkv-entry, .cam-tk-waiting')).map(n => n.className)")
-        print(f'[390 {tag}] orden:', order)
-        check(order and 'is-open' in order[-1] and any('cam-tkv-entry' in c for c in order[:-1]), f'«Se está debatiendo» al final, después de La Hemeroteca ({order})')
-        solo = page.evaluate("(() => { const i = document.querySelector('#camTakesPage .cam-tkv-row.is-open .cam-tkv-mini-icon'); if (!i) return null; const r = i.getBoundingClientRect(), c = i.closest('.cam-tkv-card').getBoundingClientRect(), t = i.closest('.cam-tkv-card').querySelector('.cam-tkv-talk-take').getBoundingClientRect(); return { w: r.width, h: r.height, card: c.height, take: t.width, radius: getComputedStyle(i).borderRadius }; })()")
-        print(f'[390 {tag}] sin equipos:', solo)
-        check(solo and solo['w'] == 32 and solo['h'] == 32 and solo['radius'] == '50%' and solo['take'] > 150 and solo['card'] < 320, f'icono pequeño y redondo junto al Take ({solo})')
-        check('La mayoría acertó' in text and not page.query_selector('#camTakesPage .cam-tk-verdict'), 'el veredicto va dentro de La Hemeroteca')
+        check(talk['band'] == ['Premier', '3 comentarios'] and talk['take'] == 'Liverpool marcará al menos dos goles a Tottenham' and talk['pos'] == '1 de 3' and talk['cta'] == 'Responder ›', f'debate: liga, comentarios y Take ({talk})')
+        check(talk['quote'] == '«Tottenham llega sin centrales: el segundo gol cae seguro.»' and talk['who'] == '@greenbay_12 iba con No va a pasar', f'debate: el último comentario y con quién iba ({talk})')
+        page.click('#camTakesPage .cam-tkv-arrow.is-back')
+        page.wait_for_timeout(150)
+        check(page.evaluate(TALK)['pos'] == '3 de 3' and page.evaluate("document.activeElement?.classList.contains('is-back')"), 'las flechas dan la vuelta')
         check(not page.query_selector('#camTakesPage .cam-tkv-more'), 'el público no ve «⋯»')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'desbordamiento {tag}')
         if SHOTS: page.screenshot(path=str(SHOTS / f'vitrina-390-{tag}.png'), full_page=True)
 
-        page.click('#camTakesPage .cam-tkv-row.is-hit .cam-tkv-all')
+        # La Hemeroteca.
+        page.click('#camTakesPage .cam-tk-tabs [data-key="hit"]')
+        page.click('#camTakesPage .cam-tkv-decided .cam-tk-link')
         page.wait_for_timeout(400)
-        hem = page.evaluate("""() => ({ view: window.camTakesOraculo._state.view, title: document.querySelector('#camTakesPage .cam-tkv-hero-title')?.textContent,
-          pressed: document.querySelector('#camTakesPage .cam-tkv-stat[aria-pressed="true"]')?.className,
-          items: [...document.querySelectorAll('#camTakesPage .cam-tkv-item')].map(n => n.className),
-          laurel: document.querySelector('#camTakesPage .cam-tkv-laurel-title')?.textContent })""")
+        titles = "ns => ns.map(n => n.textContent)"
+        hem = page.evaluate("""() => ({ view: window.camTakesOraculo._state.view, title: document.querySelector('#camTakesTitle')?.textContent, temple: !!document.querySelector('#camTakesPage .cam-tkv-temple'),
+          items: [...document.querySelectorAll('#camTakesPage .cam-tkv-item')].map(n => n.className), blocks: [...document.querySelectorAll('#camTakesPage > *')].map(n => n.className),
+          laurel: document.querySelector('#camTakesPage .cam-tkv-laurel .cam-tkv-title')?.textContent })""")
         print(f'[390 {tag}] hemeroteca:', hem)
-        check(hem['view'] == 'hemeroteca' and hem['title'] == 'La Hemeroteca', 'Ver todos abre la Hemeroteca')
-        check(hem['pressed'] and 'is-hit' in hem['pressed'] and hem['items'] and all('is-hit' in c for c in hem['items']), f'viene filtrada por «Se cumplieron» ({hem})')
+        check(hem['view'] == 'hemeroteca' and hem['title'] == 'La Hemeroteca' and not hem['temple'], 'Ver todos abre la Hemeroteca, sin templo')
+        check(hem['blocks'] == ['cam-tkv-hem', 'cam-tkv-filters', 'cam-tkv-results', 'cam-tkv-salon'], f'el estante, los filtros, la lista y el Salón ({hem["blocks"]})')
+        check(page.evaluate(SHELF)['keys'][0].endswith('*') and hem['items'] and all('is-hit' in c for c in hem['items']), f'viene filtrada por «se cumplieron» ({hem})')
         check(hem['laurel'] == 'Real Madrid ganará en casa del Arsenal', f'Salón: laurel del mes ({hem["laurel"]})')
-        page.click('#camTakesPage .cam-tkv-stat.is-hit')
+        flat = page.evaluate(FLAT)
+        check(not flat, f'Hemeroteca plana y con botones de 44 px ({flat})')
+        page.click('#camTakesPage .cam-tkv-key.is-hit')
         page.wait_for_timeout(200)
+        check(page.inner_text('#camTkvCount') == '10 Takes' and page.is_visible('#camTakesPage .cam-tkv-pager'), f'sin filtro, los diez y por páginas ({page.inner_text("#camTkvCount")})')
+        page.click('#camTakesPage .cam-tkv-pager .cam-tk-link:last-child')
+        page.wait_for_timeout(200)
+        check(len(page.query_selector_all('#camTakesPage .cam-tkv-item')) == 2, 'la segunda página')
+        page.click('#camTakesPage .cam-tkv-results .cam-tk-tabs [data-key="com"]')
+        page.wait_for_timeout(300)
+        found = page.eval_on_selector_all('#camTakesPage .cam-tkv-item-title', titles)
+        check(found[0] == 'Liverpool marcará al menos dos goles a Tottenham' and len(found) == 8, f'más comentados primero ({found})')
         page.fill('#camTkvSearch', 'buffalo')
         page.wait_for_timeout(250)
-        found = page.eval_on_selector_all('#camTakesPage .cam-tkv-item-title', 'ns => ns.map(n => n.textContent)')
-        check(found == ['Buffalo ganará en New England'], f'el buscador filtra ({found})')
+        found = page.eval_on_selector_all('#camTakesPage .cam-tkv-item-title', titles)
+        check(found == ['Buffalo ganará en New England'] and [b[0] for b in page.evaluate(SHELF)['books']] == ['Buffalo'], f'el buscador filtra la lista y el estante ({found})')
         check(page.evaluate("document.activeElement && document.activeElement.id === 'camTkvSearch'"), 'el cursor sigue en el buscador')
-        page.fill('#camTkvSearch', '')
+        page.fill('#camTkvSearch', 'nada de nada')
+        page.wait_for_timeout(250)
+        check('Nada con esos filtros.' in page.inner_text('#camTakesPage .cam-tkv-results') and not page.evaluate(SHELF)['books'], 'sin resultados, lo dice')
+        page.click('#camTakesPage .cam-tkv-empty .cam-tk-link')
         page.wait_for_timeout(200)
         page.click('#camTakesPage .cam-tkv-type:has-text("Jugador")')
         page.wait_for_timeout(200)
-        found = page.eval_on_selector_all('#camTakesPage .cam-tkv-item-title', 'ns => ns.map(n => n.textContent)')
+        found = page.eval_on_selector_all('#camTakesPage .cam-tkv-item-title', titles)
         check(found == ['George Kittle recibirá un pase de touchdown ante Chargers'], f'tipo Jugador ({found})')
         page.click('#camTakesPage .cam-tkv-type:has-text("Temporada")')
         page.wait_for_timeout(200)
-        found = page.eval_on_selector_all('#camTakesPage .cam-tkv-item-title', 'ns => ns.map(n => n.textContent)')
+        found = page.eval_on_selector_all('#camTakesPage .cam-tkv-item-title', titles)
         check(found == ['Los Chiefs ganarán el Super Bowl esta temporada'], f'tipo Temporada ({found})')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, f'desbordamiento Hemeroteca {tag}')
         if SHOTS: page.screenshot(path=str(SHOTS / f'hemeroteca-390-{tag}.png'), full_page=True)
         page.go_back()
         page.wait_for_timeout(500)
-        check(page.evaluate("window.camTakesOraculo._state.view") == 'takes' and page.is_visible('#camTakesPage .cam-tkv-row'), 'Atrás vuelve a Takes')
+        check(page.evaluate("window.camTakesOraculo._state.view") == 'takes' and page.is_visible('#camTakesPage .cam-tkv-decided'), 'Atrás vuelve a Takes')
 
-        page.click('#camTakesPage .cam-tkv-row.is-hit .cam-tkv-cta')
+        page.click('#camTakesPage .cam-tkv-decided .cam-tkv-cta')
         page.wait_for_timeout(700)
         seal = page.evaluate("""() => ({ seal: document.querySelector('#camTvSeal')?.innerText || '',
           sides: [...document.querySelectorAll('#aeTakeDiscussion .cam-tv-side')].map(n => n.textContent),
@@ -184,13 +236,13 @@ def admin():
         open_takes(page)
         page.evaluate("() => { currentAdmin = {id: 'u-me'}; window.camTakesOraculo.reload(); }")
         page.wait_for_timeout(500)
-        more = '#camTakesPage .cam-tkv-row.is-hit .cam-tkv-card .cam-tkv-more'
-        check(page.is_visible(more), 'admin: «⋯» en las tarjetas')
-        page.click(more)
+        more = '#camTakesPage .cam-tkv-decided .cam-tkv-more'
+        check(page.locator(more).first.is_visible(), 'admin: «⋯» en lo ya decidido')
+        page.locator(more).first.click()
         page.wait_for_timeout(150)
         items = page.eval_on_selector_all('#camTakesPage .cam-tkv-menu:not([hidden]) .cam-tkv-menu-item', 'ns => ns.map(n => n.textContent)')
         check(items == ['Quitar sello', 'Hacer Take histórico', 'Ocultar Take'], f'admin: menú ({items})')
-        if SHOTS: page.locator('#camTakesPage .cam-tkv-row.is-hit').screenshot(path=str(SHOTS / 'vitrina-390-admin.png'))
+        if SHOTS: page.locator('#camTakesPage .cam-tkv-decided').screenshot(path=str(SHOTS / 'vitrina-390-admin.png'))
         page.once('dialog', lambda d: d.accept())
         page.click('#camTakesPage .cam-tkv-menu:not([hidden]) .cam-tkv-menu-item:has-text("Quitar sello")')
         page.wait_for_timeout(300)
@@ -205,17 +257,30 @@ def desktop():
         page.click('body > header nav.ae-sport-nav > button[data-category="Takes"]')
         page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
         page.wait_for_timeout(300)
-        check(page.is_visible('#camTakesPage .cam-tkv-row.is-hit'), 'ordenador: filas visibles')
+        check(page.is_visible('#camTakesPage .cam-tkv-decided') and page.is_visible('#camTakesPage .cam-tkv-shelf'), 'ordenador: lo decidido y el estante')
         check(page.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0, 'ordenador: desbordamiento')
-        page.click('#camTakesPage .cam-tkv-entry-go')
+        page.click('#camTakesPage .cam-tkv-entry .cam-tk-link')
         page.wait_for_timeout(400)
-        check(page.is_visible('#camTakesPage .cam-tkv-stats'), 'ordenador: Hemeroteca')
+        check(page.is_visible('#camTakesPage .cam-tkv-hem .cam-tkv-shelf'), 'ordenador: Hemeroteca')
         if SHOTS: page.screenshot(path=str(SHOTS / 'hemeroteca-1366-noche.png'), full_page=True)
         check(not page.errors, f'errores ordenador: {page.errors[:3]}')
 
 
+def spines():
+    """De quién habla cada Take: el nombre del lomo."""
+    with fp.full_page(fake_js=FAKE, dark=True, width=390, height=844) as page:
+        cases = {'Un portero mexicano de 23 años o menos será campeón como titular en Liga MX antes de 2030': 'Portero mexicano',
+                 'Antes de acabar la temporada 2028, un equipo ganará el Super Bowl con su suplente de septiembre': 'Equipo',
+                 'El Manchester United estará a una victoria del líder': 'Manchester United', 'Gilberto Mora balón de oro 2030': 'Gilberto Mora',
+                 'Mike Danna se quedará en la rotación de Buffalo en 2027': 'Mike Danna', 'Campeón NFL': 'Campeón NFL', 'Messi va a ganar otro Mundial': 'Messi',
+                 'Los Chiefs no ganarán ni un partido más': 'Chiefs', 'La próxima franquicia que estrene su palmarés de Super Bowl será Detroit': 'Próxima franquicia'}
+        got = page.evaluate("cases => cases.map(title => window.camTakesVitrina._test.spineName({ title, sport: 'otros' }))", list(cases))
+        check(got == list(cases.values()), f'nombres de los lomos ({got})')
+
+
 phone(True)
 phone(False)
+spines()
 admin()
 desktop()
 print('OK' if not failures else f'{len(failures)} fallos')
