@@ -615,16 +615,19 @@ function renderHighlights(){
 const STEPS_KEY='cam_profile_steps_done_v3:';
 function stepsDone(id){try{return localStorage.getItem(STEPS_KEY+id)==='1';}catch{return false;}}
 async function loadSteps(author,ticket){
-  const mine=++stepsTicket;
-  if(stepsDone(author)){steps={complete:true};return;}
+  const mine=++stepsTicket,done=stepsDone(author);
   const o=overview||{},q=o.quiniela||{};
+  // La quiniela solo entra en el resumen con algún partido resuelto. Sin puesto, se cuentan los
+  // elegidos para no decir «Sin jugar todavía» a quien ya jugó y espera el resultado.
+  const needNfl=!q.nfl?.position,needFootball=!q.football?.position;
+  if(done&&!needNfl&&!needFootball){steps={complete:true};return;}
   const next={
     take:Number(o.takes?.count)>0,
     pick:Number(o.picks?.count)>0,
     quiniela:Boolean(q.nfl?.position||q.football?.position),
     party:Array.isArray(q.parties)&&q.parties.length>0
   };
-  steps={...next,checking:!(next.quiniela&&next.party)};
+  steps=done?{complete:true}:{...next,checking:!(next.quiniela&&next.party)};
   const count=async(table)=>{
     try{
       const r=await db.from(table).select(table==='cam_party_members'?'party_id':'game_id',{count:'exact',head:true}).eq('user_id',author);
@@ -633,18 +636,20 @@ async function loadSteps(author,ticket){
     }catch{return null;}
   };
   const [nfl,football,parties]=await Promise.all([
-    next.quiniela?0:count('cam_nfl_picks'),
-    next.quiniela?0:count('cam_football_picks'),
-    next.party?0:count('cam_party_members')
+    needNfl?count('cam_nfl_picks'):0,
+    needFootball?count('cam_football_picks'):0,
+    done||next.party?0:count('cam_party_members')
   ]);
   if(mine!==stepsTicket||ticket!==request||activeAuthor!==author)return;
+  const waiting={nfl:Number(nfl)||0,football:Number(football)||0};
+  if(done){steps={complete:true,waiting};renderOverview();return;}
   // Si no se pudo contar, no se insiste con ese paso.
   if(!next.quiniela)next.quiniela=nfl===null||football===null||nfl+football>0;
   if(!next.party)next.party=parties===null||parties>0;
-  steps={...next,checking:false};
+  steps={...next,checking:false,waiting};
   if(next.take&&next.pick&&next.quiniela&&next.party){
     try{localStorage.setItem(STEPS_KEY+author,'1');}catch{}
-    steps={complete:true};
+    steps={complete:true,waiting};
   }
   renderOverview();
 }

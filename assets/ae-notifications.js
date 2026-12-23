@@ -498,19 +498,24 @@
       return;
     }
     if (item.target_kind === 'take') {
-      const result = await db.from('ae_free_takes')
-        .select('id,user_id,sport,title,body,hidden').eq('id',item.target_id).maybeSingle();
-      if (result.error || !result.data || result.data.hidden) {
-        $('aeNotificationsStatus').textContent = 'Este Take ya no está disponible.';
-        return;
-      }
-      const take = result.data;
-      if (typeof filterByCategory === 'function') filterByCategory(take.sport === 'nfl' ? 'NFL' : 'Fútbol');
-      window.aeTakeReplies?.open({
-        id:take.id,author_id:take.user_id,author:'Aficionado',title:take.title,
-        body:take.body,sport:take.sport
-      });
+      const take = await publicTake(item.target_id);
+      if (!take) return 'Este Take ya no está disponible.';
+      const section = take.sport === 'nfl' ? 'NFL' : take.sport === 'general' || take.sport === 'colegial' ? 'Takes' : 'Fútbol';
+      if (typeof filterByCategory === 'function') filterByCategory(section);
+      window.aeTakeReplies?.open(take);
     }
+  }
+  // La tabla de Takes no se lee desde la página (sus permisos están cerrados): el Take sale de la
+  // lista pública y, si ya no está entre los últimos, de los del propio perfil.
+  async function publicTake(id) {
+    const wanted = rows => (rows || []).find(row => String(row.id) === String(id));
+    const feed = await db.rpc('ae_public_take_feed',{p_sport:'all'});
+    if (feed.error) throw feed.error;
+    const recent = wanted(feed.data);
+    if (recent || !userId) return recent || null;
+    const own = await db.rpc('ae_public_take_profile',{p_author_id:userId});
+    if (own.error) throw own.error;
+    return wanted(own.data) || null;
   }
   // Quiniela: tus jornadas, en el perfil que ya está abierto debajo. Take y Pick: su publicación.
   async function openHit(hit) {
@@ -526,7 +531,12 @@
       // El panel se abre desde el perfil: se cierra para ver la publicación.
       if ($('aeProfileDialog')?.open) window.closeAeProfile?.();
       await refresh();
-      await openTarget(item);
+      const problem = await openTarget(item);
+      // El motivo se dice en el panel, que se acaba de cerrar: se vuelve a abrir.
+      if (problem) {
+        if (!dialog().open) dialog().showModal();
+        $('aeNotificationsStatus').textContent = problem;
+      }
     } catch (error) {
       $('aeNotificationsStatus').textContent = 'No pudimos abrir la notificación. Vuelve a intentarlo.';
       if (!dialog().open) dialog().showModal();

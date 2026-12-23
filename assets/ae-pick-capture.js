@@ -5,7 +5,7 @@
  const vendor=new URL('vendor/ocr/',scriptUrl).href;
  // The 73 KB matching engine is only needed when a reader selects a screenshot.
  // Keep the upload UI synchronous; reuse one in-flight download across retries.
- const parserUrl=new URL('ae-pick-capture-parser.js?v=20261024-lazy-ocr-1',scriptUrl).href;
+ const parserUrl=new URL('ae-pick-capture-parser.js?v=20261223-fechas-1',scriptUrl).href;
  let parserPromise=null;
  function parser(){
   if(window.aePickCaptureParser)return Promise.resolve(window.aePickCaptureParser);

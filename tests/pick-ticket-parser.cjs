@@ -171,6 +171,18 @@ assert.deepEqual(receiptEventDate(dateScan(['Parlay 2 Legs','Bears vs Packers TU
  {eventDate:'2026-10-23',dateSource:'last_event'},'For multi-day parlays use the final event');
 assert.equal(receiptEventDate(dateScan(['BETSLIP','Lakers vs Celtics 2026-02-30']), '2026-10-19').eventDate,'',
  'Invalid calendar dates may not be auto-filled');
+// 23 dic 2026: «10/01/2027» en un boleto en español se leía como 1 de octubre, quedaba fuera de
+// plazo y, con la fecha bloqueada, el Pick no se podía publicar nunca.
+for(const [lines,day,why] of [
+ [['Boleto','Barcelona vs Real Madrid','10/01/2027 21:00','Importe 10,00 €'],'2027-01-10','Día/mes cuando mes/día cae fuera de los 180 días'],
+ [['BETSLIP','Bears vs Packers 01/10/2027','Stake $10'],'2027-01-10','Mes/día en un boleto de EE. UU.'],
+ [['Apuesta','Atlas vs Pumas 02/03/2027'],'2027-03-02','Si caben las dos, decide el idioma del boleto'],
+ [['BETSLIP','Bears vs Packers 02/03/2027','Stake $10'],'2027-02-03','Si caben las dos, decide el idioma del boleto'],
+ [['BETSLIP','HOU Texans @ PHI Eagles','Sat Jan 16, 4:30 PM'],'2027-01-16','El día escrito gana al próximo sábado'],
+ [['Apuesta','Cruz Azul vs América','10 ene 2027 19:00'],'2027-01-10','Meses en español'],
+ [['Apuesta','Cruz Azul vs América','sáb 16 de enero 19:00'],'2027-01-16','Meses en español sin año'],
+ [['Apuesta','León vs Atlas','mar 29 19:00'],'2026-12-29','«mar 29» es martes 29, no marzo']
+])assert.equal(receiptEventDate(dateScan(lines),'2026-12-23').eventDate,day,why);
 console.log('PASS: instant date from exact match, English weekday, ticket placement anchor, multi-event last date, invalid dates and no blind placement date.');
 
 // FanDuel «9 leg Same Game Parlay+» con condiciones en MAYÚSCULAS (OCR real, 21 oct): RESULT & BOTH TO SCORE,

@@ -85,6 +85,12 @@ STATE = r"""() => {
 }"""
 
 failures = []
+TAKES = """
+window.__fake.tableErrors={ae_free_takes:'permission denied for table ae_free_takes'};
+window.__fake.rpc.ae_public_take_feed=()=>({data:[{id:'suarez',author_id:'a0000000-0000-4000-8000-000000000001',author:'ana_futbolera',sport:'football',competition:'LaLiga',
+ title:'Suárez está más cerca de Cristiano que Cristiano de Messi',body:'Los números lo dicen.',created_at:new Date().toISOString(),upvotes:2,downvotes:1,my_vote:null}],error:null});
+"""
+
 def check(ok, label):
     if not ok:
         failures.append(label); print('  FALLA:', label)
@@ -154,6 +160,18 @@ def run(width, dark):
         s = open_panel(page); layout(s, tag + ' vacío'); shot(page, tag + '-vacio')
         check(len(s['empty']) == 2, f'{tag}: sin avisos, faltan las dos frases {s["empty"]}')
         bad = page.evaluate(CLIPPED, '#aeNotificationsDialog'); check(not bad, f'{tag} vacío: textos cortados {bad}')
+    if width == 390:
+        # Un aviso de un Take abre su conversación. La tabla de Takes no se puede leer desde la página:
+        # sale de la lista pública. Si ya no está, el panel vuelve a abrirse y lo dice.
+        with fp.full_page(fake_js=model('lleno') + TAKES, dark=dark, width=width, height=height) as page:
+            open_panel(page); page.evaluate("[...document.querySelectorAll('.cam-av-reply')].find(b=>b.textContent.includes('tribuna_azteca')).click()"); page.wait_for_timeout(900)
+            seen = page.evaluate("[document.getElementById('aeTakeDiscussion')?.open,document.getElementById('aeDiscussionAuthor')?.textContent,document.getElementById('aeNotificationsDialog').open]")
+            check(seen == [True, '@ana_futbolera', False], f'{tag}: el aviso del Take no abre su conversación {seen}')
+            check(not page.errors, f'{tag} Take: errores {page.errors[:2]}')
+        with fp.full_page(fake_js=model('lleno') + TAKES + 'window.__fake.rpc.ae_public_take_feed=()=>({data:[],error:null});', dark=dark, width=width, height=height) as page:
+            open_panel(page); page.evaluate("[...document.querySelectorAll('.cam-av-reply')].find(b=>b.textContent.includes('tribuna_azteca')).click()"); page.wait_for_timeout(900)
+            seen = page.evaluate("[document.getElementById('aeNotificationsDialog').open,document.getElementById('aeNotificationsStatus').textContent]")
+            check(seen == [True, 'Este Take ya no está disponible.'], f'{tag}: un Take que ya no está no se avisa {seen}')
     if width == 390:
         with fp.full_page(fake_js=model('sin-textos'), dark=dark, width=width, height=height) as page:
             s = open_panel(page); layout(s, tag + ' sin textos')

@@ -1392,6 +1392,8 @@ window.updateAePicksAdmin=()=>Promise.all([loadModeration(),loadSettlement(),loa
 function field(label,type='text'){const wrap=el('label',label);const input=el(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.required=true;wrap.append(input);return {wrap,input};}
 function buildComposer(){
  const form=$('cpForm'),rows=[];
+ // La validación la hace onsubmit: el globo del navegador tapaba el botón y salía en su idioma.
+ form.noValidate=true;
  let capture=null;
  const eventDay=field('Fecha del evento','text'),explanation=field('Descripción','textarea');
  eventDay.input.name='event_date';eventDay.input.defaultValue='';eventDay.input.readOnly=true;eventDay.input.setAttribute('aria-readonly','true');eventDay.input.placeholder='Se detectará al leer el boleto';
@@ -1417,6 +1419,17 @@ function buildComposer(){
  let previewKey='',originalBeforeBoost=false,captureReadings=[],singles=null;
  const validDay=value=>{const stamp=Date.parse(value+'T12:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===value&&value>=todayToronto()&&value<=eventDay.input.max;};
  const signed=n=>(n>0?'+':'')+n;
+ const longDay=value=>new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+ // El botón apagado siempre dice qué falta de verdad: el momio, la fecha o la captura.
+ function publishBlock({valid,decimal,american}){
+  if(form.dataset.imported!=='true')return 'Disponible cuando termine de leerse una captura válida.';
+  if(!valid)return 'No se lee bien el momio. Prueba con otra captura.';
+  if(decimal<2)return 'Momio '+signed(american)+': para publicar, el momio total debe ser +100 o más. Usa «Cambiar captura».';
+  const day=eventDay.input.value;
+  if(day&&day<todayToronto())return 'El partido de tu captura es del '+longDay(day)+' y ya pasó. Sube una apuesta que aún no se juega.';
+  if(day&&day>eventDay.input.max)return 'El partido de tu captura es del '+longDay(day)+'. Solo se publican Picks de los próximos 180 días.';
+  return 'Elige la fecha del partido para poder publicar.';
+ }
  function renderSingles(){
   singlesList.replaceChildren(...singles.map(item=>{
    const r=item.reading,li=el('li',null,'cp-single');li.dataset.state=item.done?'done':item.include?'on':'off';
@@ -1491,10 +1504,13 @@ function buildComposer(){
    previewTotal.hidden=picks.length<2;
    previewTotal.textContent='Momio total de la combinada · '+(american>0?'+':'')+american;
   }
-  const ready=valid&&decimal>=2&&!!capture?.hasImport()&&validEventDate();
-  submit.disabled=!ready||posting;
+  const readable=valid&&decimal>=2&&!!capture?.hasImport(),ready=readable&&validEventDate();
+  // Si solo falta la fecha, el botón lleva a elegirla: el campo queda más abajo en el teléfono.
+  const askDate=readable&&!ready&&!eventDay.input.readOnly;
+  if(!posting)submit.textContent=askDate?'Elegir la fecha':'Publicar Pick';
+  submit.disabled=!(ready||askDate)||posting;
   submit.dataset.ready=String(ready&&!posting);
-  footerHint.textContent=ready?'Al publicar confirmas que hiciste esta apuesta y revisaste la fecha y el pronóstico.':form.dataset.imported==='true'?'Elige la fecha del partido para poder publicar.':'Disponible cuando termine de leerse una captura válida.';
+  footerHint.textContent=ready?'Al publicar confirmas que hiciste esta apuesta y revisaste la fecha y el pronóstico.':publishBlock({valid,decimal,american});
   return valid&&decimal>=2;
  }
  function addRow(){
@@ -1581,6 +1597,12 @@ function buildComposer(){
  form.addEventListener('input',calculate);
  form.onsubmit=async e=>{
   e.preventDefault();if(posting)return;
+  if(!singles&&capture?.hasImport()&&!eventDay.input.readOnly&&!validEventDate()){
+   status.textContent=eventDay.input.value?'Elige una fecha de partido válida: entre hoy y los próximos 180 días.':'';
+   eventDay.wrap.scrollIntoView({block:'center'});eventDay.input.focus({preventScroll:true});
+   try{eventDay.input.showPicker?.();}catch{}
+   return;
+  }
   if(!form.reportValidity())return;
   if(singles)return publishSingles();
   if(!validEventDate()){status.textContent='Elige una fecha de partido válida: entre hoy y los próximos 180 días.';return;}
@@ -1603,7 +1625,7 @@ function buildComposer(){
    closePickComposer(true);void load();
    notifyCommunity('Pick publicado con el momio cotejado. Ya puedes recibir votos, comentarios y compartirlo desde su tarjeta.');
   }catch(e){status.textContent=message(e);}
-  finally{posting=false;calculate();submit.textContent='Publicar Pick';if(closer)closer.disabled=false;}
+  finally{posting=false;submit.textContent='Publicar Pick';calculate();if(closer)closer.disabled=false;}
  };
 }
 

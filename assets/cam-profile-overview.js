@@ -319,7 +319,10 @@ function modesCard(data, ctx) {
     const s = q[key];
     // En el propio y en el ajeno, los resultados viven en «Grupo».
     if (s && num(s.position)) rows.push(modeRow(key, key, name, num(s.hits) + ' de ' + num(s.resolved) + ' aciertos · ' + num(s.points) + ' pts', s.position + '.º', () => ctx.tab('party'), num(s.position) <= 3 ? 'top' : ''));
-    else if (ctx.own) rows.push(modeRow(key, key, name, 'Sin jugar todavía', 'Jugar ›', () => ctx.play(key), 'go'));
+    else if (ctx.own) {
+      const waiting = num(ctx.steps?.waiting?.[key]);
+      rows.push(modeRow(key, key, name, waiting ? plural(waiting, 'partido elegido', 'partidos elegidos') + ' · en espera' : 'Sin jugar todavía', waiting ? 'Ver ›' : 'Jugar ›', () => ctx.play(key), 'go'));
+    }
   }
   const group = (Array.isArray(q.parties) ? q.parties : []).filter(g => num(g.position)).sort((a, b) => a.position - b.position)[0];
   if (group) rows.push(modeRow('group', 'group', group.name || 'Grupo', 'Grupo de ' + plural(num(group.member_count), 'persona', 'personas'), group.position + '.º', () => ctx.tab('party'), num(group.position) <= 3 ? 'top' : ''));

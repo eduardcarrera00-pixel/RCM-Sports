@@ -34,17 +34,42 @@
    const date=new Date(Date.UTC(y,m-1,d));
    return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d&&y>=2020&&y<=2100?[y,pad(m),pad(d)].join('-'):'';
   }
+  const localParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const today=todayOverride||['year','month','day'].map(k=>localParts.find(p=>p.type===k)?.value).join('-');
+  // «10/01/2027» es 10 de enero en México y España y 1 de octubre en EE. UU. Si las dos
+  // lecturas existen, vale la que cae dentro del plazo para publicar (hoy a 180 días); si
+  // caben las dos, decide el idioma del boleto.
+  const spanish=/\b(apuesta|importe|ganancias?|cuota|momios?|partido|boleto|resultado|ganador|retorno|hoy|manana|domingo|lunes|martes|miercoles|jueves|viernes|sabado)\b/.test(clean(lines.map(l=>l.text).join(' ')));
+  function numericDate(a,b,y){
+   const dayFirst=iso(y,b,a),monthFirst=iso(y,a,b);
+   if(!dayFirst||!monthFirst||dayFirst===monthFirst)return dayFirst||monthFirst;
+   const limit=new Date(Date.parse(today+'T12:00:00Z')+180*86400000).toISOString().slice(0,10);
+   const fits=d=>d>=today&&d<=limit;
+   if(fits(dayFirst)!==fits(monthFirst))return fits(dayFirst)?dayFirst:monthFirst;
+   return spanish?dayFirst:monthFirst;
+  }
+  const monthIndex=name=>{const k=name.slice(0,3);return {ene:1,jan:1,feb:2,mar:3,abr:4,apr:4,may:5,jun:6,jul:7,ago:8,aug:8,sep:9,set:9,oct:10,nov:11,dic:12,dec:12}[k]||0;};
+  const monthWord='(ene(?:ro)?|jan(?:uary)?|feb(?:rero|ruary)?|marzo|march|mar|abr(?:il)?|apr(?:il)?|mayo?|jun(?:io|e)?|jul(?:io|y)?|ago(?:sto)?|aug(?:ust)?|sep(?:tiembre|tember|t)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|dec(?:ember)?)';
   function explicit(value){
    const a=value.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
    if(a)return iso(+a[1],+a[2],+a[3]);
    const b=value.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/);
-   if(b)return +b[1]>12?iso(+b[3],+b[2],+b[1]):iso(+b[3],+b[1],+b[2]);
-   const c=value.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:,)?\s+(20\d{2})\b/i);
-   if(c){const month=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(c[1].slice(0,3).toLowerCase())+1;return iso(+c[3],month,+c[2]);}
+   if(b)return numericDate(+b[1],+b[2],+b[3]);
+   const text=clean(value);
+   const c=text.match(new RegExp('\\b'+monthWord+'\\.?\\s+(\\d{1,2})(?:,)?\\s+(20\\d{2})\\b'));
+   if(c)return iso(+c[3],monthIndex(c[1]),+c[2]);
+   const d=text.match(new RegExp('\\b(\\d{1,2})\\s+(?:de\\s+)?'+monthWord+'\\.?,?\\s+(?:de\\s+|del\\s+)?(20\\d{2})\\b'));
+   if(d)return iso(+d[3],monthIndex(d[2]),+d[1]);
    return '';
   }
-  const localParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-  const today=todayOverride||['year','month','day'].map(k=>localParts.find(p=>p.type===k)?.value).join('-');
+  // «Sat Jan 16» o «16 ene» sin año: ese día, no el próximo sábado. «mar 10» se deja al
+  // día de la semana, porque también es martes 10.
+  function monthDay(value){
+   const text=clean(value),m=text.match(new RegExp('\\b'+monthWord+'\\.?\\s+(\\d{1,2})(?![\\d:.]|\\s*(?:am|pm)\\b)'));
+   if(m&&m[1]!=='mar')return nearestYearDate(+m[2],monthIndex(m[1]),today);
+   const d=text.match(new RegExp('(?<![\\d:.])(\\d{1,2})\\s+(?:de\\s+)?'+monthWord+'\\b'));
+   return d&&d[2]!=='mar'?nearestYearDate(+d[1],monthIndex(d[2]),today):'';
+  }
   const placed=lines.filter(l=>/\b(placed|bet placed|apuesta realizada|apostado)\s*:/i.test(l.text)).map(l=>explicit(l.text)).find(Boolean);
   const anchor=placed||today;
   const at=new Date(anchor+'T12:00:00Z');
@@ -54,7 +79,7 @@
    if(!eventRe.test(lines[i].text)||lines[i].confidence<65)continue;
    // OCR can split "TUE 3:00 PM" onto the line directly below the matchup.
    const scope=lines.slice(i,Math.min(lines.length,i+3)).filter(l=>!/\b(placed|bet id|total wager|total payout|stake|balance)\b/i.test(l.text)).map(l=>l.text).join(' ');
-   const date=explicit(scope);
+   const date=explicit(scope)||monthDay(scope);
    if(date){dates.push(date);sources.push('exact');continue;}
    const match=scope.match(/\b(sunday|saturday|tuesday|thursday|wednesday|monday|friday|domingo|lunes|martes|miercoles|jueves|viernes|sabado|sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat|dom|lun|mar|mie|jue|vie|sab)\b/i);
    if(!match)continue;
