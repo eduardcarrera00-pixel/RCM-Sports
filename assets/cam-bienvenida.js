@@ -17,12 +17,8 @@
      · No sale a quien ya tiene la sesión iniciada, ni a quien llega desde un
        enlace a algo concreto (?s=nfl, una noticia, un Take…): llegó buscando algo.
 
-   Tarjetas de sección (NFL, Fútbol, Picks y Actualidad): la primera vez que se
-   abre cada sección, una tarjeta corta con tres cuadros que llevan a su sitio
-   (como el paso 3 de la bienvenida, 24 nov 2026). El primero va destacado y, en
-   NFL y Fútbol, lleva el dato real: con quién va el editor o cuánto falta para
-   que cierre el próximo partido de la quiniela.
-   Una «i» pequeña al final de las pestañas de la sección vuelve a abrirla.
+   Tarjetas de sección: en NFL y Fútbol se abren con la «i» de las pestañas.
+   Actualidad conserva su tarjeta de primera visita. Picks abre directamente.
 
    Calma: sale 0,9 s después de que se vaya la pantalla de carga y solo si la
    persona no está tocando, bajando la página o escribiendo; si en 10 s no hubo
@@ -49,8 +45,8 @@
   const IDLE = 900;                          // ms de calma antes de salir
   const WINDOW = 10000;                      // ms buscando ese momento de calma
   const OUT_MS = 200;
-  const CARD_OF = { NFL: 'nfl', 'Fútbol': 'futbol', Picks: 'picks', Opiniones: 'actualidad' };
-  const LABEL = { nfl: 'NFL', futbol: 'Fútbol', picks: 'Picks', actualidad: 'Actualidad' };
+  const CARD_OF = { NFL: 'nfl', 'Fútbol': 'futbol', Opiniones: 'actualidad' };
+  const LABEL = { nfl: 'NFL', futbol: 'Fútbol', actualidad: 'Actualidad' };
   const TZ = 'America/Toronto';
 
   const motion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -135,14 +131,10 @@
     rank: '<path d="M3.5 19.5h17M4.5 19.5v-5.5h5M9.5 19.5V6.5h5v13M14.5 11h5v8.5"/>',
     cup: '<path d="M7.5 4.5h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6.5H5a2.5 2.5 0 0 0 2.6 3M16.5 6.5H19a2.5 2.5 0 0 1-2.6 3M12 13.5v3.5M8.5 19.5h7"/>',
     quiniela: '<rect x="4.5" y="4" width="15" height="16" rx="2"/><path d="M7.8 9.2l1.4 1.4 2.4-2.6M7.8 15.2l1.4 1.4 2.4-2.6M14 9.5h2.6M14 15.5h2.6"/>',
-    camera: '<path d="M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20v10H4z"/><circle cx="12" cy="13" r="3.3"/>',
-    plate: '<circle cx="12" cy="12.5" r="4.8"/><circle cx="12" cy="12.5" r="2.4"/><path d="M4 4.5v4a1.5 1.5 0 0 0 3 0v-4M5.5 4.5v15M20 4.5c-1.5 1-2.3 3-2.3 6.3H20v8.7"/>',
-    chef: '<path d="M7.5 15.5V12.6A3.8 3.8 0 1 1 9.4 5.6a3.8 3.8 0 0 1 5.2 0 3.8 3.8 0 1 1 1.9 7v2.9z"/><path d="M7.5 19.5h9v-4h-9zM10.5 15.5v-2.5M13.5 15.5v-2.5"/>',
     users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.5 14c2.6-.2 4.5 1.5 5 4.5"/>',
     pen: '<path d="M4.5 19.5h4L19 9l-4-4L4.5 15.5z"/><path d="M13.5 6.5l4 4"/>',
     flame: '<path d="M12 3.5c.6 3-2.8 4.6-2.8 8.2a2.8 2.8 0 0 0 5.6 0c0-1.1-.4-2-.9-2.7 2.3.9 4.1 3.3 4.1 6A6 6 0 0 1 6 15c0-5 6-6.6 6-11.5z"/>',
     vote: '<path d="M12 4.5 5.5 12h4v7.5h5V12h4z"/>',
-    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
     close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
     chevron: '<path d="M9.5 6.5 15 12l-5.5 5.5"/>',
@@ -295,7 +287,7 @@
         primary: ['Siguiente', () => showStep(1)], secondary: ['Saltar', () => close('cerrada')] };
     }
     if (step === 2) {
-      // Quien elige la quiniela o el Pick ya sabe a qué va: su tarjeta de sección no sale encima.
+      // La elección abre directamente la acción correspondiente.
       const choices = el('div', null, 'cam-intro-choices');
       choices.append(
         choice('take', 'Publica tu primer Take', 'Opina y la comunidad vota',
@@ -303,7 +295,7 @@
         choice('quiniela', 'Juega la quiniela', 'Elige quién gana cada partido',
           () => { mark('nfl'); close('boton', () => window.camGoQuiniela?.('nfl')); }),
         choice('picks', 'Prepara tu primer Pick', 'Sube tu apuesta antes del partido',
-          () => { mark('picks'); close('boton', () => window.aeOpenPickComposer?.()); })
+          () => close('boton', () => window.aeOpenPickComposer?.()))
       );
       return { kicker: 'Por dónde empiezas', title: 'Elige cómo empezar', body: choices,
         primary: null, secondary: ['Saltar', () => close('cerrada')] };
@@ -355,13 +347,6 @@
         : phase === 'cuadro' ? [['cup', 'Arma tu cuadro', 'La Liguilla, de cuartos a campeón', () => window.camGoLiguilla?.()], jornada, take]
         : [jornada, take, ['rank', 'Mira los Power Rankings', 'Los diez mejores de la Champions', () => window.openChampionsTopTen?.()]];
       return { kicker: 'Fútbol', title: 'El fútbol, jornada a jornada', body: choices(list), primary: null, secondary: later };
-    }
-    if (card === 'picks') {
-      return { kicker: 'Picks', title: 'Aquí se cocinan los Picks', body: choices([
-        ['camera', 'Prepara tu primer Pick', 'Sube tu apuesta antes del partido', () => window.aeOpenPickComposer?.()],
-        ['chef', 'Mira la tabla de Chefs', 'Los que más aciertan sus Picks', () => goTab('chefs')],
-        ['clock', 'Revisa el historial', 'Los Picks que ya se resolvieron', () => goTab('historial')]
-      ]), primary: null, secondary: later };
     }
     return { kicker: 'Actualidad', title: 'Lo que se dice y lo que se debate', body: choices([
       ['flame', 'Mira lo más debatido', 'Lo que más conversación levanta', () => scrollToId('aeOpinionsDebated')],
@@ -458,8 +443,8 @@
   }
 
   function open(card, options = {}) {
-    if (!card || closing) return false;
-    if (dialog?.open) return false;
+    if (closing || dialog?.open) return false;
+    if (card !== 'bienvenida' && !Object.values(CARD_OF).includes(card)) return false;
     build();
     current = { card, step: 0, auto: Boolean(options.auto) };
     paint(card === 'bienvenida' ? welcome(0) : sectionCard(card), false);
@@ -601,7 +586,7 @@
     if (!bar) return;
     const where = area();
     let button = bar.querySelector(':scope > .cam-intro-info');
-    if (bar.hidden || !['nfl', 'futbol', 'picks'].includes(where)) { if (button) button.hidden = true; return; }
+    if (bar.hidden || !['nfl', 'futbol'].includes(where)) { if (button) button.hidden = true; return; }
     if (!button) {
       button = el('button', null, 'cam-intro-info', { type: 'button' });
       button.append(svg('info'));

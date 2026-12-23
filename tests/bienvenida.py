@@ -18,15 +18,15 @@ Cubre:
   · al publicar sin cuenta: pide iniciar sesión; al entrar, el formulario vuelve
     con el texto intacto y «Sesión iniciada…»;
   · no se repite (recargar), no sale con sesión iniciada ni al llegar con un
-    enlace a una sección (?s=nfl: sale la tarjeta de NFL, no la bienvenida);
+    enlace a una sección;
   · tarjetas de sección (24 nov): tres cuadros por sección, el primero destacado
     y con el dato en vivo (NFL: «¿Le ganas al editor?» · «Va con los Lions. ¿Y tú?»;
     Fútbol: «LaLiga · cierra en 2 d…»), sin botón grande y con «Ahora no». El
-    cuadro destacado de NFL abre La semana; el de Chefs, su pestaña; la «i» de las
-    pestañas vuelve a abrirlas; Picks y Actualidad sin la jerga de antes;
+    cuadro destacado de NFL abre La semana. La «i» abre las de NFL y Fútbol;
+  · Picks abre sin guía ni «i», tanto desde otra sección como por enlace directo;
   · se cierra con la ×, Escape, tocando fuera y deslizando hacia abajo;
   · calma: si la persona no deja de bajar la página, no sale (se queda para otra vez);
-  · el aviso de «desliza» espera a que se cierre la tarjeta y luego sale;
+  · el aviso de «desliza» sigue funcionando en Picks;
   · 320 px sin textos cortados ni desbordamiento; ordenador (1366 px) centrada;
     «reducir movimiento» sin animación; sin errores de la página.
 
@@ -311,29 +311,27 @@ def sections(dark):
         wait_closed(page, 'tocar fuera')
 
         go(page, 'Picks')
-        st = wait_open(page, f'Picks {tag}')
-        assert st['card'] == 'picks' and st['title'] == 'Aquí se cocinan los Picks', st
-        cards(st, ['Prepara tu primer Pick', 'Mira la tabla de Chefs', 'Revisa el historial'])
-        assert not any('plato' in c['text'] or 'menú' in c['text'] for c in st['choices']), st['choices']
+        st = never_opens(page, f'Picks {tag}', 2500)
+        assert st['tab'] == 'picks' and st['info'] is None and st['pending'] is None, st
+        assert not page.evaluate("window.camIntro.open('picks')"), 'la guía de Picks se eliminó'
         shot(page, f'picks-{tag}')
-        swipe_down(page)
-        wait_closed(page, 'deslizar hacia abajo')
-        page.click('#camSectionTabs > .cam-intro-info'); wait_open(page, 'la «i» de Picks')
-        page.click('#camIntro .cam-intro-choice >> nth=1')
-        st = wait_closed(page, 'cuadro de Chefs')
-        assert st['tab'] == 'chefs', f'el cuadro de Chefs abre su pestaña: {st["tab"]}'
+        for tab in ('chefs', 'historial', 'picks'):
+            page.click(f'#camSectionTabs [data-tab="{tab}"]')
+            st = state(page)
+            assert st['tab'] == tab and not st['open'] and st['pending'] is None, st
 
         go(page, 'Opiniones')
         st = wait_open(page, f'Actualidad {tag}')
         assert st['card'] == 'actualidad' and st['title'] == 'Lo que se dice y lo que se debate', st
         cards(st, ['Mira lo más debatido', 'Lee las columnas', 'Conoce a los distinguidos'])
         shot(page, f'actualidad-{tag}')
-        page.click('#camIntro .cam-intro-close'); wait_closed(page, 'la ×')
+        swipe_down(page)
+        wait_closed(page, 'deslizar hacia abajo')
 
         # Volver a NFL tampoco la saca.
         go(page, 'NFL'); never_opens(page, 'NFL otra vez', 2500)
         st = state(page)
-        assert all(st['seen'].get(k) for k in ('picks', 'actualidad')), st['seen']
+        assert st['seen'].get('actualidad') and not st['seen'].get('picks'), st['seen']
         assert not page.errors, page.errors
     print(f'  ok · tarjetas de sección {tag}: datos reales, botones, «i» y cierres')
 
@@ -353,15 +351,13 @@ def deep_link_and_swipe_hint():
     with fp.full_page(fake_js=ON + DATA, width=390, height=844, touch=True) as page:
         base = page.url.split('?')[0]
         page.goto(base + '?s=picks', wait_until='load'); page.wait_for_timeout(600)
-        st = wait_open(page, 'enlace a Picks')
-        assert st['card'] == 'picks', f'con enlace a una sección sale su tarjeta, no la bienvenida: {st["card"]}'
-        page.wait_for_timeout(2500)
-        assert not state(page)['swipeHint'], 'el aviso de «desliza» no sale encima de la tarjeta'
-        page.click('#camIntro .cam-intro-secondary'); wait_closed(page, 'Ahora no')
-        page.wait_for_function('window.camSectionSwipe.hinting()', timeout=4000)
+        page.wait_for_function('window.camSectionSwipe.hinting()', timeout=6000)
+        st = never_opens(page, 'enlace a Picks', 1500)
+        assert st['tab'] == 'picks' and st['info'] is None and st['pending'] is None, st
+        assert not st['seen'].get('picks'), st['seen']
         go(page, 'Todos'); never_opens(page, 'Inicio tras llegar por enlace', 3000)
         assert not page.errors, page.errors
-    print('  ok · enlace a una sección: su tarjeta sin bienvenida; el aviso de «desliza» sale después')
+    print('  ok · enlace a Picks sin tarjeta y con aviso de «desliza»')
 
 
 def calm():
