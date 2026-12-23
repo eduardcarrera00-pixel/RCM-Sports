@@ -1,5 +1,27 @@
 # AE SPORTS · Guía visual v1
 
+### Un Take abierto y «Publicar mi Take»: el mismo boleto · 23 dic 2026
+
+Pedido de Eduard («Unifica el diseño de los takes con CAM Sports», con la captura de un Take abierto). Eran las dos
+ventanas de Takes que seguían con el aspecto viejo. Sustituye a «La cita» del 3 nov dentro de la web; la ficha que se
+comparte en redes no cambia.
+
+- **Arriba:** el deporte en Playfair y la competición con su nombre («Fútbol · Liga MX», nunca «ligamx»; en «Otros», solo
+  «Fórmula 1»). Compartir y cerrar, sin círculo.
+- **El boleto:** en la banda, escudo, @autor y fecha; el cuerpo, para leer, con el Take y su porqué; línea de corte; y en
+  el papel, «¿Lo firmas o es una burrada?», los dos botones y la barra de votos de NFL, Fútbol y el perfil. Sin comilla,
+  filete ni degradado.
+- **El propio** no enseña botones: «Así va tu Take» y la barra.
+- **Sellado:** «✓ Se cumplió» (dorado) o «✕ No se cumplió» (rojo) y el marcador abren el cuerpo; en el papel, cómo quedó la
+  votación («Laurel · solo 3 de 13 lo firmaron»), la frase de quien votó y la barra, en vez de los puntos.
+- **La conversación**, como la de los grupos: el lado de cada uno junto al nombre y la fecha a la derecha (el año, solo si no
+  es este). Abajo, la barra de papel con el botón dorado. Al abrir, el foco va al Take.
+- **Publicar mi Take:** mismos campos y mismo orden. Colores planos, campos de papel, Playfair e Inter, botón dorado de noche
+  y azul de día.
+- `ae-take-replies.js`, `cam-take-conversacion.css` (capa cam-display-clarity; trae sus colores `--tv-*`), `decorate()` de
+  `cam-takes-vitrina.js` y `cam-take-composer.css`. Sin cambios en la base de datos.
+- Prueba: `python3 -B tests/take-conversacion.py`.
+
 ### Takes de grupo · 23 dic 2026
 
 Pedido de Eduard: grupos donde los Takes se queden entre los del grupo y todos los puedan comentar.
@@ -161,7 +183,7 @@ Pedido de Eduard. Lienzo: «CAM Sports · Sección Takes». Sustituye el aspecto
 - **Se está debatiendo**: un debate a la vez, con flechas (cuatro como mucho).
 - **La Hemeroteca**: el mismo estante arriba (sus etiquetas filtran también la lista), buscador, deporte, tipo de Take, la lista en un boleto (Recientes, Más comentados, Más valientes; 8 por página) y El Salón al final.
 - «La mayoría acertó X de Y» ya no sale: no está en el diseño aprobado.
-- La ventana de conversación, con su marcador sellado, no cambia.
+- La ventana de conversación, con su marcador sellado, se unificó después (nota de arriba).
 - Pruebas: `python3 -B tests/takes-vitrina.py`, `tests/takes-oraculo.py` y `tests/takes-deslizar.py`.
 
 ### Picks › Historial más claro · 23 dic 2026

@@ -936,49 +936,42 @@ next: '<path d="M9 5l7 7-7 7"/>',
   // Pone (o quita) arriba de la conversación el marcador sellado del Take.
   async function decorate(dialog, take) {
     if (!dialog || !take?.id) return;
-    const scroll = dialog.querySelector('.cam-tv-scroll');
-    dialog.querySelector('#camTvSeal')?.remove();
+    const clear = () => { for (const n of dialog.querySelectorAll('#camTvSeal, .cam-tv-seal-you')) n.remove(); };
+    clear();
     delete dialog.dataset.sealed;
     const v = await verdictFor(take);
-    if (!v?.outcome || !scroll || dialog.dataset.takeId !== String(take.id)) return;
+    const body = dialog.querySelector('.cam-tv-body'), title = dialog.querySelector('#camTvVerdictTitle');
+    if (!v?.outcome || !body || !title || dialog.dataset.takeId !== String(take.id)) return;
     const kind = v.outcome === 'hit' ? 'hit' : 'miss';
     const ctx = {
       verdictOf: () => v, decides: t => lastCtx?.decides?.(t) || decidesFallback(t),
-      league: t => lastCtx?.league?.(t) || String(t.competition || '') || (t.sport === 'nfl' ? 'NFL' : 'Fútbol'),
+      league: t => lastCtx?.league?.(t) || window.aeTakeReplies?.leagueName?.(t.competition) || (t.sport === 'nfl' ? 'NFL' : 'Fútbol'),
       votes: t => ({ up: Math.max(0, Number(t.upvotes) || 0), down: Math.max(0, Number(t.downvotes) || 0) })
     };
     const render = () => {
       if (dialog.dataset.takeId !== String(take.id)) return;
-      dialog.querySelector('#camTvSeal')?.remove();
-      const box = make('section', 'cam-tv-seal is-' + kind);
+      clear();
+      // El marcador abre el boleto, encima del Take.
+      const box = make('div', 'cam-tv-seal is-' + kind);
       box.id = 'camTvSeal';
-      box.setAttribute('aria-label', kind === 'hit' ? 'Se cumplió' : 'No se cumplió');
-      box.append(make('span', 'cam-tkv-stamp is-' + kind, kind === 'hit' ? 'Se cumplió' : 'No se cumplió'));
-      const p = plaque(take, kind, ctx, true);
       const d = ctx.decides(take);
-      p.prepend(make('span', 'cam-tv-seal-kicker', [ctx.league(take), d ? DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] : '', 'Final'].filter(Boolean).join(' · ')));
-      box.append(p);
+      box.append(make('p', 'cam-tv-seal-state', kind === 'hit' ? '✓ Se cumplió' : '✕ No se cumplió'));
+      box.append(make('p', 'cam-tv-seal-kicker', [ctx.league(take), d ? (DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]).toLowerCase() : '', 'Final'].filter(Boolean).join(' · ')));
+      const p = plaque(take, kind, ctx, true, 54);
+      // Sin dos equipos ni marcador, la línea de arriba ya lo dice todo.
+      if (v.score || !p.querySelector('.cam-tkv-solo')) box.append(p);
+      body.prepend(box);
+      // En el papel, en vez de votar, cómo quedó la votación (la barra es la de siempre).
       const { up, down } = ctx.votes(take);
       const total = up + down;
-      const line = make('div', 'cam-tv-seal-votes');
-      const label = make('p', 'cam-tv-seal-label');
-      if (kind === 'hit' && total && up * 2 <= total) label.append(icon('laurel'), make('span', null, 'Laurel · solo ' + up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron')));
-      else if (kind === 'miss' && total && up * 2 > total) label.append(icon('column'), make('span', null, 'Columna caída · ' + up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron')));
-      else label.append(make('span', null, total ? up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron') : 'Nadie votó antes del partido'));
-      line.append(label);
-      const dots = voteDots(up, total);
-      if (dots) line.append(dots);
-      if (total) {
-        const legend = make('p', 'cam-tv-seal-legend');
-        legend.append(make('span', 'is-yes', 'Lo firmo · ' + up), make('span', 'is-no', 'Burrada · ' + down));
-        line.append(legend);
-      }
+      const signed = up + ' de ' + total + (up === 1 ? ' lo firmó' : ' lo firmaron');
+      if (kind === 'hit' && total && up * 2 <= total) title.textContent = 'Laurel · solo ' + signed;
+      else if (kind === 'miss' && total && up * 2 > total) title.textContent = 'Columna caída · ' + signed;
+      else title.textContent = total ? signed.charAt(0).toUpperCase() + signed.slice(1) : 'Nadie votó antes del partido';
       // Cómo quedaste tú. Solo lo ve quien votó.
       const you = { hit: { '1': 'Lo firmaste y pasó. Lo viste venir.', '-1': 'Dijiste «Burrada»… y pasó. Te toca ser el burro.' },
         miss: { '1': 'La firmaste tú, y era una burrada.', '-1': 'Dijiste «Burrada» y tenías razón.' } }[kind][String(Number(take.my_vote) || 0)];
-      if (you) line.append(make('p', 'cam-tv-seal-you', you));
-      box.append(line);
-      scroll.prepend(box);
+      if (you) title.after(make('p', 'cam-tv-seal-you', you));
       dialog.dataset.sealed = kind;
       const text = dialog.querySelector('#aeDiscussionText');
       if (text && !text.value) text.placeholder = '¿Lo viste venir? Cuéntalo…';

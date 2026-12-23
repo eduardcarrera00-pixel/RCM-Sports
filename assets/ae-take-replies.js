@@ -1,11 +1,16 @@
 /* AE SPORTS · Conversaciones persistentes para Takes, sin comentarios simulados.
    21 dic 2026: si el Take está sellado, arriba va su marcador (cam-takes-vitrina.js) y cada
-   comentario dice con quién iba quien lo escribe (ae_take_comment_sides). */
+   comentario dice con quién iba quien lo escribe (ae_take_comment_sides).
+   23 dic 2026: el mismo boleto que en el resto de la web (cam-take-conversacion.css). */
 (() => {
   'use strict';
   let dialog, current = null, parentId = null, sequence = 0, sending = false, voting = false, replyVoting = false, viewerId = null, viewerReady = false;
   // Con quién iba cada comentarista (user_id → 1 «Va a pasar» / -1 «No va a pasar»).
   let sides = new Map();
+  const ASK = '¿Lo firmas o es una burrada?';
+  // Las competiciones se guardan con su clave: aquí se leen como en el resto de la web.
+  const LEAGUES = {nfl:'NFL',football:'Fútbol',futbol:'Fútbol',champions:'Champions','champions league':'Champions',laliga:'LaLiga',premier:'Premier','premier league':'Premier',ligamx:'Liga MX','liga mx':'Liga MX'};
+  const leagueName = value => { const text=String(value||'').trim(); return LEAGUES[text.toLowerCase()]||text; };
   const $ = (id) => document.getElementById(id);
   const el = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -19,10 +24,9 @@
     dialog.id = 'aeTakeDiscussion';
     dialog.className = 'ae-take-discussion';
     dialog.setAttribute('aria-labelledby','aeTakeDiscussionTitle');
-    // Rediseño «La cita» (3 nov 2026): cabecera fija con comunidad, compartir y
-    // cerrar; el Take como una ficha azul noche con comilla dorada (como la
-    // imagen para compartir); el veredicto (Apoyar / Cuestionar con barra de
-    // apoyo); la conversación y, abajo y siempre a mano, el cuadro de respuesta.
+    // Un solo boleto (23 dic 2026; sustituye a «La cita» del 3 nov): en la banda, quién y
+    // cuándo; el Take para leer; línea de corte y, en el papel, votar. Debajo, la
+    // conversación y, siempre a mano, la barra de papel para escribir.
     dialog.innerHTML = `
       <div class="ae-take-discussion-inner">
         <header class="ae-discussion-header">
@@ -33,26 +37,32 @@
           </div>
         </header>
         <div class="cam-tv-scroll">
-          <section class="ae-discussion-subject cam-tv-hero">
-            <span class="cam-tv-quote" aria-hidden="true">“</span>
-            <h2 id="aeTakeDiscussionTitle"><span id="aeDiscussionSubject"></span></h2>
-            <span class="cam-tv-rule" aria-hidden="true"></span>
-            <p id="aeDiscussionBody"></p>
-            <div class="ae-discussion-byline">
-              <span id="aeDiscussionAvatar" class="ae-discussion-byline-avatar" aria-hidden="true"></span>
-              <span class="cam-tv-byline-text"><button type="button" id="aeDiscussionAuthor">Aficionado</button><time id="aeDiscussionDate" class="cam-tv-date"></time></span>
-            </div>
-            <button type="button" id="aeDiscussionEditSport" hidden>Cambiar comunidad</button>
-          </section>
-          <section class="cam-tv-verdict" aria-labelledby="camTvVerdictTitle">
-            <h3 id="camTvVerdictTitle" class="cam-tv-verdict-title">¿Lo firmas o es una burrada?</h3>
-            <div id="aeDiscussionVotes" class="ae-discussion-votes" role="group" aria-labelledby="camTvVerdictTitle">
-              <button type="button" id="aeDiscussionDown" data-vote="down" aria-pressed="false"><span class="cam-tv-vote-label">Burrada</span><strong class="cam-tv-vote-count">0</strong></button>
-              <button type="button" id="aeDiscussionUp" data-vote="up" aria-pressed="false"><span class="cam-tv-vote-label">Lo firmo</span><strong class="cam-tv-vote-count">0</strong></button>
-            </div>
-            <div class="cam-tv-meter" aria-hidden="true"><span id="camTvMeterUp"></span></div>
-            <p id="camTvMeterText" class="cam-tv-meter-text"></p>
-          </section>
+          <article class="cam-tv-ticket">
+            <section class="ae-discussion-subject cam-tv-hero">
+              <div class="ae-discussion-byline cam-tv-band">
+                <span id="aeDiscussionAvatar" class="ae-discussion-byline-avatar" aria-hidden="true"></span>
+                <button type="button" id="aeDiscussionAuthor">Aficionado</button>
+                <time id="aeDiscussionDate" class="cam-tv-date"></time>
+              </div>
+              <div class="cam-tv-body">
+                <h2 id="aeTakeDiscussionTitle" tabindex="-1"><span id="aeDiscussionSubject"></span></h2>
+                <p id="aeDiscussionBody"></p>
+                <button type="button" id="aeDiscussionEditSport" hidden>Cambiar comunidad</button>
+              </div>
+            </section>
+            <section class="cam-tv-verdict" aria-labelledby="camTvVerdictTitle">
+              <span class="cam-tv-cut" aria-hidden="true"></span>
+              <h3 id="camTvVerdictTitle" class="cam-tv-verdict-title">${ASK}</h3>
+              <div id="aeDiscussionVotes" class="ae-discussion-votes" role="group" aria-labelledby="camTvVerdictTitle">
+                <button type="button" id="aeDiscussionDown" data-vote="down" aria-pressed="false">Burrada</button>
+                <button type="button" id="aeDiscussionUp" data-vote="up" aria-pressed="false">Lo firmo</button>
+              </div>
+              <div id="camTvMeter" class="cam-tv-meter">
+                <p class="cam-tv-legend"><span class="is-no"><strong></strong><span></span></span><span class="is-first"></span><span class="is-yes"><strong></strong><span></span></span></p>
+                <div class="cam-tv-track" aria-hidden="true"><i class="is-no"></i><i class="is-yes"></i></div>
+              </div>
+            </section>
+          </article>
           <section class="ae-discussion-thread" aria-labelledby="aeDiscussionCount">
             <h3 class="ae-discussion-counter" id="aeDiscussionCount">Conversación</h3>
             <p id="aeDiscussionStatus" role="status" aria-live="polite"></p>
@@ -154,15 +164,18 @@
         author.addEventListener('click',()=>openAuthorProfile(authorId));
       }
       author.dataset.camAuthorId=String(authorId||'');
-      const time=el('time',new Date(r.created_at).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}));
+      // El año solo si no es este: así la fecha cabe junto al nombre.
+      const said=new Date(r.created_at);
+      const time=el('time',said.toLocaleDateString('es',{day:'numeric',month:'short',...(said.getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})}));
       try{time.dateTime=new Date(r.created_at).toISOString();}catch(_){}
-      meta.append(author,time);
+      meta.append(author);
       const side=Number(sides.get(String(authorId||'')))||0;
       // Los Takes que recuerdan algo ya visto no se votan (cam-takes-oraculo.js): tampoco llevan «iba con…».
       if(side&&String(authorId)!==String(current?.author_id||'')&&!window.camTakesOraculo?.isMemory?.(current)){
         const pill=el('span',side===1?'lo firmó':'votó «Burrada»','cam-tv-side '+(side===1?'is-yes':'is-no'));
         meta.append(pill);
       }
+      meta.append(time);
       content.append(meta,el('p',r.body,'ae-discussion-text'));
       const actions=el('div',undefined,'ae-discussion-actions ae-discussion-comment-controls');
       for(const [value,label,count] of [[1,'▲',score.upvotes],[-1,'▼',score.downvotes]]){
@@ -194,12 +207,6 @@
         }else if(typeof openUserAuthModal==='function')openUserAuthModal();
       });
       actions.append(reply);
-      if(!r.parent_id){
-        const count=Number(score.reply_count)||0;
-        const badge=el('span',count+' '+(count===1?'respuesta':'respuestas'),'ae-discussion-reply-count');
-        badge.setAttribute('aria-label',count+' respuestas a este comentario');
-        actions.append(badge);
-      }
       content.append(actions);
       if(!r.parent_id&&Number(score.reply_count)>0){
         const n=Number(score.reply_count)||0;
@@ -315,26 +322,36 @@
     }
   }
   function showVotes(take){
-    // El autor ve sus votos pero no puede votarse. Antes de comprobar la sesión
+    // El autor ve cómo va su Take pero no puede votarse. Antes de comprobar la sesión
     // los botones quedan inactivos (nunca se vota sin saber quién vota).
-    const own=Boolean(viewerId&&take.author_id&&String(viewerId)===String(take.author_id));
+    let me=viewerId;
+    if(!viewerReady)try{me=currentUser?.id||null;}catch(_){}
+    const own=Boolean(me&&take.author_id&&String(me)===String(take.author_id));
     const up=Math.max(0,Number(take.upvotes)||0),down=Math.max(0,Number(take.downvotes)||0),total=up+down;
     $('aeDiscussionVotes').dataset.own=String(own);
+    // En un Take sellado, el título y la frase los pone su marcador (cam-takes-vitrina.js).
+    if(!dialog.dataset.sealed)$('camTvVerdictTitle').textContent=own?'Así va tu Take':ASK;
     for(const [value,id,name,count] of [[1,'aeDiscussionUp','Lo firmo',up],[-1,'aeDiscussionDown','Burrada',down]]){
       const button=$(id);
-      button.querySelector('.cam-tv-vote-count').textContent=String(count);
       button.setAttribute('aria-pressed',String(Number(take.my_vote)===value));
-      button.setAttribute('aria-label',name+': '+count+' '+(count===1?'voto':'votos')+(own?'. No puedes votar tu propio Take.':''));
+      button.setAttribute('aria-label',name+': '+count+' '+(count===1?'voto':'votos'));
       button.disabled=voting||!viewerReady||own;
     }
-    // Barra de apoyo: qué parte de los votos apoya el Take.
-    const share=total?Math.round(up*100/total):0;
-    const meter=$('camTvMeterUp');
-    meter.style.width=(total?share:0)+'%';
-    meter.parentElement.dataset.empty=String(!total);
-    $('camTvMeterText').textContent=own
-      ?(total?'Es tu Take: lo firma el '+share+' % · '+total+' '+(total===1?'voto':'votos')+'.':'Es tu Take: la comunidad todavía no ha votado.')
-      :(total?share+' % lo firma · '+total+' '+(total===1?'voto':'votos'):'Todavía nadie ha votado.');
+    // La misma barra que en NFL, Fútbol y el perfil. Con votos en los dos lados, ninguno
+    // llega a 0 % ni a 100 % por redondeo.
+    const raw=total?Math.round(up/total*100):0,yes=up&&down?Math.min(99,Math.max(1,raw)):raw,no=total?100-yes:0;
+    const meter=$('camTvMeter');
+    meter.dataset.empty=String(!total);
+    meter.querySelector('.is-first').textContent=total?'':own?'Nadie ha votado todavía':'Sé el primero en votar';
+    for(const [side,share,count,word] of [['is-no',no,down,down===1?'burrada':'burradas'],['is-yes',yes,up,up===1?'firma':'firmas']]){
+      const label=meter.querySelector('.cam-tv-legend .'+side);
+      label.hidden=!total;
+      label.querySelector('strong').textContent=share+'\u00a0%';
+      label.querySelector('span').textContent=count+' '+word;
+      const part=meter.querySelector('.cam-tv-track .'+side);
+      part.hidden=!count;
+      part.style.setProperty('flex-grow',String(share),'important');
+    }
   }
   async function vote(value){
     if(!current||voting)return;
@@ -391,7 +408,7 @@
     const isNfl=sport==='nfl';
     const isFootball=!isNfl&&footballSports.has(sport);
     dialog.dataset.sport=isNfl?'nfl':isFootball?'football':'general';
-    $('aeDiscussionSport').textContent=isNfl?'NFL':isFootball?'FÚTBOL':'TAKE';
+    $('aeDiscussionSport').textContent=isNfl?'NFL':isFootball?'Fútbol':leagueName(take.competition)||'Take';
   }
   async function showEditIfOwner(take) {
     const edit=$('aeDiscussionEditSport');
@@ -429,16 +446,18 @@
     $('aeDiscussionAuthor').disabled=!take.author_id;
     $('aeDiscussionAuthor').title=take.author_id?'Ver perfil de @'+authorName:'Perfil no disponible';
     $('aeDiscussionAuthor').setAttribute('aria-label','Ver perfil de '+authorName);
-    $('aeDiscussionAvatar').textContent=authorName.charAt(0).toUpperCase()||'A';
+    // La ventana se reutiliza: sin esto, el escudo se quedaba con la inicial del Take anterior.
+    $('aeDiscussionAvatar').dataset.rankLetter=authorName.charAt(0).toUpperCase()||'A';
+    $('aeDiscussionAvatar').textContent=$('aeDiscussionAvatar').dataset.rankLetter;
     $('aeDiscussionAvatar').dataset.rankFace=String(take.author_id||'');
     window.CamLeagues?.avatar?.($('aeDiscussionAvatar'),take.author_id);
     $('aeDiscussionSubject').textContent=take.title||'Take de la comunidad';
     const published=take.created_at?new Date(take.created_at):null;
     const day=published&&!Number.isNaN(published.getTime())?published.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}):'';
     const sportLabel=$('aeDiscussionSport').textContent.toLowerCase();
-    const competition=String(take.competition||'').trim();
+    const competition=leagueName(take.competition);
     const {context,text}=splitBody(take);
-    // Arriba, la competición (y en NFL, división/equipo); la fecha va con el autor.
+    // Arriba, el deporte y la competición (y en NFL, división/equipo); la fecha, en la banda con el autor.
     $('aeDiscussionContext').textContent=[competition&&competition.toLowerCase()!==sportLabel?competition:'',context].filter(Boolean).join(' · ');
     $('aeDiscussionDate').textContent=day;
     try{$('aeDiscussionDate').dateTime=published?published.toISOString():'';}catch(_){$('aeDiscussionDate').removeAttribute('datetime');}
@@ -448,6 +467,7 @@
     $('aeDiscussionBody').textContent=text;
     viewerReady=false;
     viewerId=null;
+    delete dialog.dataset.sealed;
     showVotes(take);
     $('aeDiscussionText').value='';
     grow($('aeDiscussionText'));
@@ -455,11 +475,12 @@
     dialog.querySelector('.cam-tv-scroll').scrollTop=0;
     $('aeDiscussionList').replaceChildren();
     $('aeDiscussionStatus').textContent='';
-    if(!dialog.open)dialog.showModal();
+    // El foco va al Take: ni aro en «Compartir» ni teclado al abrir.
+    if(!dialog.open){dialog.showModal();$('aeTakeDiscussionTitle').focus({preventScroll:true});}
     window.camTakesVitrina?.decorate?.(dialog,take);
     showEditIfOwner(take);
     load();
     if(options.focusComposer)$('aeDiscussionText')?.focus();
   }
-  window.aeTakeReplies={open};
+  window.aeTakeReplies={open,leagueName};
 })();

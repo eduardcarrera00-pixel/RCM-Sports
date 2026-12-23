@@ -13,7 +13,7 @@ escudos no cargan y queda la abreviatura del equipo). Comprueba, a 390 px (noche
   · «Ver todos» abre la Hemeroteca filtrada; Atrás vuelve a Takes;
   · Hemeroteca: el estante filtra también la lista; buscador, tipo de Take, orden, páginas y Salón;
   · dentro del Take sellado: marcador arriba y qué votó cada quien en su comentario
-    (ae_take_comment_sides); el bloque «¿Qué opinas?» se oculta;
+    (ae_take_comment_sides); los botones de votar se ocultan (lo demás, en tests/take-conversacion.py);
   · plano (sin sombras ni degradados en los boletos), botones de 44 px, sin errores ni desbordamiento.
 
 Uso: python3 -B tests/takes-vitrina.py [--shots DIR]
@@ -225,13 +225,13 @@ def phone(dark):
 
         page.click('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-cta')
         page.wait_for_timeout(700)
-        seal = page.evaluate("""() => ({ seal: document.querySelector('#camTvSeal')?.innerText || '',
+        seal = page.evaluate("""() => ({ seal: document.querySelector('#camTvSeal')?.innerText || '', paper: document.querySelector('#camTvVerdictTitle').textContent,
           sides: [...document.querySelectorAll('#aeTakeDiscussion .cam-tv-side')].map(n => n.textContent),
-          verdict: getComputedStyle(document.querySelector('#aeTakeDiscussion .cam-tv-verdict')).display })""")
+          votes: getComputedStyle(document.querySelector('#aeDiscussionVotes')).display })""")
         print(f'[390 {tag}] dentro:', seal)
-        check('2–4' in seal['seal'] and 'Laurel' in seal['seal'], f'dentro del Take: marcador sellado ({seal["seal"]!r})')
+        check('2–4' in seal['seal'].replace('\n', '') and 'Se cumplió' in seal['seal'] and seal['paper'] == 'Laurel · solo 3 de 13 lo firmaron', f'dentro del Take: marcador sellado ({seal})')
         check(seal['sides'] == ['lo firmó', 'votó «Burrada»'], f'comentarios con quién iban ({seal["sides"]})')
-        check(seal['verdict'] == 'none', 'Take sellado: sin «¿Qué opinas?»')
+        check(seal['votes'] == 'none', 'Take sellado: ya no se vota')
         if SHOTS: page.screenshot(path=str(SHOTS / f'take-sellado-390-{tag}.png'))
         check(not page.errors, f'errores de página {tag}: {page.errors[:3]}')
 

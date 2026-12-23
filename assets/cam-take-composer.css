@@ -2,26 +2,26 @@
    Pedido de Eduard: que se vea más moderno y tranquilo, con solo deporte, título y
    Take; Fútbol, NFL y «Otros» (Fórmula 1, Ciclismo, Política…), dictar y «Mejorar»
    con una guía rápida. Teléfono: hoja que sube desde abajo, con «Publicar» siempre a
-   la vista. Ordenador: ventana centrada. Colores de la bienvenida (cam-bienvenida.css).
+   la vista. Ordenador: ventana centrada. Desde el 23 dic 2026, los colores planos y las
+   dos letras (Playfair Display e Inter) del boleto: se escribe sobre papel (--tc-paper).
    Lógica: assets/cam-take-composer.js. Va en la capa cam-banners (como el dictado)
    para ganar a las capas antiguas del formulario y a la esquina global. */
 @layer cam-banners {
   html body dialog#aeTakeComposerDialog.cam-tc {
-    --tc-bg:#0d2536; --tc-field:#0a1e2c; --tc-card:#12304a; --tc-ink:#f4e8db; --tc-text:#d8cab6; --tc-muted:#a9b9c0;
-    --tc-gold:#e3b979; --tc-line:rgba(201,154,91,.30); --tc-soft:rgba(255,255,255,.08); --tc-edge:rgba(255,255,255,.12);
-    --tc-cta:#d4ae83; --tc-cta-ink:#0b2233; --tc-chip:rgba(255,255,255,.04); --tc-on:rgba(227,185,121,.16);
-    --tc-blue:#a5d1ed; --tc-blue-bg:rgba(140,194,228,.12); --tc-ok:#9fd3b0;
+    --tc-bg:#061426; --tc-card:#021b43; --tc-ink:#f3ebdd; --tc-text:#d5dde7; --tc-muted:#b9c6d6;
+    --tc-gold:#fabc55; --tc-line:#1d3557; --tc-soft:#0f3566; --tc-edge:#1d3557;
+    --tc-cta:#fabc55; --tc-cta-ink:#021b43; --tc-chip:#021b43; --tc-on:#0f3566;
+    --tc-paper:#f3ebdd; --tc-paper-ink:#021b43; --tc-paper-muted:#3e5068; --tc-paper-edge:#f3ebdd; --tc-paper-action:#7a5229; --tc-focus:#fabc55; --tc-band:#0f3566;
     position:fixed!important; inset:auto 0 0 0!important; width:100%!important; max-width:100%!important; height:auto!important;
     max-height:94dvh!important; margin:0!important; padding:0!important; overflow:hidden!important;
-    border:0!important; border-top:1px solid var(--tc-line)!important; border-radius:24px 24px 0 0!important;
-    background:var(--tc-bg)!important; color:var(--tc-ink)!important; box-shadow:0 -18px 60px rgba(0,8,16,.5)!important;
+    border:0!important; border-top:1px solid var(--tc-line)!important; border-radius:22px 22px 0 0!important;
+    background:var(--tc-bg)!important; color:var(--tc-ink)!important; box-shadow:none!important;
   }
   html:not(.dark) body dialog#aeTakeComposerDialog.cam-tc {
-    --tc-bg:#fffaf2; --tc-field:#ffffff; --tc-card:#f6eee1; --tc-ink:#13283a; --tc-text:#3a4c58; --tc-muted:#5f6d77;
-    --tc-gold:#855b43; --tc-line:rgba(143,104,72,.28); --tc-soft:rgba(19,40,58,.06); --tc-edge:rgba(19,40,58,.14);
-    --tc-cta:#7a5229; --tc-cta-ink:#fffaf2; --tc-chip:#ffffff; --tc-on:rgba(133,91,67,.10);
-    --tc-blue:#1f4f74; --tc-blue-bg:rgba(36,90,130,.08); --tc-ok:#2f7a4f;
-    box-shadow:0 -14px 44px rgba(40,30,20,.18)!important;
+    --tc-bg:#f3ebdd; --tc-card:#fffbf4; --tc-ink:#021b43; --tc-text:#33475c; --tc-muted:#465f73;
+    --tc-gold:#7a5229; --tc-line:#d9cbae; --tc-soft:#ebddbe; --tc-edge:#d9cbae;
+    --tc-cta:#0f3566; --tc-cta-ink:#f3ebdd; --tc-chip:#fffbf4; --tc-on:#f3e3c3;
+    --tc-paper:#fffbf4; --tc-paper-edge:#c4ad7c; --tc-focus:#0f3566;
   }
   html body dialog#aeTakeComposerDialog.cam-tc[open] { display:flex!important; flex-direction:column!important; animation:camTcUp .32s cubic-bezier(.2,.8,.2,1) both!important; }
   html body dialog#aeTakeComposerDialog.cam-tc::backdrop { background:rgba(3,11,19,.62)!important; backdrop-filter:blur(4px)!important; }
@@ -44,15 +44,15 @@
   }
   html body #aeTakeComposerDialog.cam-tc .ae-take-composer-head > div > span {
     display:block!important; margin:0 0 6px!important; color:var(--tc-gold)!important;
-    font:700 11px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:.2em!important; text-transform:uppercase!important;
+    font:600 14px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important;
   }
   html body #aeTakeComposerDialog.cam-tc .ae-take-composer-head h2 {
-    margin:0!important; color:var(--tc-ink)!important; font:600 30px/1.05 "Playfair Display",Georgia,serif!important; letter-spacing:-.02em!important;
+    margin:0!important; color:var(--tc-ink)!important; font:700 28px/1.15 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important;
   }
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerClose {
-    display:grid!important; place-items:center!important; flex:0 0 40px!important; width:40px!important; height:40px!important; margin:0!important; padding:0!important;
-    border:1px solid var(--tc-edge)!important; border-radius:50%!important; background:var(--tc-soft)!important; box-shadow:none!important;
-    color:var(--tc-muted)!important; font:300 24px/1 Inter,system-ui,sans-serif!important; cursor:pointer!important;
+    display:grid!important; place-items:center!important; flex:0 0 44px!important; width:44px!important; height:44px!important; min-height:44px!important; margin:0 -10px 0 0!important; padding:0!important;
+    border:0!important; border-radius:22px!important; background:none!important; box-shadow:none!important;
+    color:var(--tc-ink)!important; font:300 30px/1 Inter,system-ui,sans-serif!important; cursor:pointer!important;
   }
   html body #aeTakeComposerDialog.cam-tc .ae-take-composer-head h2:focus { outline:0!important; box-shadow:none!important; }
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerClose:focus { outline:0!important; box-shadow:none!important; }
@@ -64,7 +64,7 @@
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro.cam-take-disclaimer::after { content:none!important; display:none!important; }
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro p {
     margin:0!important; padding:0!important; border:0!important; color:var(--tc-muted)!important;
-    font:400 14px/1.45 "Libre Baskerville",Georgia,serif!important; letter-spacing:0!important;
+    font:400 14.5px/1.5 Inter,system-ui,sans-serif!important; letter-spacing:0!important;
   }
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro p strong { color:var(--tc-text)!important; font-weight:700!important; }
 
@@ -78,7 +78,7 @@
   html body #aeTakeComposerDialog.cam-tc .cam-tc-body > label,
   html body #aeTakeComposerDialog.cam-tc .ae-take-kind legend {
     display:block!important; margin:0!important; padding:0!important; float:none!important; width:auto!important;
-    color:var(--tc-text)!important; font:600 13px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:.01em!important; text-transform:none!important;
+    color:var(--tc-ink)!important; font:700 14.5px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important;
   }
   html body #aeTakeComposerDialog.cam-tc .ae-take-kind legend { margin:0 0 9px!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-body > label { margin:0 0 8px!important; }
@@ -115,14 +115,14 @@
   /* Otros deportes */
   html body #aeTakeComposerDialog.cam-tc .cam-tc-others {
     display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:7px!important; margin:-8px 0 0!important; padding:12px!important;
-    border:1px solid var(--tc-line)!important; border-radius:16px!important; background:var(--tc-card)!important;
+    border:1px solid var(--tc-line)!important; border-radius:14px!important; background:none!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-others[hidden] { display:none!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-others-title {
-    grid-column:1 / -1!important; margin:0 0 3px!important; color:var(--tc-muted)!important; font:500 12.5px/1.3 Inter,system-ui,sans-serif!important;
+    grid-column:1 / -1!important; margin:0 0 3px!important; color:var(--tc-muted)!important; font:500 13.5px/1.3 Inter,system-ui,sans-serif!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other {
-    grid-column:auto!important; width:auto!important; min-width:0!important; min-height:40px!important; margin:0!important; padding:0 6px!important; border:1px solid var(--tc-edge)!important; border-radius:999px!important;
+    grid-column:auto!important; width:auto!important; min-width:0!important; min-height:44px!important; margin:0!important; padding:0 6px!important; border:1px solid var(--tc-edge)!important; border-radius:12px!important;
     background:var(--tc-chip)!important; box-shadow:none!important; color:var(--tc-ink)!important;
     font:500 13.5px/1.15 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
     white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; -webkit-tap-highlight-color:transparent!important;
@@ -135,35 +135,35 @@
   html body #aeTakeComposerDialog.cam-tc .ae-take-field input,
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other-name input {
     display:block!important; width:100%!important; min-height:52px!important; margin:8px 0 0!important; padding:12px 15px!important;
-    border:1px solid var(--tc-edge)!important; border-radius:14px!important; background:var(--tc-field)!important; box-shadow:none!important; outline:0!important;
-    color:var(--tc-ink)!important; font:600 18px/1.3 "Playfair Display",Georgia,serif!important; letter-spacing:-.01em!important;
+    border:1.5px solid var(--tc-paper-edge)!important; border-radius:14px!important; background:var(--tc-paper)!important; box-shadow:none!important; outline:0!important;
+    color:var(--tc-paper-ink)!important; font:italic 700 19px/1.3 "Playfair Display",Georgia,serif!important; letter-spacing:0!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other-name input,
   html body #aeTakeComposerDialog.cam-tc .cam-tc-league-field input { min-height:46px!important; font:500 16px/1.3 Inter,system-ui,sans-serif!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other-name input { margin:0!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-box {
     display:block!important; margin:0!important; padding:0!important; overflow:hidden!important;
-    border:1px solid var(--tc-edge)!important; border-radius:16px!important; background:var(--tc-field)!important; transition:border-color .2s,box-shadow .2s!important;
+    border:1.5px solid var(--tc-paper-edge)!important; border-radius:14px!important; background:var(--tc-paper)!important; transition:border-color .2s!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-box textarea {
     display:block!important; width:100%!important; min-height:132px!important; max-height:42dvh!important; margin:0!important; padding:14px 15px 8px!important;
     border:0!important; border-radius:0!important; background:transparent!important; box-shadow:none!important; outline:0!important; resize:none!important;
-    color:var(--tc-ink)!important; font:400 16px/1.55 "Libre Baskerville",Georgia,serif!important; letter-spacing:0!important; field-sizing:content;
+    color:var(--tc-paper-ink)!important; font:400 16px/1.55 Inter,system-ui,sans-serif!important; letter-spacing:0!important; field-sizing:content;
   }
   html body #aeTakeComposerDialog.cam-tc .ae-take-field input:focus,
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other-name input:focus,
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-box:focus-within { border-color:var(--tc-gold)!important; box-shadow:0 0 0 3px var(--tc-on)!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-box:focus-within { border-color:var(--tc-focus)!important; box-shadow:0 0 0 1.5px var(--tc-focus)!important; }
   html body #aeTakeComposerDialog.cam-tc .ae-take-field input::placeholder,
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other-name input::placeholder,
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-box textarea::placeholder { color:var(--tc-muted)!important; opacity:.75!important; font-weight:400!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-box textarea::placeholder { color:#66737f!important; opacity:1!important; font:400 16px/1.55 Inter,system-ui,sans-serif!important; }
 
   /* Liga o competición (opcional, solo Fútbol y NFL) */
   html body #aeTakeComposerDialog.cam-tc .cam-tc-league { display:block!important; margin:-6px 0 0!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-league[hidden] { display:none!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-league-toggle {
-    display:inline-flex!important; align-items:center!important; gap:6px!important; min-height:34px!important; margin:0!important; padding:0 2px!important;
+    display:inline-flex!important; align-items:center!important; gap:6px!important; min-height:44px!important; margin:0!important; padding:0 2px!important;
     border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--tc-gold)!important;
-    font:600 13.5px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
+    font:600 14.5px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-league-toggle::before { content:"+"!important; font:500 18px/1 Inter,system-ui,sans-serif!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-league-toggle span { color:var(--tc-muted)!important; font-weight:400!important; }
@@ -174,38 +174,38 @@
   html body #aeTakeComposerDialog.cam-tc .cam-tc-tools {
     display:flex!important; align-items:center!important; gap:8px!important; margin:0!important; padding:8px 10px 10px!important; border:0!important; background:none!important;
   }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-count { margin-left:auto!important; color:var(--tc-muted)!important; font:500 12px/1 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; opacity:.8!important; white-space:nowrap!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-count.is-near { color:var(--tc-gold)!important; opacity:1!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-count { margin-left:auto!important; color:var(--tc-paper-muted)!important; font:500 13px/1 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; white-space:nowrap!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-count.is-near { color:#9e2a1c!important; }
   html body #freeTakesForm .cam-tc-tools .cam-dictado { display:contents!important; margin:0!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-btn,
   html body #aeTakeComposerDialog.cam-tc .cam-tc-improve {
     display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:7px!important; width:auto!important;
-    min-height:38px!important; margin:0!important; padding:0 14px 0 10px!important; border-radius:999px!important; box-shadow:none!important;
+    min-height:44px!important; margin:0!important; padding:0 14px 0 10px!important; border-radius:22px!important; box-shadow:none!important;
     font:600 14px/1 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; white-space:nowrap!important;
     cursor:pointer!important; -webkit-tap-highlight-color:transparent!important;
   }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-btn { border:1px solid transparent!important; background:var(--tc-blue-bg)!important; color:var(--tc-blue)!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-icon { flex:0 0 26px!important; width:26px!important; height:26px!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-btn { border:1.5px solid var(--tc-band)!important; background:none!important; color:var(--tc-band)!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-icon { flex:0 0 26px!important; width:26px!important; height:26px!important; background:var(--tc-band)!important; color:#f3ebdd!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-icon svg { width:15px!important; height:15px!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-btn.is-listening { padding-right:16px!important; border-color:#f0a08c!important; background:rgba(232,124,100,.16)!important; color:#f6b8a8!important; }
-  html:not(.dark) body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-btn.is-listening { border-color:#b5523f!important; background:rgba(181,82,63,.10)!important; color:#923f33!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-btn.is-listening { padding-right:16px!important; border-color:#9e2a1c!important; background:rgba(158,42,28,.08)!important; color:#9e2a1c!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-tools .cam-dictado-btn.is-listening .cam-dictado-icon { background:#9e2a1c!important; color:#f3ebdd!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-tools:has(.is-listening) .cam-tc-improve,
   html body #aeTakeComposerDialog.cam-tc .cam-tc-tools:has(.is-listening) .cam-tc-count { display:none!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-improve { border:1px solid var(--tc-line)!important; background:var(--tc-on)!important; color:var(--tc-gold)!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-improve { border:1.5px solid var(--tc-paper-action)!important; background:none!important; color:var(--tc-paper-action)!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-improve svg { display:block!important; width:17px!important; height:17px!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-improve[aria-busy="true"] svg { animation:camTcSpin 1.2s linear infinite!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-improve:disabled { opacity:.55!important; cursor:default!important; }
   @keyframes camTcSpin { to { transform:rotate(360deg); } }
   html body #aeTakeComposerDialog.cam-tc #freeTakesForm .cam-tc-hint.cam-dictado-hint {
-    margin:8px 2px 0!important; padding:0!important; text-align:left!important; color:var(--tc-muted)!important; font:400 12.5px/1.4 Inter,system-ui,sans-serif!important;
+    margin:8px 2px 0!important; padding:0!important; text-align:left!important; color:var(--tc-muted)!important; font:400 13.5px/1.4 Inter,system-ui,sans-serif!important;
   }
 
   /* Guía rápida */
   html body #aeTakeComposerDialog.cam-tc .cam-tc-guide { display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:6px 6px!important; margin:-6px 0 0!important; padding:0!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-guide-title { flex:0 0 100%!important; margin:0 0 2px!important; color:var(--tc-muted)!important; font:700 10.5px/1 Inter,system-ui,sans-serif!important; letter-spacing:.16em!important; text-transform:uppercase!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-guide-title { flex:0 0 100%!important; margin:0 0 2px!important; color:var(--tc-muted)!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-step {
-    display:inline-flex!important; align-items:center!important; gap:6px!important; min-height:28px!important; margin:0!important; padding:0 11px 0 8px!important;
-    border:1px dashed var(--tc-edge)!important; border-radius:999px!important; background:none!important; color:var(--tc-muted)!important; font:500 12.5px/1 Inter,system-ui,sans-serif!important;
+    display:inline-flex!important; align-items:center!important; gap:6px!important; min-height:30px!important; margin:0!important; padding:0 11px 0 8px!important;
+    border:1px dashed var(--tc-edge)!important; border-radius:15px!important; background:none!important; color:var(--tc-muted)!important; font:500 13.5px/1 Inter,system-ui,sans-serif!important;
     transition:color .25s,border-color .25s,background .25s!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-step i {
@@ -217,18 +217,18 @@
 
   /* «Así quedaría» (Mejorar) */
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better {
-    display:block!important; margin:-4px 0 0!important; padding:16px!important; border:1px solid var(--tc-line)!important; border-left:3px solid var(--tc-gold)!important;
-    border-radius:16px!important; background:var(--tc-card)!important; box-shadow:none!important;
+    display:block!important; margin:-4px 0 0!important; padding:16px!important; border:1px solid var(--tc-line)!important; border-top:2px solid var(--tc-gold)!important;
+    border-radius:14px!important; background:var(--tc-card)!important; box-shadow:none!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better[hidden] { display:none!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-kicker { margin:0 0 9px!important; color:var(--tc-gold)!important; font:700 11px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:.16em!important; text-transform:uppercase!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-title { margin:0 0 7px!important; color:var(--tc-ink)!important; font:600 19px/1.3 "Playfair Display",Georgia,serif!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-text { margin:0!important; color:var(--tc-text)!important; font:400 15px/1.6 "Libre Baskerville",Georgia,serif!important; white-space:pre-line!important; overflow-wrap:anywhere!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-note { margin:10px 0 0!important; color:var(--tc-muted)!important; font:400 12.5px/1.45 Inter,system-ui,sans-serif!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-kicker { margin:0 0 9px!important; color:var(--tc-gold)!important; font:700 14px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-title { margin:0 0 7px!important; color:var(--tc-ink)!important; font:italic 700 20px/1.34 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-text { margin:0!important; color:var(--tc-text)!important; font:400 15.5px/1.55 Inter,system-ui,sans-serif!important; white-space:pre-line!important; overflow-wrap:anywhere!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-note { margin:10px 0 0!important; color:var(--tc-muted)!important; font:400 13.5px/1.45 Inter,system-ui,sans-serif!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better-msg { margin:0!important; color:var(--tc-text)!important; font:400 14px/1.5 Inter,system-ui,sans-serif!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better-actions { display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:8px!important; margin:14px 0 0!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better-actions button {
-    min-height:40px!important; margin:0!important; padding:0 16px!important; border:1px solid var(--tc-edge)!important; border-radius:999px!important;
+    min-height:44px!important; margin:0!important; padding:0 16px!important; border:1.5px solid var(--tc-edge)!important; border-radius:14px!important;
     background:transparent!important; box-shadow:none!important; color:var(--tc-ink)!important; font:600 14px/1 Inter,system-ui,sans-serif!important;
     letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
   }
@@ -242,8 +242,8 @@
 
   /* Borrador y publicar (siempre a la vista abajo) */
   html body #aeTakeComposerDialog.cam-tc .ae-draft-tools { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; margin:-6px 0 0!important; padding:0!important; border:0!important; background:none!important; }
-  html body #aeTakeComposerDialog.cam-tc .ae-draft-tools p { margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--tc-muted)!important; font:400 12px/1.4 Inter,system-ui,sans-serif!important; opacity:.85!important; }
-  html body #aeTakeComposerDialog.cam-tc .ae-draft-tools .ae-draft-discard { margin:0!important; padding:4px 0!important; border:0!important; background:none!important; box-shadow:none!important; color:var(--tc-muted)!important; font:500 12px/1.3 Inter,system-ui,sans-serif!important; text-decoration:underline!important; cursor:pointer!important; }
+  html body #aeTakeComposerDialog.cam-tc .ae-draft-tools p { margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--tc-muted)!important; font:400 13px/1.4 Inter,system-ui,sans-serif!important; }
+  html body #aeTakeComposerDialog.cam-tc .ae-draft-tools .ae-draft-discard { margin:0!important; padding:4px 0!important; border:0!important; background:none!important; box-shadow:none!important; color:var(--tc-muted)!important; font:500 13px/1.3 Inter,system-ui,sans-serif!important; text-decoration:underline!important; cursor:pointer!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-send {
     position:sticky!important; bottom:0!important; z-index:2!important; display:flex!important; flex-direction:column!important; gap:8px!important;
     margin:0 -20px!important; padding:14px 20px calc(16px + env(safe-area-inset-bottom,0px))!important;
@@ -253,8 +253,8 @@
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerStatus:empty { display:none!important; }
   html body #aeTakeComposerDialog.cam-tc .ae-take-composer-submit {
     display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; min-height:54px!important; margin:0!important; padding:0 20px!important;
-    border:0!important; border-radius:999px!important; background:var(--tc-cta)!important; box-shadow:0 8px 22px rgba(0,0,0,.18)!important; color:var(--tc-cta-ink)!important;
-    font:700 17px/1 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
+    border:0!important; border-radius:14px!important; background:var(--tc-cta)!important; box-shadow:none!important; color:var(--tc-cta-ink)!important;
+    font:700 16px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
   }
   html body #aeTakeComposerDialog.cam-tc .ae-take-composer-submit::before,
   html body #aeTakeComposerDialog.cam-tc .ae-take-composer-submit::after { content:none!important; display:none!important; }
@@ -264,7 +264,7 @@
   @media (min-width:700px) {
     html body dialog#aeTakeComposerDialog.cam-tc {
       inset:0!important; width:min(560px,calc(100vw - 48px))!important; max-height:min(88vh,820px)!important; margin:auto!important;
-      border:1px solid var(--tc-line)!important; border-radius:22px!important; box-shadow:0 30px 80px rgba(0,8,16,.45)!important;
+      border:1px solid var(--tc-line)!important; border-radius:22px!important; box-shadow:none!important;
     }
     html body #aeTakeComposerDialog.cam-tc .ae-take-composer-shell { padding:0 28px!important; }
     html body #aeTakeComposerDialog.cam-tc .cam-tc-grip { display:none!important; }
@@ -290,20 +290,20 @@
    escrito suena a apuesta (con «Subirlo como Pick»). */
 @layer cam-banners {
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro .cam-tc-ask {
-    margin:0 0 6px!important; color:var(--tc-text)!important; font:400 15px/1.45 "Libre Baskerville",Georgia,serif!important;
+    margin:0 0 6px!important; color:var(--tc-text)!important; font:400 15px/1.5 Inter,system-ui,sans-serif!important;
   }
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro .cam-tc-ask strong {
-    display:block!important; margin:0 0 2px!important; color:var(--tc-ink)!important; font:600 19px/1.25 "Playfair Display",Georgia,serif!important;
+    display:block!important; margin:0 0 2px!important; color:var(--tc-ink)!important; font:700 19px/1.3 "Playfair Display",Georgia,serif!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint {
     display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:8px 12px!important; margin:-6px 0 0!important; padding:12px 14px!important;
-    border:1px solid var(--tc-line)!important; border-left:3px solid var(--tc-gold)!important; border-radius:14px!important; background:var(--tc-card)!important;
+    border:1px solid var(--tc-line)!important; border-top:2px solid var(--tc-gold)!important; border-radius:14px!important; background:var(--tc-card)!important;
     color:var(--tc-text)!important; font:400 13.5px/1.45 Inter,system-ui,sans-serif!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint[hidden] { display:none!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint > span { flex:1 1 220px!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint-btn {
-    flex:0 0 auto!important; min-height:40px!important; padding:0 14px!important; border:1px solid var(--tc-gold)!important; border-radius:999px!important;
+    flex:0 0 auto!important; min-height:44px!important; padding:0 14px!important; border:1.5px solid var(--tc-gold)!important; border-radius:14px!important;
     background:none!important; color:var(--tc-gold)!important; font:700 13px/1 Inter,system-ui,sans-serif!important; cursor:pointer!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint-btn:focus-visible { outline:2px solid var(--tc-gold)!important; outline-offset:2px!important; }
