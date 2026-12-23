@@ -174,8 +174,10 @@
       box.hidden=false;
     } catch {box.hidden=true;}
   }
+  // El panel de admin también abre las estadísticas en vista de usuario.
+  const verified=()=>(typeof verifiedAdmin!=='undefined'&&Boolean(verifiedAdmin))||(typeof currentAdmin!=='undefined'&&Boolean(currentAdmin));
   async function open() {
-    if(typeof currentAdmin==='undefined'||!currentAdmin)return;
+    if(!verified())return;
     const dialog=$('camAnalyticsDialog');
     if(!dialog)return;
     if(!dialog.open)dialog.showModal();
@@ -196,9 +198,9 @@
     const entry=$('camAnalyticsEntry');
     const isAdmin=typeof currentAdmin!=='undefined'&&Boolean(currentAdmin);
     if(entry)entry.hidden=!isAdmin;
-    if(!isAdmin&&$('camAnalyticsDialog')?.open)$('camAnalyticsDialog').close();
+    if(!verified()&&$('camAnalyticsDialog')?.open)$('camAnalyticsDialog').close();
   }
-  window.camAnalytics={syncAdmin,trackSection:track,trackIntro};
+  window.camAnalytics={open,syncAdmin,trackSection:track,trackIntro};
 
   document.addEventListener('DOMContentLoaded',()=>{
     track('Inicio');

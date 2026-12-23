@@ -24,7 +24,7 @@ def _server():
 
 
 @contextlib.contextmanager
-def full_page(fake_js='', dark=False, width=390, height=900, scale=2, touch=False, reduced_motion=False, clock=False):
+def full_page(fake_js='', dark=False, width=390, height=900, scale=2, touch=False, reduced_motion=False, clock=False, admin_view=True):
     with _server() as base, sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=scale,
@@ -47,6 +47,10 @@ def full_page(fake_js='', dark=False, width=390, height=900, scale=2, touch=Fals
             return r.abort()
         ctx.route('**/*', route)
         ctx.add_init_script('window.__fake=window.__fake||{};' + fake_js)
+        if admin_view:
+            # Los admins entran con la vista de usuario (cam-admin-panel.js). Las pruebas de siempre
+            # miran los controles de admin: aquí entran ya en vista de admin. admin_view=False la deja como es.
+            ctx.add_init_script("try{const u=window.__fake.user;if(u)sessionStorage.setItem('cam_admin_view',u.id)}catch(e){}")
         ctx.add_init_script("try{localStorage.setItem('rcm_sports_theme','%s')}catch(e){}" % ('dark' if dark else 'light'))
         if clock:
             ctx.clock.install()   # reloj controlable (page.clock.fast_forward); por defecto avanza solo

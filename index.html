@@ -4186,7 +4186,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
         <div class="cam-foot-base">
           <div>
             <small>© 2026 CAM SPORTS</small>
-            <button type="button" class="cam-foot-admin" onclick="openLoginModal()">
+            <button type="button" class="cam-foot-admin" onclick="openAdminPanel()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5.1" y="10.1" width="13.8" height="11" rx="2.4"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg>
               Administración
             </button>
@@ -4359,7 +4359,27 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 
         // State variables
         let articles = [];
-        let currentAdmin = null; // Verified Supabase editor
+        let verifiedAdmin = null; // Verified Supabase editor, whatever view they chose
+        // 23 dic 2026: los admins entran con la vista de usuario. currentAdmin solo se llena
+        // cuando eligen «Admin» en su panel (cam-admin-panel.js); en vista de usuario es null
+        // y la página es la de cualquiera. Los permisos los decide siempre Supabase.
+        let currentAdmin = null;
+        const ADMIN_VIEW_KEY = 'cam_admin_view'; // dura lo que la pestaña
+        function adminViewChosen(id) {
+            try { return sessionStorage.getItem(ADMIN_VIEW_KEY) === id; } catch { return false; }
+        }
+        function loadAdminPanel() {
+            if (!verifiedAdmin || document.getElementById('camAdminPanelScript')) return;
+            const script = document.createElement('script');
+            script.id = 'camAdminPanelScript';
+            script.src = 'assets/cam-admin-panel.js?v=20261223-1';
+            script.onerror = () => script.remove();
+            document.head.append(script);
+        }
+        function openAdminPanel() {
+            if (verifiedAdmin && window.camAdminPanel) window.camAdminPanel.open();
+            else openLoginModal();
+        }
         let currentCategory = 'Todos';
         let currentTeam = '';
         function categoryKey(category) { return category === 'Básquetbol' ? 'NBA' : category; }
@@ -4428,7 +4448,9 @@ async function handleUserLogout() {
         const {error} = await db.auth.signOut();
         if (error) { notifyCommunity('No se pudo cerrar sesión. Inténtalo otra vez.', true); return; }
     }
+    verifiedAdmin = null;
     currentAdmin = null;
+    try { sessionStorage.removeItem(ADMIN_VIEW_KEY); } catch {}
     renderAdminUI();
     currentUser = null;
     updateCommentAuthUI();
@@ -4487,7 +4509,9 @@ async function handleUserLogout() {
                 }
             } catch {}
             if (revision !== authRevision) return;
-            currentAdmin = editor;
+            verifiedAdmin = editor;
+            currentAdmin = editor && adminViewChosen(editor.id) ? editor : null;
+            loadAdminPanel();
             renderAdminUI();
             renderArticlesFeed();
             window.aeTakeRankings?.refresh();
@@ -5421,7 +5445,7 @@ currentUser = {
 
         // Publicar (+): todo lo nuevo (notas, opiniones, Power Rankings) se publica desde la Redacción.
         function openRedaccion() {
-            if (!currentAdmin) {
+            if (!verifiedAdmin) {
                 openLoginModal();
                 return;
             }
@@ -6866,7 +6890,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261223-opinadores-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261222-escudos-1"></script>
-<script src="assets/cam-sport-quiniela-loader.js?v=20261222-quiniela-takes-2"></script>
+<script src="assets/cam-sport-quiniela-loader.js?v=20261223-panel-admin-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261218-suma-quiniela-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261222-archivo-vuelve-1"></script>
@@ -6889,7 +6913,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/ae-football-mobile-redesign.js?v=20261222-sin-noticias-1"></script>
 <script src="assets/ae-home-weekly-layout.js?v=20261215-rangos-1"></script>
 <script src="assets/ae-notifications.js?v=20261203-notificaciones-horizontal-1"></script>
-<script src="assets/cam-analytics.js?v=20261218-takes-oraculo-1"></script>
+<script src="assets/cam-analytics.js?v=20261223-panel-admin-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->
 <script src="assets/cam-mobile-sections.js?v=20261222-quiniela-takes-1"></script>
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->

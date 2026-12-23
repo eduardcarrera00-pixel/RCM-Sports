@@ -1,0 +1,102 @@
+/* CAM SPORTS · Panel de admin. Lo carga cam-admin-panel.js, solo para admins. */
+
+/* La capa de la cabecera (la primera) manda sobre las reglas antiguas de sus botones. */
+@layer cam-header {
+  html body > header .ae-header-actions > #camAdminButton { order: 3 !important; }
+  html body > header .ae-header-actions > #camAdminButton[hidden] { display: none !important; }
+  html body > header .ae-header-actions > #camAdminButton:not([hidden]) {
+    flex: 0 0 44px !important;
+    width: 44px !important; min-width: 44px !important; max-width: 44px !important;
+    padding-inline: 0 !important;
+  }
+  /* En vista de admin, la llave lleva un aro dorado. */
+  html body > header .ae-header-actions > #camAdminButton.is-admin-view .cam-control-icon {
+    border-radius: 16px !important;
+    background: rgba(241, 217, 170, .2) !important;
+    box-shadow: inset 0 0 0 1.5px #f1d9aa !important;
+  }
+  html body > header .ae-header-actions:has(> #loggedAdminContainer:not(.hidden)) > #camAdminButton:not([hidden]) {
+    height: 44px !important; gap: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 22px !important;
+    --cam-icon-visible: 20px;
+  }
+  @media (max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
+    html body > header .ae-header-actions > #camAdminButton:not([hidden]) {
+      height: 44px !important; min-height: 44px !important; max-height: 44px !important;
+      gap: 0 !important; padding: 0 !important;
+    }
+    html body > header .ae-header-actions > #camAdminButton::after { display: none !important; content: none !important; }
+    /* Vista de admin en el teléfono: Salir deja su sitio a la llave (sigue en Editar perfil). */
+    html.cam-admin-view body > header #loggedAdminContainer .ae-signout-action { display: none !important; }
+  }
+  /* Tableta: el logo cede el sitio, como en la vista de admin (cam-header-system.css). */
+  @media (min-width: 761px) and (max-width: 960px) {
+    html body > header .ae-mobile-header-grid:has(#camAdminButton:not([hidden])) { grid-template-columns: minmax(0,1fr) auto max-content !important; column-gap: 8px !important; }
+    html body > header .ae-mobile-header-grid:has(#camAdminButton:not([hidden])) .cam-brand { width: min(100%,160px) !important; min-width: 0 !important; }
+    html body > header .ae-header-actions:has(> #camAdminButton:not([hidden])) { gap: 0 !important; }
+    html body > header .ae-header-actions:has(> #camAdminButton:not([hidden])) button { width: 44px !important; min-width: 44px !important; padding-inline: 0 !important; }
+  }
+  /* Teléfonos de menos de 360 px: con la llave no caben los cinco botones y el logo. */
+  @media (max-width: 359px) {
+    html body > header .ae-header-actions:has(> #camAdminButton:not([hidden])) .ae-classical-logout { display: none !important; }
+  }
+
+  /* El panel no hereda la letra ni las esquinas globales de los botones. */
+  html body .cam-admin-panel :is(button, p, strong, small),
+  html body .cam-ap-editbar :is(button, span) { font-family: Inter, system-ui, sans-serif !important; }
+  html body .cam-admin-panel h2 { font-family: 'Playfair Display', Georgia, serif !important; }
+  html body .cam-admin-panel :is(.cam-ap-list, .cam-ap-row) { border-radius: 0 !important; }
+  html body .cam-admin-panel .cam-ap-view { border-radius: 12px !important; }
+  html body .cam-admin-panel { border-radius: 22px !important; }
+  @media (max-width: 760px) { html body .cam-admin-panel { border-radius: 22px 22px 0 0 !important; } }
+}
+
+.cam-admin-panel {
+  --ap-paper: #fffaf1; --ap-ink: #102e47; --ap-soft: #4a5c69; --ap-gold: #7a5229; --ap-line: #dccbb0; --ap-well: #f1e8d9; --ap-on: #0b356f; --ap-on-ink: #fff6ea;
+  box-sizing: border-box; padding: 0; border: 0; background: var(--ap-paper); color: var(--ap-ink);
+  font-family: Inter, system-ui, sans-serif; text-align: left;
+}
+html.dark .cam-admin-panel { --ap-paper: #0f2639; --ap-ink: #f6efe3; --ap-soft: #c3cbd1; --ap-gold: #ecca8f; --ap-line: #2c4860; --ap-well: #091a29; --ap-on: #ecca8f; --ap-on-ink: #0a2440; }
+.cam-admin-panel:not([open]) { display: none; }
+.cam-admin-panel::backdrop { background: rgba(3, 13, 22, .62); }
+.cam-admin-panel :is(h2, p) { margin: 0; padding: 0; }
+.cam-admin-panel button { box-sizing: border-box; margin: 0; font-family: inherit; letter-spacing: normal; text-transform: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cam-admin-panel button:focus-visible { outline: 3px solid var(--ap-gold); outline-offset: 2px; }
+.cam-ap-shell { padding: 20px 20px 22px; }
+.cam-ap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cam-ap-head h2 { color: var(--ap-ink); font: 600 24px/1.2 'Playfair Display', Georgia, serif; }
+.cam-ap-close { flex: 0 0 44px; width: 44px; height: 44px; margin: -6px -10px -6px 0 !important; border: 0; background: none; color: var(--ap-soft); font-size: 26px; line-height: 1; }
+
+.cam-ap-views { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 16px; padding: 4px; border-radius: 16px; background: var(--ap-well); }
+.cam-ap-view { min-height: 46px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--ap-soft); font-size: 16px; font-weight: 600; }
+.cam-ap-view[aria-pressed="true"] { background: var(--ap-on); color: var(--ap-on-ink); font-weight: 700; cursor: default; }
+.cam-admin-panel .cam-ap-hint { margin-top: 10px; color: var(--ap-soft); font-size: 14px; line-height: 1.45; }
+
+.cam-ap-list { margin-top: 18px; border-top: 1px solid var(--ap-line); }
+.cam-ap-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--ap-line); background: none; color: var(--ap-ink); text-align: left; }
+.cam-ap-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.cam-ap-icon { flex: 0 0 28px; display: grid; place-items: center; color: var(--ap-gold); }
+.cam-ap-icon svg { display: block; width: 24px; height: 24px; }
+.cam-ap-words { display: block; min-width: 0; }
+.cam-ap-words strong { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.cam-ap-words small { display: block; margin-top: 2px; color: var(--ap-soft); font-size: 14px; line-height: 1.35; }
+@media (hover: hover) { .cam-ap-row:hover strong { color: var(--ap-gold); } }
+
+.cam-ap-editbar {
+  position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px; box-sizing: border-box; padding: 6px 6px 6px 18px; border-radius: 26px;
+  background: #0f2639; color: #f6efe3; box-shadow: 0 0 0 1px rgba(236, 202, 143, .5), 0 10px 28px rgba(3, 13, 22, .4);
+  font: 600 14px/1.2 Inter, system-ui, sans-serif; white-space: nowrap;
+}
+.cam-ap-editbar[hidden] { display: none; }
+.cam-ap-editbar button { min-height: 40px; margin: 0; padding: 0 16px; border: 0; border-radius: 20px; background: #ecca8f; color: #0a2440; font: 700 14px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+
+/* Teléfono: hoja desde abajo. Ordenador: ventana bajo la cabecera, a la derecha. */
+@media (max-width: 760px) {
+  .cam-admin-panel[open] { position: fixed; inset: auto 0 0 0; width: 100%; max-width: 100%; max-height: 88dvh; margin: 0; overflow-y: auto; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); animation: cam-ap-up .24s cubic-bezier(.2, .8, .2, 1) both; }
+  .cam-ap-editbar { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
+}
+@media (min-width: 761px) {
+  .cam-admin-panel[open] { position: fixed; inset: 96px max(24px, calc((100vw - 1664px) / 2 + 40px)) auto auto; width: 380px; max-height: calc(100dvh - 120px); margin: 0; overflow-y: auto; border-radius: 22px; box-shadow: 0 20px 60px rgba(3, 13, 22, .35); }
+}
+@keyframes cam-ap-up { from { transform: translateY(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cam-admin-panel[open] { animation: none; } }

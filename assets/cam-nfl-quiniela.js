@@ -643,6 +643,12 @@
       const was=user?.id;await loadSession();
       if(was!==user?.id){await loadMine();recover();if(loaded)paint();}
     },150));
+    // Como la de Fútbol: los controles de admin salen aunque la cuenta se confirme después de pintar.
+    let lastAdmin=editor();
+    window.addEventListener('cam:admin-state-change',()=>{
+      const next=editor();if(next===lastAdmin)return;lastAdmin=next;
+      if(loaded){paintGames();renderAdmin();}
+    });
     let wasVisible=document.body.classList.contains('ae-is-nfl');
     const observer=new MutationObserver(()=>{
       const visible=document.body.classList.contains('ae-is-nfl');
