@@ -165,6 +165,8 @@ def takes(page, sport, where):
     assert not page.evaluate(LOOK), f'{where}: segundo Take {page.evaluate(LOOK)}'
     tap(page, '#aeTakesPickOrder [data-order=loved]'); assert read()['next'] == ['1 de 16'], f'{where}: otro orden vuelve al primero'
     assert s['leaders'] == 1 and s['leaderTabs'] == ['Más apoyados', 'Más cuestionados'], f'{where}: opinadores {s["leaders"]}'
+    # Sin «1 de 5» a la vista en ninguno de los dos carruseles.
+    assert page.evaluate("() => [...document.querySelectorAll('.cam-snc-carousel-count, #aeTakesCount')].every(n => getComputedStyle(n).clipPath !== 'none')"), f'{where}: el contador se ve'
     tap(page, '#camSportLeadersList .cam-tv-tabs button:nth-child(2)'); assert read()['leaders'] == 1 and page.locator('#camSportLeadersList .is-questioned').is_visible(), f'{where}: cuestionados'
     assert not page.evaluate(LOOK), f'{where}: {page.evaluate(LOOK)}'
 

@@ -320,7 +320,7 @@ en `cam-sport-quiniela-takes.css`, con las piezas y los colores de `cam-home-oli
   está abierto).
 - **Últimos Takes en carrusel** (23 dic 2026, pedido de Eduard): se pasan de lado y encajan uno a uno;
   asoma el siguiente. Todos miden lo mismo, así los botones no cambian de sitio. Debajo, dos flechas, sin
-  «3 de 28» a la vista (lo quitó Eduard; queda para lectores de pantalla). Los siguientes se añaden solos; sin «Ver más». Votar o
+  «3 de 28» a la vista (lo quitó Eduard, también en «Opinadores distinguidos»; queda para lectores de pantalla). Los siguientes se añaden solos; sin «Ver más». Votar o
   recibir datos nuevos no cambia de Take; cambiar de orden vuelve al primero.
 - **Barra de votos** (23 dic 2026, pedido de Eduard): bajo los dos botones de cada Take, rojo a la
   izquierda («20 % 2 en contra») y azul a la derecha («8 a favor 80 %»), cada color bajo su botón.
