@@ -3,7 +3,8 @@
    jalan: a la izquierda los que no lo creen, a la derecha los que sí. El lazo dorado se va hacia
    donde hay más votos y, al votar, tú entras de dorado al frente de tu lado.
    Los Takes los trae ae-sport-top-takes.js (camCuerda.show). Votar y comentar son los de siempre
-   (ae_vote_free_take y ae_post_take_reply); el lado de cada comentario lo da ae_take_comment_sides.
+   (ae_vote_free_take y ae_post_take_reply). Debajo, el resumen del Take (cam-take-resumen.js): se
+   toca y se abre entero. Quien no quiera opinar pasa al siguiente sin votar ni escribir.
    Solo entran Takes que todavía se pueden cumplir. */
 (() => {
   'use strict';
@@ -28,7 +29,7 @@
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
   const state = { sport: '', takes: new Map(), verdicts: new Set(), replies: new Map(), lists: null, tab: 'pop', at: { pop: 0, imp: 0, deb: 0 },
-    threads: new Map(), drafts: new Map(), mine: new Map(), notes: new Map(), saving: new Set(), posting: new Set(), me: null, status: 'loading', hold: false };
+    asked: new Set(), drafts: new Map(), mine: new Map(), notes: new Map(), saving: new Set(), posting: new Set(), me: null, status: 'loading', hold: false };
 
   /* ---------- Qué Takes entran ---------- */
   // Lo mismo que se pregunta en Takes («¿Va a pasar?») y, además, lo de toda la temporada
@@ -71,7 +72,8 @@
   const title = make('h3', 'cam-cu-title');
   const titleButton = button('cam-cu-open', '', () => open(current()));
   title.append(titleButton);
-  const by = make('p', 'cam-cu-by');
+  const line = make('div', 'cam-cu-line'), by = make('p', 'cam-cu-by'), place = make('span', 'cam-cu-place');
+  line.append(by, place);
   const scene = make('div', 'cam-cu-scene');
   const share = make('div', 'cam-cu-share');
   const pctNo = make('strong', 'cam-cu-pct is-no'), pctYes = make('strong', 'cam-cu-pct is-yes');
@@ -114,10 +116,16 @@
   const note = make('p', 'cam-cu-note');
   note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
   const under = make('div', 'cam-cu-under');
+  const nextButton = button('cam-cu-next', null, next);
+  // El recuadro entero se puede tocar; quien usa teclado o lector de pantalla tiene «Leer completo».
+  const summary = make('div', 'cam-cu-sum'), reasons = make('div', 'cam-cu-reasons');
+  summary.addEventListener('click', e => { if (!e.target.closest('button') && !String(getSelection?.() || '')) open(current()); });
   const foot = make('div', 'cam-cu-foot');
-  const talkLink = button('cam-cu-link'), nextLink = button('cam-cu-link', null, next);
-  foot.append(talkLink, nextLink);
-  body.append(title, by, scene, choices, note, under, foot);
+  const readLink = button('cam-cu-link', 'Leer completo ›', () => open(current())), talkLink = button('cam-cu-link');
+  readLink.setAttribute('aria-label', 'Leer completo el Take');
+  foot.append(readLink, talkLink);
+  summary.append(reasons, foot);
+  body.append(title, line, scene, choices, note, under, nextButton, summary);
   root.replaceChildren(head, tabs, notice, body);
 
   /* ---------- Pintar ---------- */
@@ -151,14 +159,15 @@
     }
     paintNote(t);
     paintUnder(t);
+    paintSummary(t);
     const replies = talk(t);
     const shared = state.mine.get(id)?.fresh && window.CamPickShare && t.author_id;
     talkLink.textContent = shared ? 'Retar a un amigo ›' : replies ? plural(replies, 'respuesta', 'respuestas') + ' ›' : 'Responder ›';
     talkLink.onclick = () => shared ? window.CamPickShare.open(t, { kind: 'take', opener: talkLink }) : open(t, { focusComposer: !replies });
     const ids = list();
-    nextLink.hidden = ids.length < 2;
-    if (ids.length > 1) loadThread(state.takes.get(ids[(ids.indexOf(id) + 1) % ids.length]));   // la siguiente, ya lista
-    nextLink.textContent = 'Siguiente (' + (ids.indexOf(id) + 1) + ' de ' + ids.length + ') ›';
+    nextButton.hidden = ids.length < 2;
+    nextButton.textContent = mine || own ? 'Siguiente Take ›' : 'No opino, ver el siguiente ›';
+    place.textContent = ids.length > 1 ? ids.indexOf(id) + 1 + ' de ' + ids.length : '';
   }
   function paintNotice() {
     notice.replaceChildren();
@@ -200,19 +209,31 @@
   }
   function isOwn(t) { return Boolean(state.me && t.author_id && String(state.me) === String(t.author_id)); }
 
-  // Debajo: si ya votaste, el cuadro para decir por qué; si no, una razón de alguien.
+  // Por qué sí y por qué no, en dos frases.
+  function paintSummary(t) {
+    const { yes = '', no = '' } = window.camTakeResumen?.(t) || {}, rows = [];
+    for (const [text, side, label] of [[yes, 'yes', 'Por qué sí'], [no, 'no', 'Por qué no']]) if (text) {
+      const row = make('p');
+      row.append(make('strong', 'is-' + side, label), ' ' + text);
+      rows.push(row);
+    }
+    reasons.hidden = !rows.length;
+    reasons.replaceChildren(...rows);
+  }
+  // Si ya votaste: el cuadro para decir por qué o, si lo dijiste, tu razón.
   function paintUnder(t) {
     const id = String(t.id), vote = Number(t.my_vote) || 0;
-    const kind = vote && !state.mine.has(id) ? 'write' + vote : 'voice';
-    if (kind !== 'voice' && under.dataset.kind === kind && under.dataset.take === id) {   // no tocar lo que se está escribiendo
+    const kind = state.mine.has(id) ? 'mine' : vote ? 'write' + vote : '';
+    if (vote) loadThread(t);
+    under.hidden = !kind;
+    if (kind.startsWith('write') && under.dataset.kind === kind && under.dataset.take === id) {   // no tocar lo que se está escribiendo
       const n = vote === 1 ? count(t.upvotes) : count(t.downvotes);
       under.querySelector('label').textContent = question(n, vote);
       under.querySelector('.cam-cu-send').disabled = state.posting.has(id);
       return;
     }
     under.dataset.kind = kind; under.dataset.take = id;
-    loadThread(t);
-    under.replaceChildren(kind === 'voice' ? voice(t) : composer(t, vote));
+    under.replaceChildren(...(!kind ? [] : [kind === 'mine' ? said(state.mine.get(id)) : composer(t, vote)]));
   }
   const question = (n, vote) => (n > 1 ? 'Contigo ya son ' + n + '.' : vote === 1 ? 'Eres el primero en creerlo.' : 'Eres el primero en dudarlo.') + (vote === 1 ? ' ¿Por qué sí?' : ' ¿Por qué no?');
   function composer(t, vote) {
@@ -239,59 +260,31 @@
     if (field.value) requestAnimationFrame(grow);
     return form;
   }
-  function voice(t) {
-    const id = String(t.id), box = make('div', 'cam-cu-voice');
-    const mine = state.mine.get(id), thread = state.threads.get(id);
-    if (!mine && thread && !thread.rows) return box;   // llega enseguida: se guarda el sitio
-    const rows = thread?.rows || [];
-    // Primero, alguien del otro lado que el autor; si nadie ha hablado, lo que escribió el autor.
-    const rival = rows.filter(r => !r.parent_id && r.side === -1 && String(r.author_id) !== String(t.author_id)).sort(newest)[0];
-    const said = mine ? { text: mine.text, author: mine.author, author_id: state.me, who: 'Tú · ' + (mine.side === 1 ? 'Va a pasar' : 'No va a pasar') }
-      : rival ? { text: rival.body, author: rival.author, author_id: rival.author_id, who: handle(rival.author) + ' · No va a pasar' }
-      : { text: reason(t), author: t.author, author_id: t.author_id, who: handle(t.author) + ' · Va a pasar' };
-    if (!said.text) return box;
-    const face = make('span', 'cam-cu-face-rank');
-    face.dataset.rankLetter = (String(said.author || 'A').match(/[\p{L}\p{N}]/u)?.[0] || 'A').toLocaleUpperCase('es');
-    face.dataset.rankFace = String(said.author_id || '');
+  function said(mine) {
+    const box = make('div', 'cam-cu-voice'), face = make('span', 'cam-cu-face-rank'), words = make('div', 'cam-cu-words');
+    face.dataset.rankLetter = (String(mine.author || 'A').match(/[\p{L}\p{N}]/u)?.[0] || 'A').toLocaleUpperCase('es');
+    face.dataset.rankFace = String(state.me || '');
     face.setAttribute('aria-hidden', 'true');
-    window.CamLeagues?.avatar?.(face, said.author_id);
-    const words = make('div', 'cam-cu-words');
-    words.append(make('p', null, trim(said.text)), make('span', null, said.who));
+    window.CamLeagues?.avatar?.(face, state.me);
+    const text = mine.text.replace(/\s+/g, ' ').trim();
+    words.append(make('p', null, text.length > 170 ? text.slice(0, 168).replace(/\s+\S*$/, '') + '…' : text),
+      make('span', null, 'Tú · ' + (mine.side === 1 ? 'Va a pasar' : 'No va a pasar')));
     box.append(face, words);
     return box;
   }
-  function trim(text) {
-    const clean = String(text || '').replace(/\s+/g, ' ').trim();
-    return clean.length > 170 ? clean.slice(0, 168).replace(/\s+\S*$/, '') + '…' : clean;
-  }
-  // Las primeras frases del Take, sin la línea de contexto de la NFL ni la firma de la redacción.
-  function reason(t) {
-    const text = String(t.body || '').replace(/\r\n/g, '\n').replace(/^NFL(?: · [^\n]*)?\n\n/, '').replace(/\s*Editorial CAM SPORTS\.?\s*$/i, '').trim().split(/\n+/)[0] || '';
-    let out = '';
-    for (const s of text.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || []) {
-      if (out && (out.length > 60 || out.length + s.length > 170)) break;
-      out += s;
-    }
-    return out.trim();
-  }
 
   /* ---------- Datos y acciones ---------- */
+  // Lo que ya habías escrito otro día se enseña en vez de volver a preguntar.
   async function loadThread(t) {
     const id = String(t.id), c = client();
-    if (!c?.rpc || state.threads.has(id) || !talk(t)) return;
-    state.threads.set(id, { rows: null });
+    if (!c?.rpc || state.asked.has(id) || state.mine.has(id) || !talk(t) || !state.me) return;
+    state.asked.add(id);
     let rows = [];
-    try {
-      const [thread, sides] = await Promise.all([c.rpc('ae_take_comment_thread', { p_take_id: t.id }), Promise.resolve(c.rpc('ae_take_comment_sides', { p_take_id: t.id })).catch(() => null)]);
-      if (thread.error) throw thread.error;
-      const side = new Map((sides?.error ? [] : sides?.data || []).map(s => [String(s.user_id), Number(s.value)]));
-      rows = (thread.data || []).map(r => ({ ...r, side: side.get(String(r.author_id)) || 0 }));
-    } catch { /* sin conversación se queda la razón del autor */ }
-    state.threads.set(id, { rows });
-    // Lo que ya habías escrito otro día se enseña en vez de volver a preguntar.
-    const now = state.takes.get(id), said = state.me && !state.mine.has(id) ? rows.filter(r => !r.parent_id && String(r.author_id) === String(state.me)).sort(newest)[0] : null;
-    if (said && now?.my_vote && !state.drafts.get(id)) state.mine.set(id, { text: said.body, side: Number(now.my_vote), author: said.author });
-    if (now && current() === now && (said || under.dataset.kind === 'voice')) { under.dataset.kind = ''; paint(); }
+    try { rows = (await c.rpc('ae_take_comment_thread', { p_take_id: t.id })).data || []; } catch { /* se pregunta, y ya */ }
+    const mine = rows.filter(r => !r.parent_id && String(r.author_id) === String(state.me)).sort(newest)[0], now = state.takes.get(id);
+    if (!mine || !now?.my_vote || state.mine.has(id) || state.drafts.get(id)) return;
+    state.mine.set(id, { text: String(mine.body || ''), side: Number(now.my_vote), author: mine.author });
+    if (current() === now) paint();
   }
   function open(t, options) { if (t) window.aeTakeReplies?.open(t, options || {}); }
   function next() {
@@ -300,7 +293,7 @@
     state.at[state.tab] = (Math.min(state.at[state.tab], ids.length - 1) + 1) % ids.length;
     paint();
     // Los Takes no miden lo mismo: que el nuevo empiece a la vista.
-    if (title.getBoundingClientRect().top < 60) root.scrollIntoView({ block: 'start' });
+    if (title.getBoundingClientRect().top < 60) title.scrollIntoView({ block: 'start' });
   }
   async function session() {
     const c = client();
@@ -389,9 +382,7 @@
     if (sport !== state.sport) return;
     if (verdicts && !verdicts.error) state.verdicts = new Set((verdicts.data || []).filter(v => v.outcome).map(v => String(v.take_id)));
     if (replies && !replies.error && replies.data) {
-      const fresh = new Map([...replies.data].map(([id, n]) => [String(id), count(n)]));
-      for (const id of [...state.threads.keys()]) if (fresh.get(id) !== state.replies.get(id)) state.threads.delete(id);
-      state.replies = fresh;
+      state.replies = new Map([...replies.data].map(([id, n]) => [String(id), count(n)]));
     }
     state.me = auth?.data?.session?.user?.id || null;
     // Un voto que aún se está guardando manda sobre lo que acaba de llegar.
@@ -404,7 +395,6 @@
     const seenTake = seen && state.takes.get(seen), ids = state.lists[state.tab];
     if (seenTake?.my_vote && !ids.includes(seen) && inPlay(seenTake)) ids.splice(Math.min(state.at[state.tab], ids.length), 0, seen);
     if (seen && ids.includes(seen)) state.at[state.tab] = list().indexOf(seen);
-    if (under.dataset.kind === 'voice') under.dataset.kind = '';
     paint();
   }
   function loading(sport) { if (sport !== state.sport) { state.takes = new Map(); state.lists = null; state.status = 'loading'; paint(); } }

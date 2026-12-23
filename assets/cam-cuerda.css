@@ -6,12 +6,12 @@
   html body #camLaCuerda {
     --cu-ink:#021b43; --cu-muted:#465f73; --cu-action:#7a5229; --cu-scene:#ebddbe; --cu-rope:#7a5229; --cu-line:#b39a63;
     --cu-no:#9e2a1c; --cu-no-alt:#b5402f; --cu-yes:#0f3566; --cu-yes-alt:#2a5590; --cu-no-text:#9e2a1c; --cu-yes-text:#0f3566;
-    --cu-no-button:#9e2a1c; --cu-yes-button:#0f3566; --cu-on:#f3ebdd; --cu-plain:#8a99ab; --cu-you:#fabc55; --cu-you-edge:#021b43; --cu-paper:#fffbf4;
+    --cu-no-button:#9e2a1c; --cu-yes-button:#0f3566; --cu-on:#f3ebdd; --cu-plain:#8a99ab; --cu-you:#fabc55; --cu-you-edge:#021b43; --cu-paper:#fffbf4; --cu-card:#fffbf4;
   }
   html.dark body #camLaCuerda {
     --cu-ink:#f3ebdd; --cu-muted:#b9c6d6; --cu-action:#fabc55; --cu-scene:#021b43; --cu-rope:#f3ebdd; --cu-line:#fabc55;
     --cu-no:#c8553f; --cu-no-alt:#b04532; --cu-yes:#7fa6d6; --cu-yes-alt:#6690c4; --cu-no-text:#f0907c; --cu-yes-text:#9dc0ea;
-    --cu-yes-button:#1f5091; --cu-plain:#3f5f86; --cu-you-edge:#021b43; --cu-paper:#f3ebdd;
+    --cu-yes-button:#1f5091; --cu-plain:#3f5f86; --cu-you-edge:#021b43; --cu-paper:#f3ebdd; --cu-card:#0d2747;
   }
   html body #mainContent #camLaCuerda {
     display:block!important; width:100%!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important;
@@ -34,12 +34,14 @@
   }
   html body #mainContent #camLaCuerda button.cam-cu-tab[aria-pressed="true"] { border-bottom-color:var(--cu-you)!important; color:var(--cu-action)!important; font-weight:700!important; }
 
-  html body #mainContent #camLaCuerda .cam-cu-title { margin:16px 0 0!important; font:700 24px/1.29 "Playfair Display",Georgia,serif!important; text-align:left!important; }
+  html body #mainContent #camLaCuerda .cam-cu-title { margin:16px 0 0!important; scroll-margin-top:64px!important; font:700 24px/1.29 "Playfair Display",Georgia,serif!important; text-align:left!important; }
   html body #mainContent #camLaCuerda button.cam-cu-open {
     display:block!important; width:100%!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important;
     color:var(--cu-ink)!important; font:700 24px/1.29 "Playfair Display",Georgia,serif!important; letter-spacing:-.3px!important; text-align:left!important; text-wrap:pretty; white-space:normal!important; overflow-wrap:break-word!important;
   }
-  html body #mainContent #camLaCuerda .cam-cu-by { margin:4px 0 0!important; color:var(--cu-muted)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda .cam-cu-line { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:12px!important; margin:4px 0 0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-place { flex:none!important; color:var(--cu-muted)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda .cam-cu-by { min-width:0!important; color:var(--cu-muted)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
   html body #mainContent #camLaCuerda button.cam-cu-author { position:relative!important; display:inline!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:inherit!important; font:inherit!important; }
   html body #mainContent #camLaCuerda button.cam-cu-author::after { content:''!important; position:absolute!important; inset:-13px -6px!important; }
 
@@ -83,8 +85,23 @@
   html body #mainContent #camLaCuerda .cam-cu-note { margin:10px 0 0!important; color:var(--cu-ink)!important; font:500 14px/20px Inter,system-ui,sans-serif!important; }
   html body #mainContent #camLaCuerda .cam-cu-note:empty { display:none!important; }
 
-  /* ---------- La razón de alguien, o la tuya ---------- */
-  html body #mainContent #camLaCuerda .cam-cu-under { min-height:66px!important; margin:18px 0 0!important; }
+  /* ---------- Quien no quiere opinar pasa al siguiente ---------- */
+  html body #mainContent #camLaCuerda button.cam-cu-next {
+    display:block!important; width:100%!important; min-height:46px!important; height:auto!important; margin:10px 0 0!important; padding:10px 16px!important; border:2px solid var(--cu-plain)!important; border-radius:16px!important;
+    background:none!important; color:var(--cu-ink)!important; font:600 15px/20px Inter,system-ui,sans-serif!important; text-align:center!important;
+  }
+
+  /* ---------- El resumen: por qué sí y por qué no ---------- */
+  html body #mainContent #camLaCuerda .cam-cu-sum { margin:16px 0 0!important; padding:14px 16px 4px!important; border-radius:16px!important; background:var(--cu-card)!important; cursor:pointer!important; }
+  html body #mainContent #camLaCuerda .cam-cu-reasons { display:flex!important; flex-direction:column!important; gap:10px!important; }
+  html body #mainContent #camLaCuerda .cam-cu-sum p { color:var(--cu-ink)!important; font:400 16px/23px Inter,system-ui,sans-serif!important; text-wrap:pretty; overflow-wrap:break-word!important; }
+  html body #mainContent #camLaCuerda .cam-cu-sum strong { display:block!important; font:700 14px/20px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda .cam-cu-sum strong.is-yes { color:var(--cu-yes-text)!important; }
+  html body #mainContent #camLaCuerda .cam-cu-sum strong.is-no { color:var(--cu-no-text)!important; }
+
+  /* ---------- Tu razón ---------- */
+  html body #mainContent #camLaCuerda .cam-cu-under { margin:18px 0 0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-under + .cam-cu-next { margin-top:10px!important; }
   html body #mainContent #camLaCuerda .cam-cu-voice { display:flex!important; align-items:flex-start!important; gap:12px!important; }
   html body #mainContent #camLaCuerda .cam-cu-face-rank { flex:0 0 38px!important; width:38px!important; height:44px!important; min-width:0!important; margin:0!important; }
   html body #mainContent #camLaCuerda .cam-cu-words { display:flex!important; flex-direction:column!important; gap:4px!important; min-width:0!important; }
@@ -103,7 +120,7 @@
   html body #mainContent #camLaCuerda button.cam-cu-send:disabled { opacity:.55!important; }
   html body #mainContent #camLaCuerda .cam-cu-send svg { width:20px!important; height:20px!important; fill:none!important; stroke:currentColor!important; stroke-width:2.4!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
 
-  html body #mainContent #camLaCuerda .cam-cu-foot { display:flex!important; flex-wrap:wrap!important; justify-content:space-between!important; gap:0 16px!important; margin:6px 0 0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-foot { display:flex!important; flex-wrap:wrap!important; justify-content:space-between!important; gap:0 16px!important; margin:4px 0 0!important; }
   html body #mainContent #camLaCuerda button.cam-cu-link { width:auto!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--cu-action)!important; font:700 14.5px/18px Inter,system-ui,sans-serif!important; text-align:left!important; white-space:nowrap!important; }
   html body #mainContent #camLaCuerda .cam-cu-notice { display:flex!important; flex-direction:column!important; align-items:flex-start!important; gap:2px!important; padding:18px 0 0!important; }
   html body #mainContent #camLaCuerda .cam-cu-notice p { color:var(--cu-muted)!important; font:400 15px/21px Inter,system-ui,sans-serif!important; }
