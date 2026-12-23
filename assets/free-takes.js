@@ -744,7 +744,7 @@
    document.addEventListener('ae:takes-updated',event=>{
      // Los votos y respuestas hechos en la propia tarjeta ya están pintados.
      if(event.detail?.source==='feed')return;
-     if(activeSection==='NFL'||activeSection==='Fútbol')load({silent:event.detail?.source==='live'});
+     if(activeSection==='NFL'||activeSection==='Fútbol')load({silent:['live','cuerda'].includes(event.detail?.source)});
    });
    // «¿Va a pasar?» lo decide cam-takes-oraculo.js, que carga después: se repasa al terminar.
    window.addEventListener('load',()=>{if(onPhone()&&items.length){render();void loadReplyCounts(request);}},{once:true});

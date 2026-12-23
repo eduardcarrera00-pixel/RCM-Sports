@@ -31,7 +31,9 @@ async function aeRequestPublication(kind,continueToComposer,onAuthRequired){
   aePendingPublication=continueToComposer;
   const hint=document.getElementById('aeAuthPublishHint');
   if(hint){
-   hint.textContent=kind==='reply'
+   hint.textContent=kind==='vote'
+    ? 'Para votar, inicia sesión o crea una cuenta. Tu voto se guardará al entrar.'
+    : kind==='reply'
     ? 'Para responder, inicia sesión o crea una cuenta. Después volverás directamente a la conversación.'
     : 'Para publicar tu '+(kind==='pick'?'Pick':'Take')+', inicia sesión o crea una cuenta. Después volverás directamente al formulario.';
    hint.hidden=false;

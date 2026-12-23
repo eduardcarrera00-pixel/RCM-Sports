@@ -1,0 +1,129 @@
+/* CAM SPORTS · «Jala la cuerda» en NFL y Fútbol › Takes (23 dic 2026, pedido de Eduard). Ver assets/cam-cuerda.js.
+   Teléfono: la escena va de lado a lado de la pantalla. Escritorio: en la columna derecha, con esquinas.
+   Colores planos de Inicio; solo Playfair Display e Inter. Rojo, los que no lo creen; azul, los que sí; dorado, tú.
+   Va en cam-display-clarity, la primera capa: con !important es la que manda. */
+@layer cam-display-clarity {
+  html body #camLaCuerda {
+    --cu-ink:#021b43; --cu-muted:#465f73; --cu-action:#7a5229; --cu-scene:#ebddbe; --cu-rope:#7a5229; --cu-line:#b39a63;
+    --cu-no:#9e2a1c; --cu-no-alt:#b5402f; --cu-yes:#0f3566; --cu-yes-alt:#2a5590; --cu-no-text:#9e2a1c; --cu-yes-text:#0f3566;
+    --cu-no-button:#9e2a1c; --cu-yes-button:#0f3566; --cu-on:#f3ebdd; --cu-plain:#8a99ab; --cu-you:#fabc55; --cu-you-edge:#021b43; --cu-paper:#fffbf4;
+  }
+  html.dark body #camLaCuerda {
+    --cu-ink:#f3ebdd; --cu-muted:#b9c6d6; --cu-action:#fabc55; --cu-scene:#021b43; --cu-rope:#f3ebdd; --cu-line:#fabc55;
+    --cu-no:#c8553f; --cu-no-alt:#b04532; --cu-yes:#7fa6d6; --cu-yes-alt:#6690c4; --cu-no-text:#f0907c; --cu-yes-text:#9dc0ea;
+    --cu-yes-button:#1f5091; --cu-plain:#3f5f86; --cu-you-edge:#021b43; --cu-paper:#f3ebdd;
+  }
+  html body #mainContent #camLaCuerda {
+    display:block!important; width:100%!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important;
+    background:none!important; box-shadow:none!important; color:var(--cu-ink)!important; font-family:Inter,system-ui,sans-serif!important; font-variant-numeric:lining-nums!important; text-align:left!important;
+    scroll-margin-top:72px!important;
+  }
+  html body #mainContent #camLaCuerda * { box-sizing:border-box!important; }
+  html body #mainContent #camLaCuerda [hidden][hidden] { display:none!important; }
+  /* «font» devuelve las cifras antiguas de Playfair: aquí todas van a la misma altura. */
+  html body #mainContent #camLaCuerda#camLaCuerda :is(h2,h3,strong,button,p,span) { font-variant-numeric:lining-nums!important; }
+  html body #mainContent #camLaCuerda :is(h2,h3,p,div,form,label) { margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; letter-spacing:normal!important; text-transform:none!important; }
+  html body #mainContent #camLaCuerda button { font-family:Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important; text-decoration:none!important; box-shadow:none!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; touch-action:manipulation!important; }
+  html body #mainContent #camLaCuerda :is(button,textarea):focus-visible { outline:3px solid var(--cu-action)!important; outline-offset:2px!important; }
+
+  html body #mainContent #camLaCuerda .cam-cu-heading { color:var(--cu-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; text-align:left!important; }
+  html body #mainContent #camLaCuerda .cam-cu-tabs { display:flex!important; flex-wrap:wrap!important; gap:0 20px!important; margin:2px 0 0!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-tab {
+    min-height:44px!important; margin:0!important; padding:3px 0 0!important; border:0!important; border-bottom:3px solid transparent!important; border-radius:0!important; background:none!important;
+    color:var(--cu-muted)!important; font:600 15px/20px Inter,system-ui,sans-serif!important; white-space:nowrap!important;
+  }
+  html body #mainContent #camLaCuerda button.cam-cu-tab[aria-pressed="true"] { border-bottom-color:var(--cu-you)!important; color:var(--cu-action)!important; font-weight:700!important; }
+
+  html body #mainContent #camLaCuerda .cam-cu-title { margin:16px 0 0!important; font:700 24px/1.29 "Playfair Display",Georgia,serif!important; text-align:left!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-open {
+    display:block!important; width:100%!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important;
+    color:var(--cu-ink)!important; font:700 24px/1.29 "Playfair Display",Georgia,serif!important; letter-spacing:-.3px!important; text-align:left!important; text-wrap:pretty; white-space:normal!important; overflow-wrap:break-word!important;
+  }
+  html body #mainContent #camLaCuerda .cam-cu-by { margin:4px 0 0!important; color:var(--cu-muted)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-author { position:relative!important; display:inline!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:inherit!important; font:inherit!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-author::after { content:''!important; position:absolute!important; inset:-13px -6px!important; }
+
+  /* ---------- La escena ---------- */
+  html body #mainContent #camLaCuerda .cam-cu-scene { position:relative!important; margin:16px 0 0!important; padding:12px 0 8px!important; border-radius:22px!important; background:var(--cu-scene)!important; overflow:hidden!important; }
+  html body[data-cam-tabs="sport"] #mainContent #camLaCuerda .cam-cu-scene { width:100vw!important; margin-inline:calc(50% - 50vw)!important; border-radius:0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-share { display:flex!important; align-items:center!important; justify-content:space-between!important; min-height:46px!important; padding:0 16px!important; }
+  html body #mainContent #camLaCuerda .cam-cu-pct { font:700 40px/46px "Playfair Display",Georgia,serif!important; letter-spacing:-.5px!important; }
+  html body #mainContent #camLaCuerda .cam-cu-pct.is-no { color:var(--cu-no-text)!important; }
+  html body #mainContent #camLaCuerda .cam-cu-pct.is-yes { color:var(--cu-yes-text)!important; }
+  html body #mainContent #camLaCuerda .cam-cu-field { display:block!important; width:100%!important; max-width:none!important; height:auto!important; margin:6px 0 0!important; overflow:visible!important; }
+  html body #camLaCuerda .cam-cu-key { fill:none; stroke:var(--cu-line); stroke-width:2; }
+  html body #camLaCuerda .cam-cu-middle { fill:none; stroke:var(--cu-plain); stroke-width:2; stroke-dasharray:6 6; }
+  html body #camLaCuerda .cam-cu-rope { fill:none; stroke:var(--cu-rope); stroke-width:5; }
+  html body #camLaCuerda :is(.cam-cu-man,.cam-cu-knot) { transition:transform .55s cubic-bezier(.2,.7,.2,1); }
+  html body #camLaCuerda .cam-cu-man { --cu-man:var(--cu-no); }
+  html body #camLaCuerda .cam-cu-man.is-alt { --cu-man:var(--cu-no-alt); }
+  html body #camLaCuerda .cam-cu-man.is-yes { --cu-man:var(--cu-yes); }
+  html body #camLaCuerda .cam-cu-man.is-yes.is-alt { --cu-man:var(--cu-yes-alt); }
+  html body #camLaCuerda .cam-cu-man.is-you { --cu-man:var(--cu-you); --cu-edge:var(--cu-you-edge); }
+  html body #camLaCuerda .cam-cu-man :is(.cam-cu-edge,.cam-cu-limbs) { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  html body #camLaCuerda .cam-cu-edge { stroke:var(--cu-edge,var(--cu-scene)); stroke-width:12; }
+  html body #camLaCuerda .cam-cu-edge-head { fill:var(--cu-edge,var(--cu-scene)); }
+  html body #camLaCuerda .cam-cu-limbs { stroke:var(--cu-man); stroke-width:7.5; }
+  html body #camLaCuerda .cam-cu-face { fill:var(--cu-man); }
+  html body #camLaCuerda .cam-cu-knot path { fill:var(--cu-you); stroke:var(--cu-you-edge); stroke-width:2; stroke-linejoin:round; }
+
+  /* ---------- Votar ---------- */
+  html body #mainContent #camLaCuerda .cam-cu-choices { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; margin:16px 0 0!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice {
+    display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:2px!important; width:100%!important; min-width:0!important; min-height:62px!important; height:auto!important;
+    margin:0!important; padding:8px 4px!important; border:2px solid transparent!important; border-radius:16px!important; color:var(--cu-on)!important; opacity:1!important; text-align:center!important;
+  }
+  html body #mainContent #camLaCuerda button.cam-cu-choice.is-no { border-color:var(--cu-no-button)!important; background:var(--cu-no-button)!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice.is-yes { border-color:var(--cu-yes-button)!important; background:var(--cu-yes-button)!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice.is-plain { border-color:var(--cu-plain)!important; background:none!important; color:var(--cu-ink)!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice[aria-pressed="true"] { border-color:var(--cu-you)!important; background:var(--cu-you)!important; color:#021b43!important; }
+  html body #mainContent #camLaCuerda .cam-cu-choice > span { color:inherit!important; }
+  html body #mainContent #camLaCuerda .cam-cu-choice-name { font:700 16px/20px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda .cam-cu-choice-votes { font:500 13.5px/18px Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
+  html body #mainContent #camLaCuerda .cam-cu-note { margin:10px 0 0!important; color:var(--cu-ink)!important; font:500 14px/20px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda .cam-cu-note:empty { display:none!important; }
+
+  /* ---------- La razón de alguien, o la tuya ---------- */
+  html body #mainContent #camLaCuerda .cam-cu-under { min-height:66px!important; margin:18px 0 0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-voice { display:flex!important; align-items:flex-start!important; gap:12px!important; }
+  html body #mainContent #camLaCuerda .cam-cu-face-rank { flex:0 0 38px!important; width:38px!important; height:44px!important; min-width:0!important; margin:0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-words { display:flex!important; flex-direction:column!important; gap:4px!important; min-width:0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-words p { color:var(--cu-ink)!important; font:400 16px/23px Inter,system-ui,sans-serif!important; text-wrap:pretty; overflow-wrap:break-word!important; }
+  html body #mainContent #camLaCuerda .cam-cu-words span { color:var(--cu-muted)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda .cam-cu-compose { display:flex!important; flex-direction:column!important; gap:10px!important; }
+  html body #mainContent #camLaCuerda .cam-cu-compose label { display:block!important; color:var(--cu-ink)!important; font:600 16px/22px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #camLaCuerda .cam-cu-bar { display:flex!important; align-items:flex-end!important; gap:8px!important; min-height:58px!important; padding:7px 7px 7px 18px!important; border-radius:29px!important; background:var(--cu-paper)!important; }
+  html body #mainContent #camLaCuerda textarea.cam-cu-text {
+    flex:1 1 auto!important; width:auto!important; min-width:0!important; min-height:44px!important; height:44px; max-height:132px!important; margin:0!important; padding:11px 0!important; border:0!important; border-radius:0!important;
+    background:none!important; box-shadow:none!important; color:#021b43!important; font:400 16px/22px Inter,system-ui,sans-serif!important; resize:none!important; outline:0!important;
+  }
+  html body #mainContent #camLaCuerda .cam-cu-bar:focus-within { outline:3px solid var(--cu-action)!important; outline-offset:2px!important; }
+  html body #mainContent #camLaCuerda textarea.cam-cu-text::placeholder { color:#3e5068!important; opacity:1!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-send { display:grid!important; place-items:center!important; flex:0 0 44px!important; width:44px!important; min-width:44px!important; height:44px!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:22px!important; background:#fabc55!important; color:#021b43!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-send:disabled { opacity:.55!important; }
+  html body #mainContent #camLaCuerda .cam-cu-send svg { width:20px!important; height:20px!important; fill:none!important; stroke:currentColor!important; stroke-width:2.4!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
+
+  html body #mainContent #camLaCuerda .cam-cu-foot { display:flex!important; flex-wrap:wrap!important; justify-content:space-between!important; gap:0 16px!important; margin:6px 0 0!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-link { width:auto!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--cu-action)!important; font:700 14.5px/18px Inter,system-ui,sans-serif!important; text-align:left!important; white-space:nowrap!important; }
+  html body #mainContent #camLaCuerda .cam-cu-notice { display:flex!important; flex-direction:column!important; align-items:flex-start!important; gap:2px!important; padding:18px 0 0!important; }
+  html body #mainContent #camLaCuerda .cam-cu-notice p { color:var(--cu-muted)!important; font:400 15px/21px Inter,system-ui,sans-serif!important; }
+
+  /* ---------- Su sitio ---------- */
+  html body[data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes #aeSportTakeLeaders:not([hidden]) { display:block!important; }
+  html body #mainContent #aeSportTakeLeaders:not([hidden]):has(> #camLaCuerda) { width:100%!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; overflow:visible!important; }
+  html body[data-cam-desk] #camDeskAside #camLaCuerda :is(.cam-cu-title,button.cam-cu-open) { font-size:22px!important; }
+  html body[data-cam-desk] #camDeskAside #camLaCuerda .cam-cu-choice-name { font-size:15px!important; }
+  html body[data-cam-desk] #camDeskAside #camLaCuerda .cam-cu-pct { font-size:34px!important; }
+
+  @media (hover:hover) and (pointer:fine) {
+    html body #mainContent #camLaCuerda :is(button.cam-cu-open,button.cam-cu-link,button.cam-cu-author:not(:disabled)):hover { text-decoration:underline!important; text-underline-offset:3px!important; text-decoration-thickness:1px!important; }
+  }
+  @media (max-width:350px) {
+    html body #mainContent #camLaCuerda .cam-cu-tabs { gap:0 14px!important; }
+    html body #mainContent #camLaCuerda .cam-cu-choice-name { font-size:15px!important; }
+    html body #mainContent #camLaCuerda .cam-cu-choice-votes { font-size:13px!important; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html body #camLaCuerda :is(.cam-cu-man,.cam-cu-knot) { transition:none!important; }
+  }
+}

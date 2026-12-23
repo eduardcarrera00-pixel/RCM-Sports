@@ -1,5 +1,25 @@
 # AE SPORTS · Guía visual v1
 
+### «Jala la cuerda» en NFL y Fútbol › Takes · 23 dic 2026
+
+Lo eligió Eduard («Pon el 2 la cuerda») sobre el lienzo «CAM Sports · ¿De qué lado estás?». Sustituye a «Los más
+votados» del teléfono y a las listas «Takes populares» e «impopulares» del ordenador (columna derecha).
+
+- **Un Take a la vez.** Título en Playfair, autor y liga; la escena; los dos botones; una razón; «N respuestas ›» y
+  «Siguiente (1 de N) ›». Sin boleto. En el teléfono la escena va de lado a lado; en el ordenador, con esquinas de 22 px.
+- **La escena** (`cam-cuerda.js`, un solo SVG): rojo a la izquierda, los que no lo creen; azul a la derecha, los que sí;
+  el lazo dorado se va hacia donde hay más votos; suelo de meandro. Una persona por voto hasta doce por lado; con más,
+  la proporción, y el número exacto va en el botón. Tú sales de dorado al frente de tu lado.
+- **Pestañas**: Populares (más a favor que en contra), Impopulares (al revés) y Debatidos (más respuestas); diez como mucho.
+- **Qué entra**: lo que aún se puede cumplir. Fuera los sellados, los de fecha pasada y los que recuerdan algo. Los de
+  toda la temporada («ganará la AFC esta temporada») siguen hasta 150 días aunque pasen los 14 de la regla general.
+- **Votar** abre «Contigo ya son 2. ¿Por qué no?» y la barra de papel. El cuadro no se abre solo con el teclado, para que
+  se vea moverse la cuerda. Repetir tu lado retira el voto. El Take votado no se va de la pestaña mientras lo miras.
+- **La razón**: primero alguien que va en contra (`ae_take_comment_sides`); si nadie ha hablado, las primeras frases del
+  autor. Después de publicar la tuya, el enlace pasa a «Retar a un amigo ›».
+- Sin cambios en la base de datos. Colores propios `--cu-*` en `cam-cuerda.css`, de día y de noche.
+- Prueba: `python3 -B tests/cuerda.py`.
+
 ### Takes y La Hemeroteca: el mismo boleto y un estante · 23 dic 2026
 
 Pedido de Eduard. Lienzo: «CAM Sports · Sección Takes». Sustituye el aspecto de las notas de diciembre sobre Takes (más abajo); lo que hace cada pieza (votar, deslizar, sellar, comentar) no cambia.
@@ -315,7 +335,7 @@ en `cam-sport-quiniela-takes.css`, con las piezas y los colores de `cam-home-oli
   salen una sola vez, en el friso del templo; el título dice de cuál es la tabla y «Todas las
   ligas ›» la cambia por la de las cuatro. «¿Y tú?» lleva al templo. Los resultados, la tabla de
   la liga y los anotadores, en un boleto.
-- **Takes**: Populares, Impopulares y Debatidos en un bloque con pestañas; los últimos
+- **Takes**: «Jala la cuerda» (desde el 23 dic, apartado propio más arriba); los últimos
   Takes, boletos con «No va a pasar / Va a pasar» («En contra / A favor» si ya no
   está abierto).
 - **Últimos Takes en carrusel** (23 dic 2026, pedido de Eduard): se pasan de lado y encajan uno a uno;

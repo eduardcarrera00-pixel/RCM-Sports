@@ -988,6 +988,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
 
   window.camTakesVitrina = Object.freeze({
     shortTitle,
+    isSeason: t => SEASON.test(String(t?.title || '')),   // «Jala la cuerda» (cam-cuerda.js)
     rows: ctx => { lastCtx = ctx; return rows(ctx); },
     debates: ctx => { lastCtx = ctx; return debates(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },

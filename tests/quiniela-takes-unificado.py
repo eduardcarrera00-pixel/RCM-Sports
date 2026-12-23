@@ -5,7 +5,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
     y los resultados con el boleto; las ligas de Fútbol salen una sola vez y «¿Y tú?» lleva al templo.
   · Clasificación: la tabla de Chefs con cinco puestos y «Ver los 12»; en Fútbol las ligas salen una
     sola vez, en el friso del templo, y «Todas las ligas ›» cambia la tabla.
-  · Takes: Populares, Impopulares y Debatidos en un bloque; tres boletos y «Ver 10 Takes más ›»; votar
+  · Takes: «Jala la cuerda» (tests/cuerda.py); tres boletos y «Ver 10 Takes más ›»; votar
     llama a la misma función de siempre; sin «Publicar mi Take» al final.
   · En las cuatro: solo Playfair Display e Inter, sin degradados ni sombras, nada cortado ni desbordado
     y botones de 44 px o más.
@@ -71,8 +71,7 @@ QUINIELA = "A => {" + VIS + """ const l = '#cam' + A + 'Liga ', s = '#cam' + A +
     rows: all(l + '.cam-cl-list .cam-cl-item').length, more: all(l + '.cam-ql-more').map(text), links: all(l + '.cam-cl-head button, ' + l + '.cam-ql-share, ' + l + '.cam-ql-all, ' + l + '.cam-cl-rules > summary').map(text), rules: all(l + '.cam-cl-rules[open] li').length, me: all(l + '.cam-cl-me strong').map(text), table: text(q(l + '.cam-cl-head h3')),
     olimpo: all(l + '.cam-ol-god').length, results: all(s + '.cam-ns-result').map(text), rowsBelow: all(s + '.cam-st-toggle .cam-st-title').map(text), bottom: all('#cam' + A + 'WeekActions button').map(text)}; }"""
 TAKES = "() => {" + VIS + """
-  return {titles: all('#freeTakes :is(h1,h2)').concat(all('#aeTakesFeedHeading')).map(text), tabs: all('#aeSportTakeLeaders .cam-tv-tabs button').map(b => text(b) + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), list: all('#aeSportTakeLeaders li.cam-op-row').length,
-    first: all('#aeSportTakeLeaders li.cam-op-row .cam-op-score').map(text)[0], more: all('[data-tv-more]').map(text), groups: all('#aeSportTakeLeaders .ae-sport-takes-group').length, old: all('#camSportDebatedList, .ae-takes-head, #aeSportTakePublish, .cam-tk-excerpt').length,
+  return {titles: all('#freeTakes :is(h1,h2)').concat(all('#aeTakesFeedHeading')).map(text), tabs: all('#camLaCuerda .cam-cu-tab').map(b => text(b) + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), rope: all('#camLaCuerda .cam-cu-field').length, votes12: all('#camLaCuerda .cam-cu-choice-votes').map(text), old: all('.cam-op-row, #camSportDebatedList, .ae-takes-head, #aeSportTakePublish, .cam-tk-excerpt').length,
     cards: all('#freeTakesFeed > article').length, choices: all('#freeTakesFeed > article:first-child .cam-boleto-choice').map(b => text(b) + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), votes: text(q('#freeTakesFeed .cam-tkb-votes') || document.createElement('i')), bar: all('#freeTakesFeed > article:first-child .cam-tkb-legend > span').map(n => [...n.children].map(text).join(' ')), track: all('#freeTakesFeed > article:first-child .cam-tkb-track > i').map(n => Math.round(n.getBoundingClientRect().width)),
     talk: all('#freeTakesFeed .cam-tkb-talk').map(text).slice(0, 3), next: all('#aeTakesMoreButton, #aeTakesCount').map(text), band: all('#freeTakesFeed > article:first-child .cam-boleto-top > span').map(text), leaders: all('#camSportLeadersList .cam-snc-leaders-group').length,
     leaderTabs: all('#camSportLeadersList .cam-tv-tabs button').map(text)}; }"""
@@ -85,7 +84,7 @@ LOOK = "() => {" + VIS + """ const out = new Set(), root = q('#freeTakes'), W = 
     if (/gradient/.test(c.backgroundImage) && !n.closest('.cam-templo, .cam-cl-olimpo')) out.add('degradado en ' + id);
     if (c.boxShadow !== 'none' && !/inset/.test(c.boxShadow)) out.add('sombra en ' + id);
     if ((r.right > W + 1 || r.left < -1) && !n.closest('.cam-nfl-days, .cam-snc-track, #freeTakesFeed')) out.add('fuera ' + id);
-    if (n.matches('button') && r.height < 43.5 && !n.matches('.cam-tkb-author, .cam-op-author, .cam-op-title, .cam-tkb-open')) out.add('chico ' + id + ' ' + Math.round(r.height));
+    if (n.matches('button') && r.height < 43.5 && !n.matches('.cam-tkb-author, .cam-cu-author, .cam-tkb-open')) out.add('chico ' + id + ' ' + Math.round(r.height));
   }
   const walk = document.createTreeWalker(root, 4); let t;
   while ((t = walk.nextNode())) { const p = t.parentElement; if (!t.data.trim() || !vis(p) || getComputedStyle(p).clipPath !== 'none' || /^rect/.test(getComputedStyle(p).clip) || p.closest('.cam-ns-take-placeholder, .sr-only, #aeTakesOrderHint')) continue;
@@ -145,13 +144,11 @@ def quiniela(page, sport, where):
 
 def takes(page, sport, where):
     visit(page, sport, 'takes'); read = lambda: page.evaluate(TAKES); s = read()
-    assert s['titles'] == ['¿Qué crees que va a pasar?', 'Los más votados', 'Opinadores distinguidos', 'Últimos Takes'] and not s['old'], f'{where}: {s["titles"]} {s["old"]}'
-    assert s['tabs'] == ['Populares*', 'Impopulares', 'Debatidos'] and s['groups'] == 1 and s['list'] == 3 and s['first'] == '▲14' and s['more'] == ['Ver los 7 ›'], f'{where}: votados {s}'
+    assert s['titles'] == ['¿Qué crees que va a pasar?', 'Jala la cuerda', 'Opinadores distinguidos', 'Últimos Takes'] and not s['old'], f'{where}: {s["titles"]} {s["old"]}'
+    assert s['tabs'] == ['Populares*', 'Impopulares', 'Debatidos'] and s['rope'] == 1 and s['votes12'] == ['1 voto · 6 %', '15 votos · 94 %'], f'{where}: cuerda {s}'
     look = page.evaluate(LOOK); assert not look, f'{where}: {look}'
     shot(page, where.replace(' ', '-') + '-takes')
-    tap(page, '[data-tv-more]'); assert read()['list'] == 7 and read()['more'] == ['Ver tres'], f'{where}: todos {read()["list"]}'
-    tap(page, '.cam-tv-tabs [data-tv=questioned]'); s = read(); assert s['tabs'][1] == 'Impopulares*' and s['list'] == 3 and s['more'] == ['Ver los 8 ›'], f'{where}: impopulares {s}'
-    tap(page, '.cam-tv-tabs [data-tv=debated]'); s = read(); assert s['tabs'][2] == 'Debatidos*' and s['list'] == 3 and s['first'] == '5 resp.' and not s['more'], f'{where}: debatidos {s}'
+    tap(page, '#camLaCuerda [data-cu=imp]'); s = read(); assert s['tabs'][1] == 'Impopulares*' and s['votes12'] == ['16 votos · 94 %', '1 voto · 6 %'], f'{where}: impopulares {s}'
     # El boleto: los votos de siempre, y volver a tocar lo retira.
     assert s['cards'] == 16 and s['band'] == ['@aficionado_1 · ' + s['band'][0].split(' · ')[1], 'NFL' if sport == 'nfl' else 'Premier'] and s['choices'] == ['No va a pasar', 'Va a pasar'] and s['votes'] == '2 votos', f'{where}: boleto {s}'
     assert s['bar'] == ['50 % 1 en contra', '50 % 1 a favor'] and abs(s['track'][0] - s['track'][1]) <= 1, f'{where}: barra {s["bar"]} {s["track"]}'
@@ -191,8 +188,8 @@ with fp.full_page('window.__fake.guest = true;' + DATA, dark=True, width=390, to
 with fp.full_page(DATA, dark=True, width=1366) as page:
     for sport in ('nfl', 'futbol'):
         page.goto(page.url.split('?')[0] + f'?s={sport}', wait_until='load'); page.wait_for_timeout(2000)
-        assert page.evaluate("() => ['.cam-tv-head', '.cam-tv-tabs', '.cam-ql-all', '.cam-tkb', '#aeSportTakeDebated', '.cam-snc-comment-name'].every(s => [...document.querySelectorAll(s)].every(n => !n.getClientRects().length))"), f'escritorio {sport}: salen piezas del teléfono'
-        assert page.evaluate("() => ['[data-block=\"duelo\"]', '.cam-cl-seg', '#aeSportTakePositive', '#aeSportTakeNegative', '#camSportDebatedList', '#aeSportTakePublish', '#freeTakesFeed .cam-tk'].every(s => [...document.querySelectorAll(s)].some(n => n.getClientRects().length))"), f'escritorio {sport}: falta algo de lo de siempre'
+        assert page.evaluate("() => ['.cam-tv-tabs', '.cam-ql-all', '.cam-tkb', '.cam-snc-comment-name'].every(s => [...document.querySelectorAll(s)].every(n => !n.getClientRects().length))"), f'escritorio {sport}: salen piezas del teléfono'
+        assert page.evaluate("() => ['[data-block=\"duelo\"]', '.cam-cl-seg', '#camDeskAside #camLaCuerda', '#camSportDebatedList', '#aeSportTakePublish', '#freeTakesFeed .cam-tk'].every(s => [...document.querySelectorAll(s)].some(n => n.getClientRects().length))"), f'escritorio {sport}: falta algo de lo de siempre'
     # Al estrechar la ventana se dibuja lo del teléfono, y al revés.
     page.set_viewport_size({'width': 390, 'height': 900}); page.wait_for_timeout(1200); page.evaluate("camSectionTabs.select('semana')"); page.wait_for_timeout(500)
     s = page.evaluate(QUINIELA, 'Football'); assert s['rows'] == 5 and s['table'] == 'Clasificación Premier', f'al estrechar: {s["rows"]} {s["links"]}'

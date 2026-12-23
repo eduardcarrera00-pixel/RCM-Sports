@@ -118,8 +118,6 @@
          (leaders.parentElement!==footballFeed||leaders.nextElementSibling!==before)){
         footballFeed.insertBefore(leaders,before);
       }
-      if (byId('aeSportGeniosTitle')) byId('aeSportGeniosTitle').textContent = 'Takes populares';
-      if (byId('aeSportAnoetosTitle')) byId('aeSportAnoetosTitle').textContent = 'Takes impopulares';
 
       if (ranking) {
         ranking.classList.add('ae-football-ranking-feature');

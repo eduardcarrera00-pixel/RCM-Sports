@@ -25,7 +25,7 @@ for(const group of groups){
     assert(!links.includes(source),source+' must not also load separately');
   }
 }
-assert.equal(allSources.size,93,'Original pack sources plus la Quiniela y los Takes con el boleto, monthly leagues, desktop sections, display clarity, Picks moderno, unified CAM UI, expandable Picks, header rank, sport conversations, the profile Rangos tab and the rank shield as profile picture, the player-card profile, the Picks history by day, the NFL/Football «Hoy» tab, the one-Take ticket, the «¿Quién gana?» temple; editorial sources must not load in later packs, the phone home «Camino al Olimpo», Take dictation and the simpler Take composer; the Chefs league table and the Picks tickets, the article closing ticket, the profile Rangos ticket');
+assert.equal(allSources.size,94,'Original pack sources plus la Quiniela y los Takes con el boleto, monthly leagues, desktop sections, display clarity, Picks moderno, unified CAM UI, expandable Picks, header rank, sport conversations, the profile Rangos tab and the rank shield as profile picture, the player-card profile, the Picks history by day, the NFL/Football «Hoy» tab, the one-Take ticket, the «¿Quién gana?» temple; editorial sources must not load in later packs, the phone home «Camino al Olimpo», Take dictation and the simpler Take composer; the Chefs league table and the Picks tickets, the article closing ticket, the profile Rangos ticket, «Jala la cuerda»');
 assert(editorialSources.every(source=>!links.includes(source)), 'Editorial sources cannot also load separately');
 const redundancies=editorialSources.filter(source=>allSources.has(source));
 assert.deepEqual(redundancies,[],'Do not ship duplicate CSS files inside both the editorial bundle and later CSS packs');

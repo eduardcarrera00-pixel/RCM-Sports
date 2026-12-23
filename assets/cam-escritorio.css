@@ -683,11 +683,6 @@
 
     /* ---------- módulos prestados al carril derecho ---------- */
     html body[data-cam-desk] #camDeskAside > .cam-desk-aside-in > * { width: 100% !important; max-width: none !important; margin: 0 !important; }
-    html body[data-cam-desk] #camDeskAside #aeSportTakeLeaders .ae-sport-takes-grid {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) !important;
-      gap: 16px !important;
-    }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada,
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada[hidden] { display: block !important; }
     /* Lo más leído en una columna estrecha: foto pequeña (si hay) y texto al lado. */
@@ -1061,7 +1056,6 @@
     html body[data-cam-sport-page] #freeTakesFeed > .ae-free-take-card { width:auto!important; min-width:0!important; max-width:none!important; }
     html body[data-cam-sport-page] :is(#camNflQuiniela,#camFootballQuiniela):not([hidden]) { width:100%!important; margin:0!important; }
     html body[data-cam-sport-page] #aeNflTwinRankings:not([hidden]) { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:20px!important; }
-    html body[data-cam-sport-page] #camDeskAside #aeSportTakeLeaders .ae-sport-takes-grid { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:24px!important; }
 
     /* The football news sidebar is the shared reference: artwork, thumbnails,
        readable headlines, quiet separators and one frame per module. */

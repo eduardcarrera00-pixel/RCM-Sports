@@ -239,12 +239,9 @@
       if (state.errors[kind]) message(target, 'No pudimos cargar ' + (kind === 'debates' ? 'los debates.' : 'los opinadores.'), true);
       if (!state[kind]) {
         if (!state.errors[kind]) message(target, 'Cargando…');
-        if (kind === 'debates') window.aeSportTakeRows?.([], state.errors[kind] ? 'No pudimos cargar los debates.' : 'Cargando…');
         continue;
       }
       if (kind === 'debates') {
-        // En el teléfono son una pestaña de «Los más votados» (ae-sport-top-takes.js).
-        window.aeSportTakeRows?.(state.debates);
         if (!state.debates.length) message(target, 'Aún no hay debates con respuestas en ' + sports[sport].category + '.');
         state.debates.forEach((row, i) => target.append(card(row, 'take', i + 1)));
       } else {

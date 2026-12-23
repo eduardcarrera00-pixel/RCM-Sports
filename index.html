@@ -2729,7 +2729,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 <script src="assets/cam-logo-sizing.js?v=20261110-branded-loading-1"></script>
 <script src="assets/cam-banner-artwork.js?v=20261102-visible-size-1"></script>
 <script src="assets/ae-site-images.js?v=20261215-iconos-picks-1"></script>
-<script src="assets/cam-site-texts.js?v=20261222-pie-1"></script>
+<script src="assets/cam-site-texts.js?v=20261223-cuerda-1"></script>
 <script defer src="assets/cam-mobile-bottom-nav.js?v=20261218-takes-oraculo-1"></script>
 <link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261222-pick-historico-1">
 
@@ -3287,28 +3287,10 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
           <section id="camNflTakePrompt" class="cam-take-prompt" aria-label="Tu Take"></section>
           <section id="camFootballTakePrompt" class="cam-take-prompt" aria-label="Tu Take"></section>
           <!-- Dos columnas de opiniones: dentro del módulo, después de «Tu Take» y antes de «Últimos Takes». -->
-        <section id="aeSportTakeLeaders" class="ae-sport-voice ae-sport-chefs" hidden aria-label="Takes más apoyados y más cuestionados de la comunidad">
+        <section id="aeSportTakeLeaders" class="ae-sport-voice ae-sport-chefs" hidden aria-label="Jala la cuerda: Takes populares, impopulares y debatidos">
           <p id="aeSportTakeStatus" class="sr-only" role="status" aria-live="polite">Cargando Takes…</p>
-          <!-- 22 dic 2026: en el teléfono, un solo boleto con tres pestañas (ae-sport-top-takes.js); en escritorio, los bloques de siempre. -->
-          <div class="cam-ag-head cam-tv-head"><h2 class="cam-ag-heading">Los más votados</h2><button type="button" class="cam-boleto-more" data-tv-more hidden></button></div>
-          <div class="ae-sport-takes-grid">
-            <div class="cam-tv-tabs" role="group" aria-label="Qué Takes ver">
-              <button type="button" data-tv="supported" aria-pressed="true" aria-controls="aeSportTakePositive">Populares</button>
-              <button type="button" data-tv="questioned" aria-pressed="false" aria-controls="aeSportTakeNegative">Impopulares</button>
-              <button type="button" data-tv="debated" aria-pressed="false" aria-controls="aeSportTakeDebated">Debatidos</button>
-            </div>
-            <section class="ae-sport-takes-group ae-sport-chef-card is-supported" aria-labelledby="aeSportGeniosTitle">
-              <header class="ae-sport-chef-heading"><h3 id="aeSportGeniosTitle">Takes populares</h3><button type="button" class="ae-football-leaders-more" aria-controls="aeSportTakePositive" aria-expanded="false">Ver todos <span aria-hidden="true">→</span></button></header>
-              <ol id="aeSportTakePositive" class="ae-sport-takes-list" aria-live="polite"></ol>
-            </section>
-            <section class="ae-sport-takes-group ae-sport-chef-card is-questioned" aria-labelledby="aeSportAnoetosTitle">
-              <header class="ae-sport-chef-heading"><h3 id="aeSportAnoetosTitle">Takes impopulares</h3><button type="button" class="ae-football-leaders-more" aria-controls="aeSportTakeNegative" aria-expanded="false">Ver todos <span aria-hidden="true">→</span></button></header>
-              <ol id="aeSportTakeNegative" class="ae-sport-takes-list" aria-live="polite"></ol>
-            </section>
-            <section class="ae-sport-takes-group is-debated" aria-label="Takes más debatidos">
-              <ol id="aeSportTakeDebated" class="ae-sport-takes-list" aria-live="polite"></ol>
-            </section>
-          </div>
+          <!-- 23 dic 2026: «Jala la cuerda» (cam-cuerda.js) en vez de las listas de populares e impopulares. -->
+          <div id="camLaCuerda" class="cam-cuerda" aria-busy="true"></div>
         </section>
 
           <h3 id="aeTakesFeedHeading" class="ae-takes-history-heading">Últimos Takes</h3>
@@ -5954,10 +5936,10 @@ updateThemeButton();
 <script src="assets/ae-ranking-notes.js?v=20261222-escudos-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261222-captura-pick-1"></script>
 <script src="assets/community-picks.js?v=20261222-picks-boleto-1"></script>
-<script src="assets/username-auth.js?v=20261222-recuperacion-1"></script>
+<script src="assets/username-auth.js?v=20261223-cuerda-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
-<script src="assets/free-takes.js?v=20261223-carrusel-1"></script>
+<script src="assets/free-takes.js?v=20261223-cuerda-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
 <script src="assets/cam-take-dictado.js?v=20261214-barra-1"></script>
 <script src="assets/cam-take-composer.js?v=20261218-creible-2"></script>
@@ -6887,7 +6869,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261223-opinadores-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261223-cuerda-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261222-escudos-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261223-panel-admin-1"></script>
@@ -6898,11 +6880,12 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-community-proof.js?v=20261202-public-text-1"></script>
 <script src="assets/ae-home-take-discoveries.js?v=20261215-comentarios-1"></script>
 
-<script src="assets/ae-sport-top-takes.js?v=20261222-quiniela-takes-1"></script>
+<script src="assets/ae-sport-top-takes.js?v=20261223-cuerda-1"></script>
 <script src="assets/ae-take-replies.js?v=20261222-memoria-1"></script>
 <!-- 18 dic 2026: sección Takes «El Oráculo», en el lugar de Actualidad (?s=takes). -->
-<script src="assets/cam-takes-vitrina.js?v=20261223-laureles-1"></script>
-<script src="assets/cam-takes-oraculo.js?v=20261223-laureles-1"></script>
+<script src="assets/cam-takes-vitrina.js?v=20261223-cuerda-1"></script>
+<script src="assets/cam-takes-oraculo.js?v=20261223-cuerda-1"></script>
+<script src="assets/cam-cuerda.js?v=20261223-cuerda-1"></script>
 <script src="assets/ae-draft-guard.js?v=20261214-composer-1"></script>
 <script src="assets/ae-take-category-edit.js?v=20261016-1"></script>
 <script src="assets/ae-picks-premium.js?v=20261109-eres-chef-arriba-1"></script>
@@ -6910,7 +6893,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-admin-news-editor-loader.js?v=20261118-power-rankings-cajas-1"></script>
 
 <script src="assets/ae-mobile-compact-home.js?v=20261016-top3-swipe-v1"></script>
-<script src="assets/ae-football-mobile-redesign.js?v=20261222-sin-noticias-1"></script>
+<script src="assets/ae-football-mobile-redesign.js?v=20261223-cuerda-1"></script>
 <script src="assets/ae-home-weekly-layout.js?v=20261215-rangos-1"></script>
 <script src="assets/ae-notifications.js?v=20261203-notificaciones-horizontal-1"></script>
 <script src="assets/cam-analytics.js?v=20261223-panel-admin-1"></script>
@@ -6939,7 +6922,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-sport-hoy.js?v=20261222-hoy-unificado-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->
 <script defer src="assets/cam-escritorio.js?v=20261222-ultimas-1"></script>
-<script defer src="assets/cam-sport-news-community.js?v=20261222-quiniela-takes-1"></script>
+<script defer src="assets/cam-sport-news-community.js?v=20261223-cuerda-1"></script>
 
 <script id="ae-home-news-carousel-motion">
 /* Movimiento ligero y reversible: sin clones, sin alterar enlaces, votos o artículos. */

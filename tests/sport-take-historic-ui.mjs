@@ -14,10 +14,11 @@ const nfl={id:'nfl-record',sport:'nfl',author_id:'nfl-author',author:'nflfan',ti
   body:'NFL · AFC\n\nEl texto original de la predicción.',points:17,created_at:'2025-10-01',upvotes:3,downvotes:1};
 const football={...nfl,id:'football-record',sport:'champions',competition:'Champions League',author:'futbolfan',title:'Fútbol récord',points:12};
 let mode='normal',release;
-const opened=[],composers=[],calls=[];
+const opened=[],composers=[],calls=[],shown=[];
 w.currentCategory='NFL';
 w.aeTakeReplies={open:t=>opened.push(t)};
 w.aeOpenTakeComposer=s=>composers.push(s);
+w.camCuerda={loading(){},fail(){},async show(sport,takes){shown.push({sport,takes});}};
 w.db={auth:{onAuthStateChange(){}},rpc:async(name,args)=>{
   calls.push({name,args});
   if(name==='ae_sport_take_historic'){
@@ -61,7 +62,7 @@ assert.equal(composers.at(-1),'Fútbol','Empty state opens the correct sport com
 mode='error';await w.refreshAeSportTopTakes(true);
 assert.equal(root.dataset.camContentState,'error','An error remains distinct from an optional empty record');
 assert.match(target.textContent,/No se pudo cargar/);
-assert.equal(d.querySelectorAll('#aeSportTakePositive .cam-op-row').length,1,'Record failure leaves the opinions working');
+assert.equal(shown.at(-1)?.sport,'football','Record failure leaves «Jala la cuerda» working');
 mode='normal';target.querySelector('.cam-take-record-cta').click();
 for(let i=0;i<4;i++)await new Promise(resolve=>setTimeout(resolve,0));
 assert.match(target.textContent,/Fútbol récord/,'Retry recovers the record');
