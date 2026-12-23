@@ -288,6 +288,9 @@ en `cam-sport-quiniela-takes.css`, con las piezas y los colores de `cam-home-oli
 - **Takes**: Populares, Impopulares y Debatidos en un bloque con pestañas; los últimos
   Takes, tres boletos con «No va a pasar / Va a pasar» («En contra / A favor» si ya no
   está abierto) y «Ver 10 Takes más ›». La lista ya no tiene desplazamiento propio.
+- **Barra de votos** (23 dic 2026, pedido de Eduard): bajo los dos botones de cada Take, rojo a la
+  izquierda («20 % 2 en contra») y azul a la derecha («8 a favor 80 %»), cada color bajo su botón.
+  Debajo, el total («10 votos»), compartir y las respuestas. Sin votos: barra vacía y «Aún sin votos».
 - **Nombres enteros** en la lista del templo desde 320 px, también «Bournemouth» y
   «Commanders» (`cam-templo.css`). Nunca una palabra partida.
 

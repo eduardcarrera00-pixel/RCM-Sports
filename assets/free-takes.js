@@ -161,11 +161,33 @@
  /* ---------- El Take como boleto (22 dic 2026, pedido de Eduard). Teléfono ----------
     La misma pieza que en Inicio y en Hoy (cam-take-boleto.css). Los votos son los de siempre:
     «Va a pasar» apoya y «No va a pasar» cuestiona; si ya no puede pasar, «A favor» y «En contra». */
+ // La barra de votos (23 dic 2026, pedido de Eduard): rojo a la izquierda y azul a la derecha,
+ // cada color bajo su botón, con su porcentaje y sus votos encima.
+ function boletoMeter(t){
+   const up=votesOf(t.upvotes),down=votesOf(t.downvotes),total=up+down;
+   const meter=el('div',null,'cam-tkb-meter');
+   const track=el('div',null,'cam-tkb-track');
+   if(!total){meter.setAttribute('aria-hidden','true');meter.append(track);return meter;}
+   // Con votos en los dos lados, ninguno llega a 0 % ni a 100 % por redondeo.
+   const raw=Math.round(up/total*100),yes=up&&down?Math.min(99,Math.max(1,raw)):raw,no=100-yes;
+   meter.setAttribute('role','img');
+   meter.setAttribute('aria-label',no+' % en contra, '+down+(down===1?' voto. ':' votos. ')+yes+' % a favor, '+up+(up===1?' voto.':' votos.'));
+   const legend=el('div',null,'cam-tkb-legend');
+   for(const [cls,pct,n,word] of [['is-no',no,down,'en contra'],['is-yes',yes,up,'a favor']]){
+     const side=el('span',null,cls);
+     side.append(el('strong',pct+'\u00a0%'),el('span',n+' '+word));
+     legend.append(side);
+     if(n){const part=el('i',null,cls);part.style.setProperty('flex-grow',String(pct),'important');track.append(part);}
+   }
+   meter.append(legend,track);
+   return meter;
+ }
+ function votesOf(value){return Math.max(0,Number(value)||0);}
  function boletoRow(t){
    const count=replyCount(t);
-   const up=Math.max(0,Number(t.upvotes)||0),down=Math.max(0,Number(t.downvotes)||0);
+   const total=votesOf(t.upvotes)+votesOf(t.downvotes);
    const row=el('div',null,'cam-tkb-row');
-   row.append(el('span',up+down?up+' a favor · '+down+' en contra':'Aún sin votos','cam-tkb-votes'));
+   row.append(el('span',total?total+(total===1?' voto':' votos'):'Aún sin votos','cam-tkb-votes'));
    if(window.CamPickShare&&t.author_id){
      const share=button(null,()=>window.CamPickShare.open(t,{kind:'take',opener:share}),'cam-tkb-share');
      share.setAttribute('aria-label','Compartir Take: '+t.title);
@@ -213,7 +235,7 @@
      }
      foot.append(choices);
    }
-   foot.append(boletoRow(t));
+   foot.append(boletoMeter(t),boletoRow(t));
    if(typeof currentAdmin!=='undefined'&&currentAdmin)foot.append(adminRow(t));
    const text=el('p',notes.get(id)||'','cam-tk-note');
    text.setAttribute('role','status');text.setAttribute('aria-live','polite');

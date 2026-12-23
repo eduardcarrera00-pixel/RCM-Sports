@@ -56,7 +56,7 @@ STATE = """() => {
   const q = s => document.querySelector(s), bar = q('#aeTakesPickOrder');
   const cards = [...document.querySelectorAll('#freeTakesFeed > article')];
   const count = (c, way, words) => { const n = c.querySelector('[data-vote=' + way + '] .cam-football-vote-count'); if (n) return Number(n.textContent);
-    return Number((c.querySelector('.cam-tkb-votes').textContent.split(' · ').find(x => words.test(x)) || '0').replace(/\\D/g, '')); };
+    return Number(([...c.querySelectorAll('.cam-tkb-legend span span')].map(x => x.textContent).find(x => words.test(x)) || '0').replace(/\\D/g, '')); };
   const box = n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]; };
   return {
     shown: bar.getClientRects().length > 0,
@@ -64,7 +64,7 @@ STATE = """() => {
     labels: [...bar.querySelectorAll('button')].map(b => b.textContent.trim()),
     hint: q('#aeTakesOrderHint').textContent.trim(),
     ids: cards.map(c => Number(c.dataset.takeId.slice(0, 8))),
-    // En el teléfono el Take es un boleto: «6 a favor · 2 en contra» y «5 respuestas ›».
+    // En el teléfono el Take es un boleto: barra con «25 % 2 en contra» y «6 a favor 75 %», y «5 respuestas ›».
     up: cards.map(c => count(c, 'up', / a favor/)), down: cards.map(c => count(c, 'down', / en contra/)),
     replies: cards.length ? (cards[0].querySelector('.ae-take-reply-count') || cards[0].querySelector('.cam-tkb-talk')).textContent.replace(/ respuestas? ›/, '') : '',
     // Texto cortado: el contenido no puede ser más ancho que su botón ni partirse en dos líneas.
