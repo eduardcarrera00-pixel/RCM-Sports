@@ -228,6 +228,8 @@ Todo en `assets/cam-home-olimpo.css` (variables `--ag-*` en `body.cam-agora`),
 - La noticia grande no lleva «me gusta» ni comentarios en Inicio (sí las pequeñas):
   se vota ahí y lo demás está dentro de la noticia.
 - Actualidad enseña cinco noticias: la grande y cuatro en lista.
+- La imagen de la noticia grande va siempre entera, en 16:9, también en el ordenador: en la
+  cancha de las notas tienen que verse los once.
 
 ### NFL y Fútbol · Hoy con el mismo boleto · 22 dic 2026
 

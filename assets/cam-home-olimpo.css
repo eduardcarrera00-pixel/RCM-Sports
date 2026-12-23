@@ -336,8 +336,17 @@
       display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:0!important;overflow:hidden!important;
       background:var(--ag-body)!important;border:0!important;border-radius:22px!important;box-shadow:none!important;
     }
-    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-media {border-radius:0!important}
-    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-news-interactions {padding-right:14px!important}
+    /* La imagen, entera (16:9): en la cancha de las notas tienen que verse los once. */
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-open {
+      grid-column:1/-1!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important;gap:0!important;align-items:stretch!important;min-height:0!important;
+    }
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-media {
+      align-self:stretch!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:16/9!important;border-radius:0!important;
+    }
+  }
+  @media(min-width:761px) and (max-width:899px){
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {padding:16px 18px!important}
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font-size:20px!important;-webkit-line-clamp:5!important}
   }
 
   @media(max-width:360px){

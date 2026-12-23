@@ -75,6 +75,9 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
         assert not s['low'], f'{where}: contraste {s["low"]}'
         assert s['stairs'] and s['here'] == ['Cobre'] and not s['glow'], f'{where}: escalera {s["here"]}'
         assert not s['small'] and s['over'] <= 0, f'{where}: {s["small"]} {s["over"]}'
+        # La imagen grande va en 16:9 en todos los anchos: la cancha de las notas no se recorta.
+        ratio = page.evaluate("() => { const r = document.querySelector('.cam-hj-news.is-lead .cam-hj-media').getBoundingClientRect(); return r.height ? r.width / r.height : 16 / 9; }")
+        assert abs(ratio - 16 / 9) < .02, f'{where}: imagen grande {ratio:.3f}'
         # Con rango, el escalón dorado es el propio.
         page.evaluate("() => { const h = document.getElementById('camHeaderRank'); h.hidden = false; h.dataset.rank = 'oro'; }"); page.wait_for_timeout(100)
         assert page.evaluate(LOOK)['here'] == ['Oro'], where
