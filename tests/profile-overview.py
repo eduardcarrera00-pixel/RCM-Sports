@@ -226,7 +226,7 @@ def scenario_own(dark, width, tag):
         assert st['tabs'] == TABS, (tag, st['tabs'])
         assert not st['kicker'] and st['focus'] == 'aeProfileTitle', (tag, 'el foco va al nombre', st['focus'])
         assert st['edit'] and not st['invite'] and st['shareText'] == 'Compartir perfil', (tag, st)
-        assert st['figures'] == ['2.º Quiniela Fútbol', '60 % Acierto Fútbol', '10 Puntos Fútbol'], st['figures']
+        assert st['figures'] == ['2.º Histórico Fútbol', '60 % Acierto', '10 Puntos'], st['figures']
         # Una llamada por dato; el resumen no carga Takes, Picks ni Grupo.
         for name in ('cam_profile_overview', 'ae_user_champion_picks', 'ae_take_prestige'):
             assert st['calls'].count(name) == 1, (tag, name, st['calls'])

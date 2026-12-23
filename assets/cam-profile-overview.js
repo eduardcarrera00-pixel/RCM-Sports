@@ -383,7 +383,8 @@ function championsCard(ctx) {
   return card;
 }
 
-/* ---------- las tres cifras de la cabecera: su mejor quiniela o, sin
+/* ---------- las tres cifras de la cabecera: su mejor quiniela (el histórico:
+   en «Rangos» se ve al lado el puesto del mes) o, sin
    quiniela, lo que tenga en Picks y Takes. Sin datos, no salen. ---------- */
 function figures(data) {
   if (!data) return [];
@@ -391,9 +392,9 @@ function figures(data) {
   const best = [['nfl', 'NFL'], ['football', 'Fútbol']].map(([k, label]) => ({label, ...(q[k] || {})}))
     .filter(x => num(x.position) > 0).sort((a, b) => a.position - b.position)[0];
   if (best) {
-    const out = [{value: best.position + '.º', label: 'Quiniela ' + best.label, strong: best.position <= 3}];
-    if (num(best.resolved)) out.push({value: Math.round(num(best.hits) / num(best.resolved) * 100) + ' %', label: 'Acierto ' + best.label});
-    out.push({value: String(num(best.points)), label: 'Puntos ' + best.label});
+    const out = [{value: best.position + '.º', label: 'Histórico ' + best.label, strong: best.position <= 3}];
+    if (num(best.resolved)) out.push({value: Math.round(num(best.hits) / num(best.resolved) * 100) + ' %', label: 'Acierto'});
+    out.push({value: String(num(best.points)), label: 'Puntos'});
     return out;
   }
   const out = [], p = data.picks || {}, t = data.takes || {};

@@ -69,7 +69,7 @@
   compete.setAttribute('aria-labelledby', heading.id);
   const hint = node('div', 'hint');
   const rules = [
-    ['Clasifica', 'En Picks necesitas 10 aciertos o fallos en el mes. En cada quiniela, pronostica al menos la mitad de los partidos terminados. Tu rango más alto aparece en tus takes.'],
+    ['Clasifica', 'En Picks necesitas 5 aciertos o fallos en el mes. En cada quiniela, 10 partidos. Tu rango más alto aparece en tus takes.'],
     ['Subes', 'Si terminas el mes en el 20 % superior de tu modalidad, avanzas un rango hasta Diamante.'],
     ['Bajas', 'Si quedas en el 20 % inferior o pasas dos meses seguidos sin clasificar, bajas un rango. Los meses en pausa no cuentan. Cobre es el mínimo.'],
     ['Leyenda CAM', 'Desde Diamante, termina dos meses seguidos en el top 5 %. Mantente en el top 10 % cada mes para conservarlo.']

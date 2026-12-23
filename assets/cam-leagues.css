@@ -64,24 +64,11 @@ html body #aeProfileDialog[data-league-rank="leyenda"] .cam-profile-avatar{borde
 .cam-league-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .cam-league-heading h3{margin:0;font:600 22px/1.2 'Playfair Display',Georgia,serif}
 .cam-league-heading>span{font:500 11px/1.4 Inter,system-ui,sans-serif;opacity:.8;text-transform:capitalize}
-.cam-league-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-html body .cam-league-card{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0;padding:14px 12px;border:1px solid #49606c;border-radius:12px;background:linear-gradient(145deg,var(--league-wash),transparent);color:inherit;text-align:left;cursor:pointer}
-html body .cam-league-card[aria-pressed="true"]{border-color:var(--league-metal);box-shadow:inset 0 0 0 1px var(--league-metal)}
-.cam-league-card-copy{display:flex;flex:1 1 90px;min-width:0;flex-direction:column;gap:4px;overflow-wrap:anywhere}
-.cam-league-card-copy>small{font:500 10px/1.4 Inter,system-ui,sans-serif;opacity:.85}
-.cam-league-card-copy>strong{font:600 20px/1.2 'Playfair Display',Georgia,serif}
-.cam-league-state,.cam-league-place{font:600 11px/1.5 Inter,system-ui,sans-serif}
-.cam-league-state{min-height:32px}
-.cam-league-place{width:100%}
 .cam-league-actions{margin-top:12px}
 html body .cam-league-link,html body .cam-league-entry{min-height:44px;padding:9px 12px;border:1px solid #8d8174;border-radius:10px;background:transparent;color:inherit;font:700 12px/1.5 Inter,system-ui,sans-serif;cursor:pointer}
 .cam-league-entry{margin:10px 0}
-.cam-league-rules,.cam-league-history{margin-top:12px;border-top:1px solid var(--ae-profile-line,#49606c);padding-top:8px;font:400 12px/1.6 Inter,system-ui,sans-serif}
-.cam-league-rules summary,.cam-league-history summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;font-weight:700;padding:8px 0}
-.cam-league-history ul{padding:0;list-style:none}
-.cam-league-history li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ae-profile-line,#49606c)}
-.cam-league-history li>span:first-child{flex:1 1 180px;text-transform:capitalize}
-.cam-league-history li>small{width:100%}
+.cam-league-rules{margin-top:12px;border-top:1px solid var(--ae-profile-line,#49606c);padding-top:8px;font:400 12px/1.6 Inter,system-ui,sans-serif}
+.cam-league-rules summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;font-weight:700;padding:8px 0}
 .cam-league-ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:10px;list-style:none;padding:8px 0}
 .cam-league-ladder li{display:flex;align-items:center;flex-direction:column;text-align:center;font-size:10px}
 .cam-league-dialog{width:min(740px,calc(100% - 24px));max-height:90dvh;margin:auto;padding:22px;border:1px solid #8d8174;border-radius:22px;background:#0b2233;color:#f3ebdd;overflow:auto}
@@ -96,7 +83,7 @@ html body .cam-league-tab[aria-pressed="true"]{background:#d4ad78;color:#102b3e}
 .cam-author-rank{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;margin-left:5px;vertical-align:middle}
 .cam-author-rank .cam-rank-emblem{width:17px;height:20px;flex-basis:17px}
 .cam-author-rank .cam-top10-badge{font-size:9px;padding:2px 4px}
-html body :is(.cam-league-card,.cam-league-link,.cam-league-entry,.cam-league-tab,.cam-league-close):focus-visible{outline:2px solid #bd8d6b;outline-offset:3px}
+html body :is(.cam-league-link, .cam-league-entry, .cam-league-tab, .cam-league-close):focus-visible{outline:2px solid #bd8d6b;outline-offset:3px}
 html:not(.dark) body .cam-profile-leagues,html:not(.dark) body .cam-league-dialog{background:#fffaf2;color:#273b49;border-color:#d4c9b9}
 html:not(.dark) [data-league-rank="cobre"]{--league-ink:#825234}
 html:not(.dark) [data-league-rank="bronce"]{--league-ink:#825727}
@@ -109,25 +96,14 @@ html:not(.dark) body #aeProfileDialog[data-league-rank] .cam-profile-head{backgr
 html:not(.dark) body #aeProfileDialog[data-league-rank] .cam-profile-head h2{color:#143449;text-shadow:none}
 html:not(.dark) body #aeProfileDialog[data-league-rank] .cam-profile-names p{color:#566876}
 html:not(.dark) body #aeProfileDialog[data-league-rank] .cam-profile-rank{color:var(--league-ink,#825234)}
-html:not(.dark) body .cam-league-card{border-color:#b1a28f}
-html:not(.dark) body .cam-league-card[aria-pressed="true"]{border-color:#715b43;box-shadow:inset 0 0 0 1px #715b43}
 @media(max-width:640px){
  .cam-profile-leagues{margin:14px 14px 20px;padding:14px}
- .cam-league-cards{grid-template-columns:1fr}
- html body .cam-league-card{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px 12px;padding:12px}
- .cam-league-card .cam-league-place,.cam-league-card .cam-top10-badge{grid-column:2}
- .cam-league-card-copy{gap:3px}
- .cam-league-state{min-height:0}
  .cam-league-dialog{padding:16px;max-height:92dvh}
 }
 /* Competition clarity: real rank, qualification and nearby rivals. */
 html body #aeProfileDialog #camProfileRank{display:inline-flex;flex-wrap:wrap;gap:6px;min-height:28px;margin-top:6px;color:var(--league-metal,#b88e58);font-weight:700}
 html body #aeProfileDialog #camProfileRank .cam-rank-emblem{width:24px;height:28px;flex-basis:24px}
 .cam-rank-situation{display:block;font:650 12px/1.5 Inter,system-ui,sans-serif;color:var(--league-metal,#d4ad78)}
-.cam-league-meter{display:flex;flex-direction:column;gap:6px;width:100%;font:600 10px/1.4 Inter,system-ui,sans-serif;min-width:0}
-.cam-league-meter-label{overflow-wrap:anywhere}
-.cam-league-meter-track{display:block;position:relative;height:5px;width:100%;overflow:hidden;border-radius:50px;background:rgba(125,149,164,.3)}
-.cam-league-meter-fill{display:block;height:100%;max-width:100%;border-radius:inherit;background:var(--league-metal,#d4ad78)}
 .cam-league-rivals{margin-top:16px;border-top:1px solid var(--ae-profile-line,#49606c);padding-top:12px}
 .cam-league-rivals[hidden]{display:none!important}
 .cam-league-rivals h4,.cam-league-my-race h3{margin:4px 0 8px;font:600 18px/1.3 'Playfair Display',Georgia,serif}
@@ -147,7 +123,5 @@ html:not(.dark) body .cam-rival{border-color:#c7b9a7}
 html:not(.dark) body .cam-league-my-race{border-color:#c7b9a7}
 @media(max-width:640px){
  .cam-rival-list{grid-template-columns:1fr}
- .cam-league-card .cam-league-meter{grid-column:2}
- .cam-league-meter-label{font-size:10px}
  .cam-league-rivals h4,.cam-league-my-race h3{font-size:17px}
 }

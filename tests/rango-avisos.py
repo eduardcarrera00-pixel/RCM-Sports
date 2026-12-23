@@ -116,8 +116,8 @@ PROFILE = """() => {
     // El número de la campana sobresale: su caja (con overflow visible) no lo recorta.
     badgeInside: !vis(badge) || badge.getBoundingClientRect().top >= bell.parentElement.getBoundingClientRect().top - 0.5,
     share: vis(document.getElementById('camProfileShare')) ? box(document.getElementById('camProfileShare')) : null,
-    rankCard: Boolean(d.querySelector('#camProfileLadder:not([hidden]) .cam-rank-emblem.is-current') || d.querySelector('#camProfileRanks .cam-rk-hero')),
-    rankOpen: document.getElementById('aeProfileTabRanks')?.getAttribute('aria-selected') === 'true' && vis(d.querySelector('#camProfileRanks .cam-rk-hero'))};
+    rankCard: Boolean(d.querySelector('#camProfileLadder:not([hidden]) .cam-rank-emblem.is-current') || d.querySelector('#camProfileRanks .cam-rg-tiles')),
+    rankOpen: document.getElementById('aeProfileTabRanks')?.getAttribute('aria-selected') === 'true' && vis(d.querySelector('#camProfileRanks .cam-rg-tiles'))};
 }"""
 
 PANEL = """() => {

@@ -167,6 +167,36 @@ Datos: `cam_league_board` y `cam_league_form` (últimos 5; si falla, la tabla sa
 ellos). Pinta `assets/cam-leagues.js`; los estilos comunes de las dos tablas están una
 sola vez en `assets/cam-chefs-liga.css`. Prueba: `tests/liga-cam-tabla.py`.
 
+### Perfil › Rangos: tus ligas en un boleto · 23 dic 2026
+
+Lo aprobó Eduard («Hazlo») sobre el lienzo «CAM Sports · Rangos en el perfil».
+Sustituye a «Rango actual», «Progreso al siguiente rango» y «Rango por modalidad».
+
+- **Tus ligas** (`cam-rangos-perfil.js`): NFL, Fútbol y Picks con escudo, puesto y
+  puntos; donde no se ha jugado, «Entra» y cuánto lleva («0 de 10»). Tocar una
+  cambia el boleto. Se abre por la de rango más alto; quien no ha jugado, por NFL.
+- **El boleto**: en la banda, el mes o «Histórico» (el puesto del mes y el de siempre
+  se confundían). De titular, a cuánto está de subir, de seguir o de entrar. Debajo,
+  cinco puestos alrededor del suyo; si la línea de ascenso queda lejos, el último que
+  sube, «N puestos más» y sus vecinos, con cuánto le saca cada uno.
+- **Papel crema = te toca a ti** (solo en el perfil propio): el siguiente partido, a
+  quién alcanza con un acierto, cuántos lleva elegidos y un botón. Si ya no quedan
+  partidos para entrar este mes, se dice que el mes siguiente empieza de cero: nunca
+  se pide un imposible.
+- A los admins no les toca bajar: `story()` lo sabe por `rank_after` y no escribe
+  «volverías a Diamante».
+- **El camino** (solo en el propio): se toca un rango y sale, mes a mes, lo que hace
+  falta para llegar desde el suyo («De Cobre a Oro: 3 buenos meses»). Sale de las
+  reglas (`route()`), sin fechas, y no cuenta la historia de ninguna cuenta. En esta
+  pestaña, «Ver rangos ›» de la cabecera dice «Cómo subir ›» y baja hasta aquí.
+- **Meses anteriores** y, al final, «¿Cómo funcionan los rangos?» con las reglas.
+- Las cifras de la cabecera del perfil dicen «Histórico NFL»: son de siempre.
+- **Mínimo de las quinielas**: la mitad de los partidos ya jugados, con un tope de 10
+  (`20261223135824_cam_quinielas_minimo_diez.sql`). Picks sigue en 5.
+
+Estilos en `assets/cam-rangos-boleto.css` (variables `--rg-*`: el perfil se abre desde
+cualquier sección y no hereda las `--ag-*`). Prueba: `tests/perfil-rangos.py`.
+
 ### Perfil · ficha de jugador · 21 dic 2026
 
 Pedido de Eduard: el perfil, ordenado como el de un videojuego. Sustituye a la
@@ -186,7 +216,7 @@ fichas repetidas de Takes y Picks.
 - **Takes y Picks:** resumen de tres cifras, «Publicar» arriba y una sola lista con
   orden a elegir. Nada sale repetido ni hay listas con desplazamiento propio; seis
   y «Ver más». Un Pick es una fila que abre su ficha (compartir está allí).
-- **Rangos:** el rango en una línea, modalidades en filas y la escalera plegada.
+- **Rangos:** ver «Perfil › Rangos: tus ligas en un boleto» (23 dic).
 - Se dice siempre «grupo», nunca «party».
 
 Estilos: `assets/cam-perfil-ficha.css` (capa cam-display-clarity, clases

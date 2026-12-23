@@ -8,13 +8,12 @@ tests/fake-supabase.js (sin red). Cubre, a 320, 390 y 1366 px, de día y de noch
   · la ficha (21 dic 2026): el nombre del rango, los siete escudos en fila (los
     que faltan, en gris) que abren «Rangos», «Tu siguiente misión», «Tus modos»,
     «Mi liguilla» y «Medallas»;
-  · «Rangos»: rango actual, mejor rango y «Rango provisional · Por clasificar»;
-    progreso con su barra y lo que falta; las tres tarjetas por modalidad con
-    «X / N resultados · faltan M»; la escalera de Cobre a Leyenda CAM con el
-    rango actual marcado y el resto en gris; «¿Cómo funcionan los rangos?» en
-    desplegables con las reglas del código (5 Picks, 20 %, 5 %, 10 %…);
-  · progreso con rango y puesto reales (zona de ascenso, puestos y puntos que
-    faltan, Diamante → Leyenda, Leyenda, pausa, inactividad);
+  · «Rangos» (23 dic 2026): «Tus ligas» con puesto y puntos o «Entra»; el boleto
+    con el mes y el histórico, el trozo de tabla con la línea de ascenso y qué
+    toca elegir; «Meses anteriores»; «¿Cómo se sube de rango?» con la escalera y
+    las reglas del código (5 Picks, 10 partidos, 20 %, 5 %, 10 %…);
+  · qué se dice con cada rango y puesto (ascenso, descenso, Diamante → Leyenda,
+    Leyenda, admins que no bajan, pausa, meses sin tiempo de entrar);
   · perfil ajeno con ?tab=rangos y textos en tercera persona;
   · el escudo de la cabecera abre «Rangos»;
   · sin errores de consola, sin textos cortados y sin desborde lateral.
@@ -67,7 +66,16 @@ const ranks = user => KIND === 'oro' && user === ME ? [
   {competition: 'football', label: 'Quiniela Fútbol', starts_on: '2026-11-01', rank: 0, best_rank: 0, inactive_months: 0, last_month: null, current: cur(user, 'football', {resolved: 5})},
   {competition: 'nfl', label: 'Quiniela NFL', starts_on: '2026-11-01', rank: 0, best_rank: 0, inactive_months: 0, last_month: null, current: cur(user, 'nfl', {resolved: 3})},
   {competition: 'picks', label: 'Picks', starts_on: '2026-11-01', rank: 0, best_rank: 0, inactive_months: 0, last_month: null, current: null}];
-F.rpc.cam_league_profile = ({p_user}) => ({data: {month: '2026-11-01', ranks: ranks(p_user), awards: [], history: []}, error: null});
+const closed = {eligible: true, position: 2, participants: 10, points: 12.5, correct: 8, resolved: 12, rank_before: 2, rank_after: 3, competition: 'picks', season_month: '2026-10-01'};
+F.rpc.cam_league_profile = ({p_user}) => ({data: {month: '2026-11-01', ranks: ranks(p_user), awards: [], history: KIND === 'oro' && p_user === ME ? [closed] : []}, error: null});
+const soon = h => new Date(Date.now() + h * 36e5).toISOString();
+const game = (id, h, o) => Object.assign({id, kickoff: soon(h), status: 'scheduled', picks_open: true, odds_locked_at: soon(-1)}, o);
+F.tables.nfl_teams = [{id: 'BAL', name: 'Baltimore Ravens'}, {id: 'CLE', name: 'Cleveland Browns'}, {id: 'DET', name: 'Detroit Lions'}, {id: 'NYG', name: 'New York Giants'}];
+F.tables.cam_nfl_games = [game('n1', 30, {week: 12, home_id: 'BAL', away_id: 'CLE', is_bonus: true}), game('n2', 40, {week: 12, home_id: 'DET', away_id: 'NYG', is_bonus: false}), game('n3', 200, {week: 13, home_id: 'BAL', away_id: 'DET', is_bonus: false})];
+F.tables.cam_football_games = [];
+F.rpc.cam_quiniela_table = ({p_sport}) => ({data: {sport: p_sport, period: 'all', total: 8, rows: Array.from({length: 8}, (_, i) => ({position: i + 1, user_id: i === 6 ? ME : 'c0000000-0000-4000-8000-00000000009' + i,
+  username: i === 6 ? 'ana_futbolera_con_nombre_largo' : 'historico_' + (i + 1), points: 80 - i * 5, won: 40 - i, played: 60, lost: 20 + i}))}, error: null});
+F.rpc.cam_chef_table = () => ({data: {period: 'all', total: 0, required: 5, rows: [], me: {played: 2, position: null}}, error: null});
 // Clasificación de Picks: 20 clasificados con 2,5 pts de diferencia entre puestos.
 F.rpc.cam_league_board = ({p_competition}) => ({data: {competition: p_competition, month: '2026-11-01', closed: false,
   rows: p_competition !== 'picks' ? [] : Array.from({length: 20}, (_, i) => {
@@ -120,21 +128,19 @@ STATE = """() => {
     kinds: [...document.querySelectorAll('#camProfileOverview [data-kind]')].filter(vis).map(n => n.dataset.kind),
     mission: txt(document.querySelector('#camProfileOverview .cam-fj-mission')),
     ranksVisible: vis(ranks),
-    blocks: [...(ranks?.children || [])].filter(vis).map(n => n.querySelector('h3, :scope > summary')?.textContent.trim() || n.className),
-    heroName: txt(ranks?.querySelector('.cam-rk-hero-name')),
-    heroBest: txt(ranks?.querySelector('.cam-rk-hero-best')),
-    chip: txt(ranks?.querySelector('.cam-rk-chip')),
-    pick: [...(ranks?.querySelectorAll('.cam-rk-pick-btn') || [])].map(b => [b.textContent, b.getAttribute('aria-pressed')]),
-    track: [...(ranks?.querySelectorAll('.cam-rk-track-end') || [])].map(txt),
-    bar: (() => { const b = ranks?.querySelector('.cam-rk-bar'); return b ? [b.getAttribute('aria-valuenow'), b.getAttribute('aria-label')] : null; })(),
-    label: txt(ranks?.querySelector('.cam-rk-progress-label')),
-    main: txt(ranks?.querySelector('.cam-rk-progress-main')),
-    notes: [...(ranks?.querySelectorAll('.cam-rk-progress-note') || [])].map(txt),
-    rivals: [...(ranks?.querySelectorAll('.cam-rival') || [])].map(words),
-    cards: [...(ranks?.querySelectorAll('.cam-league-card') || [])].map(words),
+    blocks: [...(ranks?.querySelectorAll('.cam-rg-title, .cam-rg-how > summary') || [])].filter(vis).map(txt),
+    tiles: [...(ranks?.querySelectorAll('.cam-rg-tile') || [])].map(b => [...b.children].slice(1).map(txt).join('|') + (b.getAttribute('aria-pressed') === 'true' ? '|*' : '')),
+    period: [...(ranks?.querySelectorAll('.cam-rg-period button') || [])].map(b => [b.textContent, b.getAttribute('aria-pressed')]),
+    head: txt(ranks?.querySelector('.cam-rg-head')), sub: txt(ranks?.querySelector('.cam-rg-sub')),
+    rows: [...(ranks?.querySelectorAll('.cam-rg-list > li') || [])].map(li => li.querySelector('.cam-rg-row')
+      ? ['pos', 'name', 'note', 'pts'].map(k => txt(li.querySelector('.cam-rg-' + k))).join('|') : txt(li)),
+    paper: ['kick', 'task', 'task-sub', 'count', 'go'].map(k => txt(ranks?.querySelector('.cam-rg-' + k))),
+    segs: [ranks?.querySelectorAll('.cam-rg-segs > .is-done').length, ranks?.querySelectorAll('.cam-rg-segs > span').length],
+    months: [...(ranks?.querySelectorAll('.cam-rg-month') || [])].map(words),
+    small: [...(ranks?.querySelectorAll('button, summary') || [])].filter(vis).filter(b => b.getBoundingClientRect().height < 43.5).map(txt),
     ladder: [...(ranks?.querySelectorAll('.cam-rk-step') || [])].map(li => [li.querySelector('.cam-rk-step-name').textContent,
       li.className.replace('cam-rk-step ', ''), li.getAttribute('aria-current'), txt(li.querySelector('.cam-rk-step-tag'))]),
-    ladderOpen: Boolean(ranks?.querySelector('.cam-rk-ladder-block')?.open),
+    howOpen: Boolean(ranks?.querySelector('.cam-rg-how')?.open),
     lockedGray: [...(ranks?.querySelectorAll('.cam-rk-step.is-locked .cam-rank-emblem') || [])].every(e => getComputedStyle(e).filter.includes('grayscale')),
     how: [...(ranks?.querySelectorAll('.cam-rk-how-item') || [])].map(x => [x.querySelector('summary').textContent, x.open]),
     overflow: d.scrollWidth - d.clientWidth,
@@ -150,8 +156,8 @@ def shot(page, name):
 
 
 def clean(page, t):
-    # «Aún no alcanzado» es texto solo para lectores de pantalla (recortado a propósito).
-    bad = [b for b in page.evaluate(CLIPPED, '#aeProfileDialog') if 'cam-rk-step-hidden' not in b]
+    # «Aún no alcanzado» y el aviso del boleto son solo para lectores de pantalla (recortados a propósito).
+    bad = [b for b in page.evaluate(CLIPPED, '#aeProfileDialog') if 'cam-rk-step-hidden' not in b and 'cam-rg-live' not in b]
     check(not bad, f'{t}: textos cortados {bad[:4]}')
     s = page.evaluate(STATE)
     check(s['overflow'] <= 1 and s['pageOverflow'] <= 1, f'{t}: desborde lateral {s["overflow"]}/{s["pageOverflow"]}')
@@ -186,54 +192,63 @@ def own_provisional(width, dark, tag):
         check(s['focus'] == 'aeProfileTabRanks', f'{t}: el foco va a {s["focus"]}')
         # La barra de pestañas no se aplasta bajo una pestaña larga (ordenador).
         check(s['barH'] >= max(s['tabHeights']), f'{t}: barra de pestañas de {s["barH"]} px')
-        check(not s['ladderOpen'], f'{t}: la escalera debería ir plegada')
-        page.click('#camProfileRanks .cam-rk-ladder-block > summary'); page.wait_for_timeout(200)
+        check(s['ladderHead'][1] == 'Cómo subir ›', f'{t}: el enlace de la fila de escudos dice {s["ladderHead"]}')
+        check(s['activeInView'], f'{t}: la pestaña Rangos no queda a la vista')
+        check(s['blocks'] == ['Tus ligas', 'El camino', 'Meses anteriores', '¿Cómo funcionan los rangos?'], f'{t}: bloques {s["blocks"]}')
+        # Empieza por la liga con más resultados (Fútbol, 5 de 14).
+        check(s['tiles'] == ['NFL|Entra|3 de 14', 'Fútbol|Entra|5 de 14|*', 'Picks|Entra|0 de 5'], f'{t}: ligas {s["tiles"]}')
+        check(s['period'] == [['Noviembre', 'true'], ['Histórico', 'false']], f'{t}: periodos {s["period"]}')
+        check(s['head'] == 'Te faltan 9 partidos para entrar en la tabla' or 'empieza de cero' in s['head'], f'{t}: «{s["head"]}»')
+        check(s['rows'][-1].startswith('–|Tú|5 de 14 partidos'), f'{t}: filas {s["rows"]}')
+        check(s['paper'][1] == 'No hay partidos abiertos ahora' and s['paper'][4] == 'Ver la quiniela', f'{t}: sin partidos {s["paper"]}')
+        check(not s['small'], f'{t}: botones de menos de 44 px {s["small"]}')
+        clean(page, t)
+        shot(page, f'{tag}-rangos')
+        # NFL: la semana que viene, el bonus y cuántos lleva elegidos.
+        page.click('#camProfileRanks .cam-rg-tile[data-league="nfl"]'); page.wait_for_timeout(500)
         s = page.evaluate(STATE)
+        check(s['tiles'][0].endswith('|*') and s['paper'][0].startswith('Semana 12 · '), f'{t} NFL: {s["tiles"]} {s["paper"]}')
+        check(s['paper'][1] == '2 partidos te esperan esta semana' and 'En el bonus, Browns–Ravens, hasta 5 más.' in s['paper'][2], f'{t} NFL: {s["paper"]}')
+        page.click('#camProfileRanks .cam-rg-period [data-period="all"]'); page.wait_for_timeout(500)
+        s = page.evaluate(STATE)
+        check(s['head'] == '7.º de 8 en el histórico' and [x.split('|')[0] for x in s['rows']] == ['4', '5', '6', '7', '8'], f'{t} histórico: {s["head"]} {s["rows"]}')
+        check(s['rows'][2].endswith('te saca 5|55') and s['rows'][3].startswith('7|Tú|34 aciertos|50'), f'{t} histórico: {s["rows"]}')
+        check(page.evaluate("document.activeElement?.dataset.period") == 'all', f'{t}: el foco se pierde al cambiar de periodo')
+        page.click('#camProfileRanks .cam-rg-body .cam-rg-link'); page.wait_for_timeout(300)
+        check(len(page.evaluate(STATE)['rows']) == 8, f'{t}: «Ver los 8» no abre la tabla entera')
+        clean(page, t + ' histórico')
+        # Picks: lleva 2 de 5 en el histórico.
+        page.click('#camProfileRanks .cam-rg-tile[data-league="picks"]'); page.wait_for_timeout(500)
+        s = page.evaluate(STATE)
+        check(s['head'] == 'Te faltan 3 Picks para entrar en la tabla' and s['rows'] == ['–|Tú|2 de 5 Picks|'], f'{t} Picks: {s["head"]} {s["rows"]}')
+        # «Cómo subir ›» baja a «El camino»: mes a mes, según las reglas.
+        check(not s['howOpen'], f'{t}: las reglas deberían ir plegadas')
+        page.click('#camProfileLadder'); page.wait_for_timeout(900)
+        check(page.evaluate("document.activeElement?.dataset.goal") == '3', f'{t}: «Cómo subir» no lleva a El camino')
+        way = lambda: page.evaluate("[document.querySelector('.cam-rg-road h4').textContent, [...document.querySelectorAll('.cam-rg-step .cam-rg-name')].map(n => n.textContent)]")
+        check(way() == ['De Cobre a Oro: 3 buenos meses', ['Subes a Bronce', 'Subes a Plata', 'Subes a Oro']], f'{t}: camino {way()}')
+        page.click('.cam-rg-goal[data-goal="6"]'); page.wait_for_timeout(200)
+        check(way()[0] == 'De Cobre a Leyenda CAM: 7 buenos meses' and way()[1][-2:] == ['Primer mes de dos', 'Llegas a Leyenda CAM'], f'{t}: camino a Leyenda {way()}')
+        clean(page, t + ' camino')
+        page.click('#camProfileRanks .cam-rg-how > summary'); page.wait_for_timeout(300)
+        s = page.evaluate(STATE)
+        check(s['howOpen'], f'{t}: las reglas no se abren')
         if width > 760:
             check(max(s['ladderNameTops']) - min(s['ladderNameTops']) <= 1, f'{t}: nombres de la escalera desalineados {s["ladderNameTops"]}')
-        check(s['activeInView'], f'{t}: la pestaña Rangos no queda a la vista')
-        check(s['blocks'] == ['Cobre', 'Progreso al siguiente rango', 'Rango por modalidad',
-                              'Escalera de rangos', 'Historial de rangos e insignias', '¿Cómo funcionan los rangos?'], f'{t}: bloques {s["blocks"]}')
-        check(s['heroName'] == 'Cobre' and s['heroBest'] == 'Mejor rango: Cobre', f'{t}: rango actual {s["heroName"]} / {s["heroBest"]}')
-        check(s['chip'] == 'Rango provisional · Por clasificar', f'{t}: provisional «{s["chip"]}»')
-        # Progreso: empieza por la modalidad con más resultados (Fútbol, 5 de 14).
-        check(s['pick'] == [['Picks', 'false'], ['NFL', 'false'], ['Fútbol', 'true']], f'{t}: modalidades {s["pick"]}')
-        check(s['track'] == ['Cobre', 'Bronce'], f'{t}: barra de {s["track"]}')
-        check(s['bar'] and s['bar'][0] == '36' and 'Bronce' in s['bar'][1], f'{t}: barra {s["bar"]}')
-        check(s['label'] == '5 / 14 resultados · faltan 9', f'{t}: etiqueta «{s["label"]}»')
-        check(s['main'] == 'Faltan 9 resultados para clasificar este mes en Quiniela Fútbol.', f'{t}: «{s["main"]}»')
-        check(s['notes'] == ['Después, el 20 % mejor de los clasificados sube a Bronce al cierre del mes.'], f'{t}: notas {s["notes"]}')
-        # Por modalidad: Picks, Quiniela NFL, Quiniela Fútbol, con «X / 14 resultados · faltan N» sin repetir.
-        check(len(s['cards']) == 3 and s['cards'][0].upper().startswith('PICKS COBRE') and s['cards'][1].upper().startswith('QUINIELA NFL COBRE')
-              and s['cards'][2].upper().startswith('QUINIELA FÚTBOL COBRE'), f'{t}: tarjetas {s["cards"]}')
-        check(s['cards'][1].endswith('3 / 14 resultados · faltan 11') and s['cards'][1].count('3 / 14') == 1, f'{t}: NFL {s["cards"][1]}')
-        check('Rango provisional · Por clasificar' in s['cards'][0], f'{t}: Picks {s["cards"][0]}')
-        # Escalera: de Cobre a Leyenda CAM; Cobre marcado, el resto en gris.
         check([x[0] for x in s['ladder']] == LEVELS, f'{t}: escalera {s["ladder"]}')
         check(s['ladder'][0][1:] == ['is-current', 'step', 'Tu rango'] and all(x[1] == 'is-locked' for x in s['ladder'][1:]), f'{t}: escalera {s["ladder"]}')
         check(s['lockedGray'], f'{t}: los niveles sin alcanzar no están en gris')
-        # Cómo funcionan: 5 desplegables cerrados.
         check([x[0] for x in s['how']] == ['¿Qué es un rango provisional?', '¿Cuántos resultados hacen falta para clasificar?',
               '¿Cómo se sube y se baja?', '¿Qué significa «mejor rango»?', '¿Y las insignias Top 10?'] and not any(x[1] for x in s['how']), f'{t}: {s["how"]}')
-        clean(page, t)
-        shot(page, f'{tag}-rangos')
         page.click('#camProfileRanks .cam-rk-how-item:nth-child(2) summary'); page.wait_for_timeout(200)
         body = page.inner_text('#camProfileRanks .cam-rk-how-item:nth-child(2)')
-        check('Picks: 5 Picks resueltos' in body and 'la mitad de los partidos' in body and 'cada 15 minutos' in body, f'{t}: clasificar «{body}»')
+        check('Picks: 5 Picks resueltos' in body and 'Quinielas: 10 partidos en el mes' in body and 'cada 15 minutos' in body, f'{t}: clasificar «{body}»')
         page.click('#camProfileRanks .cam-rk-how-item:nth-child(3) summary'); page.wait_for_timeout(200)
         body = page.inner_text('#camProfileRanks .cam-rk-how-item:nth-child(3)')
-        for part in ('20 % mejor sube un rango', '20 % de abajo baja uno', 'día 1 a las 12:00', 'Dos meses seguidos sin clasificar', '5 % mejor', '10 % mejor'):
+        for part in ('20 % mejor sube un rango', '20 % de abajo baja uno', 'día 1 a las 12:00', 'Dos meses seguidos sin clasificar', '5 % mejor', '10 % mejor', 'Los admins de CAM Sports no bajan'):
             check(part in body, f'{t}: falta «{part}» en cómo se sube')
         clean(page, t + ' desplegado')
         if width <= 390: shot(page, f'{tag}-rangos-desplegado')
-        # Cambiar de modalidad: NFL.
-        page.click('#camProfileRanks .cam-rk-pick-btn[data-competition="nfl"]'); page.wait_for_timeout(300)
-        s = page.evaluate(STATE)
-        check(s['label'] == '3 / 14 resultados · faltan 11' and s['main'].endswith('en Quiniela NFL.'), f'{t} NFL: {s["label"]} / {s["main"]}')
-        # Picks sin resultados: el mínimo de 10.
-        page.click('#camProfileRanks .cam-rk-pick-btn[data-competition="picks"]'); page.wait_for_timeout(500)
-        s = page.evaluate(STATE)
-        check(s['label'] == '0 / 10 resultados · faltan 10', f'{t} Picks: {s["label"]}')
         # Teclado: de Picks a Rangos con la flecha.
         page.click('#aeProfileTabPicks'); page.wait_for_timeout(300)
         page.focus('#aeProfileTabPicks'); page.keyboard.press('ArrowRight'); page.wait_for_timeout(300)
@@ -254,39 +269,45 @@ def own_oro(width, dark, tag):
         s = page.evaluate(STATE)
         t = tag + ' oro'
         check(s['selected'] == 'aeProfileTabRanks', f'{t}: openAeProfile("rangos") abre {s["selected"]}')
-        check(s['heroName'] == 'Oro' and s['heroBest'] == 'Mejor rango: Platino' and s['chip'] == '', f'{t}: {s["heroName"]} {s["heroBest"]} «{s["chip"]}»')
-        check(s['pick'][0] == ['Picks', 'true'], f'{t}: empieza por {s["pick"]}')
-        check(s['track'] == ['Oro', 'Platino'] and s['bar'][0] == '100', f'{t}: {s["track"]} {s["bar"]}')
-        check(s['label'] == 'Puesto #4 de 20 · 40 pts', f'{t}: «{s["label"]}»')
-        check(s['main'] == 'Si el mes cerrara hoy, subirías a Platino.', f'{t}: «{s["main"]}»')
-        check(s['notes'] == ['Hay que seguir entre los 4 primeros hasta el cierre.'], f'{t}: {s["notes"]}')
-        check(len(s['rivals']) == 2 and s['rivals'][0].startswith('Por alcanzar @rival_3') and s['rivals'][1].startswith('Te persigue @rival_5'), f'{t}: rivales {s["rivals"]}')
+        check(s['rankName'] == 'Oro' and s['tiles'] == ['NFL|Entra|0 de 10', 'Fútbol|Entra|2 de 14', 'Picks|4.º|+40.0 pts|*'], f'{t}: {s["rankName"]} {s["tiles"]}')
+        check(s['head'] == 'Ahora mismo subes a Platino' and 'aguantar entre los 4 primeros' in s['sub'], f'{t}: «{s["head"]}» «{s["sub"]}»')
+        check(s['rows'] == ['2|rival_2|te saca 5.0|+45.0', '3|rival_3|te saca 2.5|+42.5', '4|Tú|8 de 12|+40.0', '↑ Suben de rango', '5|rival_5|le sacas 2.5|+37.5', '6|rival_6|le sacas 5.0|+35.0'], f'{t}: filas {s["rows"]}')
+        check(s['paper'][1] == 'Prepara el siguiente Pick' and s['paper'][4] == 'Preparar un Pick' and s['segs'] == [0, 0], f'{t}: {s["paper"]}')
+        check(len(s['months']) == 1 and '2.º de 10 · subió a Oro' in s['months'][0] and '+12.5' in s['months'][0], f'{t}: meses {s["months"]}')
         lad = s['ladder']
         check([x[1] for x in lad] == ['is-reached'] * 3 + ['is-current'] + ['is-locked'] * 3 and lad[4][3] == 'Mejor rango', f'{t}: escalera {lad}')
         # Fútbol: dos meses sin clasificar bajan un rango.
-        page.click('#camProfileRanks .cam-rk-pick-btn[data-competition="football"]'); page.wait_for_timeout(300)
+        page.click('#camProfileRanks .cam-rg-tile[data-league="football"]'); page.wait_for_timeout(500)
         s = page.evaluate(STATE)
-        check(s['label'] == '2 / 14 resultados · faltan 12' and any('bajas a Cobre' in n for n in s['notes']), f'{t} fútbol: {s["label"]} {s["notes"]}')
+        check('bajas a Cobre' in s['sub'] or 'empieza de cero' in s['head'], f'{t} fútbol: {s["head"]} {s["sub"]}')
         clean(page, t)
         shot(page, f'{tag}-rangos-oro')
-        # Puesto 9 de 20: faltan 5 puestos y 12,5 pts para la zona de ascenso.
+        # Puesto 9 de 20: el último que sube, cuántos hay en medio y sus vecinos.
         page.evaluate("window.__fake.position = 9; document.dispatchEvent(new Event('ae:picks-updated'))")
         page.evaluate("closeAeProfile()"); page.wait_for_timeout(200)
         page.evaluate("openAeProfile('rangos')"); page.wait_for_timeout(1400)
         s = page.evaluate(STATE)
-        check(s['main'] == 'Faltan 5 puestos para la zona de ascenso (12,5 pts).' and s['bar'][0] == '69', f'{t} puesto 9: «{s["main"]}» {s["bar"]}')
-        check(s['notes'] == ['Suben los 4 primeros (el 20 % mejor).'], f'{t} puesto 9: {s["notes"]}')
-        # Diamante, Leyenda, pausa (mismas reglas, sin pantalla).
-        cases = page.evaluate("""() => { const N = window.CamLeagues.nextStep;
-          const c = o => Object.assign({competition: 'picks', eligible: true, available: 30, participants: 20, position: 1, points: 10, next_streak: 0, zone: 'permanencia', rank_after: 5}, o);
-          return [N({rank: 5, label: 'Picks', competition: 'picks', current: c({position: 1, next_streak: 1, zone: 'leyenda'})}, null),
-                  N({rank: 5, label: 'Picks', competition: 'picks', current: c({position: 1, next_streak: 2, zone: 'ascenso', rank_after: 6})}, null),
-                  N({rank: 6, label: 'Picks', competition: 'picks', current: c({position: 5, zone: 'descenso'})}, null),
-                  N({rank: 2, label: 'Quiniela NFL', competition: 'nfl', current: c({available: 0, eligible: false})}, null)]; }""")
-        check(cases[0]['to'] == 6 and cases[0]['main'].startswith('Vas en el 5 % mejor') and cases[0]['fraction'] == 0.5, f'{t} diamante: {cases[0]}')
-        check(cases[1]['main'] == 'Si el mes cerrara hoy, llegarías a Leyenda CAM.' and cases[1]['fraction'] == 1, f'{t} diamante 2: {cases[1]}')
-        check(cases[2]['to'] is None and 'el 10 % mejor' in cases[2]['main'] and 'volverías a Diamante' in ' '.join(cases[2]['notes']), f'{t} leyenda: {cases[2]}')
-        check(cases[3]['label'] == 'Temporada en pausa' and 'no cuentan' in cases[3]['notes'][0], f'{t} pausa: {cases[3]}')
+        check(s['head'] == 'A 12.5 puntos de subir a Platino' and 'Suben los 4 primeros.' in s['sub'], f'{t} puesto 9: «{s["head"]}» «{s["sub"]}»')
+        check([x.split('|')[0] for x in s['rows']] == ['4', '↑ Suben de rango', '3 puestos más', '8', '9', '10'], f'{t} puesto 9: {s["rows"]}')
+        # Lo que se dice con cada rango (mismas reglas que la base, sin pantalla).
+        cases = page.evaluate("""() => { const S = window.CamRangos.story;
+          const rows = Array.from({length: 20}, (_, i) => ({eligible: true, position: i + 1, points: 100 - i * 4, participants: 20, available: 30, required: 10}));
+          const say = (rank, position, o, own, left) => { const x = S({competition: 'nfl', rank, current: Object.assign({eligible: true, available: 30, participants: 20, position, points: 100 - (position - 1) * 4, required: 10, resolved: 20, next_streak: 0, rank_after: rank}, o)}, rows, own ?? true, left ?? null); return [x.head, x.sub.trim(), x.cut, x.drop]; };
+          return {race: say(5, 1, {next_streak: 1}), legend: say(5, 1, {next_streak: 2, rank_after: 6}), keep: say(6, 2), lose: say(6, 5, {rank_after: 5}), admin: say(6, 18), drop: say(2, 19, {rank_after: 1}),
+            copper: say(0, 19), his: say(2, 10, {}, false), paused: S({competition: 'nfl', rank: 2, current: {available: 0}}, [], true)
+            , late: say(0, 0, {eligible: false, resolved: 1, position: null}, true, 4), time: say(0, 0, {eligible: false, resolved: 1, position: null}, true, 9)}; }""")
+        check(cases['race'][0] == 'Un mes más así y llegas a Leyenda CAM' and cases['race'][2] == 1, f'{t} diamante: {cases["race"]}')
+        check(cases['legend'][0] == 'Ahora mismo subes a Leyenda CAM', f'{t} diamante 2: {cases["legend"]}')
+        check(cases['keep'][0] == 'Conservas Leyenda CAM' and cases['keep'][2] == 2, f'{t} leyenda: {cases["keep"]}')
+        check(cases['lose'][0] == 'A 12 puntos de conservar Leyenda CAM' and 'vuelves a Diamante' in cases['lose'][1], f'{t} leyenda en riesgo: {cases["lose"]}')
+        # Un admin no baja: ni «volverías a Diamante» ni línea de descenso (se contradecían).
+        check(cases['admin'][0] == 'Sigues en Leyenda CAM' and 'Los admins no bajan de rango.' in cases['admin'][1] and 'Diamante' not in ' '.join(map(str, cases['admin'])), f'{t} admin: {cases["admin"]}')
+        check(cases['drop'][0] == 'A 12 puntos de seguir en Plata' and 'Bajan los 4 últimos.' in cases['drop'][1] and cases['drop'][3] == 16, f'{t} descenso: {cases["drop"]}')
+        check(cases['copper'][0] == 'A 60 puntos de subir a Bronce' and 'De Cobre no se baja.' in cases['copper'][1] and cases['copper'][3] == 0, f'{t} cobre: {cases["copper"]}')
+        check(cases['his'][1].startswith('Va 10.º de 20'), f'{t} ajeno: {cases["his"]}')
+        check(cases['paused']['head'] == 'Liga en pausa', f'{t} pausa: {cases["paused"]}')
+        # Con 4 partidos por jugar no se le piden 9.
+        check('empieza de cero' in cases['late'][0] and cases['time'][0] == 'Te faltan 9 partidos para entrar en la tabla', f'{t} sin tiempo: {cases["late"]} {cases["time"]}')
         check(not page.errors, f'{t}: errores {page.errors[:2]}')
 
 
@@ -298,9 +319,10 @@ def public(width, dark, tag):
         check(s['tabs'] == ['Resumen', 'Takes', 'Picks', 'Rangos', 'Grupo'], f'{t}: pestañas {s["tabs"]}')
         check(s['selected'] == 'aeProfileTabRanks' and s['ranksVisible'], f'{t}: ?tab=rangos abre {s["selected"]}')
         check('Su rango' in str(s['ladder'][0]) and 'Tu rango' not in str(s['ladder']), f'{t}: escalera {s["ladder"][0]}')
-        page.click('#camProfileRanks .cam-rk-pick-btn[data-competition="picks"]'); page.wait_for_timeout(600)
+        page.click('#camProfileRanks .cam-rg-tile[data-league="picks"]'); page.wait_for_timeout(600)
         s = page.evaluate(STATE)
-        check('Le persigue' in ' '.join(s['rivals']) or not s['rivals'], f'{t}: rivales {s["rivals"]}')
+        check(s['blocks'][:2] == ['Sus ligas', 'Meses anteriores'] and 'Entra' not in str(s['tiles']) and s['paper'][4] == '', f'{t}: {s["blocks"]} {s["tiles"]} {s["paper"]}')
+        check('Tú' not in str(s['rows']), f'{t}: filas {s["rows"]}')
         clean(page, t)
         page.click('#aeProfileTabOverview'); page.wait_for_timeout(400)
         s = page.evaluate(STATE)
@@ -313,7 +335,7 @@ def public(width, dark, tag):
         if page.locator('#camHeaderRank').is_visible():
             page.click('#camHeaderRank'); page.wait_for_timeout(1200)
             s = page.evaluate(STATE)
-            check(s['open'] and s['selected'] == 'aeProfileTabRanks' and s['heroName'] == 'Cobre', f'{t}: el escudo de la cabecera abre {s["selected"]}')
+            check(s['open'] and s['selected'] == 'aeProfileTabRanks' and s['blocks'][0] == 'Tus ligas', f'{t}: el escudo de la cabecera abre {s["selected"]}')
         check(not page.errors, f'{t}: errores {page.errors[:2]}')
 
 

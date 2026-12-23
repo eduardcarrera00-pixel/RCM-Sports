@@ -32,20 +32,6 @@ function emblem(rank,letter=''){
   mark.setAttribute('d',n===6?'m13 30-3-13 9 7 5-12 5 12 9-7-3 13Zm1 7h20':n===5?'m24 12 12 14-12 17-12-17Z':n===4?'m12 20 12-8 12 8-12 22Zm0 0h24':n===3?'m24 12 4 9 10 1-8 7 2 11-8-5-8 5 2-11-8-7 10-1Z':n===2?'m13 30 11-12 11 12m-22 8 11-12 11 12':n===1?'m13 25 11-12 11 12m-22 10 11-12 11 12':'m13 30 11-12 11 12');
   mark.setAttribute('class','cam-rank-symbol');svg.append(mark);box.append(svg);return box;
 }
-function meter(r){
-  const c=r.current;
-  if(!c||!Number(c.available))return null;
-  const ready=!!c.eligible,done=Math.max(0,Number(c.resolved)||0),need=Math.max(0,Number(c.required)||0);
-  const count=Math.max(1,Number(c.participants)||1),place=Math.max(1,Number(c.position)||count);
-  const fraction=ready?Math.max(0,1-(place-1)/count):need?Math.min(1,done/need):0;
-  const box=el('span',null,'cam-league-meter');
-  const label=ready?'Puesto #'+place+' de '+count+' · '+points(c.points)+' pts':
-    done+' / '+need+' resultados · faltan '+Math.max(0,need-done);
-  box.append(el('span',label,'cam-league-meter-label'));
-  const track=el('span',null,'cam-league-meter-track'),fill=el('span',null,'cam-league-meter-fill');
-  fill.style.width=Math.round(fraction*100)+'%';
-  track.append(fill);box.append(track);return box;
-}
 function award(item,provisional=false){
   const position=Number(item.position)||0;
   const b=el('span',null,'cam-top10-badge'+(provisional?' is-provisional':''));
@@ -77,20 +63,18 @@ function topRank(ranks){
    Perfil (11 nov 2026). Dos sitios:
    · Pestaña «Perfil» (#camProfileLeagues): solo el escudo y «Rango: Cobre»,
      con el enlace «¿Quieres entender el sistema de rangos?» que abre «Rangos».
-   · Pestaña «Rangos» (#camProfileRanks): rango actual y mejor rango, progreso
-     al siguiente rango, rango por modalidad, escalera, historial y cómo
-     funcionan. Todo sale de cam_league_profile (una llamada, caché de 60 s) y,
-     para el progreso y los rivales, de cam_league_board de la modalidad elegida
-     (también con caché de 60 s), solo con la pestaña «Rangos» abierta.
+   · Pestaña «Rangos» (#camProfileRanks): «Tus ligas» y «Meses anteriores» los
+     pinta cam-rangos-perfil.js (23 dic 2026) con cam_league_profile (una
+     llamada, caché de 60 s) y cam_league_board; al final, «¿Cómo se sube de
+     rango?» con la escalera y las reglas.
    Las reglas son las de supabase/migrations/20261108134701_cam_monthly_leagues.sql
    (cam_league_outcome y refresh_month) y los mínimos de cam_league_competitions.
    =========================================================================== */
-// cam_league_competitions.minimum (Picks: 5 desde el 22 dic 2026).
-const MINIMUM={picks:5,nfl:1,football:1};
-const SHORT={picks:'Picks',nfl:'NFL',football:'Fútbol'};
-const clamp01=x=>Math.max(0,Math.min(1,Number(x)||0));
-let profileId=null,profileTab='perfil',profileOwn=false,profileData=null,profileTicket=0,selected=null,progressTicket=0;
-const cache=new Map(),pending=new Map(),progressBoards=new Map();
+// Picks: 5 desde el 22 dic 2026. Quinielas: la mitad de los partidos ya jugados,
+// con un tope de 10 desde el 23 dic 2026 (antes, la mitad sin tope).
+const MINIMUM={picks:5,quinielas:10};
+let profileId=null,profileTab='perfil',profileOwn=false,profileData=null,profileTicket=0;
+const cache=new Map(),pending=new Map();
 async function profile(user,force=false){
   const hit=cache.get(user);
   if(!force&&hit&&Date.now()-hit.time<60000)return hit.data;
@@ -108,10 +92,8 @@ function resetProfile(){
   $('camProfileRank')?.replaceChildren();$('camProfileAwards')?.replaceChildren();
   const panel=$('camProfileLeagues');if(panel){panel.replaceChildren();panel.hidden=true;}
   $('camProfileRanks')?.replaceChildren();
-  progressBoards.clear();++progressTicket;
 }
-const rankOf=key=>profileData?.ranks?.find(r=>r.competition===key)||null;
-// Modalidad que se mira primero en el progreso: la del rango más alto; en
+// Modalidad que se mira primero en «Rangos»: la del rango más alto; en
 // empate, la que ya clasifica este mes o la que lleva más resultados.
 function featured(ranks){
   const order=Object.keys(COMPETITIONS);
@@ -120,11 +102,6 @@ function featured(ranks){
     ||(Number(b.current?.resolved)||0)-(Number(a.current?.resolved)||0)
     ||order.indexOf(a.competition)-order.indexOf(b.competition))[0]||null;
 }
-// TODO(Eduard): «provisional» no es una regla guardada en la base de datos. Aquí
-// significa que esa persona todavía no ha pasado ningún cierre mensual en esa
-// modalidad (no tiene fila en cam_league_members): su Cobre es el de partida y
-// se confirma en el primer cierre en el que tenga resultados. Confirmar.
-const isProvisional=r=>!r?.last_month;
 // Cabecera del perfil: el rango más alto tiñe el perfil; debajo del nombre, su
 // escudo y las insignias Top 10 del mes pasado (como hasta ahora).
 function paintIdentity(){
@@ -155,176 +132,15 @@ function paintLadder(top,loading=false){
   if(!top&&!loading)return;
   const text=!top?'Cargando rango…':lv===6?'Rango máximo':'Siguiente rango: '+LEVELS[lv+1];
   const head=el('span',null,'cam-fj-ladder-head');
-  head.append(el('span',text),el('span','Ver rangos ›','cam-fj-ladder-more'));
+  const inside=top&&profileTab==='rangos',more=inside?'Cómo subir ›':'Ver rangos ›';
+  head.append(el('span',text),el('span',more,'cam-fj-ladder-more'));
   const steps=el('span',null,'cam-fj-ladder-steps');
   LEVELS.forEach((_,i)=>{const e=emblem(i);e.classList.add(!top?'is-locked':i<lv?'is-reached':i===lv?'is-current':'is-locked');steps.append(e);});
   row.append(head,steps);
-  row.setAttribute('aria-label',top?'Rango: '+LEVELS[lv]+'. '+text+'. Ver rangos':text);
-  if(!row.dataset.bound){row.dataset.bound='1';row.addEventListener('click',openRanksTab);}
+  row.setAttribute('aria-label',top?'Rango: '+LEVELS[lv]+'. '+text+'. '+more.replace(' ›',''):text);
+  if(!row.dataset.bound){row.dataset.bound='1';row.addEventListener('click',()=>profileTab==='rangos'?showHow():openRanksTab());}
 }
 /* ---------- Pestaña «Rangos» ---------- */
-function section(cls,title,id){
-  const s=el('section',null,'cam-rk-block '+cls);
-  if(title){const h=el('h3',title,'cam-rk-title');h.id=id;s.setAttribute('aria-labelledby',id);s.append(h);}
-  return s;
-}
-function hero(){
-  const ranks=profileData.ranks,top=topRank(ranks),lv=level(top.rank);
-  const best=Math.max(lv,...ranks.map(r=>level(r.best_rank)));
-  const box=el('section',null,'cam-rk-block cam-rk-hero');box.dataset.rank=KEYS[lv];box.setAttribute('aria-labelledby','camRankHeroName');
-  const crest=el('div',null,'cam-rk-hero-crest');crest.append(emblem(lv));
-  const copy=el('div',null,'cam-rk-hero-copy');
-  copy.append(el('p','Rango actual','cam-rk-kicker'));
-  const name=el('h3',LEVELS[lv],'cam-rk-hero-name');name.id='camRankHeroName';copy.append(name);
-  copy.append(el('p','Mejor rango: '+LEVELS[best],'cam-rk-hero-best'));
-  if(ranks.every(isProvisional)){
-    const ready=ranks.some(r=>r.current?.eligible);
-    copy.append(el('p','Rango provisional · '+(ready?'Se confirma al cierre del mes':'Por clasificar'),'cam-rk-chip'+(ready?'':' is-pending')));
-  }
-  const earned=(profileData.awards||[]).filter(a=>a.active);
-  if(earned.length){const awards=el('div',null,'cam-rk-awards');awards.append(...earned.slice(0,3).map(a=>award(a)));copy.append(awards);}
-  box.append(crest,copy);return box;
-}
-// Qué falta para el siguiente rango, con las reglas de cam_league_outcome.
-function nextStep(r,board){
-  const lv=level(r.rank),c=r.current,own=profileOwn,rows=Array.isArray(board?.rows)?board.rows:[];
-  const say=(mine,theirs)=>own?mine:theirs;
-  const info={from:lv,to:lv<5?lv+1:lv===5?6:null,fraction:0,label:'',main:'',notes:[]};
-  const goal=lv<5?'Después, el 20 % mejor de los clasificados sube a '+LEVELS[lv+1]+' al cierre del mes.':
-    lv===5?'Para llegar a Leyenda CAM hacen falta dos meses seguidos en el 5 % mejor.':
-    'Para conservar Leyenda CAM hay que terminar el mes en el 10 % mejor.';
-  const available=c?Number(c.available):rows.length?Number(rows[0].available):NaN;
-  if(available===0){
-    info.label='Temporada en pausa';
-    info.main='Este mes todavía no hay resultados en '+r.label+'.';
-    info.notes.push('Los meses en pausa no cuentan: el rango no cambia.');
-    return info;
-  }
-  if(!c?.eligible){
-    const need=Number(c?.required)||Number(rows[0]?.required)||(r.competition==='picks'?MINIMUM.picks:0);
-    const done=Math.max(0,Number(c?.resolved)||0),left=Math.max(0,need-done);
-    if(need){
-      info.fraction=clamp01(done/need);
-      info.label=done+' / '+need+' resultados · faltan '+left;
-      info.main='Faltan '+left+(left===1?' resultado':' resultados')+' para clasificar este mes en '+r.label+'.';
-    }else{
-      info.label='Sin resultados este mes';
-      info.main=say('Juega la quiniela de este mes para empezar a clasificar.','Todavía no tiene resultados este mes en '+r.label+'.');
-    }
-    info.notes.push(goal);
-    if(c?.zone==='inactividad')info.notes.push(say('Ojo: si el mes cierra sin clasificar, bajas a ','Si el mes cierra sin clasificar, baja a ')+LEVELS[level(c.rank_after)]+' (dos meses seguidos sin clasificar).');
-    return info;
-  }
-  const total=Math.max(1,Number(c.participants)||1),pos=Math.max(1,Number(c.position)||total);
-  const share=lv<5?.2:lv===5?.05:.1,cut=Math.max(1,Math.ceil(total*share));
-  const cutText=cut===1?'el primer puesto':'los '+cut+' primeros';
-  const ranked=rows.filter(x=>x.eligible);
-  const atCut=ranked.find(x=>Number(x.position)===cut);
-  const gap=atCut?Math.max(0,Number(atCut.points||0)-Number(c.points||0)):0;
-  info.label='Puesto #'+pos+' de '+total+' · '+points(c.points)+' pts';
-  if(pos<=cut){
-    info.fraction=lv===5&&Number(c.next_streak)<2?.5:1;
-    if(lv<5)info.main=say('Si el mes cerrara hoy, subirías a ','Si el mes cerrara hoy, subiría a ')+LEVELS[lv+1]+'.';
-    else if(lv===5)info.main=Number(c.next_streak)>=2?say('Si el mes cerrara hoy, llegarías a Leyenda CAM.','Si el mes cerrara hoy, llegaría a Leyenda CAM.'):
-      say('Vas en el 5 % mejor: si repites el mes que viene, llegas a Leyenda CAM.','Va en el 5 % mejor: si repite el mes que viene, llega a Leyenda CAM.');
-    else info.main=say('Si el mes cerrara hoy, conservarías Leyenda CAM.','Si el mes cerrara hoy, conservaría Leyenda CAM.');
-    info.notes.push('Hay que seguir entre '+cutText+' hasta el cierre.');
-  }else{
-    const places=pos-cut;
-    info.fraction=total>cut?clamp01((total-pos)/(total-cut)):0;
-    if(lv===5)info.fraction/=2;
-    const target=lv<5?'la zona de ascenso':lv===5?'el 5 % mejor':'el 10 % mejor';
-    info.main='Faltan '+places+(places===1?' puesto':' puestos')+' para '+target+(gap?' ('+points(gap)+' pts)':'')+'.';
-    info.notes.push(lv<5?'Suben '+cutText+' (el 20 % mejor).':lv===5?goal:say('Si el mes cerrara hoy, volverías a Diamante.','Si el mes cerrara hoy, volvería a Diamante.'));
-  }
-  if(c.zone==='descenso'&&lv<6)info.notes.push(say('Ahora mismo estás en zona de descenso: si el mes cerrara hoy, bajarías a ','Ahora mismo está en zona de descenso: si el mes cerrara hoy, bajaría a ')+LEVELS[level(c.rank_after)]+'.');
-  return info;
-}
-function rivalList(target,me,rows){
-  const ranked=orderedEligible(rows),index=ranked.findIndex(r=>r.user_id===me.user_id);
-  if(!me.eligible||index<0)return;
-  const list=el('div',null,'cam-rival-list');
-  for(const [r,kind] of [[ranked[index-1],'Por alcanzar'],[ranked[index+1],'Le persigue']]){
-    if(!r)continue;
-    const delta=Math.max(0,Math.abs(Number(r.points||0)-Number(me.points||0)));
-    const b=btn('','cam-rival',()=>window.openAePublicProfile?.(r.user_id));
-    b.append(el('small',kind==='Le persigue'&&profileOwn?'Te persigue':kind),el('strong','@'+(r.username||'Aficionado')),
-      el('span','#'+r.position+' · '+points(r.points)+' pts'),
-      el('small',delta?'Diferencia: '+points(delta)+' pts':'Empate a puntos · decide el desempate'));
-    list.append(b);
-  }
-  if(!list.children.length)return;
-  target.append(el('h4','Rivales cercanos','cam-rk-subtitle'),list);
-}
-function paintProgress(){
-  const body=$('camRankProgressBody'),r=rankOf(selected);
-  if(!body||!r)return;
-  const board=progressBoards.get(r.competition)||null;
-  const info=nextStep(r,board);
-  for(const b of document.querySelectorAll('#camRankProgressPick button'))b.setAttribute('aria-pressed',String(b.dataset.competition===r.competition));
-  body.replaceChildren();body.dataset.rank=KEYS[info.from];
-  const track=el('div',null,'cam-rk-track');
-  const from=el('span',null,'cam-rk-track-end');from.dataset.rank=KEYS[info.from];from.append(emblem(info.from),el('span',LEVELS[info.from]));
-  const bar=el('span',null,'cam-rk-bar');
-  bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');
-  bar.setAttribute('aria-valuenow',String(Math.round(info.fraction*100)));
-  bar.setAttribute('aria-label',info.to===null?'Rango máximo · '+info.label:'Progreso hacia '+LEVELS[info.to]+' en '+r.label+' · '+info.label);
-  const fill=el('span',null,'cam-rk-bar-fill');fill.style.width=Math.round(info.fraction*100)+'%';bar.append(fill);
-  track.append(from,bar);
-  if(info.to!==null){const to=el('span',null,'cam-rk-track-end is-next');to.dataset.rank=KEYS[info.to];to.append(emblem(info.to),el('span',LEVELS[info.to]));track.append(to);}
-  else{const to=el('span',null,'cam-rk-track-end is-next is-top');to.append(el('span','Rango máximo'));track.append(to);}
-  body.append(track,el('p',info.label,'cam-rk-progress-label'),el('p',info.main,'cam-rk-progress-main'));
-  for(const note of info.notes)body.append(el('p',note,'cam-rk-progress-note'));
-  const me=Array.isArray(board?.rows)?board.rows.find(x=>x.user_id===profileId):null;
-  if(me)rivalList(body,me,board.rows);
-  const actions=el('div',null,'cam-rk-actions');
-  actions.append(btn('Ver clasificación mensual de '+r.label,'cam-league-link',()=>openBoard(r.competition)));
-  body.append(actions);
-}
-async function loadProgress(){
-  const comp=selected,user=profileId,ticket=++progressTicket;
-  if(!COMPETITIONS[comp]||profileTab!=='rangos'||progressBoards.has(comp))return;
-  try{
-    const data=await getBoard(comp);
-    if(ticket!==progressTicket||profileId!==user||selected!==comp||profileTab!=='rangos')return;
-    progressBoards.set(comp,data);paintProgress();
-  }catch{/* Sin clasificación: el progreso sigue con los datos del perfil. */}
-}
-function selectProgress(key){
-  if(!rankOf(key)||selected===key)return;
-  selected=key;paintProgress();void loadProgress();
-}
-function progressBlock(){
-  const s=section('cam-rk-progress','Progreso al siguiente rango','camRankProgressTitle');
-  const pick=el('div',null,'cam-rk-pick');pick.id='camRankProgressPick';pick.setAttribute('role','group');pick.setAttribute('aria-label','Modalidad');
-  for(const key of Object.keys(COMPETITIONS)){
-    if(!rankOf(key))continue;
-    const b=btn(SHORT[key],'cam-rk-pick-btn',()=>selectProgress(key));
-    b.dataset.competition=key;b.setAttribute('aria-label',COMPETITIONS[key]);b.setAttribute('aria-pressed',String(key===selected));
-    pick.append(b);
-  }
-  const body=el('div',null,'cam-rk-progress-body');body.id='camRankProgressBody';body.setAttribute('aria-live','polite');
-  s.append(pick,body);return s;
-}
-function modalities(){
-  const s=section('cam-rk-modes','Rango por modalidad','camRankModesTitle');
-  const cards=el('div',null,'cam-league-cards');
-  for(const key of Object.keys(COMPETITIONS)){
-    const r=rankOf(key);if(!r)continue;
-    const card=el('article',null,'cam-league-card');card.dataset.competition=key;card.dataset.rank=KEYS[level(r.rank)];
-    card.setAttribute('aria-label',r.label+': '+LEVELS[level(r.rank)]+'. '+stateText(r));
-    const progress=meter(r);
-    const copy=el('span',null,'cam-league-card-copy');copy.append(el('small',r.label),el('strong',LEVELS[level(r.rank)]));
-    // La barra ya dice «X / N resultados · faltan M»: sin repetirlo encima.
-    if(!(progress&&!r.current?.eligible))copy.append(el('span',stateText(r),'cam-league-state'));
-    copy.append(el('small','Mejor rango: '+LEVELS[level(r.best_rank)]));
-    card.append(emblem(r.rank),copy);
-    if(progress)card.append(progress);
-    if(r.current?.eligible&&r.current.position<=10)card.append(award(r.current,true));
-    cards.append(card);
-  }
-  s.append(cards);return s;
-}
 function ladderList(current=null,best=null){
   const list=el('ol',null,'cam-rk-ladder');
   LEVELS.forEach((name,i)=>{
@@ -339,31 +155,6 @@ function ladderList(current=null,best=null){
   });
   return list;
 }
-function ladderBlock(){
-  const ranks=profileData.ranks,top=topRank(ranks),lv=level(top.rank);
-  const best=Math.max(lv,...ranks.map(r=>level(r.best_rank)));
-  const s=el('details',null,'cam-league-history cam-rk-history cam-rk-ladder-block');
-  s.append(el('summary','Escalera de rangos'),ladderList(lv,best));return s;
-}
-function historyBlock(){
-  const log=el('details',null,'cam-league-history cam-rk-history');log.append(el('summary','Historial de rangos e insignias'));
-  const history=profileData.history||[];
-  if(!history.length)log.append(el('p','La primera temporada es '+month(profileData.ranks[0]?.starts_on)+'. Los logros quedarán aquí después del cierre mensual.'));
-  else{
-    const list=el('ul');
-    for(const h of history){
-      const before=level(h.rank_before),after=level(h.rank_after);
-      const outcome=after>before?'↑ Ascenso a ':after<before?'↓ Descenso a ':'';
-      const li=el('li');li.append(el('span',month(h.season_month)+' · '+COMPETITIONS[h.competition]),
-        el('strong',outcome+LEVELS[after]));
-      if(h.eligible&&h.position<=10)li.append(award(h));
-      else li.append(el('small',h.position?'Puesto #'+h.position:h.zone==='pausa'?'En pausa':'Participación insuficiente'));
-      list.append(li);
-    }
-    log.append(list);
-  }
-  return log;
-}
 /* «¿Cómo funcionan los rangos?»: textos sacados de cam_league_outcome,
    refresh_month, close_month, el cron cam-monthly-leagues (cada 15 min) y los
    mínimos de cam_league_competitions. */
@@ -373,21 +164,22 @@ const HOW=[
     'El rango es provisional hasta el primer cierre de mes en el que tienes resultados en esa modalidad. Desde ahí queda confirmado y solo cambia en cada cierre.']],
   ['¿Cuántos resultados hacen falta para clasificar?',[
     'Picks: '+MINIMUM.picks+' Picks resueltos en el mes, acertados o fallados. Los anulados no cuentan.',
-    'Quinielas: pronosticar al menos la mitad de los partidos ya terminados del mes (como mínimo '+MINIMUM.nfl+'). Como cada semana terminan más partidos, la cifra crece durante el mes.',
+    'Quinielas: '+MINIMUM.quinielas+' partidos en el mes. Los primeros días, mientras se han jugado menos de '+MINIMUM.quinielas*2+', basta con la mitad.',
     'Solo quien clasifica entra en la lucha por subir. La clasificación del mes se actualiza cada 15 minutos.']],
   ['¿Cómo se sube y se baja?',[
     'Picks: cada Pick vale 1; acertar suma lo que paga el momio (+213 suma 2.13 y −150 suma 0.67) y fallar resta 1. Quinielas: cada acierto suma 2 y fallar vale 0; el partido bonus de cada semana suma 5 más si aciertas lo que menos gente eligió, y el laurel NFL duplica el acierto. Anulados y empates NFL: 0.',
     'El mes cierra el día 1 a las 12:00 (hora de Toronto). Entre los clasificados, el 20 % mejor sube un rango y el 20 % de abajo baja uno; el resto se queda igual. Las plazas para subir se redondean hacia arriba y las de bajar, hacia abajo.',
     'En empate a puntos deciden los aciertos, el porcentaje de acierto y quién tuvo antes su primer resultado.',
     'Dos meses seguidos sin clasificar bajan un rango. Los meses sin partidos (en pausa) no cuentan. Nadie baja de Cobre.',
-    'Subiendo así se llega hasta Diamante. Leyenda CAM: desde Diamante, dos meses seguidos en el 5 % mejor. Para conservarla, termina cada mes en el 10 % mejor; si no, vuelves a Diamante.']],
+    'Subiendo así se llega hasta Diamante. Leyenda CAM: desde Diamante, dos meses seguidos en el 5 % mejor. Para conservarla, termina cada mes en el 10 % mejor; si no, vuelves a Diamante. Los admins de CAM Sports no bajan de rango.']],
   ['¿Qué significa «mejor rango»?',[
     'Es el rango más alto que has tenido en algún cierre de mes. No baja nunca, aunque tu rango actual baje. En el perfil se muestra el mejor de las tres modalidades.']],
   ['¿Y las insignias Top 10?',[
-    'Los 10 primeros clasificados del mes ganan una insignia con su puesto y el mes. Mientras el mes sigue abierto se ve «En zona Top 10», que es provisional. Las insignias quedan en el historial.']]
+    'Los 10 primeros clasificados del mes ganan una insignia con su puesto y el mes. Las insignias quedan en «Meses anteriores».']]
 ];
 function howItWorks(){
-  const s=section('cam-rk-how','¿Cómo funcionan los rangos?','camRankHowTitle');
+  const ranks=profileData.ranks,lv=level(topRank(ranks).rank),best=Math.max(lv,...ranks.map(r=>level(r.best_rank)));
+  const box=el('details',null,'cam-rg-how');box.id='camRangosHow';
   const list=el('div',null,'cam-rk-how-list');
   for(const [question,answers] of HOW){
     const d=el('details',null,'cam-rk-how-item');
@@ -396,14 +188,27 @@ function howItWorks(){
     for(const a of answers)body.append(el('p',a));
     d.append(body);list.append(d);
   }
-  s.append(list);return s;
+  box.append(el('summary','¿Cómo funcionan los rangos?'),ladderList(lv,best),list);return box;
+}
+// «Cómo subir ›», en la fila de escudos: baja a «El camino» o, en un perfil ajeno, a las reglas.
+function showHow(){
+  const box=document.querySelector('#camProfileRanks .cam-rg-way')||$('camRangosHow');if(!box)return;
+  if(box.id==='camRangosHow')box.open=true;
+  const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  try{box.scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});box.querySelector('summary,[aria-pressed="true"]')?.focus({preventScroll:true});}catch{}
 }
 function renderRanks(panel){
   const top=topRank(profileData.ranks);
-  if(!top){panel.replaceChildren(el('p','Los rangos no están disponibles ahora.','cam-league-status'));return;}
-  if(!rankOf(selected))selected=featured(profileData.ranks)?.competition||top.competition;
-  panel.replaceChildren(hero(),progressBlock(),modalities(),ladderBlock(),historyBlock(),howItWorks());
-  paintProgress();void loadProgress();
+  if(!top||!window.CamRangos){panel.replaceChildren(el('p','Los rangos no están disponibles ahora.','cam-league-status'));return;}
+  const open=Boolean($('camRangosHow')?.open),ranks=profileData.ranks;
+  // Quien no ha jugado nada empieza por la quiniela de la NFL, lo más rápido de probar.
+  const fresh=ranks.every(r=>!level(r.rank)&&!Number(r.current?.resolved))&&ranks.some(r=>r.competition==='nfl');
+  let host=panel.querySelector(':scope > .cam-rg');
+  if(!host){host=el('div',null,'cam-rg');panel.replaceChildren(host);}
+  host.nextElementSibling?.remove();
+  window.CamRangos.render(host,{data:profileData,own:profileOwn,user:profileId,name:ranks.find(r=>r.current?.username)?.current.username||'',
+    league:fresh?'nfl':featured(ranks)?.competition||top.competition,emblem,avatar,award,board:getBoard,open:openBoard});
+  const how=howItWorks();how.open=open;panel.append(how);
 }
 function render(){
   if(!profileData)return;
@@ -421,12 +226,12 @@ function loadingState(){
 }
 async function onProfile(event){
   const detail=event.detail||{};
-  if(!detail.userId){paintLadder(null);profileId=null;profileData=null;selected=null;++profileTicket;resetProfile();paintProfileFaces('none');return;}
+  if(!detail.userId){paintLadder(null);profileId=null;profileData=null;++profileTicket;resetProfile();paintProfileFaces('none');return;}
   profileTab=detail.tab||'perfil';profileOwn=Boolean(detail.own);
   if(profileId===detail.userId&&profileData){render();return;}
   // Mientras llega, la pestaña abierta no se repinta con «Cargando» otra vez.
   if(profileId===detail.userId&&pending.has(detail.userId)){loadingState();return;}
-  const user=detail.userId,ticket=++profileTicket;paintLadder(null,true);profileId=user;profileData=null;selected=null;resetProfile();
+  const user=detail.userId,ticket=++profileTicket;paintLadder(null,true);profileId=user;profileData=null;resetProfile();
   // El escudo sale ya si esa persona se vio antes en una lista; si no, neutro hasta que llega.
   const seen=identityCache.get(user);paintProfileFaces(seen?levelOf(seen):null);
   if(!$('camProfileLeagues'))return;
@@ -827,12 +632,12 @@ function init(){
     mountEntry(host,comp);
   }
   document.addEventListener('cam:profile-view',onProfile);
-  document.addEventListener('ae:picks-updated',()=>{cache.clear();identityCache.clear();boardCache.clear();formCache.clear();progressBoards.clear();});
+  document.addEventListener('ae:picks-updated',()=>{cache.clear();identityCache.clear();boardCache.clear();formCache.clear();});
   // Fotos que se pintaron antes de que llegara este archivo (con su inicial): pasan a escudo.
   for(const n of document.querySelectorAll('[data-rank-face]:not(.cam-rank-avatar)'))avatar(n,n.dataset.rankFace);
   if(!$('camProfileAvatar')?.classList.contains('cam-rank-avatar'))paintProfileFaces('none');
 }
-window.CamLeagues=Object.freeze({markAuthor,mountEntry,open:openBoard,emblem,avatar,setLetter,award,levels:LEVELS,stateText,topRank,syncHeader,nextStep});
+window.CamLeagues=Object.freeze({markAuthor,mountEntry,open:openBoard,emblem,avatar,setLetter,award,levels:LEVELS,stateText,topRank,syncHeader});
 // This script follows the profile markup. Bind before the profile's own
 // DOMContentLoaded listener: an already-resolved session can emit its view event
 // in a microtask between DOMContentLoaded listeners on a direct profile URL.
