@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
   let requests=0;
   window.db={auth:{getUser:async()=>({data:{user:null}}),onAuthStateChange(){}},rpc:async()=>({data:[],error:null}),from(table){
    const filters={};
-   const q={select(columns){filters.history=columns?.includes('decimal_odds');return q;},order(k,v){if(k==='decimal_odds')filters.direction=v.ascending?1:-1;return q;},limit(){return q;},range(){return q;},or(){return q;},eq(k,v){filters[k]=v;return q;},in(k,v){filters[k]=v;return q;},gte(k,v){if(k==='american_odds')filters.min=v;return q;},lte(){return q;},gt(){return q;},lt(k,v){if(k==='decimal_odds')filters.max=v;return q;},
+   const q={select(columns){filters.history=/decimal_odds|^id,event_date,outcome$/.test(columns||'');return q;},order(k,v){if(k==='decimal_odds')filters.direction=v.ascending?1:-1;return q;},limit(){return q;},range(){return q;},or(){return q;},eq(k,v){filters[k]=v;return q;},in(k,v){filters[k]=v;return q;},gte(k,v){if(k==='american_odds')filters.min=v;return q;},lte(){return q;},gt(){return q;},is(){return q;},lt(k,v){if(k==='decimal_odds')filters.max=v;return q;},
     async then(resolve,reject){
      const history=table==='ae_pick_feed'&&filters.history;
      if(history){
@@ -52,14 +52,15 @@ const server=http.createServer((req,res)=>{
  await page.waitForSelector('#cpSettleHistory .cam-hist-row');
  for(const admin of [false,true]){
   await page.evaluate(async admin=>{window.currentAdmin=admin?{id:'editor'}:null;await Promise.all(Array.from({length:12},()=>window.updateAePicksAdmin()));},admin);
-  // Historial por días (22 dic 2026): seis filas y «Ver los 20» despliega el día entero.
-  if(await page.locator('#cpSettleHistory .cam-hist-more').innerText()==='Ver los 20'){
+  // Más claro (23 dic 2026): acertaron y fallaron por separado, tres de cada y «Ver los 10…».
+  if(!admin){
    assert.equal(await page.locator('#cpSettleHistory .cam-hist-row').count(),6);
-   await page.locator('#cpSettleHistory .cam-hist-more').click();
+   assert.deepEqual(await page.locator('#cpSettleHistory .cam-hist-more').allInnerTexts(),['Ver los 10 aciertos','Ver los 10 fallos']);
+   for(const i of [0,1])await page.locator('#cpSettleHistory .cam-hist-more').nth(i).click();
   }
   assert.equal(await page.locator('#cpSettleHistory .cam-hist-row').count(),20);
   assert.equal(await page.locator('#cpSettleHistory .cam-hist-day').count(),1);
-  assert.equal(await page.locator('#cpSettleHistory .cam-hist-tally').innerText().then(t=>t.replace(/\s+/g,' ')),'10 aciertos 10 fallos');
+  assert.equal(await page.locator('#cpSettleHistory .cam-hist-tally').innerText(),'Acertaron 10 de 20');
   for(const width of [360,390,640,768,910,911,1366])for(const dark of [false,true]){
    await page.setViewportSize({width,height:1000});await page.evaluate(dark=>document.documentElement.classList.toggle('dark',dark),dark);
    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -70,10 +71,10 @@ const server=http.createServer((req,res)=>{
    });
    assert.deepEqual(layout,{separate:true,afterPlates:true,beforeChefs:true,fits:true,noOverflow:true},JSON.stringify({width,dark,admin,layout}));
    const grid=await page.evaluate(()=>{
-    const list=document.querySelector('#cpSettleHistory .cam-hist-list'),rows=[...list.querySelectorAll('.cam-hist-row')];
+    const list=document.querySelector('#cpSettleHistory .cam-hist-groups'),rows=[...list.querySelectorAll('.cam-hist-row')];
     const boxes=rows.map(row=>row.getBoundingClientRect());
     const separate=boxes.every((a,i)=>boxes.every((b,j)=>j<=i||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));
-    const controls=[...document.querySelectorAll('#cpSettleHistory [data-field]')].map(b=>b.getBoundingClientRect().height);
+    const controls=[...document.querySelectorAll('#cpSettleHistory button')].map(b=>b.getBoundingClientRect().height);
     return {columns:new Set(boxes.map(b=>Math.round(b.left))).size,ownScroll:list.scrollHeight>list.clientHeight+2,hasLinks:rows.every(row=>row.querySelector('a').href.includes('pick=')),hasOdds:rows.every(row=>{const i=Number(row.dataset.pickId.slice(-2))-1;return row.querySelector('.cam-hist-odds').textContent===(i%2?'−'+(100+i):'+'+(200+i));}),noOverflow:list.scrollWidth<=list.clientWidth+1,separate,touch:Math.min(...controls)>=44};
    });
    assert.deepEqual(grid,{columns:width<900?1:2,ownScroll:false,hasLinks:true,hasOdds:true,noOverflow:true,separate:true,touch:true},JSON.stringify({width,dark,admin,grid}));
@@ -94,7 +95,7 @@ const server=http.createServer((req,res)=>{
   }
  }
  await page.setViewportSize({width:360,height:800});
- for(const [label,outcome,first,last] of [['Mejores acertados','won','+218','+200'],['Fallos menos probables','lost','−119','−101']]){
+ for(const [label,outcome,first,last] of [['Grandes aciertos','won','+218','+200'],['Grandes fallos','lost','−119','−101']]){
   await page.getByRole('button',{name:label,exact:true}).click();
   await page.waitForSelector('#cpSettleHistory[aria-busy="false"] .cam-hist-chance');
   const entries=await page.locator('#cpSettleHistory .cam-hist-row').evaluateAll(rows=>rows.map(r=>[r.dataset.outcome,r.querySelector('.cam-hist-odds').firstChild.data]));
@@ -104,6 +105,6 @@ const server=http.createServer((req,res)=>{
   await page.locator('#cpSettleHistorySection').screenshot({path:path.join(qa,'history-'+outcome+'.png')});
  }
  assert.deepEqual(errors,[]);
- console.log('PASS: twenty deduplicated history rows by day, no inner scroll, 1–2 columns, linked Picks, 44px filters, no overflow at 360–1366px in day/night. QA: '+qa);
+ console.log('PASS: twenty deduplicated history rows, hits and misses apart, no inner scroll, 1–2 columns, linked Picks, 44px filters, no overflow at 360–1366px in day/night. QA: '+qa);
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

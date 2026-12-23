@@ -39,6 +39,25 @@ Pedido de Eduard. Lienzo: «CAM Sports · Sección Takes». Sustituye el aspecto
 - La ventana de conversación, con su marcador sellado, no cambia.
 - Pruebas: `python3 -B tests/takes-vitrina.py`, `tests/takes-oraculo.py` y `tests/takes-deslizar.py`.
 
+### Picks › Historial más claro · 23 dic 2026
+
+Pedido de Eduard: «No me convence la zona de historial, haz que sea más claro».
+
+- **Una línea por jornada**, con fecha, «Acertaron 8 de 24» y una barra verde / teja. La última
+  sale abierta (banda azul con filete); las demás se abren al tocarlas. Siete, y «Ver días
+  anteriores».
+- **Dentro, dos grupos:** «Acertaron» y «Fallaron», con su número; tres Picks de cada uno y «Ver
+  los N». En el ordenador, uno al lado del otro. Si un grupo está vacío, se dice.
+- **Cada Pick:** quién y momio arriba; debajo, qué dijo y cómo quedó el partido, con el ganador en
+  negrita. En una combinada, cada selección en su línea con su ✓ o ✕: se ve cuál la rompió. Si el
+  marcador no permite saberlo, la marca es neutra.
+- **Pestañas:** Por día · Grandes aciertos (pagaban +200 o más) · Grandes fallos (favoritos que
+  fallaron). La probabilidad se escribe entera: «Tenía 13 % de probabilidad».
+- Título: «Historial de Picks».
+
+Estilos en `assets/cam-picks-historial.css`. Pruebas: `tests/pick-history-ui.mjs`,
+`tests/pick-history-browser.cjs` y `tests/picks-unificado.py`.
+
 ### Picks unificado: las tres pestañas con el boleto · 22 dic 2026
 
 Pedido de Eduard: Picks, Chefs e Historial como Inicio y Hoy. Mismas reglas que «Inicio
@@ -56,7 +75,7 @@ leer y papel crema solo donde te toca a ti; colores planos, Playfair e Inter.
 - **Chefs y quinielas** (`cam-chefs-liga.css`, compartida): en la banda, el periodo a la izquierda
   y Mejores / Peores a la derecha; «Liga CAM ›» junto al título; tu puesto, en el papel. El
   Olimpo, sin rayos ni nubes: la columna elegida es dorada, como en el templo.
-- **Historial:** un boleto por día con sus aciertos y fallos en la banda. El Pick histórico no
+- **Historial:** un boleto por día (ver «Historial más claro», 23 dic). El Pick histórico no
   lleva papel, porque ya terminó.
 - «Más recientes primero» no se escribe: la frase del orden solo sale en Arriesgados y Seguros.
 - Las ventanas (preparar un Pick, la receta del Chef, Liga CAM) no cambian.

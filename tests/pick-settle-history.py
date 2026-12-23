@@ -40,7 +40,7 @@ with sync_playwright() as p:
         settle = page.inner_text('#cpSettleList')
         assert 'Pick raro' in settle and 'Santos vs Pumas' not in settle and 'Pick nuevo' not in settle
         assert '2 Picks en espera' in settle
-    assert 'América gana' in hist and '1 acierto' in hist and '1 fallo' in hist, hist
+    assert 'América gana' in hist and 'Acertaron 1 de 2' in hist and 'Fallaron' in hist, hist
     assert 'Verificado automáticamente' not in hist
     assert not [e for e in errors if 'community' in e.lower() or 'settle' in e.lower()], errors
     print('OK', errors[:3]); br.close()

@@ -30,7 +30,7 @@ LOOK = """() => {
   const behind = n => { for (; n; n = n.parentElement) { const c = rgb(css(n, 'backgroundColor')); if (c.length < 4 || c[3] > .5) return css(n, 'backgroundColor'); } return 'rgb(255, 255, 255)'; };
   const ratio = n => { const a = lum(css(n, 'color')), b = lum(behind(n)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
   const texts = all('*').filter(n => !(n instanceof SVGElement) && [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && parseFloat(css(n, 'fontSize')) > 0 && !n.closest('[aria-hidden="true"]:not(.cam-cl-row > *)') && !n.closest('[inert]') && css(n, 'clip') === 'auto');
-  const bands = all('.cam-pick-sample-head, .ae-picks-rail-heading, .cam-pk-head, .cam-cl-band, .cam-hist-day-head, .cam-historic-byline, .ae-picks-feature-label');
+  const bands = all('.cam-pick-sample-head, .ae-picks-rail-heading, .cam-pk-head, .cam-cl-band, .cam-hist-day[data-open] > .cam-hist-day-head, .cam-historic-byline, .ae-picks-feature-label');
   const tickets = all('.cam-pick-sample, .ae-chef-board, .cp-card.cam-pk, .cam-cl-ticket, .cam-hist-day, .cam-historic-record, #picksFeatured');
   const papers = all('.cam-pick-sample-cta, .cam-pk-actions, .cam-cl-me, .ae-picks-heading-cta-row');
   return {
@@ -50,7 +50,7 @@ LOOK = """() => {
   };
 }"""
 PARTS = {'picks': ['cocina', 'editor', 'platos', 'chef', 'feed'], 'chefs': ['tabla', 'grupos'], 'historial': ['dias', 'historico']}
-HEADS = {'picks': ['Cocina tu Pick', 'Platos de la semana', 'Últimos Picks'], 'chefs': ['Clasificación de Chefs', 'El Olimpo'], 'historial': ['Historial de recetas', 'Pick histórico']}
+HEADS = {'picks': ['Cocina tu Pick', 'Platos de la semana', 'Últimos Picks'], 'chefs': ['Clasificación de Chefs', 'El Olimpo'], 'historial': ['Historial de Picks', 'Pick histórico']}
 
 for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366, True), (1366, False)):
     phone, seen = width < 761, set()

@@ -1112,33 +1112,64 @@ async function loadSettlement(){
 }
 function shiftDay(day,days){return new Date(Date.parse(day+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);}
 let settleHistoryRequest=0;
-// Recientes agrupa aciertos y fallos por día. Los destacados usan el momio
-// total que se muestra en la ficha, también para las combinadas.
+// «Por día» enseña cada jornada en una línea (acertaron N de N) y abre la última;
+// dentro van juntos los que acertaron y los que fallaron. Los grandes aciertos y
+// fallos usan el momio total que se muestra en la ficha, también en las combinadas.
 const HISTORY_HIGH_ODDS=200;
-const HISTORY_PAGE=60,HISTORY_DAY_ROWS=6,HISTORY_ODDS_ROWS=20;
-const historyState={filter:'todos',view:'dias',rows:[],before:null,more:false,open:new Set(),size:HISTORY_ODDS_ROWS};
+const HISTORY_INDEX=1000,HISTORY_DAYS=7,HISTORY_GROUP_ROWS=3,HISTORY_ODDS_ROWS=20;
+const historyFresh=()=>({index:null,full:false,days:HISTORY_DAYS,open:null,touched:false,fresh:false,rows:new Map(),expanded:new Set(),size:HISTORY_ODDS_ROWS,more:false});
+const historyState={filter:'todos',view:'dias',...historyFresh()};
 const historyLabels={won:'Acertado',lost:'Fallado'};
-const historyMarks={won:'M5 12.5l4.5 4.5L19 7.5',lost:'M7 7l10 10M17 7L7 17'};
+const historyMarks={won:'M5 12.5l4.5 4.5L19 7.5',lost:'M7 7l10 10M17 7L7 17',none:'M7 12h10'};
 function historyMark(outcome){
- const mark=el('span',null,'cam-hist-mark');
- mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+historyMarks[outcome]+'"/></svg>';
+ const mark=el('span',null,'cam-hist-mark'),key=historyMarks[outcome]?outcome:'none';mark.dataset.outcome=key;
+ mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+historyMarks[key]+'"/></svg>';
  return mark;
 }
 // «Tampa Bay Buccaneers» → «Buccaneers»: el apodo basta en la NFL; en fútbol, el nombre entero.
 const historyTeam=(name,sport)=>sport==='NFL'?String(name).trim().split(/\s+/).pop():String(name).trim();
 function historyScore(leg,scores){
- const game=scores.get(String(leg.source_game_id||''));
+ const line=el('span',null,'cam-hist-score'),game=scores.get(String(leg.source_game_id||''));
  // Local y visitante salen del partido oficial: algunos Picks los escribieron al revés.
- if(game)return historyTeam(game.home.name,leg.sport)+' '+game.home_score+'–'+game.away_score+' '+historyTeam(game.away.name,leg.sport);
- return String(leg.event||'').split(/\s+vs?\.?\s+/i).map(team=>historyTeam(team,leg.sport)).join(' vs. ');
+ if(game){
+  const home=Number(game.home_score),away=Number(game.away_score);
+  line.append(el('span',historyTeam(game.home.name,leg.sport),home>away?'is-winner':''),' ',el('span',home+'–'+away,'cam-hist-goals'),' ',el('span',historyTeam(game.away.name,leg.sport),away>home?'is-winner':''));
+ }else line.textContent=String(leg.event||'').split(/\s+vs?\.?\s+/i).map(team=>historyTeam(team,leg.sport)).join(' vs. ');
+ return line;
 }
-// «Gana Hull City» siempre igual (el lector también escribe «Hull City gana»);
-// en una combinada basta el equipo: «Saints + Panthers».
-function historyChoice(leg,short){
- const {choice,market}=pickSelectionDisplay(splitPickSelections(leg.selection)[0]||leg.selection||'',leg.sport);
+// «Gana Hull City» siempre igual (el lector también escribe «Hull City gana»).
+function historyChoice(selection,sport){
+ const {choice,market}=pickSelectionDisplay(selection,sport);
  const winner=/^Gana\s+(.+)$/i.exec(choice)||/^(.+?)\s+gana$/i.exec(choice);
- if(winner)return short?historyTeam(winner[1],leg.sport):'Gana '+winner[1];
- return short?choice:[choice,market].filter(Boolean).join(' · ');
+ if(winner)return 'Gana '+winner[1];
+ return [choice.replace(/\s+puntos totales del partido$/i,' puntos en total'),market].filter(Boolean).join(' · ');
+}
+// En una combinada fallada, qué selección la rompió: sale del marcador oficial. Si no
+// se puede saber con seguridad, se queda sin marca de acierto ni de fallo.
+function historyLegOutcome(selection,sport,game){
+ if(!game)return null;
+ const home=Number(game.home_score),away=Number(game.away_score),plain=value=>String(value).trim().toLocaleLowerCase('es');
+ const side=name=>plain(name)===plain(game.home.name)?home-away:plain(name)===plain(game.away.name)?away-home:null;
+ const verdict=margin=>margin==null||!Number.isFinite(margin)||margin===0?null:margin>0?'won':'lost';
+ const total=/^(más|menos) de (\d+(?:[.,]\d+)?) (?:puntos|goles)/i.exec(selection);
+ if(total){const rest=home+away-Number(total[2].replace(',','.'));return verdict(/^más/i.test(total[1])?rest:-rest);}
+ const spread=/^(.+?)\s([+−-]\d+(?:[.,]\d+)?)$/.exec(selection);
+ if(spread){const margin=side(spread[1]);return margin==null?null:verdict(margin+Number(spread[2].replace('−','-').replace(',','.')));}
+ const {choice}=pickSelectionDisplay(selection,sport);
+ if(/^empate$/i.test(choice))return home===away?'won':'lost';
+ const winner=/^Gana\s+(.+)$/i.exec(choice)||/^(.+?)\s+gana$/i.exec(choice),margin=winner?side(winner[1]):null;
+ return margin==null?null:margin>0?'won':'lost';
+}
+function historyLines(p){
+ const lines=[];
+ for(const leg of Array.isArray(p.legs)?p.legs:[]){
+  const selections=splitPickSelections(leg.selection);
+  (selections.length?selections:['']).forEach((selection,i,all)=>lines.push({leg,selection,score:i===all.length-1}));
+ }
+ for(const line of lines)line.outcome=p.outcome==='won'||lines.length===1?p.outcome:historyLegOutcome(line.selection,line.leg.sport,p.scores.get(String(line.leg.source_game_id||'')));
+ // Una combinada fallada no puede tener todo acertado: si sale así, no se afirma nada.
+ if(lines.length>1&&p.outcome==='lost'&&lines.every(line=>line.outcome==='won'))for(const line of lines)line.outcome=null;
+ return lines;
 }
 async function historyScores(rows){
  const ids={nfl:new Set(),futbol:new Set()};
@@ -1148,60 +1179,83 @@ async function historyScores(rows){
  return new Map(games.filter(g=>g.home_score!=null&&g.away_score!=null&&g.home?.name&&g.away?.name).map(g=>[String(g.id),g]));
 }
 function historyRow(p,byOdds=false){
- const legs=Array.isArray(p.legs)?p.legs:[],combo=legs.length>1,author='@'+String(p.author||'Aficionado').replace(/^@+/,'');
- const choice=legs.length?legs.map(leg=>historyChoice(leg,combo)).filter(Boolean).join(' + '):'';
- const title=choice||p.title||'Ver pronóstico';
- const games=[...new Set(legs.map(leg=>historyScore(leg,p.scores)).filter(Boolean))],result=games.join(' · ');
- const scores=el('span',null,'cam-hist-result');
- for(const game of games)scores.append(el('span',game));
- const odds=momioText(p.american_odds);
+ const lines=historyLines(p),author='@'+String(p.author||'Aficionado').replace(/^@+/,''),odds=momioText(p.american_odds);
  const li=el('li',null,'cam-hist-row');li.dataset.outcome=p.outcome;li.dataset.pickId=p.id;
  const entry=el('a',null,'cam-hist-link');entry.href=link(p.id);
- entry.setAttribute('aria-label',historyLabels[p.outcome]+'. '+title+'. '+result+'. '+author+', momio '+odds+'. Abrir Pick');
  entry.addEventListener('click',event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
   event.preventDefault();open(p.id);
  });
- const body=el('span',null,'cam-hist-body');
- body.append(el('span',author+(byOdds?' · '+historyDate(p.event_date).replace(' ','\u00a0'):combo?' · Combinada de '+legs.length:''),'cam-hist-author'),el('span',title,'cam-hist-choice'),scores);
- const price=el('span',odds,'cam-hist-odds');
- // Probabilidad que da el momio: 1 ÷ momio decimal.
- if(byOdds&&Number(p.decimal_odds)>1){
-  const chance=el('small',Math.round(100/Number(p.decimal_odds))+' %','cam-hist-chance');
-  chance.title='Probabilidad de acierto según el momio';
-  entry.setAttribute('aria-label',entry.getAttribute('aria-label')+'. '+chance.title+': '+chance.textContent);
-  price.append(chance);
+ const who=el('span',null,'cam-hist-author'),note=byOdds?historyDate(p.event_date).replace(' ','\u00a0'):lines.length>1?'combinada de '+lines.length:'';
+ who.append(el('b',author));if(note)who.append(' · '+note);
+ const body=el('span',null,'cam-hist-lines'),spoken=[];
+ for(const {leg,selection,outcome,score} of lines.length?lines:[{leg:{},selection:'',outcome:p.outcome,score:false}]){
+  const line=el('span',null,'cam-hist-line'),text=el('span',null,'cam-hist-text');
+  const choice=historyChoice(selection,leg.sport)||p.title||'Ver pronóstico';
+  text.append(el('span',choice,'cam-hist-choice'));
+  if(score)text.append(historyScore(leg,p.scores));
+  line.append(historyMark(outcome),text);body.append(line);
+  spoken.push([choice,score?text.lastChild.textContent:'',lines.length>1&&outcome?historyLabels[outcome].toLowerCase():''].filter(Boolean).join(', '));
  }
- entry.append(historyMark(p.outcome),body,price);
+ let label=historyLabels[p.outcome]+'. '+spoken.join('. ')+'. '+author+', momio '+odds;
+ entry.append(who,el('span',odds,'cam-hist-odds'),body);
+ // Probabilidad que daba el momio: 1 ÷ momio decimal.
+ if(byOdds&&Number(p.decimal_odds)>1){
+  const chance=el('span','Tenía '+Math.round(100/Number(p.decimal_odds))+' % de probabilidad','cam-hist-chance');
+  label+='. '+chance.textContent;entry.append(chance);
+ }
+ entry.setAttribute('aria-label',label+'. Abrir Pick');
  li.append(entry);return li;
 }
 const historyDate=day=>day?new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{day:'numeric',month:'short',timeZone:'UTC'}).replace('.',''):'Sin fecha';
-function historyTally(hits,misses){
- const tally=el('p',null,'cam-hist-tally');
- if(hits!=null)tally.append(el('span',hits+(hits===1?' acierto':' aciertos'),'is-won'));
- if(misses!=null)tally.append(el('span',misses+(misses===1?' fallo':' fallos'),'is-lost'));
- return tally;
-}
-function historyDay(day,rows){
- const count=outcome=>rows.filter(p=>p.outcome===outcome).length,hits=count('won'),misses=count('lost');
- // Aciertos primero (el momio más alto arriba) y luego los fallos; el recuento enseña ambos.
- const rank={won:0,lost:1};
- const sorted=[...rows].sort((a,b)=>rank[a.outcome]-rank[b.outcome]||Number(b.american_odds)-Number(a.american_odds));
- const box=el('section',null,'cam-hist-day');box.dataset.day=day;
- const text=day?new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).replace(',',''):'Sin fecha';
- const head=el('header',null,'cam-hist-day-head');
- head.append(el('h4',text.charAt(0).toUpperCase()+text.slice(1)));
- if(hits+misses)head.append(historyTally(hits,misses));
- const list=el('ol',null,'cam-hist-list');
- const long=sorted.length>HISTORY_DAY_ROWS+1,isOpen=()=>!long||historyState.open.has(day);
- const paint=()=>list.replaceChildren(...(isOpen()?sorted:sorted.slice(0,HISTORY_DAY_ROWS)).map(p=>historyRow(p)));
- paint();box.append(head,list);
+const historyMine=()=>historyState.filter==='mios';
+// Los que acertaron o los que fallaron ese día, el momio más alto arriba.
+function historyGroup(day,outcome,rows){
+ const state=historyState,hits=outcome==='won',key=day+'|'+outcome;
+ const list=rows.filter(p=>p.outcome===outcome).sort((a,b)=>Number(b.american_odds)-Number(a.american_odds));
+ const box=el('section',null,'cam-hist-group');box.dataset.outcome=outcome;
+ const head=el('header',null,'cam-hist-group-head'),title=el('h5');
+ title.append(historyMark(outcome),el('span',historyMine()?hits?'Acertaste':'Fallaste':hits?'Acertaron':'Fallaron'),el('span',String(list.length),'cam-hist-count'));
+ head.append(title);box.append(head);
+ if(!list.length){box.append(el('p',historyMine()?hits?'Ese día no acertaste ninguno.':'Ese día no fallaste ninguno.':hits?'Ese día no acertó nadie.':'Ese día no falló nadie.','cam-hist-none'));return box;}
+ head.append(el('span','Momio','cam-hist-col'));
+ const items=el('ol',null,'cam-hist-list'),long=list.length>HISTORY_GROUP_ROWS+1,isOpen=()=>!long||state.expanded.has(key);
+ const paint=()=>items.replaceChildren(...(isOpen()?list:list.slice(0,HISTORY_GROUP_ROWS)).map(p=>historyRow(p)));
+ paint();box.append(items);
  if(long){
-  const more=button('',()=>{historyState.open[isOpen()?'delete':'add'](day);paint();label();});
-  const label=()=>{more.textContent=isOpen()?'Ver menos':'Ver los '+sorted.length;more.setAttribute('aria-expanded',String(isOpen()));};
+  const more=button('',()=>{state.expanded[isOpen()?'delete':'add'](key);paint();label();});
+  const label=()=>{more.textContent=isOpen()?'Ver menos':'Ver los '+list.length+(hits?' aciertos':' fallos');more.setAttribute('aria-expanded',String(isOpen()));};
   more.className='cam-hist-more';label();box.append(more);
  }
  return box;
+}
+function historyDay({day,won,lost}){
+ const state=historyState,isOpen=state.open.has(day),rows=state.rows.get(day),total=won+lost;
+ const box=el('section',null,'cam-hist-day');box.dataset.day=day;if(isOpen)box.dataset.open='';
+ const text=day?new Date(day+'T12:00:00Z').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).replace(',',''):'Sin fecha';
+ const head=el('h4',null,'cam-hist-day-head'),toggle=button('',()=>void historyToggle(box,{day,won,lost})),name=el('span',null,'cam-hist-day-name');
+ toggle.className='cam-hist-toggle';toggle.setAttribute('aria-expanded',String(isOpen));
+ name.append(el('span',text.charAt(0).toUpperCase()+text.slice(1)),el('span',(historyMine()?'Acertaste ':'Acertaron ')+won+' de '+total,'cam-hist-tally'));
+ const bar=el('span',null,'cam-hist-bar');bar.setAttribute('aria-hidden','true');bar.style.setProperty('--won',Math.round(100*won/total)+'%');
+ const arrow=el('span',null,'cam-hist-arrow');arrow.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+ toggle.append(name,bar,arrow);head.append(toggle);box.append(head);
+ if(isOpen){
+  const groups=el('div',null,'cam-hist-groups');
+  if(rows)groups.append(historyGroup(day,'won',rows),historyGroup(day,'lost',rows));
+  else groups.append(el('p','Cargando…','cam-hist-none'));
+  box.append(groups);
+ }
+ return box;
+}
+async function historyToggle(box,entry){
+ const state=historyState,{day}=entry;state.touched=true;
+ const swap=()=>{if(!box.isConnected)return;const next=historyDay(entry);box.replaceWith(next);box=next;next.querySelector('.cam-hist-toggle').focus({preventScroll:true});};
+ if(state.open.has(day)){state.open.delete(day);swap();return;}
+ state.open.add(day);swap();
+ if(state.rows.has(day))return;
+ const days=state.rows;
+ try{const rows=await historyDayRows(day);if(state.rows!==days)return;days.set(day,rows);if(state.open.has(day))swap();}
+ catch(error){if(state.rows===days&&box.isConnected){state.open.delete(day);swap();box.append(el('p','No pudimos abrir ese día. '+message(error),'cam-hist-none'));}}
 }
 function historyControls(area){
  // Los botones se quedan en su sitio; solo cambian los resultados de debajo.
@@ -1214,7 +1268,7 @@ function historyControls(area){
    for(const [key,text] of options){
     const control=button(text,()=>{
      if(state[field]===key)return;
-     state[field]=key;state.rows=[];state.open.clear();state.size=HISTORY_ODDS_ROWS;
+     state[field]=key;Object.assign(state,historyFresh());
      area.classList.add('is-switching');void loadSettleHistory();
     });
     control.className=field==='view'?'cam-hist-view':'cam-hist-chip';control.dataset.field=field;control.dataset.key=key;bar.append(control);
@@ -1226,7 +1280,7 @@ function historyControls(area){
   results=el('div',null,'cam-hist-results');
   area.replaceChildren(
    group('cam-hist-filters','Filtrar por deporte','filter',sports),
-   group('cam-hist-views','Filtrar por resultado','view',[['dias','Recientes'],['won','Mejores acertados'],['lost','Fallos menos probables']]),
+   group('cam-hist-views','Filtrar por resultado','view',[['dias','Por día'],['won','Grandes aciertos'],['lost','Grandes fallos']]),
    results);
  }
  for(const control of area.querySelectorAll('[data-field]'))control.setAttribute('aria-pressed',String(state[control.dataset.field]===control.dataset.key));
@@ -1239,27 +1293,46 @@ function historyQuery(columns,options){
  return query;
 }
 const HISTORY_COLUMNS='id,title,author,event_date,american_odds,decimal_odds,outcome,legs,created_at';
+const historyUnique=rows=>{const known=new Set();return rows.filter(p=>(p.outcome==='won'||p.outcome==='lost')&&p.id&&!known.has(p.id)&&known.add(p.id));};
+async function historyDayRows(day){
+ const query=historyQuery(HISTORY_COLUMNS).in('outcome',['won','lost']);
+ const r=await (day?query.eq('event_date',day):query.is('event_date',null)).order('id',{ascending:false}).limit(HISTORY_INDEX);
+ if(r.error)throw r.error;
+ const rows=historyUnique(r.data||[]),scores=await historyScores(rows);
+ for(const p of rows)p.scores=scores;
+ return rows;
+}
+// Primero una lista ligera (fecha y resultado) para contar todos los días; los Picks
+// enteros solo se piden para los días abiertos.
 async function historyByDay(older,current){
  const state=historyState;
- let query=historyQuery(HISTORY_COLUMNS).in('outcome',['won','lost']);
- if(older&&state.before)query=query.lt('event_date',state.before);
- // Una actualización en vivo conserva los días que ya se habían abierto.
- const size=older||!state.rows.length?HISTORY_PAGE:Math.max(HISTORY_PAGE,state.rows.length+HISTORY_PAGE/2);
- const r=await query.order('event_date',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(size);
+ if(older)state.days+=HISTORY_DAYS*2;
+ if(!older||!state.index||state.full&&state.days>state.index.length){
+  const last=older&&state.index?.length?state.index[state.index.length-1].day:null;
+  let query=historyQuery('id,event_date,outcome').in('outcome',['won','lost']);
+  if(last)query=query.lt('event_date',last);
+  const r=await query.order('event_date',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).limit(HISTORY_INDEX);
+  if(!current())return null;
+  if(r.error)throw r.error;
+  let page=historyUnique(r.data||[]);
+  const full=(r.data||[]).length===HISTORY_INDEX,cut=page[page.length-1]?.event_date;
+  // Un día partido por el límite daría un recuento falso: se deja para la siguiente consulta.
+  if(full&&page.some(p=>p.event_date!==cut))page=page.filter(p=>p.event_date!==cut);
+  const days=new Map();
+  for(const p of page){const day=p.event_date||'';if(!days.has(day))days.set(day,{day,won:0,lost:0});days.get(day)[p.outcome]++;}
+  state.index=[...(last?state.index:[]),...days.values()];state.full=full;
+  if(!last)state.fresh=true;
+ }
+ // La última jornada sale abierta; una actualización en vivo respeta las que ya se abrieron.
+ if(!state.open||!state.touched)state.open=new Set(state.index.slice(0,1).map(entry=>entry.day));
+ const visible=state.index.slice(0,state.days),wanted=visible.map(entry=>entry.day).filter(day=>state.open.has(day)&&(state.fresh||!state.rows.has(day)));
+ const loaded=await Promise.all(wanted.map(historyDayRows));
  if(!current())return null;
- if(r.error)throw r.error;
- let page=r.data||[];
- const full=page.length===size,last=page[page.length-1]?.event_date;
- // Un día partido por el límite daría un recuento falso: se deja para la siguiente consulta.
- if(full&&page.some(p=>p.event_date!==last))page=page.filter(p=>p.event_date!==last);
- const scores=await historyScores(page);
- if(!current())return null;
- const known=new Set(older?state.rows.map(p=>p.id):[]),rows=older?[...state.rows]:[];
- for(const p of page)if((p.outcome==='won'||p.outcome==='lost')&&p.id&&!known.has(p.id)){known.add(p.id);p.scores=scores;rows.push(p);}
- state.rows=rows;state.more=full;state.before=rows[rows.length-1]?.event_date||null;
- const days=new Map();
- for(const p of rows){const day=p.event_date||'';if(!days.has(day))days.set(day,[]);days.get(day).push(p);}
- return [...days].map(([day,list])=>historyDay(day,list));
+ if(state.fresh)state.rows=new Map();
+ state.fresh=false;
+ wanted.forEach((day,i)=>state.rows.set(day,loaded[i]));
+ state.more=state.index.length>visible.length||state.full;
+ return visible.map(historyDay);
 }
 async function historyByOdds(older,current){
  const state=historyState,hits=state.view==='won';
@@ -1273,12 +1346,12 @@ async function historyByOdds(older,current){
  if(r.error)throw r.error;
  const rows=r.data||[],scores=await historyScores(rows);
  if(!current())return null;
- state.rows=rows;state.size=size;
+ state.size=size;
  state.more=r.count!=null?rows.length<r.count:rows.length===size;
  if(!rows.length)return [];
- const box=el('section',null,'cam-hist-day'),head=el('header',null,'cam-hist-day-head'),list=el('ol',null,'cam-hist-list');
- head.append(el('h4',hits?'Momios de +'+HISTORY_HIGH_ODDS+' o más':'Favoritos que fallaron'));
- if(r.count!=null)head.append(hits?historyTally(r.count,null):historyTally(null,r.count));
+ const box=el('section',null,'cam-hist-day'),head=el('header',null,'cam-hist-day-head'),list=el('ol',null,'cam-hist-list');box.dataset.open='';
+ head.append(el('h4',hits?'Pagaban +'+HISTORY_HIGH_ODDS+' o más':'Eran favoritos y fallaron'));
+ if(r.count!=null)head.append(el('span',r.count+(hits?r.count===1?' acierto':' aciertos':r.count===1?' fallo':' fallos'),'cam-hist-tally'));
  for(const p of rows){p.scores=scores;list.append(historyRow(p,true));}
  box.append(head,list);
  return [box];
