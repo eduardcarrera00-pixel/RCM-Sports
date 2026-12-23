@@ -146,7 +146,7 @@ function championList(champions, ctx) {
     copy.append(el('span', c.team || '—', 'cam-ov-champ-team'));
     const pts = num(state === 'won' ? c.awarded_points : c.points);
     const league = (CHAMPION_LEAGUES[c.competition] || c.competition || '') + (c.season ? ' ' + c.season : '');
-    copy.append(el('span', [league, state === 'won' ? '+' + pts + ' pts' : pts ? 'paga ' + pts + ' pts' : ''].filter(Boolean).join(' · '), 'cam-ov-champ-meta'));
+    copy.append(el('span', [league, state === 'won' ? '+' + pts + ' pts' : state === 'lost' ? c.winner && 'Campeón: ' + c.winner : pts ? 'paga ' + pts + ' pts' : ''].filter(Boolean).join(' · '), 'cam-ov-champ-meta'));
     li.append(crest, copy, el('span', CHAMPION_STATE[state], 'cam-ov-champ-state'));
     list.append(li);
   }

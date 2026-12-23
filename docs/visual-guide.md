@@ -380,6 +380,26 @@ apartado siguiente.
 
 Prueba: `python3 -B tests/nfl-futbol-unificado.py`.
 
+### ¿Quién será campeón?: se elige en Hoy y queda en el perfil · 23 dic 2026
+
+Pedido de Eduard: que la elección salga en Hoy y, una vez elegida, solo en el perfil, no en la
+quiniela.
+
+- **En Hoy**, debajo de «¿Quién gana?», y solo mientras quede algo por elegir: ni lo ya elegido,
+  ni lo cerrado, ni los resultados. Sin nada por elegir, el bloque no sale. En el ordenador, que
+  no tiene Hoy, va después de la quiniela con la misma regla.
+- **El boleto**, entero en papel: en la banda, la competición y cuándo cierra; los seis favoritos
+  con escudo, nombre (apodo en la NFL) y puntos, y «Ver los N». Con varias ligas por elegir, un
+  botón por liga encima.
+- **Al elegir**, un recibo («Elegiste Chivas») con «Ver en mi perfil» y la siguiente liga. Se va
+  al salir de Hoy.
+- **En el perfil**, «Campeones elegidos» (Resumen): abierta, en juego, acierto con sus puntos, o
+  fallo con quién fue campeón.
+- En la vista de admin salen además las cerradas a las que les falta el resultado.
+
+`assets/ae-season-predictions.js` y `.css` (capa cam-display-clarity, con sus propios colores).
+Prueba: `python3 -B tests/season-predictions.py`.
+
 ### NFL y Fútbol · Quiniela y Takes con el mismo boleto · 22 dic 2026 (noche)
 
 Lo aprobó Eduard («Porfavor») sobre el lienzo «CAM Sports · Quiniela y Takes de NFL y
@@ -844,7 +864,7 @@ Tocar otra vez la sección activa sube al principio.
 Dentro de NFL y Fútbol, una barra de pestañas fija bajo la cabecera muestra un
 apartado cada vez: **Noticias · Takes · Quiniela · Clasificación** (Power
 Rankings en Noticias y Top 10 de usuarios en Clasificación; «¿Quién será campeón?» en
-Quiniela). Picks tiene **Picks · Historial · Chefs**. No se mueve ni se copia
+Quiniela, y desde el 23 dic en Hoy). Picks tiene **Picks · Historial · Chefs**. No se mueve ni se copia
 ningún módulo: `assets/cam-mobile-sections.js` solo marca la pestaña en `<body>`
 y `assets/cam-mobile-bottom-nav.css` oculta el resto. Cada sección tiene su
 dirección (`?s=nfl&v=quiniela`): cambiar de sección suma un paso al botón Atrás

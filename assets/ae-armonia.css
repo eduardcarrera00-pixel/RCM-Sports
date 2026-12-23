@@ -260,7 +260,7 @@ html:not(#ds):not(#ds):not(#ds):not(#ds):not(#ds) body [hidden]{
 /* Pestañas. Antes había cinco estilos (caja marrón, dorado con degradado,
    caja marfil, subrayado fino y subrayado con contador). Ahora todas son
    texto con indicador inferior de 2 px en el color de acción. */
-html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,#aeSeasonTabs,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs){
+html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs){
   display:flex!important;
   flex-wrap:nowrap!important;
   gap:var(--ds-space-1)!important;
@@ -274,7 +274,7 @@ html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,#aeSeasonTabs,.ae-tak
   overscroll-behavior-x:contain;
   scrollbar-width:none;
 }
-html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,#aeSeasonTabs,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs) > button{
+html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs) > button{
   flex:0 0 auto;
   min-height:var(--ds-target-min)!important;
   padding:0 var(--ds-space-4)!important;
@@ -294,10 +294,10 @@ html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,#aeSeasonTabs,.ae-tak
   gap:var(--ds-space-2)!important;
   cursor:pointer;
 }
-html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,#aeSeasonTabs,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs) > button:hover{
+html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs) > button:hover{
   color:var(--ds-text)!important;
 }
-html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,#aeSeasonTabs,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs) > button:is([aria-selected="true"],[aria-pressed="true"],.active,.is-active){
+html:not(#ds):not(#ds):not(#ds) body :is(.ae-points-period,.ae-takes-tabs,.ae-take-ranking-tabs,#aeOpinionsTabs) > button:is([aria-selected="true"],[aria-pressed="true"],.active,.is-active){
   color:var(--ds-text)!important;
   box-shadow:inset 0 -2px 0 var(--ds-action)!important;
 }
@@ -360,7 +360,7 @@ html:not(#ds):not(#ds):not(#ds) body :is(.ae-discovery-empty,.ae-top-takes-empty
 }
 
 /* Etiquetas de cuota: misma forma en todas partes (cada sección conserva su color). */
-html:not(#ds):not(#ds):not(#ds) body :is(.cp-odds,.ae-chef-odds,.ae-weekly-odds,.ae-season-option-points){
+html:not(#ds):not(#ds):not(#ds) body :is(.cp-odds,.ae-chef-odds,.ae-weekly-odds){
   border-radius:var(--ds-radius)!important;
   font-family:var(--ds-font-sans)!important;
   font-size:var(--ds-text-xs)!important;
@@ -410,8 +410,6 @@ html:not(#ds):not(#ds):not(#ds) body :is(
   .ae-trending-category,
   .ae-trending-meta,
   .ae-picks-news-label,
-  .ae-season-overline,
-  .ae-season-meta > span,
   #cpFeedScrollHint,
   .ae-chef-recetario,
   .ae-chef-scroll-note,
@@ -473,7 +471,6 @@ html:not(#ds):not(#ds):not(#ds) body #mainContent > :is(.editorial-layout,#edito
    sin cambiar su aspecto. */
 html:not(#ds):not(#ds):not(#ds) body :is(
   .category-btn,
-  .ae-season-option,
   #rankingEditButton,
   #championsEditButton,
   #aeWeeklyEditButton,
@@ -520,7 +517,7 @@ html:not(#ds):not(#ds):not(#ds) body :is(#aeWeeklyShareButton,#aeHomeWeeklyShare
 }
 
 /* Títulos de sección que no escalaban: ahora fluidos, como el resto. */
-html:not(#ds):not(#ds):not(#ds) body :is(#picksFeaturedTitle,#aeSeasonTitle){
+html:not(#ds):not(#ds):not(#ds) body #picksFeaturedTitle{
   font-size:var(--ds-text-2xl)!important;
   line-height:var(--ds-leading-title)!important;
 }

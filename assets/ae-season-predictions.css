@@ -1,86 +1,76 @@
-/* CAM SPORTS · Pick de campeón dentro de las páginas Fútbol y NFL. */
-#freeTakes .ae-season-predictions{margin:26px 0 22px;padding:20px 18px 18px;border:1px solid #bd9b78;background:linear-gradient(105deg,rgba(255,252,246,.96),rgba(235,226,214,.92));color:#273b49;box-shadow:0 10px 28px rgba(39,59,73,.08)}
-#freeTakes .ae-season-predictions[hidden]{display:none!important}
-#freeTakes .ae-season-overline{display:block;font:800 9px/1.2 Inter,system-ui,sans-serif;letter-spacing:.14em;color:#855a38}
-#freeTakes .ae-season-head h2{margin:6px 0 0;font:600 25px/1.1 Newsreader,Georgia,serif;color:#334b58}
-#freeTakes .ae-season-head p{margin:8px 0 0;font:13px/1.55 Inter,system-ui,sans-serif;color:#5b5047;max-width:68ch}
-#freeTakes .ae-season-tabs{display:flex;gap:6px;margin:16px 0 0;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-#freeTakes .ae-season-tabs::-webkit-scrollbar{display:none}
-#freeTakes .ae-season-tabs[hidden]{display:none!important}
-#freeTakes .ae-season-tabs button{flex:0 0 auto;padding:8px 12px;border:1px solid #b9946d;background:#e9e3da;color:#4e483f;font:700 12px/1 Inter,system-ui,sans-serif;cursor:pointer}
-#freeTakes .ae-season-tabs button[aria-selected=true]{background:#765128;border-color:#ab8351;color:#fff4df}
-#freeTakes .ae-season-list{display:grid;gap:14px;margin-top:14px}
-#freeTakes .ae-season-card{padding:14px;border:1px solid rgba(189,155,120,.6);background:rgba(255,252,246,.72)}
-#freeTakes .ae-season-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0;font:700 10px/1.35 Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#855a38}
-#freeTakes .ae-season-card h3{margin:6px 0 12px;font:600 19px/1.2 Newsreader,Georgia,serif;color:#213c4e}
-#freeTakes .ae-season-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#freeTakes .ae-season-option{position:relative;display:grid;place-items:center;min-width:0;min-height:76px;padding:8px 6px 20px;border:1px solid rgba(151,119,85,.42);background:rgba(255,255,255,.72);color:#354c58;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
-#freeTakes .ae-season-option:hover:not(:disabled){transform:translateY(-2px);border-color:#765128;background:#f7eddf}
-#freeTakes .ae-season-option:focus-visible{outline:3px solid #765128;outline-offset:2px}
-#freeTakes .ae-season-option:disabled{cursor:default}
-#freeTakes .ae-season-crest{position:relative;display:grid;place-items:center;width:48px;height:48px}
-#freeTakes .ae-season-crest img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(24,37,45,.14))}
-#freeTakes .ae-season-crest-fallback{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(133,90,56,.46);background:#efe4d1;color:#765128;font:800 9px/1 Inter,system-ui,sans-serif;letter-spacing:.04em}
-#freeTakes .ae-season-crest.is-loaded .ae-season-crest-fallback{visibility:hidden}
-/* El nombre del club queda solo para lectores de pantalla: el escudo es la opción visible. */
-#freeTakes .ae-season-option .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-#freeTakes .ae-season-option-points{position:absolute;right:5px;bottom:5px;min-width:31px;padding:2px 5px;text-align:center;background:#efe4d1;color:#765128;font:800 10px/1.35 Inter,system-ui,sans-serif}
-#freeTakes .ae-season-option.is-chosen{border-color:#765128;background:#765128;color:#fff4df;box-shadow:inset 0 0 0 1px #d7b486}
-#freeTakes .ae-season-option.is-chosen::after{content:'✓';position:absolute;left:5px;top:5px;display:grid;place-items:center;width:18px;height:18px;background:#fff4df;color:#765128;font:900 11px/1 Inter,system-ui,sans-serif}
-#freeTakes .ae-season-option.is-chosen .ae-season-option-points{background:rgba(255,244,223,.18);color:#fff4df}
-#freeTakes .ae-season-option.is-winner{border-color:#245544;background:#245544;color:#e4fff0}
-#freeTakes .ae-season-option.is-winner .ae-season-option-points{background:rgba(228,255,240,.16);color:#e4fff0}
-#freeTakes .ae-season-option:disabled:not(.is-chosen):not(.is-winner){opacity:.55}
-#freeTakes .ae-season-option.is-chosen:disabled,#freeTakes .ae-season-option.is-winner:disabled{opacity:1!important}
-#freeTakes .ae-season-note{margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(189,155,120,.4);font:600 12.5px/1.4 Inter,system-ui,sans-serif;color:#5b5047}
-#freeTakes .ae-season-note.is-won{color:#245544}
-#freeTakes .ae-season-admin{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(189,155,120,.6)}
-#freeTakes .ae-season-admin select{flex:1 1 12rem;min-height:44px;padding:6px 8px;border:1px solid #8b8069;background:#fff;color:#222;font:13px Inter,system-ui,sans-serif}
-#freeTakes .ae-season-admin button{min-height:44px;padding:7px 12px;border:0;background:#1d3a2d;color:#fff;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
-#freeTakes .ae-season-admin button.is-minor{background:transparent;border:1px solid #9a8a72;color:#5b5047}
-#freeTakes .ae-season-status{margin:10px 0 0;font:12.5px/1.4 Inter,system-ui,sans-serif;color:#5b5047}
-#freeTakes .ae-season-status:empty{display:none}
-html.dark #freeTakes .ae-season-predictions{background:linear-gradient(105deg,rgba(17,44,62,.92),rgba(10,30,45,.94));color:#fff1e3;box-shadow:0 12px 32px rgba(0,0,0,.2)}
-html.dark #freeTakes .ae-season-overline,html.dark #freeTakes .ae-season-meta{color:#d2ab82}
-html.dark #freeTakes .ae-season-head h2,html.dark #freeTakes .ae-season-card h3{color:#fff1e3}
-html.dark #freeTakes .ae-season-head p,html.dark #freeTakes .ae-season-note,html.dark #freeTakes .ae-season-status{color:#decbb9}
-html.dark #freeTakes .ae-season-tabs button{background:rgba(47,89,110,.55);color:#f1e1d0}
-html.dark #freeTakes .ae-season-tabs button[aria-selected=true]{background:#765128;color:#fff4df}
-html.dark #freeTakes .ae-season-card{background:rgba(9,32,46,.55);border-color:rgba(207,165,117,.4)}
-html.dark #freeTakes .ae-season-option{background:rgba(14,35,50,.7);border-color:rgba(209,175,144,.35);color:#fff2e4}
-html.dark #freeTakes .ae-season-option:hover:not(:disabled){background:#875e48;border-color:#d1af90}
-html.dark #freeTakes .ae-season-crest-fallback{background:rgba(209,175,144,.16);border-color:rgba(209,175,144,.42);color:#f1c99a}
-html.dark #freeTakes .ae-season-option-points{background:rgba(209,175,144,.16);color:#f1c99a}
-html.dark #freeTakes .ae-season-option.is-chosen{background:#79563f;border-color:#d1af90}
-html.dark #freeTakes .ae-season-option.is-winner{background:#245544;border-color:#7fd1a8}
-html.dark #freeTakes .ae-season-note.is-won{color:#9ce3bd}
-html.dark #freeTakes .ae-season-admin select{background:#0e2332;color:#fff2e4;border-color:rgba(209,175,144,.5)}
-html.dark #freeTakes .ae-season-admin button.is-minor{color:#decbb9;border-color:rgba(209,175,144,.5)}
-@media (min-width:700px){#freeTakes .ae-season-predictions{padding:24px 26px 22px}#freeTakes .ae-season-options{grid-template-columns:repeat(8,minmax(0,1fr))}#freeTakes .ae-season-option{min-height:86px}#freeTakes .ae-season-crest{width:56px;height:56px}}
-@media (max-width:360px){#freeTakes .ae-season-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (prefers-reduced-motion:reduce){#freeTakes .ae-season-option{transition:none}#freeTakes .ae-season-option:hover:not(:disabled){transform:none}}
+/* CAM SPORTS · «¿Quién será campeón?» (ver assets/ae-season-predictions.js). 23 dic 2026: con el
+   boleto de Hoy (cam-home-olimpo.css): banda, filete dorado y papel, porque siempre te toca a ti.
+   Lleva sus propios colores porque en el ordenador no hay boletos y se ve igual.
+   Va en cam-display-clarity, la primera capa: con !important es la que manda. */
+@layer cam-display-clarity {
+  html body #mainContent #aeSeasonPredictions {
+    --camp-ink:#021b43; --camp-link:#7a5229; --camp-paper:#fffbf4; --camp-tile:#f3ebdd; --camp-muted:#3e5068; --camp-chip:#fffbf4; --camp-chip-ink:#465f73;
+    display:block!important; margin:26px 0 0!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important;
+    color:var(--camp-ink)!important; font-family:Inter,system-ui,sans-serif!important; text-align:left!important;
+  }
+  html.dark body #mainContent #aeSeasonPredictions { --camp-ink:#f3ebdd; --camp-link:#fabc55; --camp-paper:#f3ebdd; --camp-tile:#fffbf4; --camp-chip:#021b43; --camp-chip-ink:#b9c6d6; }
+  html body #mainContent #aeSeasonPredictions :is(h2,h3,p) { margin:0!important; padding:0!important; border-radius:0!important; letter-spacing:normal!important; text-transform:none!important; }
+  html body #mainContent #aeSeasonPredictions #aeSeasonTitle { display:flex!important; align-items:center!important; min-height:44px!important; margin:0 0 4px!important; color:var(--camp-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; }
+  html body #mainContent #aeSeasonPredictions button { margin:0!important; box-shadow:none!important; font-family:Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important; cursor:pointer!important; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  html body #mainContent #aeSeasonPredictions button:focus-visible { outline:3px solid var(--camp-link)!important; outline-offset:2px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ticket button:focus-visible { outline-color:#0f3566!important; }
 
-/* Tras guardar, una ficha pequeña sustituye la parrilla de escudos. */
-#freeTakes .ae-season-card.has-pick{padding:14px 16px}
-#freeTakes .ae-season-card.has-pick h3{margin-bottom:10px}
-#freeTakes .ae-season-receipt{display:grid;grid-template-columns:60px minmax(0,1fr) auto;align-items:center;column-gap:13px;row-gap:6px;padding:13px 15px;border:1px solid rgba(146,112,75,.35);background:linear-gradient(110deg,#fffbf4,#f0e6da);min-width:0}
-#freeTakes .ae-season-receipt>.ae-season-crest{width:58px;height:58px}
-#freeTakes .ae-season-receipt>.ae-season-crest .ae-season-crest-fallback{width:52px;height:52px;font-size:11px}
-#freeTakes .ae-season-receipt-copy{display:grid;gap:4px;min-width:0}
-#freeTakes .ae-season-receipt-kicker{font:800 10px/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;color:#855a38}
-#freeTakes .ae-season-receipt-team{font:600 21px/1.15 Newsreader,Georgia,serif;color:#273b49;overflow-wrap:anywhere}
-#freeTakes .ae-season-receipt-detail{font:600 12px/1.45 Inter,system-ui,sans-serif;color:#596773}
-#freeTakes .ae-season-receipt-state{justify-self:end;padding:7px 10px;border:1px solid rgba(124,86,47,.4);background:#ece1d1;color:#684826;font:800 10px/1.3 Inter,system-ui,sans-serif;white-space:nowrap}
-#freeTakes .ae-season-receipt-state.is-won{background:#e1efe5;border-color:#91b49c;color:#245544}
-#freeTakes .ae-season-receipt-state.is-lost{background:#e8e4df;border-color:#b7ada3;color:#605249}
-#freeTakes .ae-season-tabs button.has-pick{display:inline-flex;align-items:center;gap:8px}
-#freeTakes .ae-season-tab-saved{display:inline-grid;place-items:center;width:17px;height:17px;flex:0 0 17px;background:rgba(133,90,56,.13);border:1px solid currentColor;font:900 10px/1 Inter,system-ui,sans-serif}
-#freeTakes .ae-season-tabs button[aria-selected=true] .ae-season-tab-saved{background:rgba(255,244,223,.17)}
-html.dark #freeTakes .ae-season-receipt{background:linear-gradient(110deg,rgba(31,62,76,.84),rgba(15,38,53,.92));border-color:rgba(211,169,127,.35)}
-html.dark #freeTakes .ae-season-receipt-kicker{color:#d3aa81}
-html.dark #freeTakes .ae-season-receipt-team{color:#fff1e3}
-html.dark #freeTakes .ae-season-receipt-detail{color:#decebf}
-html.dark #freeTakes .ae-season-receipt-state{background:#634832;color:#ffecda;border-color:#c29a74}
-html.dark #freeTakes .ae-season-receipt-state.is-won{background:#234b3c;border-color:#85bea0;color:#b5efce}
-html.dark #freeTakes .ae-season-receipt-state.is-lost{background:#384955;border-color:#83909a;color:#e6d6c7}
-@media(max-width:600px){#freeTakes .ae-season-card.has-pick{padding:12px}#freeTakes .ae-season-receipt{grid-template-columns:52px minmax(0,1fr);gap:6px 11px;padding:11px}#freeTakes .ae-season-receipt>.ae-season-crest{width:50px;height:50px;grid-row:1/3}#freeTakes .ae-season-receipt>.ae-season-crest .ae-season-crest-fallback{width:45px;height:45px}#freeTakes .ae-season-receipt-team{font-size:19px}#freeTakes .ae-season-receipt-state{grid-column:2;justify-self:start;padding:5px 9px}}
+  /* Las ligas, si hay más de una por elegir */
+  html body #mainContent #aeSeasonPredictions .cam-camp-tabs { display:flex!important; gap:8px!important; margin:0 0 14px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-tab { flex:1 1 0!important; min-width:0!important; min-height:44px!important; padding:4px 6px!important; border:2px solid transparent!important; border-radius:14px!important; background:var(--camp-chip)!important; color:var(--camp-chip-ink)!important; font-size:13px!important; font-weight:600!important; line-height:16px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-tab[aria-pressed="true"] { border-color:#fabc55!important; background:#0f3566!important; color:#f3ebdd!important; font-weight:700!important; }
+
+  html body #mainContent #aeSeasonPredictions .cam-camp-list { display:grid!important; gap:14px!important; margin:0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ticket { display:block!important; overflow:hidden!important; margin:0!important; padding:0!important; border:0!important; border-radius:22px!important; background:var(--camp-paper)!important; box-shadow:none!important; color:#021b43!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-band { display:flex!important; justify-content:space-between!important; gap:12px!important; padding:13px 18px!important; border-bottom:2px solid #fabc55!important; border-radius:0!important; background:#0f3566!important; color:#f3ebdd!important; font:600 14px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-band > span + span { flex:none!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-body { padding:18px!important; border-radius:0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-question { margin:0 0 14px!important; color:inherit!important; font:italic 700 20px/1.36 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+
+  html body #mainContent #aeSeasonPredictions .cam-camp-options { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:8px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option { display:flex!important; flex-direction:column!important; align-items:center!important; gap:4px!important; min-width:0!important; min-height:112px!important; height:auto!important; padding:12px 4px 10px!important; border:1.5px solid transparent!important; border-radius:14px!important; background:var(--camp-tile)!important; color:#021b43!important; text-align:center!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option:hover { border-color:#0f3566!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option:disabled { cursor:progress!important; opacity:.6!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest { display:grid!important; flex:none!important; place-items:center!important; width:48px!important; height:48px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest > * { grid-area:1/1!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest img { width:48px!important; height:48px!important; max-width:none!important; object-fit:contain!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-initials { color:var(--camp-muted)!important; font:700 14px/1 Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest.is-loaded .cam-camp-initials { visibility:hidden!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-name { display:grid!important; flex:1!important; place-items:center!important; max-width:100%!important; color:inherit!important; font:600 13px/16px Inter,system-ui,sans-serif!important; overflow-wrap:anywhere!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-points { color:#7a5229!important; font:700 13px/16px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-all { display:block!important; width:100%!important; min-height:44px!important; margin:4px 0 0!important; padding:0!important; border:0!important; background:none!important; color:#7a5229!important; font-size:14px!important; font-weight:600!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-note { margin:10px 0 0!important; color:var(--camp-muted)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; text-wrap:pretty; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-all + .cam-camp-note { margin-top:2px!important; }
+
+  /* Recién elegido */
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved { display:flex!important; align-items:center!important; gap:14px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved-copy { min-width:0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved-title { color:inherit!important; font:italic 700 22px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; outline:none!important; overflow-wrap:anywhere!important; text-wrap:balance; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved .cam-camp-note { margin-top:2px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-actions { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important; gap:10px!important; margin:16px 0 0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-action { min-height:48px!important; padding:6px 10px!important; border:1.5px solid #0f3566!important; border-radius:14px!important; background:#0f3566!important; color:#f3ebdd!important; font-size:15px!important; font-weight:700!important; line-height:1.2!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-action.is-plain { background:none!important; color:#021b43!important; }
+
+  /* Vista de admin: poner el resultado */
+  html body #mainContent #aeSeasonPredictions .cam-camp-admin { display:flex!important; flex-wrap:wrap!important; gap:8px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-admin select { flex:1 1 100%!important; min-width:0!important; min-height:44px!important; padding:6px 10px!important; border:1.5px solid #0f3566!important; border-radius:14px!important; background:#fffbf4!important; color:#021b43!important; font:500 16px/1.2 Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-admin button { flex:1 1 0!important; min-height:44px!important; padding:6px 10px!important; border:1.5px solid #0f3566!important; border-radius:14px!important; background:#0f3566!important; color:#f3ebdd!important; font-size:14px!important; font-weight:700!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-admin button.is-minor { background:none!important; color:#021b43!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-status { margin:10px 0 0!important; color:var(--camp-ink)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-status:empty { display:none!important; }
+
+  /* Al final: gana a los display de arriba. En el teléfono, solo en Hoy. */
+  html body[data-cam-tabs="sport"]:not([data-cam-tab="hoy"]) #mainContent #aeSeasonPredictions { display:none!important; }
+  html body #mainContent #aeSeasonPredictions[hidden], html body #mainContent #aeSeasonPredictions [hidden] { display:none!important; }
+
+  @media (min-width:761px) {
+    html body[data-cam-sport-page] #mainContent #aeSeasonPredictions { margin:0!important; }
+    html body #mainContent #aeSeasonPredictions .cam-camp-options { grid-template-columns:repeat(6,minmax(0,1fr))!important; }
+    html body #mainContent #aeSeasonPredictions .cam-camp-tabs { max-width:560px!important; }
+  }
+  @media (max-width:360px) {
+    html body #mainContent #aeSeasonPredictions .cam-camp-body { padding:14px 12px!important; }
+    html body #mainContent #aeSeasonPredictions .cam-camp-options { gap:6px!important; }
+    html body #mainContent #aeSeasonPredictions .cam-camp-name { font-size:12px!important; }
+  }
+}

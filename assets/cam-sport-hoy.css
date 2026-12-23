@@ -21,9 +21,10 @@ html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy { or
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camSportNews { order: 3 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #aeFootballMobileStage { display: contents !important; }
 
-/* De la quiniela, solo el duelo; el resto está en su pestaña. */
-html body[data-cam-section="nfl"][data-cam-tab="hoy"] #mainContent #freeTakes > :not(#camNflSemana),
-html body[data-cam-section="futbol"][data-cam-tab="hoy"] #mainContent #freeTakes > :not(#camFootballSemana),
+/* De la quiniela, solo el duelo; el resto está en su pestaña. Debajo, ¿Quién será campeón?
+   (ae-season-predictions.js), que solo sale mientras se puede elegir. */
+html body[data-cam-section="nfl"][data-cam-tab="hoy"] #mainContent #freeTakes > :not(#camNflSemana):not(#aeSeasonPredictions),
+html body[data-cam-section="futbol"][data-cam-tab="hoy"] #mainContent #freeTakes > :not(#camFootballSemana):not(#aeSeasonPredictions),
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent :is(#nflRankings,#championsRankings),
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent :is(#camNflSemana,#camFootballSemana) .cam-ns-head > :is(.cam-ns-title,.cam-ns-rule),
 html body[data-cam-section="nfl"][data-cam-tab="hoy"] #mainContent #camNflSemana .cam-ns-head {

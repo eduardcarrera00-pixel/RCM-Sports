@@ -779,8 +779,9 @@ function openItem(it) {
     });
     return;
   }
-  // «¿Quién será campeón?» vive en el perfil (pestaña Takes).
-  window.openAePublicProfile?.(it.user_id, true, 'takes');
+  // El campeón elegido vive en el perfil («Campeones elegidos»).
+  if (window.aeSeasonPredictions?.openProfile) window.aeSeasonPredictions.openProfile(it.user_id);
+  else window.openAePublicProfile?.(it.user_id, true);
 }
 
 /* Compartir la invitación desde fuera de la ventana (pestaña Grupo): el menú del

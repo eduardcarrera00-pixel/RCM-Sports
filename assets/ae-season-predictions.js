@@ -1,7 +1,12 @@
-/* CAM SPORTS · ¿Quién será campeón? dentro de Fútbol y NFL.
- * Usa las mismas preguntas cerradas de ae_take_questions y suma sus premios
- * a la clasificación de la quiniela (desde el 18 dic 2026; antes a Takes) cuando el resultado se confirma. La elección es
- * definitiva: no hay forma de cambiarla ni de retirarla.
+/* CAM SPORTS · «¿Quién será campeón?» de Fútbol y NFL.
+ * 23 dic 2026 (pedido de Eduard): se elige en Hoy (en el ordenador, en la página del deporte) y,
+ * una vez elegido, solo sale en el perfil («Campeones elegidos», cam-profile-overview.js), nunca
+ * en la quiniela. Aquí solo se ve lo que la persona todavía puede elegir: ni lo ya elegido, ni lo
+ * cerrado, ni los resultados. Sin nada por elegir, el bloque no sale.
+ *   · Justo después de elegir queda un recibo que lleva al perfil; se va al salir de Hoy.
+ *   · En la vista de admin salen además las preguntas cerradas a las que les falta el resultado.
+ * Usa las preguntas de ae_take_questions; los puntos se suman a la clasificación de la quiniela
+ * (desde el 18 dic 2026) cuando se confirma el resultado. La elección es definitiva.
  */
 (() => {
   'use strict';
@@ -28,14 +33,16 @@
     'bayern munchen': 132, 'bayern munich': 132, 'inter de milan': 110,
     'internazionale': 110, 'napoli': 114, 'borussia dortmund': 124, 'sporting cp': 2250
   };
-  const RECENT_DAYS = 60;
+  const FIRST = 6;   // favoritos a la vista; el resto, al tocar «Ver los N»
   let questions = [], options = [], mine = [], nflLogos = new Map(), user = null;
   let active = '', section = '', busy = false, request = 0, loaded = false;
+  let saved = null;            // { id, option } recién elegida en esta visita
+  const expanded = new Set();  // preguntas con todas las opciones a la vista
 
   const client = () => { try { return typeof db !== 'undefined' ? db : window.db; } catch { return window.db; } };
   const isAdmin = () => { try { return typeof currentAdmin !== 'undefined' && Boolean(currentAdmin); } catch { return false; } };
   const isOpen = q => q.status === 'open' && new Date(q.closes_at).getTime() > Date.now();
-  const closeText = s => new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
+  const closeText = s => new Intl.DateTimeFormat('es', { timeZone: 'America/Toronto', day: 'numeric', month: 'short' }).format(new Date(s)).replace('.', '');
   const optionsOf = q => options.filter(o => o.question_id === q.id);
   const pointsOf = (q, o) => { const n = Number(o.points); return Number.isFinite(n) && n > 0 ? n : Number(q.points); };
   const status = text => { const n = $('aeSeasonStatus'); if (n) n.textContent = text || ''; };
@@ -51,119 +58,128 @@
   const sortOptions = (q, list) => list.slice().sort((a, b) =>
     (/^otro/i.test(a.label) ? 1 : 0) - (/^otro/i.test(b.label) ? 1 : 0) || pointsOf(q, a) - pointsOf(q, b) || a.label.localeCompare(b.label, 'es'));
 
+  // «¿Quién será campeón de la Liga MX Apertura 2026?» → «Liga MX Apertura 2026»: el título ya hace la pregunta.
+  const editionOf = q => (/^¿Quién será campeón de (?:la )?(.+)\?$/i.exec(String(q.prompt || '').trim()) || [])[1] || '';
+  // En la NFL, el apodo («Chiefs»); en fútbol, el club entero.
+  const shortName = (q, o) => q.competition === 'nfl' ? String(o.label).split(/\s+/).pop() : o.label;
 
-  // Escudos compartidos entre la elección inicial y el comprobante ya guardado.
   function crestOf(q, o) {
-    const crest = el('span', null, 'ae-season-crest');
-    crest.append(el('span', initials(o.label), 'ae-season-crest-fallback'));
+    const crest = el('span', null, 'cam-camp-crest');
+    crest.setAttribute('aria-hidden', 'true');
+    crest.append(el('span', initials(o.label), 'cam-camp-initials'));
     const logo = logoOf(q, o);
     if (logo) {
-      const img = el('img'); img.src = logo; img.alt = ''; img.width = 64; img.height = 64;
+      const img = el('img'); img.alt = ''; img.width = 48; img.height = 48;
       img.loading = 'lazy'; img.decoding = 'async';
       img.addEventListener('load', () => crest.classList.add('is-loaded'));
       img.addEventListener('error', () => img.remove());
+      img.src = logo;
       crest.append(img);
     }
     return crest;
   }
 
+  const picked = q => mine.some(m => m.question_id === q.id);
   function visibleQuestions() {
-    const since = Date.now() - RECENT_DAYS * 864e5;
-    return questions.filter(q => {
-      if (!allowedCompetition(q) || q.status === 'void') return false;
-      if (isOpen(q)) return true;
-      const played = mine.some(m => m.question_id === q.id);
-      if (q.status === 'settled') return played && new Date(q.settled_at || q.closes_at).getTime() > since;
-      return isAdmin();
-    });
+    return questions.filter(q => allowedCompetition(q) && q.status === 'open' &&
+      (saved?.id === q.id || (isOpen(q) ? !picked(q) : isAdmin())));
   }
 
-  function rangeText(q) {
-    const values = optionsOf(q).map(o => pointsOf(q, o));
-    if (!values.length) return '';
-    const lo = Math.min(...values), hi = Math.max(...values);
-    return lo === hi ? hi + ' pts' : 'De ' + lo + ' a ' + hi + ' pts';
+  function choose(competition) {
+    active = competition; saved = null;
+    status(''); render();
+    $('aeSeasonTabs')?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }
+
+  // El perfil propio (o el de otra persona) con «Campeones elegidos» abierto y a la vista. El perfil
+  // sigue llegando por partes: se recoloca un momento, salvo que la persona ya lo esté moviendo.
+  async function openProfile(userId) {
+    if (userId) await window.openAePublicProfile?.(userId, true, 'perfil');
+    else await window.openAeProfile?.();
+    const find = () => document.querySelector('#aeProfileDialog[open] #camProfileOverview [data-kind="champions"]');
+    if (!find()) return;
+    find().open = true;
+    let touched = false;
+    const stop = () => { touched = true; };
+    const gestures = ['pointerdown', 'wheel', 'keydown'];
+    for (const name of gestures) document.addEventListener(name, stop, { capture: true, passive: true });
+    for (const wait of [0, 300, 700]) {
+      await new Promise(resolve => setTimeout(resolve, wait));
+      if (touched || !find()) break;
+      find().scrollIntoView({ block: 'center' });
+    }
+    for (const name of gestures) document.removeEventListener(name, stop, { capture: true });
   }
 
   function renderQuestion(q) {
-    const card = el('article', null, 'ae-season-card');
-    const existing = mine.find(m => m.question_id === q.id);
-    const open = isOpen(q);
-    // La guía sustituye «Temporada» y explica las reglas sin saturar la tarjeta.
-    const meta = el('div', null, 'ae-season-meta');
-    const guide = el('div', null, 'ae-season-guide');
-    guide.id = 'aeSeasonGuide-' + q.id;
-    guide.hidden = true;
-    const help = [
-      ['Cierre:', 'Elige antes del ' + closeText(q.closes_at) + '. Una vez guardada, la elección es definitiva.'],
-      ['Puntos:', 'Cada escudo muestra lo que ganas al acertar. Si fallas, 0 puntos. Se suman a tu quiniela (la clasificación de la temporada) tras confirmar el resultado.'],
-      ['Comentarios:', 'Debate en los comentarios de los Takes; no afectan tus puntos ni cambian tu elección.']
-    ];
-    for (const [label, description] of help) {
-      const p = el('p');
-      p.append(el('strong', label), document.createTextNode(' ' + description));
-      guide.append(p);
-    }
-    const guideButton = el('button', '¿Cómo funciona?', 'ae-season-guide-toggle');
-    guideButton.type = 'button';
-    guideButton.setAttribute('aria-controls', guide.id);
-    guideButton.setAttribute('aria-expanded', 'false');
-    guideButton.setAttribute('aria-label', 'Mostrar cierre, puntos y comentarios');
-    guideButton.addEventListener('click', () => {
-      const expanded = guideButton.getAttribute('aria-expanded') !== 'true';
-      guideButton.setAttribute('aria-expanded', String(expanded));
-      guideButton.setAttribute('aria-label', expanded ? 'Ocultar cierre, puntos y comentarios' : 'Mostrar cierre, puntos y comentarios');
-      guide.hidden = !expanded;
-    });
-    meta.append(guideButton,
-      el('span', q.status === 'settled' ? 'Resultado confirmado' : open ? 'Cierra el ' + closeText(q.closes_at) : 'Cerrada · pendiente de resultado'));
-    card.append(meta, guide, el('h3', q.prompt));
+    const card = el('article', null, 'cam-camp-ticket');
+    const open = isOpen(q), edition = editionOf(q);
+    const band = el('div', null, 'cam-camp-band');
+    band.append(el('span', edition || LEAGUES[q.competition] || 'Campeón'),
+      el('span', open ? 'Cierra el ' + closeText(q.closes_at) : 'Falta el resultado'));
+    const body = el('div', null, 'cam-camp-body');
+    card.append(band, body);
+    if (!edition) body.append(el('h3', q.prompt, 'cam-camp-question'));
 
-    if (existing) {
-      // La elección se conserva en Supabase: una vez hecha, los demás escudos
-      // desaparecen y solo se muestra el pick propio, incluso al volver a entrar.
-      card.classList.add('has-pick');
-      const picked = optionsOf(q).find(o => o.id === existing.option_id);
-      const selected = picked || { label: 'Selección registrada' };
-      const settled = q.status === 'settled';
-      const won = settled && Number(existing.awarded_points) > 0;
-      const receipt = el('div', null, 'ae-season-receipt');
-      const copy = el('div', null, 'ae-season-receipt-copy');
-      copy.append(el('span', 'ESTA ES TU ELECCIÓN', 'ae-season-receipt-kicker'),
-        el('strong', selected.label, 'ae-season-receipt-team'));
-      copy.append(el('span', settled
-        ? (won ? '+' + existing.awarded_points + ' puntos sumados a tu quiniela' : 'Resultado confirmado · 0 puntos')
-        : (picked ? '+' + pointsOf(q, picked) + ' puntos si aciertas · elección definitiva' : 'Elección definitiva'),
-        'ae-season-receipt-detail'));
-      const state = el('span', settled ? (won ? 'Acertaste' : 'No acertaste') : '✓ Pick guardado',
-        'ae-season-receipt-state' + (settled ? (won ? ' is-won' : ' is-lost') : ''));
-      receipt.append(crestOf(q, selected), copy, state);
-      card.append(receipt);
-    } else {
-      // Sin pick guardado: se mantiene disponible la selección normal de equipos.
-      const grid = el('div', null, 'ae-season-options');
-      for (const o of sortOptions(q, optionsOf(q))) {
-        const value = pointsOf(q, o);
-        const winner = q.status === 'settled' && q.correct_option_id === o.id;
-        const b = el('button', null, 'ae-season-option');
-        b.type = 'button'; b.title = o.label; b.dataset.team = o.label;
-        b.append(crestOf(q, o), el('span', o.label, 'sr-only'), el('strong', '+' + value, 'ae-season-option-points'));
-        b.setAttribute('aria-label', o.label + ', ' + value + ' puntos si aciertas' + (winner ? ', resultado correcto' : ''));
-        b.disabled = busy || !open;
-        if (winner) b.classList.add('is-winner');
-        b.addEventListener('click', () => submit(q, o));
-        grid.append(b);
-      }
-      card.append(grid);
-    }
+    if (saved?.id === q.id) { body.append(...receipt(q)); return card; }
+    if (!open) { body.append(adminTools(q)); return card; }
 
-    // El cierre y la validación administrativa mantienen su funcionamiento.
-    if (isAdmin() && q.status === 'open' && !open) card.append(adminTools(q));
+    const all = sortOptions(q, optionsOf(q));
+    const shown = expanded.has(q.id) || all.length <= FIRST + 1 ? all : all.slice(0, FIRST);
+    const grid = el('div', null, 'cam-camp-options');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', q.prompt);
+    for (const o of shown) {
+      const value = pointsOf(q, o);
+      const b = el('button', null, 'cam-camp-option');
+      b.type = 'button'; b.dataset.team = o.label;
+      b.append(crestOf(q, o), el('span', shortName(q, o), 'cam-camp-name'), el('span', '+' + value, 'cam-camp-points'));
+      b.setAttribute('aria-label', o.label + ', ' + value + ' puntos si es campeón');
+      b.disabled = busy;
+      b.addEventListener('click', () => submit(q, o));
+      grid.append(b);
+    }
+    body.append(grid);
+    if (shown.length < all.length) {
+      const more = el('button', 'Ver los ' + all.length + ' ›', 'cam-camp-all');
+      more.type = 'button';
+      more.addEventListener('click', () => {
+        expanded.add(q.id); render();
+        $('aeSeasonList')?.querySelectorAll('.cam-camp-option')[FIRST]?.focus({ preventScroll: true });
+      });
+      body.append(more);
+    }
+    body.append(el('p', 'Solo se elige una vez. Si aciertas, los puntos se suman a tu quiniela.', 'cam-camp-note'));
     return card;
   }
 
+  // El recibo: dice dónde queda la elección y ofrece la siguiente liga por elegir.
+  function receipt(q) {
+    const o = saved.option;
+    const row = el('div', null, 'cam-camp-saved');
+    const copy = el('div', null, 'cam-camp-saved-copy');
+    const title = el('p', 'Elegiste ' + shortName(q, o), 'cam-camp-saved-title');
+    title.tabIndex = -1;
+    copy.append(title, el('p', '+' + pointsOf(q, o) + ' puntos si es campeón. Lo tienes en tu perfil.', 'cam-camp-note'));
+    row.append(crestOf(q, o), copy);
+    const actions = el('div', null, 'cam-camp-actions');
+    const see = el('button', 'Ver en mi perfil', 'cam-camp-action');
+    see.type = 'button';
+    see.addEventListener('click', () => { openProfile(); forget(); });
+    actions.append(see);
+    const next = ORDER.find(c => visibleQuestions().some(x => x.competition === c && x.id !== q.id && isOpen(x)));
+    if (next) {
+      const b = el('button', next === q.competition ? 'Siguiente ›' : 'Elegir ' + LEAGUES[next].replace(' League', ''), 'cam-camp-action is-plain');
+      b.type = 'button';
+      b.addEventListener('click', () => choose(next));
+      actions.append(b);
+    }
+    return [row, actions];
+  }
+  function forget() { if (saved) { saved = null; status(''); render(); } }
+
   function adminTools(q) {
-    const box = el('div', null, 'ae-season-admin');
+    const box = el('div', null, 'cam-camp-admin');
     const select = el('select');
     select.setAttribute('aria-label', 'Resultado oficial de ' + q.prompt);
     const empty = el('option', 'Resultado oficial…'); empty.value = ''; select.append(empty);
@@ -186,33 +202,24 @@
   function render() {
     const root = $('aeSeasonPredictions');
     if (!root) return;
-    root.dataset.sport = section;
-    const overline = $('aeSeasonOverline');
-    if (overline) overline.textContent = section === 'nfl' ? 'NFL · TAKES CAM SPORTS' : 'FÚTBOL · TAKES CAM SPORTS';
     const list = visibleQuestions();
     const leagues = ORDER.filter(c => list.some(q => q.competition === c));
     root.hidden = !section || !leagues.length;
-    if (!leagues.length) return;
-    if (!leagues.includes(active)) active = leagues[0];
+    if (root.hidden) return;
+    if (!leagues.includes(active)) active = leagues.find(c => list.some(q => q.competition === c && isOpen(q))) || leagues[0];
 
     const tabs = $('aeSeasonTabs');
     tabs.replaceChildren(...leagues.map(c => {
-      const b = el('button', LEAGUES[c] || c); b.type = 'button'; b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(c === active));
-      if (list.some(q => q.competition === c && mine.some(m => m.question_id === q.id))) {
-        b.classList.add('has-pick');
-        b.append(el('span', '✓', 'ae-season-tab-saved'));
-        b.setAttribute('aria-label', (LEAGUES[c] || c) + ', pick guardado');
-      }
-      b.addEventListener('click', () => { active = c; render(); });
+      const b = el('button', LEAGUES[c] || c, 'cam-camp-tab'); b.type = 'button';
+      b.setAttribute('aria-pressed', String(c === active));
+      b.addEventListener('click', () => choose(c));
       return b;
     }));
     tabs.hidden = leagues.length < 2;
 
-    const target = $('aeSeasonList');
     const shown = list.filter(q => q.competition === active)
-      .sort((a, b) => (isOpen(b) ? 1 : 0) - (isOpen(a) ? 1 : 0) || (a.period === 'season' ? -1 : 1) - (b.period === 'season' ? -1 : 1) || new Date(a.closes_at) - new Date(b.closes_at));
-    target.replaceChildren(...shown.map(renderQuestion));
+      .sort((a, b) => (b.id === saved?.id) - (a.id === saved?.id) || isOpen(b) - isOpen(a) || (b.period === 'season') - (a.period === 'season') || new Date(a.closes_at) - new Date(b.closes_at));
+    $('aeSeasonList').replaceChildren(...shown.map(renderQuestion));
   }
 
   async function submit(q, o) {
@@ -220,16 +227,17 @@
     const api = client();
     if (!api) return status('La conexión no está disponible.');
     if (!user || user.is_anonymous) { if (typeof openUserAuthModal === 'function') openUserAuthModal(); else status('Inicia sesión para participar.'); return; }
-    if (!confirm('Tu predicción: ' + o.label + ' (+' + pointsOf(q, o) + ' pts si aciertas).\nNo podrás cambiarla después.')) return;
-    busy = true; render(); status('Guardando tu predicción…');
+    if (!confirm('Tu campeón: ' + o.label + ' (+' + pointsOf(q, o) + ' pts si aciertas).\nNo podrás cambiarlo después.')) return;
+    busy = true; render(); status('Guardando…');
     try {
       const r = await api.rpc('ae_submit_take', { p_question_id: q.id, p_option_id: o.id });
       if (r.error) throw r.error;
-      status('¡Predicción guardada! Los puntos se sumarán a tu quiniela si aciertas.');
-      busy = false;
-      await load(true);
-    } catch (e) { status(e.message || 'No se pudo guardar la predicción.'); }
+      saved = { id: q.id, option: o };
+      mine.push({ question_id: q.id, option_id: o.id, awarded_points: 0 });
+      status('');
+    } catch (e) { status(e.message || 'No se pudo guardar tu elección. Inténtalo otra vez.'); }
     finally { busy = false; render(); }
+    if (saved?.id === q.id) $('aeSeasonList')?.querySelector('.cam-camp-saved-title')?.focus({ preventScroll: true });
   }
 
   async function adminAction(name, args, success) {
@@ -246,7 +254,9 @@
     const seq = ++request;
     try {
       const auth = await api.auth.getUser();
+      const before = user?.id;
       user = auth?.data?.user || null;
+      if (user?.id !== before) { saved = null; active = ''; }
       const q = await api.from('ae_take_questions').select('id,competition,period,prompt,closes_at,points,status,correct_option_id,settled_at')
         .neq('status', 'void').order('closes_at', { ascending: true }).limit(200);
       if (q.error) throw q.error;
@@ -272,8 +282,8 @@
     const next = sectionName(value);
     const changed = next !== section;
     section = next;
-    if (!section) { active = ''; render(); return; }
-    if (changed) active = '';
+    if (changed) { active = ''; saved = null; status(''); }
+    if (!section) { render(); return; }
     if (loaded) render(); else load();
   }
 
@@ -284,8 +294,10 @@
         .observe(sportRoot, { attributes: true, attributeFilter: ['hidden', 'data-sport'] });
     }
     try { client()?.auth?.onAuthStateChange?.(() => setTimeout(() => { if (section) load(true); else loaded = false; }, 200)); } catch {}
+    // El recibo dura mientras se sigue en Hoy.
+    document.addEventListener('cam:section-tab', event => { if (event.detail?.tab !== 'hoy') forget(); });
     setSection(sportRoot?.dataset.sport || (typeof currentCategory === 'undefined' ? '' : currentCategory));
   });
-  window.aeSeasonPredictions = { refresh: () => load(true), rerender: () => { if (loaded) render(); }, setSection,
+  window.aeSeasonPredictions = { refresh: () => load(true), rerender: () => { if (loaded) render(); }, setSection, openProfile,
     crest: (competition, label) => logoOf({ competition }, { label }) };
 })();

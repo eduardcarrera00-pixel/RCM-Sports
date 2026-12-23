@@ -40,16 +40,18 @@
   // Which tab owns each part (kept in step with the CSS hiding rules).
   const OWNERS = {
     sport: {
-      quiniela: '#camNflQuiniela, #camFootballQuiniela, #aeSeasonPredictions',
+      quiniela: '#camNflQuiniela, #camFootballQuiniela',
       takes: '#freeTakes'
     },
     // La quiniela vive dentro de #freeTakes.
     nfl: {
-      semana: '#camNflSemana, #camNflQuiniela, #camNflScore, #aeSeasonPredictions',
+      hoy: '#aeSeasonPredictions',
+      semana: '#camNflSemana, #camNflQuiniela, #camNflScore',
       takes: '#freeTakes'
     },
     football: {
-      semana: '#camFootballSemana, #camFootballQuiniela, #camFootballScore, #aeSeasonPredictions',
+      hoy: '#aeSeasonPredictions',
+      semana: '#camFootballSemana, #camFootballQuiniela, #camFootballScore',
       takes: '#freeTakes'
     },
     picks: {

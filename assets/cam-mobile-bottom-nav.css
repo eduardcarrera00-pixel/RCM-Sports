@@ -333,13 +333,13 @@ html body nav.ae-sport-nav svg.cam-mobile-nav-symbol {
   html body[data-cam-tabs="sport"][data-cam-tab="takes"] #freeTakes > :is(#camNflQuiniela,#camFootballQuiniela,#aeSeasonPredictions) {
     display: none !important;
   }
-  html body[data-cam-tabs="sport"][data-cam-tab="quiniela"] #freeTakes > :not(#camNflQuiniela):not(#camFootballQuiniela):not(#aeSeasonPredictions) {
+  html body[data-cam-tabs="sport"][data-cam-tab="quiniela"] #freeTakes > :not(#camNflQuiniela):not(#camFootballQuiniela) {
     display: none !important;
   }
-  html body[data-cam-section="nfl"][data-cam-tab="semana"] #freeTakes > :not(#camNflSemana):not(#camNflQuiniela):not(#camNflScore):not(#aeSeasonPredictions) {
+  html body[data-cam-section="nfl"][data-cam-tab="semana"] #freeTakes > :not(#camNflSemana):not(#camNflQuiniela):not(#camNflScore) {
     display: none !important;
   }
-  html body[data-cam-section="futbol"][data-cam-tab="semana"] #freeTakes > :not(#camFootballSemana):not(#camFootballQuiniela):not(#camFootballScore):not(#aeSeasonPredictions) {
+  html body[data-cam-section="futbol"][data-cam-tab="semana"] #freeTakes > :not(#camFootballSemana):not(#camFootballQuiniela):not(#camFootballScore) {
     display: none !important;
   }
   html body[data-cam-tabs="sport"][data-cam-tab="takes"] :is(#camNflScore,#camFootballScore) {

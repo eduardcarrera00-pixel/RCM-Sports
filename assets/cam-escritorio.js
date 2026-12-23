@@ -158,11 +158,12 @@
         if (top.parentNode !== main || top.nextSibling !== shell) main.insertBefore(top,shell);
         move(byId(p === 'nfl' ? 'nflRankings' : 'championsRankings'), top);
         move(byId(prefix + 'Quiniela'), primary);
+        move(byId('aeSeasonPredictions'), primary);
         move(byId('freeTakes'), primary);
         move(byId('camSportNews'), primary);
         move(byId(prefix + 'Score'), asideIn);
         move(byId('aeSportTakeLeaders'), asideIn);
-        order(primary,[byId(prefix+'Semana'),byId(prefix+'Quiniela'),byId('freeTakes'),byId('camSportNews')]);
+        order(primary,[byId(prefix+'Semana'),byId(prefix+'Quiniela'),byId('aeSeasonPredictions'),byId('freeTakes'),byId('camSportNews')]);
         order(asideIn,[byId(prefix+'Score'),byId('aeSportTakeLeaders')]);
       }
       aside.hidden = false;

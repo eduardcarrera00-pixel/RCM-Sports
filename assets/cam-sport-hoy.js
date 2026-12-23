@@ -1,7 +1,8 @@
 /* CAM SPORTS · NFL y Fútbol, pestaña «Hoy» (22 dic 2026, pedido de Eduard). Teléfono.
    Las dos secciones abren con el mismo orden:
      1. ¿Quién gana?: el partido de cam-nfl-semana.js / cam-football-semana.js, dibujado como boleto
-        (cam-duelo-boleto.js).
+        (cam-duelo-boleto.js). Debajo, ¿Quién será campeón? mientras se pueda elegir
+        (ae-season-predictions.js).
      2. El Take: un solo Take abierto de ese deporte (cam-take-boleto.js).
      3. Power Rankings: un boleto con los cinco primeros; el resto, al tocar «Ver los diez». El papel
         pregunta «¿Cambiarías algo?» y abre la nota de ese ranking, donde se comenta.

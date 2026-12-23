@@ -1,12 +1,13 @@
-"""Pick de campeón en Fútbol y NFL (Chromium + Supabase falso).
-Uso: python3 tests/season-predictions.py [--shots DIR]
+"""¿Quién será campeón? de Fútbol y NFL (Chromium + Supabase falso).
+
+23 dic 2026, pedido de Eduard: se elige en Hoy y, una vez elegido, solo sale en el perfil, no en la quiniela.
+Uso: python3 -B tests/season-predictions.py
 """
 import importlib.util, json, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('full_page', ROOT / 'tests/full-page.py')
 fp = importlib.util.module_from_spec(spec); spec.loader.exec_module(fp)
-SHOTS = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
 
 LALIGA = ['FC Barcelona', 3, 'Real Madrid', 6, 'Atlético de Madrid', 9, 'Sevilla', 15, 'Elche', 20, 'Otro club', 20]
 PREMIER = ['Arsenal', 5, 'Manchester City', 5, 'Liverpool', 9, 'Tottenham', 20]
@@ -45,66 +46,129 @@ def fake(user=None, admin=False, predictions=()):
                  window.confirm=()=>true;""")
 
 
-def open_sport(page, sport='Fútbol'):
-    page.evaluate("sport => filterByCategory(sport)", sport)
-    # En el teléfono, «¿Quién será campeón?» está en la pestaña Quiniela.
-    page.evaluate("window.camSectionTabs?.select('quiniela')")
-    page.wait_for_selector('#aeSeasonPredictions:not([hidden]) .ae-season-card', timeout=15000)
+BOX = '#aeSeasonPredictions'
+USER = {'id': '99999999-0000-4000-8000-0000000000a1', 'email': 'pepe@example.com', 'is_anonymous': False, 'user_metadata': {'username': 'pepe'}}
+
+
+def open_sport(page, sport='Fútbol', tab='hoy'):
+    page.evaluate('sport => filterByCategory(sport)', sport)
+    page.evaluate('tab => window.camSectionTabs?.select(tab)', tab)
+    page.wait_for_timeout(1000)
+
+
+def teams(page):
+    return page.locator('.cam-camp-option').evaluate_all('ns => ns.map(n => n.dataset.team)')
+
+
+def submitted(page):
+    return [c['args'] for c in page.evaluate('window.__fake.calls') if c.get('rpc') == 'ae_submit_take']
+
+
+def check_clean(page, where):
+    bad = page.evaluate("""() => { const root = document.getElementById('aeSeasonPredictions'), css = (n, p) => getComputedStyle(n)[p];
+      const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const behind = n => { for (; n; n = n.parentElement) if (css(n, 'backgroundColor') !== 'rgba(0, 0, 0, 0)') return css(n, 'backgroundColor'); return 'rgb(255, 255, 255)'; };
+      const texts = [...root.querySelectorAll('*')].filter(n => n.getClientRects().length && [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()));
+      return [...texts.filter(n => { const a = lum(css(n, 'color')), b = lum(behind(n)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) < 4.5; }).map(n => 'contraste: ' + n.textContent),
+        ...[...root.querySelectorAll('button')].filter(n => n.getClientRects().length && n.getBoundingClientRect().height < 43.5).map(n => 'bajo: ' + n.textContent),
+        ...texts.filter(n => n.scrollWidth > n.clientWidth + 1 && css(n, 'display') !== 'inline').map(n => 'cortado: ' + n.textContent),
+        ...(document.documentElement.scrollWidth > innerWidth ? ['se sale de ancho'] : [])]; }""")
+    assert not bad, f'{where}: {bad}'
 
 
 def run():
-    # 1) Visitante: ve las abiertas con puntos; la semanal cerrada no aparece; votar pide iniciar sesión
-    with fp.full_page(fake_js=fake()) as page:
+    # 1) Visitante: se elige en Hoy, debajo de ¿Quién gana?; no sale en Quiniela ni en Takes. Elegir pide cuenta.
+    for width, dark in ((390, True), (390, False), (320, True)):
+        with fp.full_page(fake_js=fake(), dark=dark, width=width, touch=True) as page:
+            where = f'{width} {"noche" if dark else "día"}'
+            open_sport(page)
+            assert page.locator(BOX).is_visible(), where
+            assert page.evaluate("() => [...document.querySelectorAll('#freeTakes > *')].filter(n => n.getClientRects().length).map(n => n.id)") == ['camFootballSemana', 'aeSeasonPredictions'], where
+            assert page.locator('#aeSeasonTabs button').all_inner_texts() == ['LaLiga', 'Premier League'], where
+            assert page.locator('.cam-camp-band').inner_text().split('\n') == ['LaLiga 2026/27', 'Cierra el 30 oct'], where
+            assert teams(page) == ['FC Barcelona', 'Real Madrid', 'Atlético de Madrid', 'Sevilla', 'Elche', 'Otro club'], f'{where}: {teams(page)}'
+            assert page.locator('.cam-camp-points').all_inner_texts()[:2] == ['+3', '+6'], where
+            # Sin red los escudos de ESPN fallan y se quitan; se comprueba que cada club tiene escudo asignado.
+            assert page.evaluate("['FC Barcelona','Real Madrid','Atlético de Madrid','Sevilla','Elche'].every(t=>window.aeSeasonPredictions.crest('laliga',t))"), 'deben verse escudos'
+            check_clean(page, where)
+            page.locator('#aeSeasonTabs button', has_text='Premier League').click()
+            assert page.locator('.cam-camp-ticket').count() == 1 and 'Everton' not in page.locator('#aeSeasonList').inner_text(), 'la semanal cerrada no se muestra al público'
+            page.evaluate('window.__opened=0; window.openUserAuthModal=()=>{window.__opened++;}; 0')
+            page.locator('.cam-camp-option').first.click()
+            assert page.evaluate('window.__opened') == 1 and not submitted(page), where
+            for tab in ('semana', 'takes'):
+                page.evaluate('t => camSectionTabs.select(t)', tab); page.wait_for_timeout(300)
+                assert page.locator(BOX).is_hidden(), f'{where}: sale en {tab}'
+            # Un enlace interno al bloque abre Hoy, no la quiniela.
+            page.evaluate(f"() => document.querySelector('{BOX}').scrollIntoView()"); page.wait_for_timeout(300)
+            assert page.evaluate('() => document.body.dataset.camTab') == 'hoy' and page.locator(BOX).is_visible(), where
+            assert not page.errors, page.errors
+
+    # 2) Usuario: elige, ve dónde queda y, al salir de Hoy, ya no se le pregunta. Cada liga por separado.
+    with fp.full_page(fake_js=fake(user=USER), dark=True, touch=True, admin_view=False) as page:
         open_sport(page)
-        tabs = page.locator('#aeSeasonTabs button').all_inner_texts()
-        assert tabs == ['LaLiga', 'Premier League'], tabs
-        card = page.locator('#aeSeasonList .ae-season-card')
-        assert card.count() == 1
-        assert 'De 3 a 20 pts' in card.locator('.ae-season-meta').text_content()
-        labels = card.locator('.ae-season-option .sr-only').all_text_contents()
-        assert labels == ['FC Barcelona', 'Real Madrid', 'Atlético de Madrid', 'Sevilla', 'Elche', 'Otro club'], labels
-        assert card.locator('.ae-season-option-points').all_inner_texts()[:2] == ['+3', '+6']
-        # Sin red los escudos de ESPN fallan y se quitan; se comprueba que cada club tiene escudo asignado.
-        assert page.evaluate("['FC Barcelona','Real Madrid','Atlético de Madrid','Sevilla','Elche'].every(t=>window.aeSeasonPredictions.crest('laliga',t))"), 'deben verse escudos en lugar de nombres'
-        assert page.locator('#aeSeasonPredictions').evaluate("n=>n.previousElementSibling.id") == 'aeNflTakeFooterCta'
-        assert page.locator('#aeSeasonPredictions').evaluate("n=>n.nextElementSibling.id") == 'aeSportTakeRanking'
-        page.locator('#aeSeasonTabs button', has_text='Premier League').click()
-        assert page.locator('#aeSeasonList .ae-season-card').count() == 1, 'la semanal cerrada no se muestra al público'
-        assert 'Everton' not in page.locator('#aeSeasonList').inner_text()
-        if SHOTS:
-            page.locator('#aeSeasonTabs button', has_text='LaLiga').click()
-            page.locator('#aeSeasonPredictions').screenshot(path=f'{SHOTS}/season-light.png')
-        page.evaluate("window.__opened=0; window.openUserAuthModal=()=>{window.__opened++;}; 0")
-        page.locator('#aeSeasonList .ae-season-option').first.click()
-        assert page.evaluate('window.__opened') == 1
-        assert not any(c.get('rpc') == 'ae_submit_take' for c in page.evaluate('window.__fake.calls'))
+        page.locator('.cam-camp-option[data-team="Elche"]').click(); page.wait_for_timeout(400)
+        assert submitted(page) == [{'p_question_id': 'qL', 'p_option_id': 'qL-8'}], submitted(page)
+        text = page.locator('#aeSeasonList').inner_text()
+        assert 'Elegiste Elche' in text and '+20 puntos si es campeón. Lo tienes en tu perfil.' in text and not teams(page), text
+        assert page.evaluate('() => document.activeElement.textContent') == 'Elegiste Elche', 'el foco va a lo guardado'
+        assert page.locator('.cam-camp-action').all_inner_texts() == ['Ver en mi perfil', 'Elegir Premier']
+        check_clean(page, 'recibo')
+        page.locator('.cam-camp-action').nth(1).click()
+        assert 'Elche' not in page.locator(BOX).inner_text() and teams(page)[0] == 'Arsenal' and page.locator('#aeSeasonTabs').is_hidden()
+        page.locator('.cam-camp-option[data-team="Arsenal"]').click(); page.wait_for_timeout(400)
+        assert page.locator('.cam-camp-action').all_inner_texts() == ['Ver en mi perfil']
+        page.evaluate("() => camSectionTabs.select('semana')"); page.wait_for_timeout(300)
+        assert page.locator(BOX).is_hidden(), 'lo elegido no sale en la quiniela'
+        page.evaluate("() => camSectionTabs.select('hoy')"); page.wait_for_timeout(300)
+        assert page.locator(BOX).is_hidden(), 'con todo elegido, Hoy ya no pregunta'
+        page.evaluate('() => window.aeSeasonPredictions.refresh()'); page.wait_for_timeout(500)
+        assert page.locator(BOX).is_hidden(), 'tampoco al volver a leer'
+        # Otra cuenta en el mismo teléfono no ve lo de la anterior.
+        page.evaluate("() => { window.__fake.user = {...window.__fake.user, id: '99999999-0000-4000-8000-0000000000b2'}; return window.aeSeasonPredictions.refresh(); }"); page.wait_for_timeout(500)
+        assert page.locator(BOX).is_visible() and len(teams(page)) == 6 and 'Elche' not in page.locator('.cam-camp-band').inner_text()
         assert not page.errors, page.errors
 
-    # 2) Usuario: predice Elche (+20) y queda bloqueado con su elección
-    user = {'id': 'u1', 'email': 'pepe@example.com', 'is_anonymous': False, 'user_metadata': {'username': 'pepe'}}
-    with fp.full_page(fake_js=fake(user=user), dark=True) as page:
+    # 3) «Ver en mi perfil» abre el perfil con Campeones elegidos a la vista; en la lista, quién fue campeón si se falló.
+    mine = """window.__fake.rpc.ae_user_champion_picks=()=>({data:[
+        {competition:'laliga',season:'2026/27',team:'Elche',points:20,state:'open',awarded_points:0,winner:null},
+        {competition:'ligamx',season:'Apertura 2026',team:'Chivas',points:7,state:'lost',awarded_points:0,winner:'Cruz Azul'}],error:null});
+        window.__fake.rpc.cam_profile_overview=()=>({data:{user_id:window.__fake.user.id,username:'pepe'},error:null});"""
+    with fp.full_page(fake_js=fake(user=USER) + mine, dark=True, touch=True, admin_view=False) as page:
         open_sport(page)
-        page.locator('#aeSeasonList .ae-season-option', has_text='Elche').click()
-        page.wait_for_selector('#aeSeasonList .ae-season-option.is-chosen')
-        call = [c for c in page.evaluate('window.__fake.calls') if c.get('rpc') == 'ae_submit_take'][0]
-        assert call['args'] == {'p_question_id': 'qL', 'p_option_id': 'qL-8'}, call
-        assert 'Tu elección: Elche · +20 pts si aciertas' in page.locator('#aeSeasonList .ae-season-note').inner_text()
-        assert 'Takes' in page.locator('#aeSeasonStatus').inner_text(), 'los puntos van a Takes'
-        assert page.locator('#aeSeasonList button', has_text='Anular').count() == 0, 'la elección es definitiva'
-        assert page.locator('#aeSeasonList .ae-season-option:not([disabled])').count() == 0
-        if SHOTS:
-            page.locator('#aeSeasonPredictions').screenshot(path=f'{SHOTS}/season-dark-chosen.png')
+        page.locator('.cam-camp-option[data-team="Elche"]').click(); page.wait_for_timeout(400)
+        page.locator('.cam-camp-action').first.click(); page.wait_for_timeout(2200)
+        card = page.locator('#camProfileOverview [data-kind="champions"]')
+        assert card.get_attribute('open') is not None and 'Elche' in card.inner_text() and 'Campeón: Cruz Azul' in card.inner_text(), card.inner_text()
+        box = card.locator('.cam-ov-champ').first.bounding_box()
+        assert 0 < box['y'] < 900 - box['height'], f'no queda a la vista: {box}'
+        assert 'Elche' not in page.locator(BOX).inner_text(), 'al abrir el perfil, el recibo se va'
         assert not page.errors, page.errors
 
-    # 3) Admin: en la pregunta abierta ya elegida no hay botones; ve la semanal cerrada para validarla
-    with fp.full_page(fake_js=fake(user=user, admin=True, predictions=[{'question_id': 'qL', 'option_id': 'qL-0', 'awarded_points': 0}])) as page:
+    # 4) Con lo ya elegido y el resultado confirmado (la captura de Eduard), nada en Hoy ni en Quiniela.
+    settled = """for(const q of window.__fake.tables.ae_take_questions){if(q.id==='qL'){q.status='settled';q.correct_option_id='qL-0';q.settled_at=new Date().toISOString();q.closes_at='2026-10-30T23:59:00Z';}else q.closes_at='2026-10-30T23:59:00Z';}"""
+    with fp.full_page(fake_js=fake(user=USER, predictions=[{'question_id': 'qL', 'option_id': 'qL-2', 'awarded_points': 0}]) + settled, touch=True, admin_view=False) as page:
+        for sport in ('Fútbol', 'NFL'):
+            for tab in ('hoy', 'semana', 'takes'):
+                open_sport(page, sport, tab)
+                assert page.locator(BOX).is_hidden(), f'{sport} {tab}'
+        assert not page.errors, page.errors
+
+    # 5) Si no se guarda, lo dice y se puede repetir.
+    with fp.full_page(fake_js=fake(user=USER) + "window.__fake.rpc.ae_submit_take=()=>({data:null,error:{message:'No se pudo guardar.'}});", touch=True, admin_view=False) as page:
         open_sport(page)
-        assert page.locator('#aeSeasonList .ae-season-card').first.locator('button', has_text='Anular').count() == 0
-        assert page.locator('#aeSeasonList .ae-season-admin').count() == 0
-        page.locator('#aeSeasonTabs button', has_text='Premier League').click()
-        weekly = page.locator('#aeSeasonList .ae-season-card', has_text='Everton')
-        assert weekly.count() == 1
-        assert 'pendiente de resultado' in weekly.locator('.ae-season-meta').text_content().lower()
+        page.locator('.cam-camp-option').first.click(); page.wait_for_timeout(400)
+        assert page.locator('#aeSeasonStatus').inner_text() == 'No se pudo guardar.' and len(teams(page)) == 6
+        assert page.locator('.cam-camp-option:disabled').count() == 0
+        assert not page.errors, page.errors
+
+    # 6) Vista de admin: además, las cerradas a las que les falta el resultado.
+    with fp.full_page(fake_js=fake(user=USER, admin=True, predictions=[{'question_id': 'qL', 'option_id': 'qL-0', 'awarded_points': 0}])) as page:
+        open_sport(page)
+        assert page.locator('#aeSeasonTabs').is_hidden(), 'LaLiga ya está elegida'
+        weekly = page.locator('.cam-camp-ticket', has_text='Everton')
+        assert weekly.count() == 1 and 'Falta el resultado' in weekly.locator('.cam-camp-band').inner_text()
+        check_clean(page, 'admin')
         weekly.locator('select').select_option('qW-1')
         weekly.locator('button', has_text='Validar resultado').click()
         page.wait_for_function("window.__fake.calls.some(c=>c.rpc==='ae_settle_take')")
@@ -112,16 +176,36 @@ def run():
         assert call['args'] == {'p_question_id': 'qW', 'p_option_id': 'qW-1'}, call
         assert not page.errors, page.errors
 
-    # 4) NFL reutiliza el mismo componente y no mezcla competiciones de fútbol.
-    with fp.full_page(fake_js=fake()) as page:
+    # 7) NFL: el mismo bloque, con apodos y sin mezclar competiciones.
+    with fp.full_page(fake_js=fake(), touch=True) as page:
         open_sport(page, 'NFL')
-        assert 'NFL 2026/27' in page.locator('#aeSeasonList .ae-season-card h3').inner_text()
-        assert page.locator('#aeSeasonList .ae-season-option').count() == 4
+        assert 'NFL 2026/27' in page.locator('.cam-camp-band').inner_text() and page.locator('#aeSeasonTabs').is_hidden()
+        assert page.locator('.cam-camp-name').all_inner_texts() == ['49ers', 'Chiefs', 'Bills', 'Cowboys']
         assert page.evaluate("['San Francisco 49ers','Dallas Cowboys'].every(t=>window.aeSeasonPredictions.crest('nfl',t))")
+        # Con muchos equipos, seis favoritos y «Ver los N».
+        page.evaluate("""() => { for (let i = 0; i < 12; i++) window.__fake.tables.ae_take_options.push({id: 'x' + i, question_id: 'qN', label: 'Equipo Número' + i, points: 20}); return window.aeSeasonPredictions.refresh(); }"""); page.wait_for_timeout(400)
+        assert len(teams(page)) == 6
+        page.locator('.cam-camp-all', has_text='Ver los 16').click()
+        assert len(teams(page)) == 16 and page.evaluate('() => document.activeElement.dataset.team') == teams(page)[6]
         page.evaluate("filterByCategory('Picks')")
-        assert page.locator('#aeSeasonPredictions').is_hidden()
+        assert page.locator(BOX).is_hidden()
         assert not page.errors, page.errors
-    print('PASS: predicciones de temporada (visitante, usuario que predice y admin que valida).')
+
+    # 8) Escritorio (sin pestaña Hoy): en la página del deporte, después de la quiniela, y se va al elegir.
+    with fp.full_page(fake_js=fake(user=USER), width=1366, admin_view=False) as page:
+        page.evaluate("filterByCategory('Fútbol')"); page.wait_for_timeout(1500)
+        assert page.locator(BOX).is_visible() and page.locator(BOX).evaluate('n => [n.previousElementSibling.id, n.nextElementSibling.id]') == ['camFootballQuiniela', 'freeTakes']
+        check_clean(page, 'escritorio')
+        page.locator('.cam-camp-option[data-team="Elche"]').click(); page.wait_for_timeout(400)
+        page.locator('.cam-camp-action').nth(1).click(); page.locator('.cam-camp-option').first.click(); page.wait_for_timeout(400)
+        page.evaluate("filterByCategory('NFL')"); page.wait_for_timeout(700)
+        assert page.locator('.cam-camp-band').text_content().startswith('NFL')
+        page.evaluate("filterByCategory('Fútbol')"); page.wait_for_timeout(700)
+        assert page.locator(BOX).is_hidden(), 'todo elegido'
+        page.evaluate("filterByCategory('Todos')"); page.wait_for_timeout(500)
+        assert page.locator(BOX).is_hidden()
+        assert not page.errors, page.errors
+    print('PASS: ¿Quién será campeón? en Hoy (visitante, usuario, perfil, resultado, admin, NFL y escritorio).')
 
 
 if __name__ == '__main__':
