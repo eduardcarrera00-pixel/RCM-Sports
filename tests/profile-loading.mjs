@@ -17,7 +17,7 @@ w.db={
   rpc:(rpc)=>rpc==='ae_my_free_takes'?Promise.resolve(takes):rpc==='ae_public_take_profile'?name.promise:Promise.resolve({data:[],error:null}),
   from:()=>({select(){return this;},eq(){return this;},in(){return this;},order(){return this;},limit(){return picks.promise;}})
 };
-w.eval(fs.readFileSync('assets/ae-profile.js','utf8'));
+for(const file of ['assets/ae-profile.js','assets/cam-takes-perfil.js'])w.eval(fs.readFileSync(file,'utf8'));
 d.dispatchEvent(new w.Event('DOMContentLoaded'));
 const opening=w.openAeProfile();
 assert.equal(d.getElementById('aeProfileDialog').open,true,'loading shell opens on the first tap, even while session initialization is pending');

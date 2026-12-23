@@ -72,7 +72,7 @@
     width:100%!important; max-width:none!important; margin:0!important; padding:14px 0 0!important; border:0!important; border-top:1px solid var(--rs-line)!important;
     border-radius:0!important; list-style:none!important; background:none!important;
   }
-  html body #aeProfileDialog :is(#aeProfileTakeAccuracy,#aeProfileAccuracy) .cam-fj-strip { padding:4px 0!important; border-top:0!important; }
+  html body #aeProfileDialog #aeProfileAccuracy .cam-fj-strip { padding:4px 0!important; border-top:0!important; }
   html body #aeProfileDialog .cam-fj-figure {
     display:flex!important; flex-direction:column!important; align-items:center!important; gap:3px!important; min-width:0!important;
     margin:0!important; padding:0 4px!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; text-align:center!important;
@@ -102,7 +102,7 @@
 
   /* ---------- paneles: mismo margen en las cinco pestañas ---------- */
   html body #aeProfileDialog #camProfileOverview:not([hidden]) { display:block!important; margin:0!important; padding:20px 30px 6px!important; }
-  html body #aeProfileDialog #camProfileOverview *, html body #aeProfileDialog :is(#aeProfileTakes,#aeProfilePicks) * { box-sizing:border-box!important; }
+  html body #aeProfileDialog #camProfileOverview *, html body #aeProfileDialog #aeProfilePicks * { box-sizing:border-box!important; }
   html body #aeProfileDialog .cam-fj-grid { display:grid!important; gap:24px!important; min-width:0!important; }
   html body #aeProfileDialog .cam-fj-section { display:grid!important; gap:12px!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; }
   html body #aeProfileDialog .cam-fj-title { margin:0!important; padding:0!important; border:0!important; color:var(--rs-ink)!important; font:600 21px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important; }
@@ -166,18 +166,14 @@
   /* ---------- Takes y Picks: resumen, publicar, orden y una sola lista ---------- */
   html body #aeProfileDialog > .ae-profile-overview { display:none!important; }
   html body #aeProfileDialog > #aeProfileStatus:empty { display:none!important; }
-  html body #aeProfileDialog > :is(#aeProfileTakeAccuracy,#aeProfileAccuracy):not([hidden]) { display:block!important; position:static!important; margin:0!important; padding:18px 30px 0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
-  html body #aeProfileDialog > :is(#aeProfileTakeAccuracy,#aeProfileAccuracy)::before { content:none!important; }
+  html body #aeProfileDialog > #aeProfileAccuracy:not([hidden]) { display:block!important; position:static!important; margin:0!important; padding:18px 30px 0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
+  html body #aeProfileDialog > #aeProfileAccuracy::before { content:none!important; }
   html body #aeProfileDialog > #aeProfilePublish:not([hidden]) {
     position:static!important; display:flex!important; align-items:center!important; justify-content:center!important; width:calc(100% - 60px)!important; max-width:none!important; min-height:48px!important; margin:18px 30px 0!important; padding:0 20px!important;
     border:0!important; border-radius:24px!important; background:var(--fj-mission)!important; background-image:none!important; box-shadow:none!important; color:var(--fj-mission-ink)!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; transform:none!important;
   }
-  html body #aeProfileDialog > #aeProfileTakeHighlights { display:block!important; margin:0!important; padding:10px 30px 0!important; border:0!important; background:none!important; }
-  html body #aeProfileDialog > #aeProfileTakeHighlights:is([hidden],:empty) { display:none!important; }
-  html body #aeProfileDialog .cam-fj-choose { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; width:100%!important; min-height:48px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--rs-ink)!important; font:600 14px/1.4 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-align:left!important; text-transform:none!important; }
-  html body #aeProfileDialog .cam-fj-choose .cam-fj-row-side { color:var(--rs-accent)!important; font-weight:600!important; }
-  html body #aeProfileDialog > :is(#aeProfileTakes,#aeProfilePicks):not([hidden]) { display:grid!important; gap:14px!important; min-width:0!important; max-height:none!important; margin:0!important; padding:14px 30px 24px!important; overflow:visible!important; }
-  html body #aeProfileDialog > :is(#aeProfileTakes,#aeProfilePicks) > .ae-profile-empty { margin:0!important; padding:18px 0!important; border:0!important; background:none!important; color:var(--rs-text)!important; font:500 14px/1.6 Inter,system-ui,sans-serif!important; text-align:center!important; }
+  html body #aeProfileDialog > #aeProfilePicks:not([hidden]) { display:grid!important; gap:14px!important; min-width:0!important; max-height:none!important; margin:0!important; padding:14px 30px 24px!important; overflow:visible!important; }
+  html body #aeProfileDialog > #aeProfilePicks > .ae-profile-empty { margin:0!important; padding:18px 0!important; border:0!important; background:none!important; color:var(--rs-text)!important; font:500 14px/1.6 Inter,system-ui,sans-serif!important; text-align:center!important; }
   html body #aeProfileDialog .cam-fj-order { display:flex!important; gap:20px!important; min-width:0!important; border-radius:0!important; overflow-x:auto!important; scrollbar-width:none!important; border-bottom:1px solid var(--rs-line)!important; }
   html body #aeProfileDialog .cam-fj-order::-webkit-scrollbar { display:none!important; }
   html body #aeProfileDialog .cam-fj-order-btn { flex:none!important; min-height:44px!important; margin:0!important; padding:2px 0 0!important; border:0!important; border-bottom:2px solid transparent!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--rs-muted)!important; font:600 13px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; white-space:nowrap!important; cursor:pointer!important; }
@@ -185,24 +181,6 @@
   html body #aeProfileDialog .cam-fj-list { display:grid!important; gap:12px!important; min-width:0!important; }
   html body #aeProfileDialog .cam-fj-list-more { min-height:46px!important; margin:0!important; padding:0 20px!important; border:1px solid var(--rs-line-strong)!important; border-radius:23px!important; background:none!important; color:var(--rs-accent)!important; font:700 14px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; box-shadow:none!important; cursor:pointer!important; }
 
-  html body #aeProfileDialog .cam-fj-take { display:grid!important; gap:8px!important; min-width:0!important; margin:0!important; padding:16px 16px 8px!important; border:1px solid var(--rs-line)!important; border-radius:18px!important; background:var(--rs-card)!important; background-image:none!important; box-shadow:none!important; cursor:pointer!important; }
-  html body #aeProfileDialog .cam-fj-take::before, html body #aeProfileDialog .cam-fj-take::after { content:none!important; }
-  html body #aeProfileDialog .cam-fj-take.is-chosen { border-color:var(--rs-gold)!important; }
-  html body #aeProfileDialog .cam-fj-take-tag { display:flex!important; align-items:center!important; justify-content:space-between!important; margin:-10px 0 -4px!important; color:var(--rs-accent)!important; font:700 13px/1.4 Inter,system-ui,sans-serif!important; }
-  html body #aeProfileDialog .cam-fj-take .ae-profile-item-meta { margin:0!important; color:var(--rs-muted)!important; font:500 12.5px/1.4 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
-  html body #aeProfileDialog .cam-fj-take h3 { margin:0!important; padding:0!important; font:600 19px/1.3 "Playfair Display",Georgia,serif!important; }
-  html body #aeProfileDialog .cam-fj-take .ae-profile-take-title-link { display:block!important; width:100%!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; color:var(--rs-ink)!important; font:600 19px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:0!important; text-align:left!important; text-transform:none!important; overflow-wrap:anywhere!important; }
-  html body #aeProfileDialog .cam-fj-take-text { display:-webkit-box!important; -webkit-box-orient:vertical!important; -webkit-line-clamp:2!important; overflow:hidden!important; margin:0!important; padding:0!important; color:var(--rs-text)!important; font:400 14px/1.55 Inter,system-ui,sans-serif!important; }
-  html body #aeProfileDialog .cam-fj-take-foot { display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:0 18px!important; min-width:0!important; margin:2px 0 0!important; padding:0!important; border-radius:0!important; border-top:1px solid var(--rs-line)!important; }
-  html body #aeProfileDialog .cam-fj-votes { display:inline-flex!important; gap:12px!important; font:700 13px/1.4 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; }
-  html body #aeProfileDialog .cam-fj-votes .is-up { color:var(--rs-won)!important; }
-  html body #aeProfileDialog .cam-fj-votes .is-down { color:var(--rs-lost)!important; }
-  html body #aeProfileDialog .cam-fj-take-top { display:flex!important; flex-wrap:wrap!important; align-items:center!important; justify-content:space-between!important; gap:0 12px!important; margin:0!important; padding:0!important; border:0!important; }
-  html body #aeProfileDialog .cam-fj-take-top:has(button) { margin:-12px 0 -8px!important; }
-  html body #aeProfileDialog :is(.cam-fj-take-foot,.cam-fj-take-top) :is(button,.cam-fj-link) { width:auto!important; min-width:0!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; background-image:none!important; box-shadow:none!important; color:var(--rs-accent)!important; font:600 13px/1.4 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
-  html body #aeProfileDialog .cam-fj-take-tag .cam-fj-link { min-height:44px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--rs-muted)!important; font:600 13px/1.4 Inter,system-ui,sans-serif!important; }
-  html body #aeProfileDialog .cam-fj-take-foot .cam-fj-vote { min-width:36px!important; color:var(--rs-text)!important; font-variant-numeric:tabular-nums!important; }
-  html body #aeProfileDialog .cam-fj-take-foot .cam-fj-vote[aria-pressed="true"] { color:var(--rs-accent)!important; text-decoration:underline!important; text-underline-offset:4px!important; }
 
   html body #aeProfileDialog #aeProfilePicks .cam-fj-list { gap:0!important; padding:2px 16px!important; border:1px solid var(--rs-line)!important; border-radius:18px!important; background:var(--rs-card)!important; }
   html body #aeProfileDialog .cam-fj-pick { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:14px!important; width:100%!important; min-width:0!important; margin:0!important; padding:14px 0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--rs-ink)!important; text-align:left!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important; }
@@ -256,10 +234,9 @@
     html body #aeProfileDialog .cam-profile-names #aeProfileTitle { font-size:clamp(20px,6.2vw,25px)!important; line-height:1.2!important; }
     html body #aeProfileDialog #camProfileOverview:not([hidden]) { padding:20px 16px 4px!important; }
     html body #aeProfileDialog #camAnalyticsEntry:not([hidden]) { margin:0 16px!important; }
-    html body #aeProfileDialog > :is(#aeProfileTakeAccuracy,#aeProfileAccuracy):not([hidden]) { padding:18px 16px 0!important; }
+    html body #aeProfileDialog > #aeProfileAccuracy:not([hidden]) { padding:18px 16px 0!important; }
     html body #aeProfileDialog > #aeProfilePublish:not([hidden]) { width:calc(100% - 32px)!important; margin:16px 16px 0!important; }
-    html body #aeProfileDialog > #aeProfileTakeHighlights { padding:8px 16px 0!important; }
-    html body #aeProfileDialog > :is(#aeProfileTakes,#aeProfilePicks):not([hidden]) { padding:10px 16px 20px!important; }
+    html body #aeProfileDialog > #aeProfilePicks:not([hidden]) { padding:10px 16px 20px!important; }
   }
   @media (max-width:350px) {
     html body #aeProfileDialog .ae-profile-tabs:not([hidden]) { padding:0 4px!important; }

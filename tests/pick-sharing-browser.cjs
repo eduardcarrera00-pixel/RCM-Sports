@@ -6,7 +6,7 @@ const root=process.cwd(),qa=process.env.CAM_SHARE_QA_DIR||fs.mkdtempSync(path.jo
 fs.mkdirSync(qa,{recursive:true});
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;
- if(pathname==='/profile'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>','<script src="/assets/cam-pick-share.js"></script><script src="/assets/ae-profile.js"></script></body>'));}
+ if(pathname==='/profile'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(fs.readFileSync('index.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>','<script src="/assets/cam-pick-share.js"></script><script src="/assets/ae-profile.js"></script><script src="/assets/cam-takes-vitrina.js"></script><script src="/assets/cam-takes-perfil.js"></script></body>'));}
  if(pathname==='/') {res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/ae-editorial-bundle.css"></head><body><main id="mainContent"><section id="footballTakes" class="ae-picks-editorial"><section id="communityPicks"><div id="cpFeed"><article class="cp-card cp-feed-editorial"><h3>Barça vs PSG</h3><div class="cp-actions" id="actions"></div></article></div></section></section></main><script src="/assets/cam-pick-share.js"></script></body></html>');}
  const file=path.resolve(root,'.'+pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
  try{res.setHeader('Content-Type',file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.webp')?'image/webp':file.endsWith('.woff2')?'font/woff2':'text/javascript; charset=utf-8');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}
@@ -66,16 +66,18 @@ const server=http.createServer((req,res)=>{
  await page.goto('http://127.0.0.1:'+server.address().port+'/profile',{waitUntil:'load'});await page.evaluate(()=>openAeProfile('takes'));
  for(const width of [360,390,768,1366])for(const dark of [false,true]){
   await page.setViewportSize({width,height:880});await page.evaluate(d=>document.documentElement.classList.toggle('dark',d),dark);
-  const buttons=page.locator('#aeProfileDialog .cam-fj-take .cam-pick-share-button');assert.equal(await buttons.count(),4,'Every Take has sharing, once');
+  const books=page.locator('#aeProfileTakes .cam-tkv-book');assert.equal(await books.count(),4,'Every Take has its book');
+  const buttons=page.locator('#aeProfileTakes .cam-tp-ticket [data-f=share]');for(let i=0;i<4;i++){await books.nth(i).click();assert.equal(await buttons.count(),1,'Every Take has sharing, once');}
+  await books.first().click();
   assert.equal(await buttons.evaluateAll(items=>items.every(button=>{const b=button.getBoundingClientRect(),card=button.closest('article').getBoundingClientRect();return b.left>=card.left&&b.right<=card.right+1;})),true,'Profile share buttons fit at '+width);
   if(width===390)await page.screenshot({path:path.join(qa,'profile-takes-'+(dark?'night':'day')+'.png')});
  }
- await page.setViewportSize({width:390,height:880});await page.locator('#aeProfileTakes .cam-pick-share-button').first().click();await page.locator('.cam-pick-share-preview img').waitFor();
+ await page.setViewportSize({width:390,height:880});await page.locator('#aeProfileTakes [data-f=share]').click();await page.locator('.cam-pick-share-preview img').waitFor();
  assert.equal(await page.evaluate(()=>openedTakes.length),0);assert.match(await page.locator('#camPickShareTitle').innerText(),/Comparte este Take/);assert.match(await page.locator('.cam-pick-share-caption-label textarea').inputValue(),/Take de @Lector/);
  const takeDownload=page.waitForEvent('download');await page.getByRole('link',{name:'Descargar imagen',exact:true}).click();await (await takeDownload).saveAs(path.join(qa,'take-card.png'));
  await page.locator('.cam-take-share-destination[data-size="tiktok"]').click();await page.waitForFunction(()=>document.querySelector('.cam-pick-share-preview img')?.alt.includes('(TikTok,'));await page.getByRole('button',{name:'Compartir imagen',exact:true}).click();assert.deepEqual(await page.evaluate(()=>({active:shares[0].active,take:shares[0].filename.includes('-take-'),tiktok:shares[0].filename.endsWith('-tiktok.png')})),{active:true,take:true,tiktok:true});
- await page.getByRole('button',{name:'Cerrar',exact:true}).click();assert.ok(await page.locator('#aeProfileTakes .cam-pick-share-button').first().evaluate(e=>document.activeElement===e));
- await page.locator('#aeProfileTakes .cam-pick-share-button').last().click();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
+ await page.getByRole('button',{name:'Cerrar',exact:true}).click();assert.ok(await page.locator('#aeProfileTakes [data-f=share]').evaluate(e=>document.activeElement===e));
+ await page.locator('#aeProfileTakes .cam-tkv-book').last().click();await page.locator('#aeProfileTakes [data-f=share]').click();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.locator('#aeProfileTabPicks').click();/* 21 dic 2026: cada Pick es una fila que abre su ficha; compartir está en la ficha. */await page.evaluate(()=>{window.aeOpenPickDetail=id=>{window.openedPick=id;};});await page.locator('#aeProfilePicks .cam-fj-pick').click();assert.equal(await page.evaluate(()=>openedPick),'00000000-0000-0000-0000-000000000969');
  assert.deepEqual(errors,[]);console.log('PASS: real Pick/Take PNG, responsive day/night 360–1366px, native activation, cancellation/fallback, actual profile Take sharing and weekly share. QA: '+qa);
  await context.close();

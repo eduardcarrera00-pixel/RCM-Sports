@@ -246,23 +246,20 @@ def scenario_own(dark, width, tag):
         check_clean(page, tag + ' resumen propio')
         shot_full(page, f'{tag}-perfil-completo', 'camProfileOverview')
 
-        # Takes: una sola lista, sin repetidos; el título abre la conversación.
+        # Takes: el estante y un Take a la vez, sin repetidos; el título abre la conversación (más, en perfil-takes.py).
         page.click('#camProfileOverview [data-mode=takes]')
-        page.wait_for_selector('#aeProfileTakes .cam-fj-take')
+        page.wait_for_selector('#aeProfileTakes .cam-tp-ticket')
         page.wait_for_timeout(200)
         st = state(page)
         assert st['tab'] == 'aeProfileTabTakes' and st['calls'].count('ae_my_free_takes') == 1, (tag, st['calls'])
-        titles = page.eval_on_selector_all('#aeProfileDialog .ae-profile-take-title-link', 'ns => ns.map(n => n.textContent)')
-        assert len(titles) == len(set(titles)) == 4, titles
-        assert page.locator('#aeProfilePublish').is_visible() and page.inner_text('#aeProfileTakeAccuracy').split() == ['4', 'Takes', '65', '%', 'Apoyo', '26', 'Votos']
-        page.click('#aeProfileTakes [data-order=debate]')
+        assert page.locator('#aeProfileTakes .cam-tkv-book').count() == 4 and page.locator('#aeProfileDialog .ae-profile-take-title-link').count() == 1
+        assert not page.locator('#aeProfilePublish').is_visible() and page.locator('#aeProfileTakes .cam-tp-write').is_visible()
+        assert page.inner_text('#aeProfileTakes .cam-tp-sum') == '4 Takes · 26 votos', page.inner_text('#aeProfileTakes .cam-tp-sum')
+        page.select_option('#aeProfileTakes .cam-tp-order', 'debate')
         assert page.locator('#aeProfileTakes .ae-profile-take-title-link').first.inner_text() == 'Segundo Take', 'el más cuestionado primero'
-        # Unpopular Take: se elige arriba y queda marcado en la lista.
-        page.click('.cam-fj-choose')
-        page.select_option('.ae-profile-unpopular-select', label=page.locator('.ae-profile-unpopular-select option').nth(2).inner_text())
-        page.click('.ae-profile-unpopular-save')
-        page.wait_for_selector('#aeProfileTakes .cam-fj-take.is-chosen')
-        assert page.locator('.cam-fj-choose').count() == 0
+        # Unpopular Take: se marca en el propio Take y su libro lleva la cinta.
+        page.click('#aeProfileTakes [data-f=mark]')
+        page.wait_for_selector('#aeProfileTakes .cam-tkv-book[aria-pressed=true] .cam-tp-ribbon')
         check_clean(page, tag + ' takes')
         shot(page, f'{tag}-takes')
         page.locator('#aeProfileTakes .ae-profile-take-title-link').first.click()
@@ -368,8 +365,8 @@ def scenario_public(dark, width, tag):
         st = state(page)
         assert 'tab=picks' in st['url'] and st['history'] == before, (tag, 'cambiar de pestaña no suma pasos', st)
         page.click('#aeProfileTabTakes')
-        page.wait_for_selector('#aeProfileTakes .cam-fj-vote')
-        assert not page.locator('#aeProfilePublish').is_visible() and page.locator('.cam-fj-choose').count() == 0
+        page.wait_for_selector('#aeProfileTakes .cam-tp-choice')
+        assert not page.locator('#aeProfilePublish').is_visible() and page.locator('#aeProfileTakes :is(.cam-tp-write,.cam-tp-slot,.cam-tp-tools)').count() == 0
         page.click('#aeProfileTabOverview')
         page.wait_for_timeout(200)
         assert 'tab=' not in state(page)['url']

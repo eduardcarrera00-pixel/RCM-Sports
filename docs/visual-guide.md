@@ -1,5 +1,26 @@
 # AE SPORTS · Guía visual v1
 
+### Perfil › Takes: tu estante · 23 dic 2026
+
+Pedido de Eduard: «en la zona del perfil, mejora y unifica los Takes». Sustituye a la lista de tarjetas del 21 dic.
+No estrena piezas: el estante es el de La Hemeroteca, el boleto es el de Rangos y Grupo y los votos, los de NFL y Fútbol.
+
+- **Orden:** «Tus Takes» → la barra de papel para escribir → el estante → las cifras con las flechas → un Take a la vez.
+- **El estante** (`book` de `cam-takes-vitrina.js`; estilos compartidos en `cam-takes-vitrina.css`): del más nuevo al más viejo,
+  un libro por Take, también los de debate. En el perfil propio, el primer hueco (borde discontinuo y «+») es el próximo Take.
+  Tan alto como el libro más alto.
+- **Con cuatro o más:** el orden (Recientes, Más apoyados, Más cuestionados) y las etiquetas que filtran.
+- **Las flechas van encima del boleto**, para que no se muevan al pasar de un Take largo a uno corto.
+- **El boleto:** liga y fecha · cómo va («Se decide el 28 dic», «En juego», «✓ Se cumplió», «✕ No se cumplió», «Para debatir»);
+  el Take, el marcador si está sellado y la explicación en un párrafo (`cam-take-resumen.js`). En el papel: propio, los votos,
+  las respuestas y, con menos de tres votos, «Compartir y pedir votos»; ajeno, los dos botones para votar (no en lo sellado).
+- **En juego o a debate:** si el título habla en futuro o de una temporada, se puede cumplir; si no, es para debatir y se vota
+  «En contra / A favor».
+- **Unpopular Take:** se marca y se quita en su propio boleto; su libro lleva una cinta. Solo lo ve su dueño.
+- Sin Takes, el estante por estrenar. Oculto por moderación: libro apagado, sin compartir ni responder.
+- `cam-takes-perfil.js` y `cam-takes-perfil.css`; datos y acciones en `ae-profile.js`. Sin cambios en la base de datos.
+- Prueba: `python3 -B tests/perfil-takes.py`.
+
 ### Perfil › Grupo: arma tu grupo · 23 dic 2026
 
 Pedido de Eduard: unificar la zona, que dé ganas de crear un grupo, que los grupos que se tienen salgan en juego y que
@@ -293,7 +314,8 @@ fichas repetidas de Takes y Picks.
   línea por modalidad), «Mi liguilla» en temporada, «Medallas» (cuatro, siempre de
   datos reales), «Campeones elegidos» plegado y, para admins, «Estadísticas de CAM
   SPORTS». En un perfil ajeno, además, su mejor Take.
-- **Takes y Picks:** resumen de tres cifras, «Publicar» arriba y una sola lista con
+- **Takes:** ver «Perfil › Takes: tu estante» (23 dic).
+- **Picks:** resumen de tres cifras, «Publicar» arriba y una sola lista con
   orden a elegir. Nada sale repetido ni hay listas con desplazamiento propio; seis
   y «Ver más». Un Pick es una fila que abre su ficha (compartir está allí).
 - **Rangos:** ver «Perfil › Rangos: tus ligas en un boleto» (23 dic).

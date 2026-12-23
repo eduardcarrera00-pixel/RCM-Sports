@@ -487,7 +487,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
       if (title.length <= 18) name = title;
       else name = scan(title, indexFor(t))[0]?.name || /^\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}.'’-]*)*/u.exec(title)?.[0] || title;
     }
-    name = name.replace(/^(?:el|la|los|las|un|una)\s+/i, '');
+    name = name.replace(/^(?:el|la|los|las|un|una)\s+/i, '').replace(/(.)\s+Bal[oó]n(?:\s+de\s+Oro.*)?$/i, '$1');
     if (name.length > 18) name = name.split(/\s+(?:de|del|que|con|sin|en|para|por|y|o)\s+/i)[0];
     while (name.length > 18 && name.includes(' ')) name = name.slice(0, name.lastIndexOf(' '));
     if (name.length > 18) name = name.slice(0, 17) + '…';
@@ -516,8 +516,8 @@ next: '<path d="M9 5l7 7-7 7"/>',
   }
   const sportKey = t => { const s = String(t.sport || '').toLowerCase(); return s === 'nfl' ? 'nfl' : FOOTBALL_SPORTS.has(s) ? 'futbol' : 'otros'; };
   const SPORT_ICON = { nfl: 'nfl', futbol: 'ball', otros: 'trophy' };
-  function book(t, st, ctx, onPick) {
-    const name = spineName(t), sport = sportKey(t), { up, down } = ctx.votes(t);
+  function book(t, st, { up, down }, onPick) {
+    const name = spineName(t), sport = sportKey(t);
     const b = make('button', 'cam-tkv-book is-' + st + ' is-' + sport);
     b.type = 'button';
     b.dataset.take = String(t.id);
@@ -561,9 +561,9 @@ next: '<path d="M9 5l7 7-7 7"/>',
       shelfDetail(read, t, row[1], ctx);
     };
     for (const group of groups) {
-      if (group[0][1] !== 'miss') { track.append(book(group[0][0], group[0][1], ctx, pick)); continue; }
+      if (group[0][1] !== 'miss') { track.append(book(group[0][0], group[0][1], ctx.votes(group[0][0]), pick)); continue; }
       const pile = make('div', 'cam-tkv-pile');
-      for (const [t, s] of group) pile.append(book(t, s, ctx, pick));
+      for (const [t, s] of group) pile.append(book(t, s, ctx.votes(t), pick));
       track.append(pile);
     }
     track.addEventListener('scroll', () => { shelf.x = track.scrollLeft; }, { passive: true });
@@ -994,6 +994,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
     entry: ctx => { lastCtx = ctx; return entry(ctx); },
     hemeroteca: ctx => { lastCtx = ctx; return hemeroteca(ctx); },
     preset, decorate,
+    book,   // un libro del estante: también en el perfil (cam-takes-perfil.js)
     _test: { matchup, kindOf, spineName, shortTitle, excerpt, scan, parseScore, footballIndex, nflIndex, hem }
   });
 })();

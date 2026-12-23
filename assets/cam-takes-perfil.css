@@ -1,0 +1,110 @@
+/* CAM SPORTS · Perfil › Takes (23 dic 2026). Ver assets/cam-takes-perfil.js.
+   Nada nuevo que aprender: el estante es el de La Hemeroteca (cam-takes-vitrina.css), el boleto
+   es el de Rangos y Grupo (cam-rangos-boleto.css, .cam-gr) y los votos, los de NFL y Fútbol.
+   Aquí van los colores que necesita el estante fuera de su sección y lo propio de la pestaña:
+   la barra de papel, el hueco del próximo Take, la cinta del Unpopular Take y el papel. */
+@layer cam-display-clarity {
+  html body #aeProfileDialog #aeProfileTakes {
+    --ag-ink:var(--rg-ink); --ag-muted:var(--rg-muted); --ag-gold:var(--rg-gold); --ag-action:var(--rg-action); --tk-bleed:0px;
+    --tp-no:#9e2a1c; --tp-paper-action:#7a5229; --tp-paper-line:#d9cbae;
+  }
+  html body #aeProfileDialog #aeProfileTakes.cam-gr:not([hidden]) { padding-top:26px!important; padding-bottom:34px!important; overflow:visible!important; max-height:none!important; }
+  html body #aeProfileTakes .cam-tp > * { min-width:0!important; }
+  html body #aeProfileTakes :is(.cam-tp,.cam-tp-meter,.cam-tp-legend,.cam-tp-row,.cam-tp-tools,.cam-tp-nav,.cam-tp-choices,.cam-tkv-keys,.cam-tkv-shelf,.cam-tkv-shelf-track,.cam-tkv-plank,.cam-tkv-pile) { border-radius:0!important; }
+  html body #aeProfileTakes button { box-sizing:border-box!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; }
+  html body #aeProfileTakes button:disabled { cursor:default!important; }
+  html body #aeProfileTakes .cam-tkv-shelf button, html body #aeProfileTakes .cam-tkv-keys button { min-width:0!important; min-height:0!important; margin:0!important; border:0!important; box-shadow:none!important; }
+  html body #aeProfileTakes .cam-tp-icon { display:inline-grid!important; place-items:center!important; flex:none!important; width:22px!important; height:22px!important; }
+  html body #aeProfileTakes :is(.cam-tp-icon,.cam-tp-write-pen) svg { display:block!important; width:20px!important; height:20px!important; }
+  html body #aeProfileTakes .cam-tkv-icon { display:inline-flex!important; flex:none!important; width:var(--icon,20px)!important; height:var(--icon,20px)!important; }
+  html body #aeProfileTakes .cam-tkv-icon svg { display:block!important; width:100%!important; height:100%!important; }
+
+  /* ---------- título, orden, resumen y la barra de papel ---------- */
+  html body #aeProfileTakes .cam-tp-order {
+    flex:none!important; width:auto!important; max-width:62%!important; min-height:44px!important; margin:-8px 0!important; padding:0 20px 0 8px!important; border:0!important; border-radius:0!important; box-shadow:none!important; appearance:none!important; -webkit-appearance:none!important;
+    background:none!important; background-image:linear-gradient(45deg,transparent 50%,var(--rg-action) 50%),linear-gradient(-45deg,transparent 50%,var(--rg-action) 50%)!important; background-size:6px 6px!important; background-position:calc(100% - 6px) 55%,right 55%!important; background-repeat:no-repeat!important;
+    color:var(--rg-action)!important; font:600 16px/1.2 Inter,system-ui,sans-serif!important; text-align:right!important; text-align-last:right!important; cursor:pointer!important;
+  }
+  html body #aeProfileTakes .cam-tp-order option { background:var(--rg-body)!important; color:var(--rg-ink)!important; }
+  html body #aeProfileTakes .cam-tp-sum { margin:0!important; color:var(--rg-muted)!important; font:400 14px/1.5 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; text-wrap:pretty; }
+  html body #aeProfileTakes .cam-tp-lead { margin:6px 0 0!important; color:var(--rg-ink)!important; font:700 22px/1.3 "Playfair Display",Georgia,serif!important; }
+  html body #aeProfileTakes .cam-tp-write { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; width:100%!important; height:58px!important; margin:2px 0 0!important; padding:0 7px 0 18px!important; border:0!important; border-radius:29px!important; background:var(--rg-paper)!important; background-image:none!important; box-shadow:none!important; color:var(--rg-paper-muted)!important; text-align:left!important; }
+  html body #aeProfileTakes .cam-tp-write-text { flex:1 1 auto!important; min-width:0!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; color:inherit!important; font:400 15.5px/20px Inter,system-ui,sans-serif!important; }
+  html body #aeProfileTakes .cam-tp-write-pen { display:grid!important; place-items:center!important; flex:0 0 44px!important; width:44px!important; height:44px!important; border-radius:22px!important; background:var(--rg-gold)!important; color:var(--rg-navy)!important; }
+
+  /* ---------- el estante: lo que no tiene La Hemeroteca ---------- */
+  html body #aeProfileDialog #aeProfileTakes .cam-tkv-shelf-track { height:var(--shelf-h,238px)!important; }
+  html body #aeProfileDialog #aeProfileTakes .cam-tkv-keys { justify-content:flex-start!important; gap:0 7px!important; margin-bottom:-12px!important; }
+  html body #aeProfileDialog #aeProfileTakes .cam-tkv-key { gap:6px!important; font-size:13.5px!important; }
+  html body #aeProfileTakes .cam-tkv-shelf :is(.cam-tp-slot,.cam-tp-gap) { box-sizing:border-box!important; flex:none!important; width:52px!important; height:172px!important; margin:0!important; padding:0!important; border:2px dashed var(--rg-action)!important; border-bottom:0!important; border-radius:4px 4px 0 0!important; background:none!important; }
+  html body #aeProfileTakes .cam-tkv-shelf .cam-tp-slot { display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:space-between!important; margin-right:5px!important; padding:14px 0 10px!important; color:var(--rg-action)!important; }
+  html body #aeProfileTakes .cam-tp-slot .cam-tkv-book-name { font-size:16px!important; }
+  html body #aeProfileTakes .cam-tkv-shelf .cam-tp-gap { height:158px!important; border-width:1.5px!important; border-bottom:0!important; opacity:.32!important; }
+  html body #aeProfileTakes .cam-tkv-book.is-hidden { opacity:.5!important; }
+  /* La cinta del Unpopular Take cuelga del canto; en un libro tumbado, del lado. */
+  html body #aeProfileTakes .cam-tp-ribbon { position:absolute!important; z-index:1!important; top:0!important; left:50%!important; width:12px!important; height:27px!important; margin-left:-6px!important; border-radius:0!important; background:#fabc55!important; clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)!important; }
+  html body #aeProfileTakes .cam-tkv-book.is-futbol .cam-tp-ribbon { background:#9e2a1c!important; }
+  html body #aeProfileTakes .cam-tkv-book.is-hit .cam-tp-ribbon { background:#021b43!important; }
+  html body #aeProfileTakes .cam-tkv-book.is-miss .cam-tp-ribbon { left:auto!important; right:34px!important; margin:0!important; background:#fabc55!important; }
+  html body #aeProfileDialog #aeProfileTakes .cam-tkv-key.is-debate .cam-tkv-key-mark { width:10px!important; height:10px!important; border-radius:50%!important; background:var(--rg-muted)!important; }
+
+  /* ---------- el boleto del Take ---------- */
+  html body #aeProfileTakes .cam-tp-ticket .cam-gr-band-note { flex:none!important; text-align:right!important; }
+  html body #aeProfileTakes .is-hit .cam-gr-band-note { color:var(--rg-gold)!important; font-weight:700!important; }
+  html body #aeProfileTakes .is-miss .cam-gr-band-note { color:#f7b9a9!important; font-weight:700!important; }
+  html body #aeProfileTakes .cam-tp-ticket > .cam-rg-body { padding:18px 18px 12px!important; }
+  html body #aeProfileTakes .cam-tp-take, html body #aeProfileTakes .cam-tp-take > :is(button,span) { display:block!important; width:100%!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--rg-ink)!important; font:italic 700 22px/1.34 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:left!important; text-wrap:balance; overflow-wrap:anywhere!important; }
+  /* Un título de una línea también se toca en 44 px. */
+  html body #aeProfileTakes .cam-tp-take > button { position:relative!important; }
+  html body #aeProfileTakes .cam-tp-take > button::after { content:""!important; position:absolute!important; inset:-8px 0!important; }
+  html body #aeProfileTakes .cam-tp-result { margin:8px 0 0!important; color:var(--rg-action)!important; font:600 14px/1.45 Inter,system-ui,sans-serif!important; }
+  html body #aeProfileTakes .cam-tp-why { margin:10px 0 0!important; color:var(--rg-muted)!important; font:400 15px/1.55 Inter,system-ui,sans-serif!important; text-wrap:pretty; overflow-wrap:anywhere!important; }
+  html body #aeProfileTakes .cam-tp-ticket .cam-rg-body > .cam-rg-link { display:block!important; min-height:44px!important; margin:2px 0 -6px!important; }
+
+  /* ---------- el papel: votar, los votos y qué hacer ---------- */
+  html body #aeProfileTakes .cam-tp-paper { gap:0!important; padding:8px 18px 8px!important; }
+  html body #aeProfileTakes .cam-tp-choices { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; margin:2px 0 12px!important; }
+  html body #aeProfileTakes .cam-tp-choice { min-height:48px!important; margin:0!important; padding:8px 4px!important; border:1.5px solid transparent!important; border-radius:14px!important; background-image:none!important; box-shadow:none!important; color:#fff6ea!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; }
+  html body #aeProfileTakes .cam-tp-choice.is-no { background:var(--tp-no)!important; }
+  html body #aeProfileTakes .cam-tp-choice.is-yes { background:var(--rg-band)!important; }
+  html body #aeProfileTakes .cam-tp-choice.is-plain { border-color:var(--rg-hole)!important; background:none!important; color:var(--rg-navy)!important; }
+  html body #aeProfileTakes .cam-tp-meter { display:block!important; margin:4px 0 0!important; }
+  html body #aeProfileTakes .cam-tp-legend { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:10px!important; margin:0 0 7px!important; }
+  html body #aeProfileTakes .cam-tp-legend > span { display:inline-flex!important; align-items:baseline!important; gap:6px!important; white-space:nowrap!important; }
+  html body #aeProfileTakes .cam-tp-legend > .is-yes { flex-direction:row-reverse!important; }
+  html body #aeProfileTakes .cam-tp-legend strong { color:var(--rg-band)!important; font:700 19px/22px Inter,system-ui,sans-serif!important; letter-spacing:-.3px!important; font-variant-numeric:tabular-nums!important; }
+  html body #aeProfileTakes .cam-tp-legend .is-no strong { color:var(--tp-no)!important; }
+  html body #aeProfileTakes .cam-tp-legend span span { color:var(--rg-paper-muted)!important; font:400 13px/18px Inter,system-ui,sans-serif!important; }
+  html body #aeProfileTakes .cam-tp-track { display:flex!important; gap:3px!important; height:12px!important; border-radius:6px!important; overflow:hidden!important; }
+  html body #aeProfileTakes .cam-tp-track > i { display:block!important; flex:1 1 0!important; min-width:6px!important; height:12px!important; border-radius:6px!important; background:var(--rg-band)!important; }
+  html body #aeProfileTakes .cam-tp-track > .is-no { background:var(--tp-no)!important; }
+  html body #aeProfileTakes .cam-tp-row { display:flex!important; align-items:center!important; gap:4px!important; min-height:52px!important; }
+  html body #aeProfileTakes .cam-tp-votes { flex:1 1 auto!important; min-width:0!important; color:var(--rg-paper-muted)!important; font:400 14px/18px Inter,system-ui,sans-serif!important; }
+  html body #aeProfileTakes :is(.cam-tp-row,.cam-tp-tools) button { display:inline-flex!important; align-items:center!important; justify-content:center!important; flex:none!important; width:auto!important; min-width:44px!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--tp-paper-action)!important; font:700 14px/18px Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
+  html body #aeProfileTakes .cam-tp-paper > .cam-rg-go { margin:0 0 12px!important; }
+  html body #aeProfileTakes .cam-tp-tools { display:flex!important; flex-wrap:wrap!important; justify-content:space-between!important; gap:0 14px!important; padding:4px 0 0!important; border-top:1px solid var(--tp-paper-line)!important; }
+  html body #aeProfileTakes .cam-tp-tools button { font-weight:600!important; }
+  html body #aeProfileTakes .cam-tp-tools button[aria-pressed="true"] { font-weight:700!important; color:var(--rg-navy)!important; }
+  html body #aeProfileTakes .cam-tp-note { margin:0!important; padding:2px 0 10px!important; color:var(--tp-no)!important; font:600 14px/1.4 Inter,system-ui,sans-serif!important; }
+  html body #aeProfileTakes .cam-tp-note:empty { display:none!important; }
+
+  /* ---------- las cifras y pasar de Take ---------- */
+  html body #aeProfileTakes .cam-tp-bar { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; min-height:44px!important; margin:0 0 -8px!important; border-radius:0!important; }
+  html body #aeProfileTakes .cam-tp-nav { display:flex!important; flex:none!important; gap:4px!important; margin:0 -12px 0 0!important; }
+  html body #aeProfileTakes .cam-tp-arrow { display:grid!important; place-items:center!important; width:44px!important; min-width:44px!important; height:44px!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--rg-action)!important; }
+  html body #aeProfileTakes .cam-tp-arrow:disabled { opacity:.35!important; }
+
+  html body #aeProfileTakes :is(.cam-tp-write,.cam-tp-slot,.cam-tp-arrow,.cam-tp-order,.cam-tkv-key,.cam-tp-take > button):focus-visible { outline:2px solid var(--rg-action)!important; outline-offset:2px!important; }
+  html body #aeProfileTakes .cam-tkv-shelf .cam-tp-slot:focus-visible { outline-offset:-6px!important; }
+  html body #aeProfileTakes .cam-tp-paper button:focus-visible { outline:2px solid var(--rg-navy)!important; outline-offset:2px!important; }
+  @media (max-width:760px) {
+    html body #aeProfileDialog #aeProfileTakes { --tk-bleed:16px; }
+  }
+  @media (max-width:360px) {
+    html body #aeProfileDialog #aeProfileTakes { --tk-bleed:12px; }
+    html body #aeProfileTakes .cam-tp-take, html body #aeProfileTakes .cam-tp-take > :is(button,span) { font-size:20px!important; }
+    html body #aeProfileTakes .cam-tp-write-text { font-size:14px!important; }
+    html body #aeProfileTakes .cam-tp-choice { font-size:14px!important; }
+    html body #aeProfileTakes .cam-tp-legend strong { font-size:16px!important; }
+  }
+}

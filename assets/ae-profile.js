@@ -15,6 +15,8 @@
  * videojuego»). Pestañas Resumen · Takes · Picks · Rangos · Grupo. Takes y Picks
  * son una sola lista con su resumen arriba y un orden a elegir: ningún Take ni
  * Pick sale repetido y ya no hay listas con su propio desplazamiento.
+ * 23 dic 2026: Takes la pinta cam-takes-perfil.js (el estante y un Take a la vez);
+ * aquí quedan los datos, votar, cambiar de comunidad y elegir el Unpopular Take.
  */
 (() => {
 'use strict';
@@ -53,6 +55,7 @@ let ownPicks=[];
 let publicAuthorLabel='Aficionado';
 let profileName='';
 let ownUnpopularTakeId=null;
+let takesError='';
 let prestigeRequest=0;
 const TAKES_WITHOUT_POINTS=true;
 // Cada pestaña carga lo suyo la primera vez que se abre (cuota de Supabase).
@@ -237,7 +240,7 @@ function openSharedProfileTake(owner){
   const id=params.get('take');
   if(params.get('perfil')!==String(owner)||!UUID.test(id||''))return;
   const take=ownTakes.find(t=>!t.hidden&&String(t.id).toLowerCase()===id.toLowerCase());
-  if(take)openProfileTake(take,owner);
+  if(take){window.CamTakesPerfil?.select(take.id);if(activeTab==='takes')paintTakes();openProfileTake(take,owner);}
   else $('aeProfileStatus').textContent='Este Take no está disponible públicamente.';
 }
 
@@ -250,26 +253,49 @@ async function refreshProfileTakes(){
     const r=isOwn?await db.rpc('ae_my_free_takes'):await db.rpc('ae_public_take_profile',{p_author_id:author});
     if(r.error)throw r.error;
     if(token!==request||!dialog.open||activeAuthor!==author||privateView!==isOwn)return;
-    ownTakes=r.data||[];
-    if(activeTab==='takes')renderTakes(ownTakes,author,!isOwn);
+    await window.CamTakesPerfil?.verdicts();
+    if(token!==request||activeAuthor!==author)return;
+    ownTakes=r.data||[];takesError='';
+    if(activeTab==='takes')paintTakes();
     loadPrestige(author);
   }catch(e){
     if(token===request&&dialog?.open)$('aeProfileStatus').textContent='No se pudieron actualizar los Takes. '+(e.message||'');
   }
 }
 
+// Devuelve el aviso si no se pudo; lo enseña el propio Take.
 async function voteProfileTake(t,owner,value){
-  if(working||t.hidden)return;
+  if(working||t.hidden)return '';
   try{
     const viewer=await me();
-    if(!viewer){window.openUserAuthModal?.();return;}
-    if(viewer.id===(t.author_id||owner))return;
+    if(!viewer){window.openUserAuthModal?.();return '';}
+    if(viewer.id===(t.author_id||owner))return '';
     working=true;
     const r=await db.rpc('ae_vote_free_take',{p_take_id:t.id,p_value:value});
     if(r.error)throw r.error;
+    // El voto se ve al momento; la lectura de después lo confirma.
+    const was=Number(t.my_vote)||0,now=Number(r.data)||0;
+    for(const [v,key] of [[1,'upvotes'],[-1,'downvotes']])t[key]=Math.max(0,numeric(t[key])-(was===v?1:0)+(now===v?1:0));
+    t.my_vote=now||null;
+    if(activeTab==='takes')paintTakes();
     document.dispatchEvent(new Event('ae:takes-updated'));
+    return '';
   }catch(e){
-    $('aeProfileStatus').textContent=e.message||'No se pudo votar.';
+    return e.message||'No se pudo votar.';
+  }finally{working=false;}
+}
+// El Unpopular Take: la opinión que cada uno decide destacar (null lo quita).
+async function markUnpopular(t){
+  if(working)return '';
+  working=true;
+  try{
+    const r=await db.rpc('ae_set_my_profile_unpopular_take',{p_take_id:t?.id||null});
+    if(r.error)throw r.error;
+    ownUnpopularTakeId=t?.id||null;
+    if(activeTab==='takes')paintTakes();
+    return '';
+  }catch(e){
+    return e?.message||'No se pudo guardar tu elección.';
   }finally{working=false;}
 }
 
@@ -331,20 +357,19 @@ function listDate(value){
   return d.getFullYear()===new Date().getFullYear()?d.toLocaleDateString('es',{day:'numeric',month:'short'}).replace('.',''):dateText(value);
 }
 function numeric(value){const n=Number(value);return Number.isFinite(n)?n:0;}
-function takeNet(t){return numeric(t.upvotes)-numeric(t.downvotes);}
 
 /* Lista con orden a elegir (21 dic 2026): sin repetir fichas arriba y abajo y
    sin un desplazamiento dentro de otro. Seis primero; «Ver más» enseña el resto. */
 const PAGE=6;
-const listOrder={takes:'recent',picks:'recent'};
-const listShown={takes:PAGE,picks:PAGE};
+const listOrder={picks:'recent'};
+const listShown={picks:PAGE};
 function appendList(target,kind,orders,entries,renderItem,redraw){
   const usable=orders.filter(o=>o.items.length);
   const order=usable.find(o=>o.key===listOrder[kind])||usable[0];
   if(!order)return;
   if(entries.length>1&&usable.length>1){
     const bar=el('div',null,'cam-fj-order');
-    bar.setAttribute('role','group');bar.setAttribute('aria-label',kind==='takes'?'Ordenar Takes':'Filtrar Picks');
+    bar.setAttribute('role','group');bar.setAttribute('aria-label','Filtrar Picks');
     for(const o of usable){
       const b=el('button',o.label,'cam-fj-order-btn');b.type='button';b.dataset.order=o.key;
       b.setAttribute('aria-pressed',String(o===order));
@@ -371,161 +396,24 @@ function summaryStrip(target,items,label){
   target.append(list);
 }
 
-function renderTakeSupport(entries){
-  const target=$('aeProfileTakeAccuracy');
-  if(!target)return;
-  const shown=entries.filter(t=>!t.hidden);
-  const up=shown.reduce((sum,t)=>sum+Math.max(0,numeric(t.upvotes)),0);
-  const down=shown.reduce((sum,t)=>sum+Math.max(0,numeric(t.downvotes)),0);
-  const total=up+down;
-  summaryStrip(target,[[String(entries.length),entries.length===1?'Take':'Takes'],[total?Math.round(up/total*100)+' %':'—','Apoyo'],[String(total),total===1?'Voto':'Votos']],'Resumen de Takes');
-  target.hidden=activeTab!=='takes'||!entries.length;
-}
-
-function openUnpopularChooser(entries){
-  const highlights=$('aeProfileTakeHighlights');
-  if(!highlights)return;
-  highlights.querySelector('.ae-profile-unpopular-chooser')?.remove();
-
-  const published=entries.filter(t=>!t.hidden);
-  if(!published.length)return;
-
-  const chooser=el('div',null,'ae-profile-unpopular-chooser');
-  const copy=el('div',null,'ae-profile-unpopular-copy');
-  copy.append(el('strong','Elige tu Unpopular Take'),el('span','Este Take quedará fijado como tu elección personal.'));
-  const select=el('select',null,'ae-profile-unpopular-select');
-  select.setAttribute('aria-label','Elegir Unpopular Take');
-
-  for(const entry of published){
-    const option=el('option',(entry.title||'Take')+' · '+dateText(entry.created_at));
-    option.value=entry.id;
-    if(String(entry.id)===String(ownUnpopularTakeId))option.selected=true;
-    select.append(option);
-  }
-
-  const actions=el('div',null,'ae-profile-unpopular-actions');
-  const save=el('button','Guardar','ae-profile-unpopular-save');
-  const cancel=el('button','Cancelar','ae-profile-unpopular-cancel');
-  save.type='button';cancel.type='button';
-
-  cancel.addEventListener('click',()=>chooser.remove());
-  save.addEventListener('click',async()=>{
-    if(working)return;
-    working=true;save.disabled=true;cancel.disabled=true;
-    $('aeProfileStatus').textContent='Guardando tu Unpopular Take…';
-    try{
-      const result=await db.rpc('ae_set_my_profile_unpopular_take',{p_take_id:select.value});
-      if(result.error)throw result.error;
-      ownUnpopularTakeId=select.value;
-      $('aeProfileStatus').textContent='Unpopular Take actualizado.';
-      renderTakes(ownTakes,activeAuthor,false);
-      window.setTimeout(()=>{
-        if($('aeProfileStatus')?.textContent==='Unpopular Take actualizado.')$('aeProfileStatus').textContent='';
-      },1800);
-    }catch(error){
-      $('aeProfileStatus').textContent=error?.message||'No se pudo guardar tu elección.';
-      save.disabled=false;cancel.disabled=false;
-    }finally{
-      working=false;
-    }
-  });
-
-  actions.append(save,cancel);
-  chooser.append(copy,select,actions);
-  highlights.append(chooser);
-  try{chooser.scrollIntoView({block:'nearest'});select.focus({preventScroll:true});}catch{}
-}
-
-function takeButton(label,cls,aria,onClick,pressed){
-  const b=el('button',label,cls);b.type='button';b.setAttribute('aria-label',aria);
-  if(pressed!==undefined){b.setAttribute('aria-pressed',String(pressed));b.disabled=working;}
-  b.addEventListener('click',onClick);return b;
-}
-function renderTakeItem(entry,owner,canVote){
-  const chosen=privateView&&!entry.hidden&&String(entry.id)===String(ownUnpopularTakeId);
-  const box=el('article',null,'ae-profile-item cam-fj-take'+(chosen?' is-chosen':''));
-  const raw=String(entry.competition||'').trim();
-  const competition=labels[raw]||raw||labels[entry.sport]||'Deportes';
-  if(chosen){
-    const tag=el('p',null,'cam-fj-take-tag');
-    tag.append(el('span','Tu Unpopular Take'),takeButton('Cambiar','cam-fj-link','Cambiar tu Unpopular Take',()=>openUnpopularChooser(ownTakes)));
-    box.append(tag);
-  }
-  const title=el('h3');
-  const open=el('button',entry.title||'Take','ae-profile-take-title-link');
-  open.type='button';
-  open.disabled=Boolean(entry.hidden);
-  open.setAttribute('aria-label','Abrir Take completo: '+(entry.title||'Take'));
-  open.addEventListener('click',()=>openProfileTake(entry,owner));
-  title.append(open);
-  const meta=el('div',null,'cam-fj-take-top');
-  meta.append(el('small',competition+' · '+listDate(entry.created_at)+(entry.hidden?' · Oculto por moderación':''),'ae-profile-item-meta'));
-  if(privateView&&['nfl','football','laliga','premier','ligamx','champions'].includes(entry.sport)){
-    const change=takeButton('Cambiar comunidad','cam-fj-link ae-profile-change-sport','Cambiar entre NFL y Fútbol el Take: '+entry.title,()=>window.aeTakeCategoryEdit?.open({
-      id:entry.id,sport:entry.sport,title:entry.title,author_id:owner
-    }));
-    meta.append(change);
-  }
-  box.append(
-    meta,
-    title,
-    el('p',entry.body,'cam-fj-take-text')
-  );
-  const foot=el('div',null,'cam-fj-take-foot');
-  const name=entry.title||'Take',up=numeric(entry.upvotes),down=numeric(entry.downvotes);
-  if(canVote&&!entry.hidden){
-    // En un perfil ajeno, los propios votos son los botones.
-    foot.append(takeButton('▲ '+up,'cam-fj-vote ae-profile-take-vote','▲ Apoyar: '+name,()=>voteProfileTake(entry,owner,1),Number(entry.my_vote)===1),
-      takeButton('▼ '+down,'cam-fj-vote ae-profile-take-vote','▼ Cuestionar: '+name,()=>voteProfileTake(entry,owner,-1),Number(entry.my_vote)===-1));
-  }else{
-    const votes=el('span',null,'cam-fj-votes');
-    votes.setAttribute('role','img');votes.setAttribute('aria-label',up+' a favor, '+down+' en contra');
-    votes.append(el('span','▲ '+up,'is-up'),el('span','▼ '+down,'is-down'));
-    foot.append(votes);
-  }
-  if(!entry.hidden){
-    foot.append(takeButton('Responder','cam-fj-link ae-profile-take-reply','Responder al Take: '+name,()=>openProfileTake(entry,owner,true)));
-    if(window.CamPickShare)foot.append(window.CamPickShare.button(publicProfileEntry(entry,owner),{kind:'take'}));
-  }
-  box.append(foot);
-  box.addEventListener('click',event=>{
-    if(!entry.hidden&&!event.target.closest('button,a,input,select'))openProfileTake(entry,owner);
-  });
-  return box;
-}
-
-function renderTakes(entries,owner,canVote){
-  const highlights=$('aeProfileTakeHighlights');
-  const target=$('aeProfileTakes');
-  highlights.replaceChildren();
-  target.replaceChildren();
-  renderTakeSupport(entries);
-  $('aeProfileCount').textContent=entries.length+' '+(entries.length===1?'Take':'Takes');
+/* La pestaña Takes (cam-takes-perfil.js): el estante y, debajo, el Take que se lee. */
+function paintTakes(){
+  const target=$('aeProfileTakes'),owner=activeAuthor;
+  $('aeProfileCount').textContent=ownTakes.length+' '+(ownTakes.length===1?'Take':'Takes');
   setOverview('');
-  highlights.hidden=true;
-
-  if(!entries.length){
-    target.append(el('p',privateView?'Aún no has publicado Takes.':'Todavía no hay Takes públicos en este perfil.','ae-profile-empty'));
-    return;
-  }
-  // El Unpopular Take (la opinión que cada uno decide destacar) se elige desde aquí
-  // y va marcado en la propia lista.
-  const published=entries.filter(t=>!t.hidden);
-  if(privateView&&published.length){
-    highlights.hidden=activeTab!=='takes';
-    if(!published.some(t=>String(t.id)===String(ownUnpopularTakeId))){
-      const pick=takeButton('','cam-fj-choose','Elegir tu Unpopular Take',()=>openUnpopularChooser(entries));
-      pick.append(el('span','Elige tu Unpopular Take'),el('span','Elegir ›','cam-fj-row-side'));
-      highlights.append(pick);
+  if(!target||typeof window.CamTakesPerfil?.render!=='function')return;
+  window.CamTakesPerfil.render(target,{
+    user:owner,takes:ownTakes,own:privateView,unpopular:privateView?ownUnpopularTakeId:null,error:takesError,
+    entry:t=>publicProfileEntry(t,owner),
+    act:{
+      open:(t,reply)=>openProfileTake(t,owner,reply===true),
+      vote:(t,value)=>voteProfileTake(t,owner,value),
+      mark:markUnpopular,
+      move:t=>window.aeTakeCategoryEdit?.open({id:t.id,sport:t.sport,title:t.title,author_id:owner}),
+      compose:()=>{if(typeof window.aeOpenTakeComposer!=='function')return;close();window.aeOpenTakeComposer();},
+      retry:()=>{takesLoaded=false;setPrivateTab('takes');}
     }
-  }
-  const newest=(a,b)=>new Date(b.created_at)-new Date(a.created_at);
-  const pinned=list=>{const i=list.findIndex(t=>privateView&&String(t.id)===String(ownUnpopularTakeId));if(i>0)list.unshift(...list.splice(i,1));return list;};
-  appendList(target,'takes',[
-    {key:'recent',label:'Recientes',items:pinned(entries.slice().sort(newest))},
-    {key:'top',label:'Más apoyados',items:published.filter(t=>takeNet(t)>0).sort((a,b)=>takeNet(b)-takeNet(a)||newest(a,b))},
-    {key:'debate',label:'Más cuestionados',items:published.filter(t=>numeric(t.downvotes)>0).sort((a,b)=>numeric(b.downvotes)-numeric(a.downvotes)||newest(a,b))}
-  ],entries,entry=>renderTakeItem(entry,owner,canVote),()=>renderTakes(ownTakes,activeAuthor,!privateView));
+  });
 }
 
 function pickOutcomeLabel(p){
@@ -627,21 +515,19 @@ function renderPicks(entries,isPublic=false){
 function renderPublishAction(){
   let action=$('aeProfilePublish');
   if(!action){
-    action=el('button',null,'ae-participate-cta ae-take-button');
+    action=el('button','Publicar mi Pick','ae-participate-cta ae-take-button');
     action.id='aeProfilePublish';
     action.type='button';
+    action.setAttribute('aria-controls','cpComposePanel');
     action.addEventListener('click',()=>{
-      const publish=activeTab==='picks'?window.aeOpenPickComposer:window.aeOpenTakeComposer;
-      if(typeof publish!=='function')return;
+      if(typeof window.aeOpenPickComposer!=='function')return;
       close();
-      publish();
+      window.aeOpenPickComposer();
     });
-    // Arriba de su pestaña, donde se ve al entrar.
-    $('aeProfileTakeHighlights').before(action);
+    // Arriba de Picks, donde se ve al entrar. En Takes se escribe desde su barra de papel.
+    $('aeProfilePickHighlights').before(action);
   }
-  action.hidden=!privateView||!(activeTab==='takes'||activeTab==='picks');
-  action.textContent=activeTab==='picks'?'Publicar mi Pick':'Publicar mi Take';
-  action.setAttribute('aria-controls',activeTab==='picks'?'cpComposePanel':'aeTakeComposerDialog');
+  action.hidden=!privateView||activeTab!=='picks';
 }
 
 function setPrivateTab(tab,options={}){
@@ -662,9 +548,7 @@ function setPrivateTab(tab,options={}){
 
   renderPublishAction();
   const isTakes=activeTab==='takes',isPicks=activeTab==='picks';
-  $('aeProfileTakeHighlights').hidden=!isTakes;
   $('aeProfileTakes').hidden=!isTakes;
-  $('aeProfileTakeAccuracy').hidden=!isTakes||!ownTakes.length;
   $('aeProfilePickHighlights').hidden=true;
   $('aeProfilePicks').hidden=!isPicks;
   $('aeProfileAccuracy').hidden=!isPicks||!ownPicks.length;
@@ -681,11 +565,10 @@ function setPrivateTab(tab,options={}){
     if(overviewStale&&overview)loading=loadOverview();
     else renderOverview();
   }else if(isTakes){
-    if(takesLoaded)renderTakes(ownTakes,activeAuthor,!privateView);
+    if(takesLoaded)paintTakes();
     else{
       // Mientras llegan, nunca parece un historial vacío.
-      $('aeProfileTakeHighlights').hidden=true;
-      $('aeProfileTakes').replaceChildren(el('p',privateView?'Cargando tus Takes…':'Cargando Takes…','ae-profile-empty'));
+      $('aeProfileTakes').replaceChildren(el('p',privateView?'Cargando tus Takes…':'Cargando Takes…','cam-rg-empty'));
       loading=loadTakes();
     }
   }else if(isPicks){
@@ -763,7 +646,7 @@ function resetLoads(){
   takesLoaded=false;takesLoading=null;picksLoaded=false;picksLoading=null;
   overview=null;overviewError='';overviewStale=false;clearTimeout(overviewTimer);
   extras=null;steps=null;stepsTicket++;
-  for(const kind of ['takes','picks']){listOrder[kind]='recent';listShown[kind]=PAGE;}
+  listOrder.picks='recent';listShown.picks=PAGE;takesError='';
 }
 
 /* ---------- Resumen («Perfil») ---------- */
@@ -903,7 +786,8 @@ function loadTakes(){
   takesLoading=(async()=>{
     const [takesResult,unpopularResult]=await Promise.allSettled([
       own?db.rpc('ae_my_free_takes'):db.rpc('ae_public_take_profile',{p_author_id:author}),
-      own?db.rpc('ae_my_profile_unpopular_take'):Promise.resolve({data:null})
+      own?db.rpc('ae_my_profile_unpopular_take'):Promise.resolve({data:null}),
+      window.CamTakesPerfil?.verdicts()
     ]);
     if(ticket!==request||activeAuthor!==author)return;
     const takeError=takesResult.status==='rejected'?takesResult.reason:takesResult.value.error;
@@ -912,13 +796,9 @@ function loadTakes(){
     if(own)ownUnpopularTakeId=unpopularError?null:(unpopularResult.value.data||null);
     if(!own&&ownTakes[0]?.author&&publicAuthorLabel==='Aficionado')publicAuthorLabel=String(ownTakes[0].author);
     takesLoaded=true;
-    const errors=[];
-    if(takeError)errors.push('Takes: '+(takeError.message||'no disponibles'));
-    if(own&&unpopularError)errors.push('Unpopular Take: '+(unpopularError.message||'no disponible'));
-    $('aeProfileStatus').textContent=errors.length?'No se pudo cargar todo. '+errors.join(' · '):'';
-    if(activeTab==='takes'){
-      renderTakes(ownTakes,author,!own);
-    }
+    takesError=takeError?(own?'No se pudieron cargar tus Takes.':'No se pudieron cargar sus Takes.'):'';
+    $('aeProfileStatus').textContent='';
+    if(activeTab==='takes')paintTakes();
     if(!takeError)openSharedProfileTake(author);
   })().finally(()=>{if(ticket===request)takesLoading=null;finishEntrance?.();});
   return takesLoading;
@@ -965,11 +845,10 @@ async function refreshProfilePicks(){
 }
 
 function clearSections(){
-  for(const id of ['aeProfileTakeHighlights','aeProfileTakes','aeProfilePickHighlights','aeProfilePicks','aeProfileAccuracy','aeProfileTakeAccuracy','camProfileOverview','camProfileQuiniela']){
+  for(const id of ['aeProfileTakes','aeProfilePickHighlights','aeProfilePicks','aeProfileAccuracy','camProfileOverview','camProfileQuiniela']){
     const n=$(id);if(n)n.replaceChildren();
   }
   $('aeProfileAccuracy').hidden=true;
-  $('aeProfileTakeAccuracy').hidden=true;
   if($('camProfileQuiniela'))$('camProfileQuiniela').hidden=true;
   if($('aeProfilePrestige')){$('aeProfilePrestige').replaceChildren();$('aeProfilePrestige').hidden=true;}
 }
@@ -991,7 +870,7 @@ async function showOwn(tab='perfil'){
   $('aeProfileTabs').hidden=false;
   setIdentity('Tu perfil','');
   clearSections();
-  for(const id of ['aeProfileTakeHighlights','aeProfileTakes','aeProfilePickHighlights','aeProfilePicks'])$(id).hidden=true;
+  for(const id of ['aeProfileTakes','aeProfilePickHighlights','aeProfilePicks'])$(id).hidden=true;
   $('aeProfileStatus').textContent='Cargando tu perfil…';
   if(!dialog.open)dialog.showModal();
 

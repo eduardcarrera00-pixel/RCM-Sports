@@ -123,7 +123,7 @@ def run(width, dark):
         page.click('#aeProfileTabPicks'); page.wait_for_timeout(400)
         assert page.evaluate("document.getElementById('aeProfileTabPicks').getAttribute('aria-selected')") == 'true', f'{where}: pestaña Picks'
         page.click('#aeProfileTabTakes'); page.wait_for_timeout(400)
-        assert page.locator('#aeProfileTakes .cam-fj-take').count() >= 1, f'{where}: Takes cargados'
+        assert page.locator('#aeProfileTakes .cam-tkv-book').count() >= 1, f'{where}: Takes cargados'
         page.click('#aeProfileTabOverview'); page.wait_for_timeout(300)
 
         # Editar perfil.

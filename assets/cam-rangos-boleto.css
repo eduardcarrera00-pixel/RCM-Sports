@@ -2,7 +2,7 @@
    Las reglas de Inicio unificado: banda azul con filete dorado, cuerpo para leer,
    línea de corte con muescas y papel crema donde le toca a uno. Colores planos,
    Playfair Display e Inter. Todo dentro de #camProfileRanks (cam-rangos-perfil.js)
-   y, desde el mismo día, de las secciones .cam-gr de la pestaña Grupo (cam-grupo-perfil.js);
+   y, desde el mismo día, de las secciones .cam-gr: la pestaña Grupo (cam-grupo-perfil.js) y la de Takes (cam-takes-perfil.js);
    el perfil puede abrirse desde cualquier sección, así que trae sus colores. */
 @layer cam-display-clarity {
   html body #aeProfileDialog {
@@ -13,9 +13,9 @@
     --rg-page:#061426; --rg-body:#021b43; --rg-ink:#f3ebdd; --rg-muted:#b9c6d6; --rg-line:#1d3557; --rg-action:#fabc55; --rg-mine:#0f3566; --rg-paper:#f3ebdd; --rg-down:#f2a397;
   }
   /* Fondo liso: las muescas del boleto son agujeros y dejan ver la página. */
-  html body #aeProfileDialog:is([data-tab="rangos"],[data-tab="party"]) { background:var(--rg-page)!important; background-image:none!important; }
-  html body #aeProfileDialog:is([data-tab="rangos"],[data-tab="party"]) .ae-profile-tabs:not([hidden]) { background:var(--rg-page)!important; border-bottom-color:var(--rg-line)!important; }
-  html body #aeProfileDialog:is([data-tab="rangos"],[data-tab="party"]) .ae-profile-tabs button[aria-selected="true"] { border-bottom-color:var(--rg-gold)!important; }
+  html body #aeProfileDialog:is([data-tab="takes"],[data-tab="rangos"],[data-tab="party"]) { background:var(--rg-page)!important; background-image:none!important; }
+  html body #aeProfileDialog:is([data-tab="takes"],[data-tab="rangos"],[data-tab="party"]) .ae-profile-tabs:not([hidden]) { background:var(--rg-page)!important; border-bottom-color:var(--rg-line)!important; }
+  html body #aeProfileDialog:is([data-tab="takes"],[data-tab="rangos"],[data-tab="party"]) .ae-profile-tabs button[aria-selected="true"] { border-bottom-color:var(--rg-gold)!important; }
   /* La insignia del mes, en una línea (se partía en dos). */
   html body #aeProfileDialog #camProfileAwards .cam-top10-badge { display:inline-flex!important; align-items:center!important; gap:6px!important; width:auto!important; min-height:0!important; margin:4px 0 0!important; padding:4px 10px!important; border-radius:99px!important; white-space:nowrap!important; }
   html body #aeProfileDialog #camProfileAwards .cam-top10-badge > span { display:inline!important; margin:0!important; color:#fff0bf!important; text-shadow:none!important; font:700 12px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
