@@ -210,6 +210,8 @@ input[type=datetime-local]{margin-top:8px}
 .rd-q-frame{display:grid;place-items:center;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--field)}
 .rd-q-preview{display:block;width:100%;max-width:360px;height:auto;border-radius:8px}
 .rd-q-preview-tiktok{max-width:260px}
+#rdQGroupStrip{margin-top:14px}
+#rdDoneGroup .rd-button{margin-top:12px}
 .rd-q-details{margin:12px 0}
 .rd-q-details summary{cursor:pointer;color:var(--gold);font-weight:600;padding:6px 0}
 .rd-q-records{width:100%;border-collapse:collapse;margin:8px 0}

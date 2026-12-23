@@ -1128,8 +1128,109 @@ async function adminWeek(src, size = 'post') {
   return compose(card, size);
 }
 
+/* ---------- La publicación del grupo (Redacción, 23 dic) ---------- */
+// Sale junto a la quiniela de los admins: «¿Ya creaste tu grupo?» → desliza → la
+// quiniela de los admins → cómo se arma un grupo. Mismo fondo, letras y píldora.
+const SHIELD = 'M24 2 43 10 41 36 24 54 7 36 5 10Z';
+// El podio de Perfil › Grupo: Tú arriba y dos sitios libres para tus amigos.
+function podiumBody() {
+  return (u, width) => {
+    const step = Math.min(width / 3, 236 * u), full = step * 3;
+    const heights = [104 * u, 168 * u, 74 * u], frieze = 34 * u, seat = 168 * u;
+    const h = seat + 26 * u + heights[1] + frieze;
+    return {h, draw(c, x, y) {
+      c.save();
+      const left = x + (width - full) / 2, floor = y + h - frieze;
+      [2, 1, 3].forEach((place, i) => {
+        const me = place === 1, top = floor - heights[i], cx = left + step * (i + .5), sh = me ? seat : seat * .84, k = sh / 56;
+        c.save();
+        c.translate(cx - 24 * k, top - 26 * u - sh); c.scale(k, k);
+        const path = new Path2D(SHIELD);
+        c.lineJoin = c.lineCap = 'round';
+        if (me) {
+          const g = c.createLinearGradient(0, 0, 0, 56);
+          g.addColorStop(0, '#F8E4B0'); g.addColorStop(.55, '#E2BC74'); g.addColorStop(1, '#C3934B');
+          c.fillStyle = g; c.fill(path);
+          c.font = FONT.title(17); c.fillStyle = '#13283A'; c.textAlign = 'center'; c.fillText('Tú', 24, 32.5);
+        } else {
+          c.fillStyle = K.panel; c.fill(path);
+          c.strokeStyle = K.gold; c.lineWidth = 1.5; c.setLineDash([4, 4]); c.stroke(path); c.setLineDash([]);
+          c.lineWidth = 2.6; c.beginPath(); c.moveTo(24, 19); c.lineTo(24, 37); c.moveTo(15, 28); c.lineTo(33, 28); c.stroke();
+        }
+        c.restore();
+        if (me) {
+          const g = c.createLinearGradient(cx - step / 2, 0, cx + step / 2, 0);
+          g.addColorStop(0, '#D9AE64'); g.addColorStop(.5, '#F6DFA6'); g.addColorStop(1, '#D4A85C');
+          c.fillStyle = g;
+        } else c.fillStyle = '#0F3566';
+        c.fillRect(cx - step / 2, top, step, heights[i]);
+        const size = (me ? 74 : 50) * u;
+        c.font = FONT.name(size); c.textAlign = 'center'; c.fillStyle = me ? '#13283A' : K.gold;
+        c.fillText(String(place), cx, top + heights[i] / 2 + size * .36);
+      });
+      // El suelo de meandro de la web.
+      c.fillStyle = '#0A2443'; c.fillRect(left, floor, full, frieze);
+      const n = Math.round(full / (38 * u)), w = full / n, v = frieze / 14, q = w / 16;
+      c.strokeStyle = K.gold; c.lineWidth = 2.4 * u; c.lineJoin = 'miter'; c.beginPath();
+      for (let i = 0; i < n; i++) {
+        const X = a => left + i * w + a * q, Y = b => floor + b * v;
+        c.moveTo(X(0), Y(11.5)); c.lineTo(X(13), Y(11.5)); c.lineTo(X(13), Y(3.5)); c.lineTo(X(4.5), Y(3.5)); c.lineTo(X(4.5), Y(8.5)); c.lineTo(X(9), Y(8.5)); c.lineTo(X(9), Y(6));
+        c.moveTo(X(13), Y(11.5)); c.lineTo(X(16), Y(11.5));
+      }
+      c.stroke();
+      c.restore();
+    }};
+  };
+}
+function stepsBody(steps) {
+  const probe = document.createElement('canvas').getContext('2d');
+  return (u, width) => {
+    const numW = 132 * u, padY = 34 * u, titleS = 38 * u, textS = 29 * u, room = width - numW - 44 * u;
+    const rows = steps.map(([title, text]) => {
+      probe.font = FONT.name(titleS); const a = wrapLines(probe, title, room);
+      probe.font = FONT.serif(textS); const b = wrapLines(probe, text, room);
+      return {a, b, h: 2 * padY + a.length * titleS * 1.25 + 10 * u + b.length * textS * 1.5};
+    });
+    const h = rows.reduce((s, r) => s + r.h, 0);
+    return {h, draw(c, x, y) {
+      c.save();
+      rounded(c, x, y, width, h, 24 * u); c.fillStyle = K.panel; c.fill();
+      let top = y;
+      rows.forEach((r, i) => {
+        if (i) { c.fillStyle = K.goldSoft; c.fillRect(x + 24 * u, top, width - 48 * u, 2); }
+        const base = top + r.h / 2 + 26 * u;
+        c.font = FONT.name(72 * u); c.textAlign = 'center'; c.fillStyle = goldFill(c, base, 72 * u);
+        c.fillText(String(i + 1), x + numW / 2 + 6 * u, base);
+        let at = top + padY;
+        c.textAlign = 'left'; c.font = FONT.name(titleS); c.fillStyle = K.ink;
+        r.a.forEach(l => { c.fillText(l, x + numW, at + titleS * .95); at += titleS * 1.25; });
+        at += 10 * u; c.font = FONT.serif(textS); c.fillStyle = K.soft;
+        r.b.forEach(l => { c.fillText(l, x + numW, at + textS); at += textS * 1.5; });
+        top += r.h;
+      });
+      rounded(c, x, y, width, h, 24 * u); c.strokeStyle = K.goldLine; c.lineWidth = 2.5 * u; c.stroke();
+      c.restore();
+    }};
+  };
+}
+// Las tres fotos, en orden. src: lo mismo que adminWeek, y results: true si la jornada ya terminó.
+async function adminGroup(src, size = 'post') {
+  const table = await adminWeek({...src, tagline: src.results ? '¿Les ganaste? Compáralo con tu grupo' : '¿Les ganas? Demuéstralo con tu grupo'}, size);
+  // La zona que TikTok no tapa (la misma que las demás fotos de la Redacción).
+  const layout = size === 'tiktok' ? {...SIZES.tiktok, l: 90, r: 900, t: 384, link: 1520} : null;
+  const cover = compose({layout, title: '¿Ya creaste tu grupo?', pill: 'Quiniela NFL · Jornada ' + src.week,
+    party: '¿Y ya estás participando con tus amigos?', body: podiumBody(),
+    tagline: src.results ? 'Desliza para ver si les ganaste a los admins  →' : 'Desliza para ver si les ganas a los admins  →', maxScale: 1.12}, size);
+  const how = compose({layout, title: 'Arma tu grupo', pill: 'Quiniela NFL', party: null,
+    body: stepsBody([['Ponle nombre', 'Entra a tu perfil y abre Grupo.'],
+      ['Invita a tus amigos', 'Mándales el enlace o el código.'],
+      ['Elijan a sus ganadores', 'Cada jornada suma en su tabla.']]),
+    tagline: '¿Quién de los tuyos les gana a los admins?', maxScale: 1.12}, size);
+  return [cover, table, how];
+}
+
 window.CamStandingsShare = Object.freeze({
-  openStandings, openParty, openMyPicks, adminWeek,
+  openStandings, openParty, openMyPicks, adminWeek, adminGroup,
   // Para pruebas: las mismas funciones que pintan las imágenes.
   _test: {compose, standingsCard, partyRankingCard, weekCard, myPicksCard, prepareFonts, prepareLogo, loadCrest, SIZES}
 });

@@ -1047,6 +1047,21 @@ function quinielaTexts(data) {
     twitter: 'Quiniela NFL · ' + label + ' 🏈 ¿Con quién vas? Compite contra los Admins:\n\n{enlace}'
   };
 }
+/* La publicación del grupo (23 dic): sale sola con la quiniela de los admins, cinco
+ * minutos después. Tres fotos: «¿Ya creaste tu grupo?» → desliza → la quiniela de los
+ * admins → cómo se arma un grupo. Se puede quitar con su casilla. */
+const GROUP_DELAY = 5 * 60000, GROUP_KEY = 'cam_redaccion_quiniela_grupo';
+const groupTitle = data => '¿Ya creaste tu grupo? Quiniela NFL · Jornada ' + data.week;
+function groupTexts(data) {
+  const done = quinielaMode(data) === 'resultados', tags = '#CAMSports #NFL #QuinielaNFL';
+  const swipe = done ? 'Desliza para ver si les ganaste a los admins' : 'Desliza para ver si les ganas a los admins';
+  return {
+    instagram: '¿Ya creaste tu grupo y estás participando con tus amigos? 🏈\n\n' + swipe + ' en la jornada ' + data.week + '.\n\n¿Todavía no tienes grupo? Entra a tu perfil en ' + SITE + ', abre Grupo, ponle nombre e invita a los tuyos.\n\n' + tags,
+    // TikTok ya muestra «¿Ya creaste tu grupo?» como título.
+    tiktok: '¿Y ya estás participando con tus amigos? 🏈 ' + swipe + '. Arma tu grupo en ' + SITE + ' ' + tags,
+    twitter: '¿Ya creaste tu grupo y estás participando con tus amigos? 🏈 ' + (done ? 'Mira si les ganaste a los admins en la jornada ' : 'Mira si les ganas a los admins en la jornada ') + data.week + ':\n\n{enlace}'
+  };
+}
 async function showQuinielaSection(week) {
   const loading = h('section', {class: 'rd-card'}, h('h1', null, 'Quiniela NFL'), notice('Cargando la jornada…'));
   show(sectionTabs(), loading);
@@ -1062,6 +1077,8 @@ async function showQuinielaSection(week) {
     q.records = Object.fromEntries((data.admins || []).map(a => [a.user_id,
       results ? [recordText(a.week), recordText(a.total_after)] : [recordText(a.prev), recordText(a.total_before)]]));
     q.texts = quinielaTexts(data);
+    let on = true; try { on = localStorage.getItem(GROUP_KEY) !== 'no'; } catch {}
+    q.group = {on, texts: groupTexts(data)};
     paintQuiniela();
   } catch (e) {
     loading.replaceChildren(h('h1', null, 'Quiniela NFL'), notice(friendly(e, 'No pude cargar la jornada.'), 'error'),
@@ -1108,11 +1125,11 @@ function paintQuiniela() {
     h('tbody', null, admins.map(a => h('tr', null, h('th', {scope: 'row'}, a.label), ...[0, 1].map(i => h('td', null,
       h('input', {value: q.records[a.user_id][i], inputmode: 'numeric', maxlength: 7, 'aria-label': 'Récord ' + boxNames[i] + ' de ' + a.label,
         oninput: ev => { q.records[a.user_id][i] = ev.target.value; scheduleQuiniela(); }})))))));
-  const textField = (net, label, rows) => {
-    const area = h('textarea', {rows, maxlength: 2200, 'aria-label': 'Texto para ' + label, oninput: () => { q.texts[net] = area.value; }});
-    area.value = q.texts[net];
+  const textField = (net, label, rows, texts = q.texts, what = 'Texto para ') => {
+    const area = h('textarea', {rows, maxlength: 2200, 'aria-label': what + label, oninput: () => { texts[net] = area.value; }});
+    area.value = texts[net];
     return h('div', {class: 'rd-field'}, h('label', null, label), area,
-      writer() ? improveBox(() => area.value, v => { area.value = v; q.texts[net] = v; }, net) : null);
+      writer() ? improveBox(() => area.value, v => { area.value = v; texts[net] = v; }, net) : null);
   };
   const socialOn = state.estado?.redes?.activas && state.estado?.redes?.clave_buffer;
   const nets = h('div', {class: 'rd-nets'}, NETWORKS.map(([net, label]) => h('label', {class: 'rd-net' + (socialOn ? '' : ' rd-net-off')},
@@ -1125,6 +1142,25 @@ function paintQuiniela() {
     h('label', null, h('input', {type: 'radio', name: 'rdQWhen', checked: q.when === 'later', onchange: () => { q.when = 'later'; at.hidden = false; at.focus(); }}),
       h('span', null, 'Programar')),
     at);
+  // La segunda publicación: tu grupo contra los admins.
+  const groupOut = h('div', {class: 'rd-save-status', role: 'status'});
+  const groupBody = h('div', {id: 'rdQGroupBody', hidden: !q.group.on},
+    h('div', {id: 'rdQGroupStrip', class: 'rd-strip', 'aria-label': 'Fotos de la publicación del grupo'}, h('p', {class: 'rd-muted'}, 'Dibujando las fotos…')),
+    h('details', {class: 'rd-q-details'}, h('summary', null, 'Textos del grupo'),
+      textField('instagram', 'Instagram', 7, q.group.texts, 'Texto del grupo para '), textField('tiktok', 'TikTok', 4, q.group.texts, 'Texto del grupo para '), textField('twitter', 'X', 4, q.group.texts, 'Texto del grupo para ')),
+    h('div', {class: 'rd-actions rd-actions-wrap'},
+      h('button', {type: 'button', class: 'rd-button', onclick: () => saveGroupPhotos(groupOut)}, 'Guardar las 3 fotos')),
+    groupOut);
+  const groupCard = h('section', {class: 'rd-card', id: 'rdQGroup'},
+    h('h2', null, 'Tu grupo contra los admins'),
+    h('label', {class: 'rd-net'},
+      h('input', {type: 'checkbox', id: 'rdQGroupOn', checked: q.group.on, onchange: ev => {
+        q.group.on = ev.target.checked; groupBody.hidden = !q.group.on;
+        try { localStorage.setItem(GROUP_KEY, q.group.on ? 'si' : 'no'); } catch {}
+        if (q.group.on) renderGroup();
+      }}),
+      h('span', null, 'Publicar también la del grupo', h('small', null, 'Tres fotos para deslizar. Sale en las mismas redes, 5 minutos después de la quiniela.'))),
+    groupBody);
   const out = h('div', {class: 'rd-form-status', role: 'status', id: 'rdQOut'});
   const publishButton = h('button', {type: 'button', class: 'rd-button rd-primary', disabled: !socialOn, onclick: () => publishQuiniela(out, publishButton)}, 'Publicar en redes');
   show(sectionTabs(),
@@ -1142,6 +1178,7 @@ function paintQuiniela() {
         h('p', {class: 'rd-help'}, 'Se calculan solos con los resultados de lo que eligieron. Si alguno no cuadra con su cuenta, corrígelo aquí: al descargar o publicar se recuerda para las próximas jornadas.')),
       h('div', {class: 'rd-actions rd-actions-wrap'},
         h('button', {type: 'button', class: 'rd-button', onclick: () => downloadQuiniela(out)}, 'Descargar imagen'))),
+    groupCard,
     h('section', {class: 'rd-card'},
       h('h2', null, 'Redes'),
       socialOn ? null : notice('Las redes no están conectadas: descarga la imagen y súbela a mano.', 'warn'),
@@ -1322,6 +1359,38 @@ async function renderQuiniela() {
   } catch (e) {
     img.replaceWith(notice(friendly(e, 'No pude dibujar la imagen.'), 'error'));
   }
+  renderGroup();
+}
+async function groupCanvases(size) {
+  const Share = window.CamStandingsShare;
+  if (!Share?.adminGroup) throw Error('No se pudo cargar el dibujo del grupo. Recarga la página.');
+  return Share.adminGroup({...quinielaSource(), results: quinielaMode(state.quiniela.data) === 'resultados'}, size);
+}
+let groupToken = 0, groupUrls = [];
+async function renderGroup() {
+  const q = state.quiniela;
+  if (!q?.group?.on || !$('#rdQGroupStrip')) return;
+  const token = ++groupToken, size = q.format;
+  try {
+    const urls = [];
+    for (const cv of await groupCanvases(size)) urls.push(URL.createObjectURL(await canvasBlob(cv)));
+    const strip = $('#rdQGroupStrip');
+    if (token !== groupToken || !strip) { urls.forEach(u => URL.revokeObjectURL(u)); return; }
+    groupUrls.forEach(u => URL.revokeObjectURL(u)); groupUrls = urls;
+    const alts = ['¿Ya creaste tu grupo?', 'La quiniela de los admins', 'Cómo armar tu grupo'];
+    strip.replaceChildren(...urls.map((src, i) => h('div', {class: 'rd-slide rd-slide-' + size}, h('img', {src, alt: 'Foto ' + (i + 1) + ': ' + alts[i]}))));
+  } catch (e) {
+    if (token === groupToken) $('#rdQGroupStrip')?.replaceChildren(notice(friendly(e, 'No pude dibujar las fotos del grupo.'), 'error'));
+  }
+}
+async function saveGroupPhotos(out) {
+  try {
+    out.replaceChildren(notice('Preparando las fotos…'));
+    const {format, data} = state.quiniela, base = 'grupo-quiniela-nfl-jornada-' + data.week + (format === 'tiktok' ? '-tiktok' : '');
+    const files = [];
+    for (const cv of await groupCanvases(format)) files.push(new File([await canvasBlob(cv)], base + '-' + (files.length + 1) + '.jpg', {type: 'image/jpeg'}));
+    await savePhotos(files, out, groupTitle(data));
+  } catch (e) { out.replaceChildren(notice(friendly(e, 'No pude guardar las fotos.'), 'error')); }
 }
 // Los récords que salen en la imagen se guardan (17 dic: también el de la semana): las
 // jornadas siguientes suman solas los resultados desde ahí.
@@ -1358,6 +1427,9 @@ async function publishQuiniela(out, button) {
   const networks = Object.entries(q.networks).filter(([, on]) => on).map(([k]) => k);
   if (!networks.length) { out.replaceChildren(notice('Elige al menos una red.', 'error')); return; }
   if (q.networks.twitter && xCount(q.texts.twitter) > 280) { out.replaceChildren(notice('El texto de X pasa de 280 caracteres.', 'error')); return; }
+  const group = q.group.on;
+  if (group && q.networks.twitter && xCount(q.group.texts.twitter) > 280) { out.replaceChildren(notice('El texto de X de la publicación del grupo pasa de 280 caracteres.', 'error')); return; }
+  if (group && networks.some(n => q.group.texts[n].trim().length < 5)) { out.replaceChildren(notice('Falta algún texto de la publicación del grupo.', 'error')); return; }
   if (q.when === 'later' && (!q.at || isNaN(new Date(q.at)) || new Date(q.at) < Date.now() + 3 * 60000)) {
     out.replaceChildren(notice('Elige una hora para las redes (al menos dentro de 3 minutos).', 'error')); return;
   }
@@ -1375,6 +1447,16 @@ async function publishQuiniela(out, button) {
     if (networks.includes('instagram')) images.instagram = [post];
     if (networks.includes('twitter')) images.twitter = [post];
     if (networks.includes('tiktok')) images.tiktok = [tall];
+    // Las fotos del grupo se suben antes de publicar nada: si algo falla, no sale ninguna.
+    const groupImages = {};
+    if (group) {
+      const send = async (size, name) => { const urls = []; for (const cv of await groupCanvases(size)) urls.push(await upload(folder + name + (urls.length + 1) + '.jpg', cv)); return urls; };
+      const wide = post ? await send('post', 'grupo-ig-') : null;
+      if (networks.includes('instagram')) groupImages.instagram = wide;
+      // X enseña las fotos juntas: la pregunta y la quiniela.
+      if (networks.includes('twitter')) groupImages.twitter = wide.slice(0, 2);
+      if (networks.includes('tiktok')) groupImages.tiktok = await send('tiktok', 'grupo-tt-');
+    }
     step('Publicando…');
     const title = 'Quiniela NFL · ' + (quinielaMode(data) === 'resultados' ? 'Resultados' : 'Pronósticos') + ' jornada ' + data.week;
     const payload = {title, author: oneLine(state.author || state.name, 80) || 'CAM Sports', season: data.season, week: data.week,
@@ -1384,12 +1466,21 @@ async function publishQuiniela(out, button) {
     const {data: res, error} = await sb.rpc('cam_redaccion_publicar_quiniela', {p: payload});
     if (error) throw error;
     state.result = {...res, title, kind: 'quiniela', aviso: payload.aviso};
+    if (group) await publishGroup({title: groupTitle(data), author: payload.author, season: data.season, week: data.week, networks, images: groupImages, aviso: [],
+      texts: {...q.group.texts}, social_at: new Date((q.when === 'later' ? new Date(q.at).getTime() : Date.now()) + GROUP_DELAY).toISOString(), quiniela: {grupo: true}});
     await refreshEstado().catch(() => {});
     showDone();
     renderHistory();
   } catch (e) {
     out.replaceChildren(notice(friendly(e, 'No se pudo publicar. No salió nada; inténtalo de nuevo.'), 'error'));
   } finally { state.busy = false; button.disabled = false; }
+}
+
+// La quiniela ya salió: si la del grupo falla, se dice y se puede reintentar sola.
+async function publishGroup(payload) {
+  const r = state.result;
+  const {data, error} = await sb.rpc('cam_redaccion_publicar_quiniela', {p: payload}).then(x => x, e => ({error: e}));
+  r.group = error ? {error: friendly(error, 'No se pudo publicar.'), payload} : {...data, title: payload.title};
 }
 
 /* ---------- 2. Preparar ---------- */
@@ -2154,24 +2245,27 @@ async function saveCarousel(out, format = state.format) {
   if (!pkg) return;
   try {
     out.replaceChildren(notice('Preparando las fotos…'));
-    const files = await carouselFiles(pkg, format);
-    if (navigator.share && navigator.canShare?.({files})) {
-      try {
-        await navigator.share({files, title: pkg.title});
-        out.replaceChildren(notice('Listo: elige «Guardar imágenes» para tenerlas en tus fotos.', 'info'));
-        return;
-      } catch (e) {
-        if (e?.name === 'AbortError') { out.replaceChildren(); return; }
-      }
-    }
-    for (const f of files) {
-      const a = h('a', {href: URL.createObjectURL(f), download: f.name});
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      await new Promise(r => setTimeout(r, 300));
-    }
-    out.replaceChildren(notice(files.length + ' fotos descargadas.', 'info'));
+    await savePhotos(await carouselFiles(pkg, format), out, pkg.title);
   } catch (e) { out.replaceChildren(notice(friendly(e, 'No pude guardar las fotos.'), 'error')); }
+}
+// En el teléfono, el menú de compartir («Guardar imágenes»); si no, se descargan.
+async function savePhotos(files, out, title) {
+  if (navigator.share && navigator.canShare?.({files})) {
+    try {
+      await navigator.share({files, title});
+      out.replaceChildren(notice('Listo: elige «Guardar imágenes» para tenerlas en tus fotos.', 'info'));
+      return;
+    } catch (e) {
+      if (e?.name === 'AbortError') { out.replaceChildren(); return; }
+    }
+  }
+  for (const f of files) {
+    const a = h('a', {href: URL.createObjectURL(f), download: f.name});
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    await new Promise(r => setTimeout(r, 300));
+  }
+  out.replaceChildren(notice(files.length + ' fotos descargadas.', 'info'));
 }
 function openViewer(index) {
   const list = state.thumbs[state.format];
@@ -2299,6 +2393,27 @@ function showDone() {
   const r = state.result;
   const box = h('section', {class: 'rd-card rd-done'});
   const saveOut = h('div', {class: 'rd-save-status', role: 'status'});
+  // La publicación del grupo, con su propio estado y su «Deshacer».
+  const groupStatus = () => {
+    const g = r.group;
+    if (!g) return null;
+    if (g.error) return h('div', {class: 'rd-net-status', id: 'rdDoneGroup'},
+      notice('La quiniela salió, pero la del grupo no: ' + g.error, 'error'),
+      h('button', {type: 'button', class: 'rd-button', onclick: async ev => {
+        ev.currentTarget.disabled = true;
+        const at = Math.max(new Date(g.payload.social_at).getTime(), Date.now());
+        await publishGroup({...g.payload, social_at: new Date(at).toISOString()});
+        await refreshEstado().catch(() => {}); paint(); renderHistory();
+      }}, 'Reintentar la del grupo'));
+    const redes = (state.estado?.publicaciones || []).find(p => p.id === g.id)?.redes || {};
+    const waiting = (g.networks || []).some(n => (redes[n]?.status || 'queued') === 'queued');
+    return h('div', {class: 'rd-net-status', id: 'rdDoneGroup'},
+      h('p', null, h('strong', null, 'La del grupo'), waiting ? ' · sale a las ' + timeLabel(g.social_at) : ''),
+      h('ul', null, (g.networks || []).map(n => h('li', null, h('strong', null, NET_LABEL[n]), ' · ', STATUS_LABEL[redes[n]?.status || 'queued'],
+        redes[n]?.url ? [' · ', h('a', {href: redes[n].url, target: '_blank', rel: 'noopener'}, 'ver')] : null,
+        redes[n]?.status === 'failed' && redes[n].error ? h('small', null, ' ' + redes[n].error) : null))),
+      waiting ? h('button', {type: 'button', class: 'rd-button', onclick: () => undo(g.id, false)}, 'Deshacer la del grupo') : null);
+  };
   const paint = () => {
     const pub = (state.estado?.publicaciones || []).find(p => p.id === r.id);
     const redes = pub?.redes || {};
@@ -2321,6 +2436,7 @@ function showDone() {
             d.url ? [' · ', h('a', {href: d.url, target: '_blank', rel: 'noopener'}, 'ver')] : null,
             d.status === 'failed' && d.error ? h('small', null, ' ' + d.error) : null);
         }))) : null,
+      groupStatus(),
       r.kind !== 'quiniela' && state.pkg ? h('div', {class: 'rd-done-photos'},
         h('p', null, 'Las fotos del carrusel, por si las subes tú (con música en la app):'),
         h('div', {class: 'rd-actions rd-actions-wrap'},
@@ -2328,7 +2444,7 @@ function showDone() {
           h('button', {type: 'button', class: 'rd-button', onclick: () => saveCarousel(saveOut, 'tiktok')}, 'Fotos 9:16 · TikTok')),
         saveOut) : null,
       h('div', {class: 'rd-actions rd-actions-wrap'},
-        pending ? h('button', {type: 'button', class: 'rd-button', onclick: () => undo(r.id, false)}, 'Deshacer redes') : null,
+        pending ? h('button', {type: 'button', class: 'rd-button', onclick: () => undo(r.id, false)}, r.group && !r.group.error ? 'Deshacer la quiniela' : 'Deshacer redes') : null,
         pub && !pub.undone_at && r.kind !== 'quiniela' ? h('button', {type: 'button', class: 'rd-button rd-danger', onclick: () => undo(r.id, true)}, pending ? 'Deshacer todo (también la web)' : 'Quitar de la web') : null,
         h('button', {type: 'button', class: 'rd-button', onclick: () => { clearInterval(doneTimer); state.pkg = null; showCompose(); }}, 'Nueva publicación'))
     ].filter(Boolean));
@@ -2351,7 +2467,7 @@ async function undo(id, web) {
   const sent = (data?.ya_salieron || []).map(n => NET_LABEL[n]);
   await refreshEstado().catch(() => {});
   if (sent.length) alert('Ya había salido en ' + sent.join(' y ') + '. Bórrala desde esa red o desde Buffer.');
-  if (state.result?.id === id) showDone();
+  if (state.result?.id === id || state.result?.group?.id === id) showDone();
   renderHistory();
 }
 

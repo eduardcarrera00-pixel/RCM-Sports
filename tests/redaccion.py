@@ -597,8 +597,10 @@ def quiniela_setup():
     F.varias = [];
     F.rpc.cam_redaccion_quiniela_elegir_varias = async ({p}) => { F.varias.push(p); return {data: {guardadas: p, saltadas: []}, error: null}; };
     F.rpc.cam_redaccion_publicar_quiniela = async ({p}) => {
-      F.pubq = p;
-      const id = 'q0000000-0000-4000-8000-000000000001', at = new Date(Date.now() + 10 * 60000).toISOString();
+      const grupo = p.quiniela?.grupo === true;
+      if (grupo && F.falla_grupo) { F.falla_grupo--; return {data: null, error: {message: 'Sin conexión'}}; }
+      if (grupo) F.pubg = p; else F.pubq = p;
+      const id = 'q0000000-0000-4000-8000-00000000000' + (grupo ? 2 : 1), at = p.social_at || new Date().toISOString();
       F.estado.publicaciones.unshift({id, kind: 'quiniela', title: p.title, author: p.author, link: 'https://camsports.github.io/', created_at: new Date().toISOString(),
         social_at: at, networks: p.networks, undone_at: null, social_cancelled_at: null,
         redes: Object.fromEntries(p.networks.map(n => [n, {status: 'queued', url: null, error: null}]))});
@@ -652,7 +654,7 @@ def test_quiniela_section():
         assert len(pub['images']['instagram']) == 1 and pub['images']['instagram'] == pub['images']['twitter'] and len(pub['images']['tiktok']) == 1
         assert '{enlace}' in pub['texts']['twitter']
         ups = page.evaluate('window.__fake.uploads')
-        assert [u['path'].split('/')[-1] for u in ups] == ['quiniela-post.jpg', 'quiniela-tiktok.jpg'], ups
+        assert [u['path'].split('/')[-1] for u in ups] == ['quiniela-post.jpg', 'quiniela-tiktok.jpg'] + [f'grupo-{n}-{i}.jpg' for n in ('ig', 'tt') for i in (1, 2, 3)], ups
         assert not page.is_visible('text=Ver la nota en la web') and not page.is_visible('text=Quitar de la web')
         assert page.is_visible('text=Deshacer redes')
         assert not page.errors, page.errors
@@ -663,6 +665,82 @@ def test_quiniela_section():
             page.reload(); page.wait_for_function("document.querySelector('#rdQPreview')?.src.startsWith('blob:')", timeout=15000)
             data = page.evaluate("fetch(document.querySelector('#rdQPreview').src).then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }))")
             (SHOTS / 'quiniela-imagen-post.jpg').write_bytes(base64.b64decode(data.split(',')[1]))
+
+
+def open_quiniela(page):
+    page.wait_for_selector('#rdText')
+    page.click('.rd-sections >> text=Quiniela')
+    page.wait_for_function("document.querySelectorAll('#rdQGroupStrip img').length === 3", timeout=15000)
+
+
+def test_quiniela_grupo():
+    """23 dic: con la quiniela de los admins sale otra publicación, «¿Ya creaste tu grupo?»."""
+    with page_for(quiniela_setup()) as page:
+        open_quiniela(page)
+        assert page.is_checked('#rdQGroupOn')
+        page.wait_for_function("[...document.querySelectorAll('#rdQGroupStrip img')].every(i => i.naturalWidth === 1080 && i.naturalHeight === 1350)")
+        no_overflow(page, 'grupo 390')
+        shot(page, 'redaccion-quiniela-grupo-390')
+        # Deslizar está en los textos, y el de X cabe.
+        page.click('summary:has-text("Textos del grupo")')
+        assert 'Desliza para ver si les ganas a los admins' in page.input_value('[aria-label="Texto del grupo para Instagram"]')
+        page.fill('[aria-label="Texto del grupo para TikTok"]', '¿Y los tuyos? Desliza.')
+        page.click('text=Publicar en redes'); page.wait_for_selector('#rdDoneGroup', timeout=20000)
+        q, g = page.evaluate('[window.__fake.pubq, window.__fake.pubg]')
+        assert g['title'] == '¿Ya creaste tu grupo? Quiniela NFL · Jornada 14' and g['week'] == 14, g['title']
+        assert q['social_at'] is None and sorted(g['networks']) == sorted(q['networks'])
+        wait = page.evaluate('new Date(window.__fake.pubg.social_at) - Date.now()')
+        assert 4 * 60000 < wait <= 5 * 60000, wait
+        assert [len(g['images'][n]) for n in ('instagram', 'tiktok', 'twitter')] == [3, 3, 2], g['images']
+        assert g['images']['twitter'] == g['images']['instagram'][:2]
+        assert g['texts']['tiktok'] == '¿Y los tuyos? Desliza.' and '{enlace}' in g['texts']['twitter']
+        assert len(g['texts']['twitter'].replace('{enlace}', 'x' * 23)) <= 280
+        assert 'La del grupo' in page.inner_text('#rdDoneGroup')
+        no_overflow(page, 'grupo publicado 390'); shot(page, 'redaccion-quiniela-grupo-publicado-390')
+        # Se deshace sola, sin tocar la quiniela.
+        page.click('text=Deshacer la del grupo'); page.wait_for_function('window.__fake.undone')
+        assert page.evaluate('window.__fake.undone.p_id').endswith('2')
+        assert not page.errors, page.errors
+    # Sin la casilla solo sale la quiniela, y se recuerda.
+    with page_for(quiniela_setup()) as page:
+        open_quiniela(page)
+        page.uncheck('#rdQGroupOn'); assert not page.is_visible('#rdQGroupStrip')
+        assert page.evaluate("localStorage.getItem('cam_redaccion_quiniela_grupo')") == 'no'
+        page.click('text=Publicar en redes'); page.wait_for_selector('.rd-done', timeout=20000)
+        assert page.evaluate('[!!window.__fake.pubq, !!window.__fake.pubg, window.__fake.uploads.length]') == [True, False, 2]
+        assert page.locator('#rdDoneGroup').count() == 0
+    # Si la del grupo falla, la quiniela ya salió: se dice y se reintenta sola.
+    with page_for(quiniela_setup() + 'F.falla_grupo = 1;') as page:
+        open_quiniela(page)
+        page.click('text=Publicar en redes'); page.wait_for_selector('text=La quiniela salió, pero la del grupo no', timeout=20000)
+        page.evaluate('window.__fake.pubq = null')
+        page.click('text=Reintentar la del grupo'); page.wait_for_selector('text=Deshacer la del grupo')
+        assert page.evaluate('[window.__fake.pubq, window.__fake.pubg.images.instagram.length]') == [None, 3]
+        assert not page.errors, page.errors
+    # Con la jornada terminada habla en pasado; programada, sale cinco minutos después de la hora elegida.
+    with page_for(quiniela_setup() + "for (const g of F.q.games) { g.status = 'final'; g.winner_id = g.home_id; }") as page:
+        open_quiniela(page)
+        page.click('#rdQGroup summary')
+        assert 'les ganaste a los admins' in page.input_value('[aria-label="Texto del grupo para X"]')
+        page.check('input[name=rdQWhen] >> nth=1'); page.fill('[aria-label="Hora de las redes"]', '2099-01-01T10:00')
+        page.click('.rd-chips >> text=TikTok · 9:16')
+        page.wait_for_function("[...document.querySelectorAll('#rdQGroupStrip img')].some(i => i.naturalHeight === 1920)", timeout=15000)
+        page.click('text=Publicar en redes'); page.wait_for_selector('#rdDoneGroup', timeout=20000)
+        assert page.evaluate('new Date(window.__fake.pubg.social_at) - new Date(window.__fake.pubq.social_at)') == 5 * 60000
+        assert not page.errors, page.errors
+    # En TikTok, las tres fotos quedan en la zona que no tapa la app.
+    with page_for(quiniela_setup()) as page:
+        boxes = page.evaluate("""async () => {
+            const out = [];
+            for (const cv of await CamStandingsShare.adminGroup({week: 16, games: [], admins: [], boxes: []}, 'tiktok')) {
+                const {width: w, height: h} = cv, px = cv.getContext('2d').getImageData(0, 0, w, h).data;
+                let l = w, r = 0, t = h, b = 0;
+                for (let i = 0; i < w * h; i++) { if (px[i * 4] < 150) continue; const x = i % w, y = (i / w) | 0; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+                out.push([l, r, t, b]);
+            }
+            return out;
+        }""")
+        assert len(boxes) == 3 and all(l >= 48 and r <= 915 and t >= 350 and b <= 1550 for l, r, t, b in boxes), boxes
 
 
 def test_ranking_section():

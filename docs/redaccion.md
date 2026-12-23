@@ -96,6 +96,17 @@ Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
     el título de la jornada. La vista previa, la descarga y la publicación usan la misma ficha.
   - Descargar (4:5 o 9:16) o publicar: `cam_redaccion_publicar_quiniela` (kind `quiniela`,
     sin nota en la web; 4:5 a Instagram y X, 9:16 a TikTok; misma cola y «Deshacer redes»).
+  - **La publicación del grupo** (23 dic, Eduard: «cuando subamos la quiniela de los admins crea
+    otra publicación… desliza para ver si les ganas a los admins»): al publicar la quiniela sale
+    otra, cinco minutos después y en las mismas redes, con tres fotos: «¿Ya creaste tu grupo?»
+    (el podio de Perfil › Grupo) → la quiniela de los admins → «Arma tu grupo» en tres pasos.
+    A X van las dos primeras. Con la jornada terminada habla en pasado («les ganaste»).
+    - Dibujo: `CamStandingsShare.adminGroup()` (mismo fondo y letras que `adminWeek`).
+    - Casilla «Publicar también la del grupo» (encendida; se recuerda en el teléfono), textos
+      editables y «Guardar las 3 fotos».
+    - Usa `cam_redaccion_publicar_quiniela` (admite hasta 4 fotos) con `quiniela: {grupo: true}`:
+      sin cambios en la base. Las fotos se suben antes de publicar nada; si la segunda falla,
+      «Publicado» lo dice y deja reintentar solo esa. Cada una tiene su «Deshacer».
 
 ## Partido: las notas por líneas (21 dic)
 Pestaña **Partido** (`assets/cam-redaccion-partido.js`, `kind: 'partido'`). Se escribe el
