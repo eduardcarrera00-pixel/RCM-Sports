@@ -1,0 +1,146 @@
+/* CAM Sports · Pie público de dos columnas. El fondo marino se mantiene en ambos temas. */
+@layer cam-display-clarity {
+  #camFooter, #camFooterDialog {
+    --foot-ink:#fff6e9;
+    --foot-gold:#f4d296;
+    --foot-line:#35485c;
+    --foot-font:Inter,system-ui,sans-serif;
+    color:var(--foot-ink)!important;
+    background:#08192c!important;
+    font:400 1rem/1.5 var(--foot-font)!important;
+    text-align:left!important;
+    color-scheme:dark;
+  }
+  #camFooter {
+    flex:none;
+    margin-top:clamp(24px,4vw,48px)!important;
+    border:0!important;
+  }
+  #camFooter .cam-foot-inner {
+    width:100%!important;
+    max-width:660px!important;
+    margin:auto!important;
+    padding:0 max(min(5.9%,32px),env(safe-area-inset-right)) 0 max(min(5.9%,32px),env(safe-area-inset-left))!important;
+  }
+  #camFooter :is(.cam-foot-head,.cam-foot-base,.cam-foot-social), #camFooterDialog .cam-foot-tools {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  #camFooter .cam-foot-head { min-height:86px!important; gap:12px; }
+  #camFooter .cam-brand { display:block; width:clamp(90px,27vw,116px)!important; margin-left:-5px!important; }
+  #camFooter .cam-foot-groups {
+    display:grid;
+    grid-template-columns:minmax(0,47fr) minmax(0,50fr);
+    gap:3%;
+    border-block:1px solid var(--foot-line)!important;
+    border-radius:0!important;
+    padding:18px 0 10px!important;
+  }
+  #camFooter h2 {
+    margin:0 0 6px!important;
+    color:var(--foot-gold)!important;
+    font:700 .775rem/1.5 var(--foot-font)!important;
+    letter-spacing:.11em!important;
+    text-transform:uppercase!important;
+  }
+  #camFooter button, #camFooterDialog button, #camFooterDialog .cam-foot-link {
+    display:flex;
+    align-items:center;
+    gap:7px;
+    min-height:44px!important;
+    border:0!important;
+    padding:0!important;
+    background:none!important;
+    box-shadow:none!important;
+    cursor:pointer;
+    color:var(--foot-ink)!important;
+    text-align:left!important;
+    font:400 .88rem/1.35 var(--foot-font)!important;
+    letter-spacing:-.015em!important;
+    text-transform:none!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+  }
+  #camFooter .cam-foot-groups button { width:100%!important; margin:0!important; border-radius:0!important; }
+  #camFooter .cam-foot-contact, #camFooterDialog .cam-foot-contact {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:47px!important;
+    padding:9px 16px!important;
+    background:linear-gradient(110deg,#ffdfa0,#efc47d)!important;
+    color:#0b233d!important;
+    border-radius:12px!important;
+    font:700 .9rem/1.3 var(--foot-font)!important;
+    text-decoration:none!important;
+  }
+  #camFooter .cam-foot-base { padding:14px 0 6px!important; gap:6px; flex-wrap:wrap; }
+  #camFooter small { display:block; color:#bdcbd7!important; font:400 .76rem/1.5 var(--foot-font)!important; }
+  #camFooter .cam-foot-admin { margin-left:-2px!important; color:#e0cfb1!important; font-size:.82rem!important; }
+  #camFooter .cam-foot-social { gap:clamp(0px,calc(10vw - 30px),12px); margin-right:-9px; }
+  #camFooter .cam-foot-social a { display:grid; place-items:center; width:44px!important; height:44px!important; color:var(--foot-gold)!important; }
+  #camFooter .cam-foot-social a svg { width:var(--foot-icon,24px)!important; height:var(--foot-icon,24px)!important; }
+  #camFooter .cam-foot-social a:nth-child(2) { --foot-icon:19px; }
+  #camFooter .cam-foot-social a:nth-child(3) { --foot-icon:22px; }
+  :is(#camFooter,#camFooterDialog) :is(a,button,summary):focus-visible { outline:3px solid #75c0ff!important; outline-offset:2px; }
+  :is(#camFooter,#camFooterDialog) [hidden] { display:none!important; }
+  @media (hover:hover) {
+    :is(#camFooter,#camFooterDialog) :is(button,a,summary):hover { text-decoration:underline!important; text-underline-offset:4px; filter:brightness(1.12); }
+  }
+  @media (max-width:359px) {
+    #camFooter .cam-foot-groups { grid-template-columns:minmax(0,44fr) minmax(0,53fr); }
+    #camFooter .cam-foot-groups button { font-size:.825rem!important; }
+    #camFooter .cam-foot-contact { padding-inline:11px!important; }
+  }
+  @media (min-width:900px) {
+    #camFooter .cam-foot-inner {
+      max-width:1180px!important;
+      display:grid;
+      grid-template-columns:minmax(200px,1fr) minmax(400px,1.35fr);
+      gap:0 9%;
+      padding-top:26px!important;
+    }
+    #camFooter .cam-foot-head { align-self:start; align-items:flex-start; flex-direction:column; gap:22px; }
+    #camFooter .cam-brand { width:146px!important; }
+    #camFooter .cam-foot-groups { padding-top:0!important; border:0!important; }
+    #camFooter .cam-foot-base { grid-column:1/-1; border-top:1px solid var(--foot-line)!important; }
+    #camFooter .cam-foot-base > div:first-child { display:flex; align-items:center; gap:28px; }
+  }
+
+  html:has(#camFooterDialog[open]), body:has(#camFooterDialog[open]) { overflow:hidden!important; }
+  #camFooterDialog {
+    width:min(448px,94vw)!important;
+    max-width:100%!important;
+    max-height:86vh!important;
+    max-height:86dvh!important;
+    overflow:auto;
+    overscroll-behavior:contain;
+    padding:0 22px 22px!important;
+    margin:auto!important;
+    border:1px solid var(--foot-line)!important;
+    border-radius:22px!important;
+    box-shadow:0 16px 72px #0005!important;
+  }
+  #camFooterDialog::backdrop { background:rgb(5 18 30 / 72%)!important; }
+  #camFooterDialog .cam-foot-tools { position:sticky; top:0; padding:10px 0!important; background:#08192c!important; z-index:1; }
+  #camFooterDialog .cam-foot-tools span { color:var(--foot-gold)!important; font:700 .75rem/1.4 var(--foot-font)!important; letter-spacing:.14em!important; }
+  #camFooterDialog [data-foot-close] { width:44px!important; justify-content:center; border:1px solid var(--foot-line)!important; border-radius:50%!important; }
+  #camFooterDialog #camFootTitle { margin:0 0 16px!important; color:var(--foot-ink)!important; font:700 1.75rem/1.2 'Playfair Display',Georgia,serif!important; outline:none; }
+  #camFooterDialog h3 { color:var(--foot-gold)!important; font:700 1rem/1.4 var(--foot-font)!important; margin:20px 0 4px!important; }
+  #camFooterDialog p { font:400 1rem/1.55 var(--foot-font)!important; color:#d9e4ef!important; margin:0 0 16px!important; overflow-wrap:anywhere; }
+  #camFooterDialog p a { font:inherit!important; color:var(--foot-gold)!important; text-decoration:underline!important; }
+  #camFooterDialog .cam-foot-contact { margin-bottom:16px!important; }
+  #camFooterDialog :is([data-foot-page],.cam-foot-link,details) { width:100%!important; border-top:1px solid var(--foot-line)!important; border-radius:0!important; }
+  #camFooterDialog :is([data-foot-page],.cam-foot-link,[data-foot-back]) { color:var(--foot-gold)!important; font-size:.96rem!important; }
+  #camFooterDialog summary { padding:12px 0!important; color:var(--foot-ink)!important; font:700 1rem/1.45 var(--foot-font)!important; cursor:pointer; }
+  #camFooterDialog summary::marker { color:var(--foot-gold)!important; }
+  @media(max-width:520px) {
+    #camFooterDialog {
+      margin:auto auto 0!important;
+      width:100%!important;
+      border-radius:22px 22px 0 0!important;
+      padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important;
+    }
+  }
+}

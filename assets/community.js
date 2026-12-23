@@ -33,7 +33,8 @@ function renderSessionHeader() {
     const readers = document.getElementById('readerSession');
     if (!readers) return;
     readers.replaceChildren();
-    document.getElementById('accountRecoveryButton')?.classList.toggle('hidden', !currentUser);
+    const recovery = document.getElementById('accountRecoveryButton');
+    if (recovery) recovery.textContent = currentUser ? 'Renovar mi código' : 'Recuperar mi cuenta';
     readers.classList.toggle('hidden', !currentUser || Boolean(currentAdmin));
     // El nombre se muestra en el botón Mi perfil, no duplicado junto al tema.
     const profileButton = document.getElementById('aeMyTakesButton');
