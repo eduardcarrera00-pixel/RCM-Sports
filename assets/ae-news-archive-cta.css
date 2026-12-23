@@ -201,7 +201,7 @@ html body #aeNewsArchiveDialog .ae-news-archive-month-list .ae-news-archive-card
 }
 
 html body #aeNewsArchiveDialog .ae-news-archive-empty{padding:32px 0!important;color:var(--na-muted)!important;text-align:center!important;font:400 16px/1.5 Inter,system-ui,sans-serif!important}
-html body #aeNewsArchiveDialog .ae-news-archive-more{
+html body #aeNewsArchiveDialog .ae-news-archive-more:not([hidden]){
   display:block!important;min-height:48px!important;margin:24px auto 0!important;padding:0 24px!important;border:1px solid var(--na-gold)!important;border-radius:14px!important;
   background:none!important;box-shadow:none!important;color:var(--na-gold)!important;font:600 15px/1.2 Inter,system-ui,sans-serif!important;cursor:pointer!important;
 }

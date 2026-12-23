@@ -36,7 +36,7 @@ STATE = """() => {
     covers: [...d.querySelectorAll('.ae-news-archive-card-media')].every(m => { const b = box(m), i = box(m.querySelector('img')); return Math.abs(b.width / b.height - 16 / 9) < .03 && Math.abs(i.width - b.width) < 1 && Math.abs(i.height - b.height) < 1; }),
     chips: [...d.querySelectorAll('[data-ae-archive-filter]')].filter(b => b.getClientRects().length).map(b => b.textContent),
     small: seen.filter(n => box(n).height < 44).map(n => n.id || n.textContent), over: d.scrollWidth - d.clientWidth,
-    count: document.getElementById('aeNewsArchiveStatus').getBoundingClientRect().height > 4, more: !document.getElementById('aeNewsArchiveMore').hidden
+    count: document.getElementById('aeNewsArchiveStatus').getBoundingClientRect().height > 4, more: document.getElementById('aeNewsArchiveMore').getClientRects().length > 0
   };
 }"""
 
@@ -57,6 +57,7 @@ for width, dark in ((320, False), (390, True), (1366, False)):
         assert st['months'] == [['Diciembre 2026', 1], ['Noviembre 2026', 11]], f'{where}: {st["months"]}'
         assert st['dates'][:3] == ['17 dic 2026', '14 dic', '27 nov'], f'{where}: {st["dates"][:3]}'
         assert st['covers'] and st['over'] <= 0 and not st['small'], f'{where}: {st}'
+        assert not st['more'], f'{where}: «Ver más noticias» sin más notas'
         if SHOTS: page.screenshot(path=str(SHOTS / f'archivo-{width}.png'))
         page.click('#aeNewsArchiveClose')
         st, where = open_archive(page, 'Todas'), f'{width} Todas'
