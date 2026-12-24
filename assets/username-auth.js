@@ -1,6 +1,4 @@
 /* Username/password UX. Credentials are verified by Supabase Auth on the server. */
-// Public anon JWT for the Edge gateway; account access still requires password/code.
-const authGatewayKey="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InphaHVobXZtcXZ4YXVucWVicWFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExNDQ1MTcsImV4cCI6MjEwNjcyMDUxN30.0tszsvlScd-IG4YoJ0LMs9F4J-q1ukiMTHeWFixom7o";
 let authMode='login',authRecoveryNeedsLogin=false;
 /* Only the latest publication request is retained, until completion or dismissal. */
 let aePendingPublication=null,aePublicationRequest=0;
@@ -48,7 +46,8 @@ async function aeRequestPublication(kind,continueToComposer,onAuthRequired){
 }
 /* El login es repetible, pero registrar y recuperar contraseñas NO: no se
    reintentan automáticamente para evitar cuentas o códigos duplicados. */
-async function aeAuthRequest(payload, bearer=authGatewayKey){
+// apikey: clave pública del proyecto. Authorization solo con una sesión abierta (guardar preguntas).
+async function aeAuthRequest(payload, bearer=''){
  if(!db?.supabaseUrl||!db?.supabaseKey)throw Error('No se pudo inicializar la conexión con CAM SPORTS. Recarga la página.');
  const endpoint=db.supabaseUrl+'/functions/v1/username-auth';
  const maxAttempts=payload.action==='login'?2:1;
@@ -58,7 +57,7 @@ async function aeAuthRequest(payload, bearer=authGatewayKey){
   try{
    const response=await fetch(endpoint,{
     method:'POST',
-    headers:{'Content-Type':'application/json','apikey':db.supabaseKey,'Authorization':'Bearer '+bearer},
+    headers:{'Content-Type':'application/json','apikey':db.supabaseKey,...(bearer?{'Authorization':'Bearer '+bearer}:{})},
     body:JSON.stringify(payload),
     signal:controller.signal
    });
@@ -239,7 +238,7 @@ async function handleUserLogin(event){
  try{
   if(!db)throw Error('No se pudo conectar.');
   const payload={action:mode,username};
-  let bearer=authGatewayKey;
+  let bearer='';
   if(mode!=='recover'&&mode!=='enroll')payload.password=password;
   if(mode==='recover'||mode==='reset'){
    payload.action=mode==='recover'?'challenge':'recover';

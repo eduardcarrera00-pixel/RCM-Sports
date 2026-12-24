@@ -31,8 +31,6 @@ if (window.camRedaccion) return;
 
 const SUPABASE_URL = 'https://zahuhmvmqvxaunqebqaa.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_QK4qV6totowE4KjolNANrQ_O46olHYg';
-// Clave pública (anon) del acceso por usuario; la cuenta sigue necesitando su contraseña.
-const GATEWAY_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InphaHVobXZtcXZ4YXVucWVicWFhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExNDQ1MTcsImV4cCI6MjEwNjcyMDUxN30.0tszsvlScd-IG4YoJ0LMs9F4J-q1ukiMTHeWFixom7o';
 const FUNCTION_URL = SUPABASE_URL + '/functions/v1/cam-redaccion';
 const BUCKET = 'article-images';
 const SITE = 'camsports.github.io';
@@ -242,7 +240,7 @@ function showLogin(message) {
     try {
       const res = await fetch(SUPABASE_URL + '/functions/v1/username-auth', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + GATEWAY_KEY},
+        headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY},
         body: JSON.stringify({action: 'login', username: user.value.trim(), password: pass.value})
       });
       const out = await res.json().catch(() => ({}));
