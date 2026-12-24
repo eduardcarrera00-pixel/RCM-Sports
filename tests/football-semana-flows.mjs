@@ -63,7 +63,7 @@ async function scenario({anonymous=false,failed=false}={}){
   await settle();
   assert.equal(w.camSectionTabs.current().tab,'semana','legacy quiniela URL opens La semana');
   assert.match(w.location.search,/v=semana/);
-  assert.deepEqual([...d.querySelectorAll('#camSectionTabs button')].map(n=>n.textContent),['Noticias','La semana','Takes']);
+  assert.deepEqual([...d.querySelectorAll('#camSectionTabs button')].map(n=>n.textContent),['Hoy','Quiniela','Takes']);
   if(failed){
     assert.match(one('#camFootballSemanaBody').textContent,/No se pudo cargar la semana/);
     assert.equal(one('.cam-templo .cam-tp-side'),null,'a failed calendar never becomes fabricated matches');
@@ -121,18 +121,18 @@ async function scenario({anonymous=false,failed=false}={}){
   if(anonymous){assert.equal(logins,1);assert.equal(F.calls.filter(c=>c.rpc==='cam_football_save_pick').length,0);}
   else{
     assert.equal(api.snapshot().mine.get('duel'),'draw','the duel saves the 1X2 result through the existing RPC');
-    assert.match(one('#camFootballSemana [role=status]').textContent,/Guardado/);
+    assert.equal(one('#camFootballSemana [role=status]').textContent,'Guardado');
     rejectSave=true;one('#camFootballSemana .cam-tp-side[data-side=home]').click();await settle();
     assert.equal(api.snapshot().mine.get('duel'),'draw','a rejected save preserves the saved result');
     assert.match(one('#camFootballSemana [role=status]').textContent,/No se pudo guardar/);rejectSave=false;
   }
-  one('#camFootballViewTabs [data-view=month]').click();
+  one('#camFootballQuinielaStandings [data-ql-period=month]').click();
   assert.equal(one('#camFootballSemana [data-block=partidos]'),null,'redundant promotional matches are removed');
   assert.equal(one('#camFootballSemana').nextElementSibling.id,'camFootballQuiniela','the quiniela follows the duel section');
   const target='first';await api.focus(target);await settle();
   assert.equal(d.activeElement.dataset.gameId,target);assert.equal(w.lastScroll.dataset.gameId,target);
-  assert.equal(one('#camFootballQuinielaStandings').hidden,true,'match link closes the separate standings');
-  assert.equal(one('#camFootballViewTabs [aria-pressed=true]'),null);
+  assert.equal(one('#camFootballQuinielaStandings').hidden,false,'the shared standings stay below the games');
+  assert.equal(one('#camFootballViewTabs'),null,'no separate view for standings');
   assert.equal(one('#camFootballMatchPanel').hidden,false,'matches remain available');
   assert.equal(api.snapshot().mine.get('first'),anonymous?undefined:'home');
   const beforeReads=reads;
@@ -153,7 +153,7 @@ async function scenario({anonymous=false,failed=false}={}){
     assert.equal(api.snapshot().mine.has('premier'),false);
   }
   await api.selectCompetition('ligamx');await settle();
-  assert.match(one('#camFootballSemanaBody').textContent,/Todavía no hay partidos/);
+  assert.equal(api.snapshot().games.length,0,'no invented matches during the Liguilla');
   assert.match(one('#camLiguilla').textContent,/Arma tu cuadro/,'the event is visible before the official seeds are ready');
   assert.match(one('#camLiguilla').textContent,/Pendiente/,'the fallback never invents teams');
   assert.equal(d.querySelectorAll('#camLiguilla').length,1);
@@ -164,7 +164,7 @@ async function scenario({anonymous=false,failed=false}={}){
   assert.equal(one('#camFootballSemana .cam-templo .cam-tp-side'),null);
   assert.equal(one('#camFootballScoreBody').children.length,0);
   w.camSectionTabs.select('noticias',{scroll:false});one('#championsRankings').scrollIntoView();
-  assert.equal(w.camSectionTabs.current().tab,'noticias');assert.equal(d.querySelectorAll('#championsRankings').length,1);
+  assert.equal(w.camSectionTabs.current().tab,'hoy','legacy news links open Hoy');assert.equal(d.querySelectorAll('#championsRankings').length,1);
   w.camSectionTabs.select('takes',{scroll:false});one('#camFootballQuiniela').scrollIntoView();
   assert.equal(w.camSectionTabs.current().tab,'semana','profile and direct quiniela links reveal La semana');
   await w.happyDOM.close();

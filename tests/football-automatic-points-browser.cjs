@@ -18,7 +18,7 @@ const {chromium}=require('playwright');
    const kickoff=new Date(Date.now()+86400000).toISOString();
    const season=new Date().getUTCFullYear();
    const fixtures=[{id:'900000001',competition:'laliga',season,matchday:1,home_id:'1',away_id:'2',kickoff,status:'scheduled',picks_open:true,
-    points_home:6,points_draw:6,points_away:6,odds_locked_at:new Date().toISOString(),odds_source:'automatic_equal_v1'}];
+    points_home:2,points_draw:2,points_away:2,odds_locked_at:new Date().toISOString(),odds_source:'automatic_equal_v1'}];
    fixtures.push({...fixtures[0],id:'900000002',kickoff:new Date(Date.now()-3600000).toISOString(),status:'live',picks_open:false});
    const teams=[{id:'1',name:'Local',short_name:'Local',abbreviation:'LOC'},{id:'2',name:'Visitante',short_name:'Visitante',abbreviation:'VIS'}];
    const picks=[];window.__calls=[];
@@ -36,16 +36,21 @@ const {chromium}=require('playwright');
   assert.equal(await page.getByPlaceholder(/Cuota/).count(),0,'No per-match odds inputs');
   assert.equal(await page.getByRole('button',{name:/Congelar cuotas|Administrar puntos/}).count(),0);
   assert.equal(await page.locator('button').filter({hasText:/Resolver|Administrar|Abrir jornada/}).count(),0,'No admin action is required');
-  assert.deepEqual(await page.locator('#camFootballGames .cam-nfl-team small,#camFootballGames .cam-nfl-draw small').allTextContents(),['6 pts','6 pts','6 pts']);
+  const values=await page.evaluate(()=>{
+   const g=window.camFootballQuiniela.snapshot().games.find(g=>g.id==='900000001');
+   return [g.points_home,g.points_draw,g.points_away];
+  });
+  assert.deepEqual(values,[2,2,2],'Fixed points apply to all three choices');
+  assert.equal(await page.locator('#camFootballGames .cam-q-dot').count(),3,'One selection indicator per choice');
   assert.equal(await page.locator('#camFootballGames .cam-nfl-draw:not([disabled])').count(),1,'Default day must allow voting');
   await page.locator('#camFootballGames .cam-nfl-draw').click();
   // Desde el 10 nov 2026 la elección se guarda al tocarla: no hay que pulsar «Guardar picks del día».
   await page.waitForFunction(()=>window.__calls.some(c=>c.name==='cam_football_save_pick'));
   assert.equal(await page.locator('#camFootballSaveDay').isHidden(),true,'sin nada pendiente no debe quedar el botón de guardar');
-  await page.waitForFunction(()=>document.getElementById('camFootballStatus').textContent.includes('guardado'));
+  await page.waitForFunction(()=>document.getElementById('camFootballStatus').textContent==='Guardado');
   const calls=await page.evaluate(()=>window.__calls.filter(c=>c.name==='cam_football_save_pick'));
   assert.equal(calls.length,1);assert.equal(calls[0].args.p_pick,'draw');
-  assert.match(await page.locator('#camFootballGames').innerText(),/Pronóstico guardado/);
+  assert.equal(await page.locator('#camFootballGames .cam-nfl-badge').innerText(),'Guardado');
   assert.equal(await page.locator('#camFootballGames .cam-nfl-draw.is-selected').count(),1);
   assert.equal(await page.locator('#camFootballGames .cam-nfl-team small').filter({hasText:'%'}).count(),0);
   assert.deepEqual(errors,[]);
