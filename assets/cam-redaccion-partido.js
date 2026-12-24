@@ -8,9 +8,12 @@
  * perspectiva. La camiseta de la quiniela lleva la nota (menos de 6, solo el contorno),
  * el laurel es de los mejores y la greca va en el pie. Nada de escudos ni colores.
  *
- * Fotos (hasta 7): resultado con «Swipe para ver las notas» · suplentes · portero y
- * defensas · medios y delanteros · los tres mejores · entrenador · el once en la pizarra.
- * Los tres mejores no salen en su línea: en su sitio va una camiseta con «?».
+ * Fotos (hasta 9), desde el 23 dic (Eduard: «que hasta la última foto la gente siga con la
+ * curiosidad», «de ahora en adelante que sea este formato»): quién jugó, el resultado y tres
+ * camisetas con nota y sin nombre («¿Quiénes fueron las claves del partido?») · la nota más
+ * baja · portero y defensas · suplentes · medios y delanteros · entrenador · segundo y
+ * tercero · el mejor, con el once en la pizarra. Cada foto cierra con lo que falta y al pie
+ * se va llenando el once. Los tres mejores no salen en su línea: ahí va una camiseta con «?».
  *
  *  · parse(texto)            → {intro, players: [{name, grade, texto, role, code, mvp}]}
  *  · carousel(pkg, formato)  → [canvas]   · cover(pkg) → canvas 16:9 de la web: la
@@ -66,6 +69,30 @@ function bestOf(pkg) {
   return pkg.players.map((p, i) => ({p, i, n: p.role === 'dt' ? null : gradeOf(p.grade)})).filter(x => x.n != null)
     .sort((a, b) => b.n - a.n || a.i - b.i).slice(0, 3).map(x => x.p);
 }
+// La nota más baja de un jugador con nota; no cuenta quien esté entre los tres mejores.
+function lowOf(pkg) {
+  const best = bestOf(pkg);
+  return pkg.players.map((p, i) => ({p, i, n: p.role === 'dt' ? null : gradeOf(p.grade)})).filter(x => x.n != null && !best.includes(x.p))
+    .sort((a, b) => a.n - b.n || a.i - b.i)[0]?.p || null;
+}
+// Todos los que tienen la nota más alta del partido, con el entrenador si también la tiene.
+function topsOf(pkg) {
+  const top = gradeOf(bestOf(pkg)[0]?.grade);
+  return pkg.players.filter(p => gradeOf(p.grade) === top);
+}
+// Las tres camisetas de la primera foto (Eduard, 23 dic: «pon 3 notas, 7 10 4»): una del
+// medio, la más alta y la más baja. Siempre notas de verdad: la del medio es la que cae más
+// cerca de la mitad entre las otras dos.
+function teaserOf(pkg) {
+  const best = bestOf(pkg), hi = best[0], lo = lowOf(pkg) || best.at(-1), mid = (gradeOf(hi.grade) + gradeOf(lo.grade)) / 2;
+  const far = p => Math.abs(gradeOf(p.grade) - mid), same = p => [hi, lo].some(q => gradeOf(q.grade) === gradeOf(p.grade));
+  const one = pkg.players.filter(p => p.role !== 'dt' && p !== hi && p !== lo && gradeOf(p.grade) != null).sort((a, b) => same(a) - same(b) || far(a) - far(b))[0];
+  return [one, hi, lo].filter(Boolean);
+}
+const MANY = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once'];
+const PLURAL = {5: 'cincos', 6: 'seises', 7: 'sietes', 8: 'ochos', 9: 'nueves', 10: 'dieces'};
+const inWords = v => { const n = gradeOf(v); return Number.isInteger(n) && n > 0 ? n === 1 ? 'uno' : MANY[n] : gradeText(v); };
+const howMany = (n, grade) => MANY[n] + ' ' + (n > 1 ? PLURAL[grade] || gradeText(grade) : gradeText(grade));
 const starters = pkg => pkg.players.filter(p => p.role === 'titular');
 const subs = pkg => pkg.players.filter(p => p.role === 'suplente');
 const coach = pkg => pkg.players.find(p => p.role === 'dt') || null;
@@ -216,12 +243,21 @@ function meander(c, x, y, w, hgt) {
   c.stroke(); c.restore();
 }
 const scaleOf = F => (F.r - F.l) / 912;
-function base(F, index, total) {
+// El once en pequeño: dorada la camiseta que ya se vio, punteada la que falta.
+function onceStrip(c, F, u, known, total = 11) {
+  const w = 25 * u, gap = 9 * u, s = w / 120, y = F.foot - w * TEE_H + 2 * u;
+  for (let i = 0; i < total; i++) {
+    c.save(); c.translate(F.r - (total - i) * w - (total - 1 - i) * gap, y); c.scale(s, s); c.lineJoin = 'round';
+    if (known[i]) { c.fillStyle = GOLD; c.fill(P.tee); } else { c.strokeStyle = MUTED; c.lineWidth = 9; c.stroke(P.tee); }
+    c.restore();
+  }
+}
+function base(F, index, total, known) {
   const {canvas, c} = canvasFor(F), u = scaleOf(F);
   c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
   meander(c, F.l, F.foot - 54 * u, F.r - F.l, 20 * u);
   c.font = FONT.sans(22 * u); c.fillStyle = MUTED; drawSpaced(c, SITE, F.l, F.foot, 2.4 * u, 'left');
-  c.fillStyle = GOLD; drawSpaced(c, index + ' / ' + total, F.r, F.foot, 2.4 * u, 'right');
+  if (known) onceStrip(c, F, u, known); else { c.fillStyle = GOLD; drawSpaced(c, index + ' / ' + total, F.r, F.foot, 2.4 * u, 'right'); }
   return {canvas, c, u, cx: (F.l + F.r) / 2, bottom: F.foot - 72 * u};
 }
 function kicker(c, text, cx, y, u, width) {
@@ -251,7 +287,7 @@ function cell(c, item, width, k, u) {
   const w = (item.big || 160) * k * u, name = fitLine(c, item.p.name, width, FONT.name, (item.name || 38) * k * u, 18 * u);
   const size = (item.text || 29) * k * u;
   c.font = FONT.serif(size);
-  const lines = item.p.frase ? balance(c, item.p.frase, width) : [];
+  const lines = item.p.frase && !item.seen ? balance(c, item.p.frase, width) : [];
   return {w, name, size, lines, h: w * TEE_H + 12 * u * k + name.size * 1.2 + (lines.length ? 6 * u + lines.length * size * 1.4 : 0)};
 }
 // Parte el texto en los renglones justos, pero parejos (sin una palabra suelta al final).
@@ -291,7 +327,7 @@ function drawRows(c, placed, F, u) {
     row.cells.forEach((it, i) => drawCell(c, it, boxes[i], row.cells.length > 1 ? cx + (i ? 1 : -1) * (W / 4 + 8 * u) : cx, y, u));
   }
 }
-const item = (p, best) => best.includes(p) ? {falta: true, p} : {p};
+const item = (p, best) => best.includes(p) ? {falta: true, p} : best.low === p ? {p, seen: true} : {p};
 function benchRows(list, best) {
   const it = list.map(p => item(p, best)), rows = [];
   if (it.length % 2) rows.push({cells: [it.shift()]});
@@ -323,17 +359,20 @@ function frontRows(pkg, best, kind) {
   }
   return rows;
 }
-const labelOf = pkg => score(pkg.match) + ' · Las notas';
+// En las fotos, el nombre con el que lo conoce todo el mundo.
+const FULL = {'barça': 'FC Barcelona', 'barcelona': 'FC Barcelona', 'betis': 'Real Betis'};
+const fullName = t => FULL[String(t || '').trim().toLowerCase()] || String(t || '').trim();
+const labelOf = pkg => score({...pkg.match, home: fullName(pkg.match.home), away: fullName(pkg.match.away)}) + ' · Las notas';
 function lineSlide(F, pkg, index, total, kind) {
-  const {canvas, c, u, cx, bottom} = base(F, index, total), best = bestOf(pkg);
+  const {canvas, c, u, cx, bottom} = base(F, index, total, knownAt(pkg, kind)), best = hidden(pkg);
   const titles = {bench: 'Los suplentes', back: 'Portero y defensas', front: 'Medios y delanteros', mid: 'Los medios', att: 'Los delanteros'};
   const y0 = top(c, F, u, cx, labelOf(pkg), titles[kind]);
   const rows = kind === 'bench' ? benchRows(subs(pkg), best) : kind === 'back' ? backRows(pkg, best) : frontRows(pkg, best, kind);
-  const x0 = F.l - 38 * u, x1 = F.r + 38 * u, hint = kind === 'front' || kind === 'att', yEnd = bottom - 6 * u;
-  const placed = layoutRows(c, rows, F, u, y0 + 16 * u, yEnd - (hint ? 34 : 16) * u);
+  const x0 = F.l - 38 * u, x1 = F.r + 38 * u, hint = hintOf(pkg, kind), yEnd = bottom - 6 * u;
+  const placed = layoutRows(c, rows, F, u, y0 + 16 * u, yEnd - (hint ? 36 : 16) * u);
   pen(c, u);
   if (kind === 'bench') {
-    line(c, [[x0, y0], [x0, yEnd]]); line(c, [[x1, y0], [x1, yEnd]]);
+    line(c, [[x0, y0], [x0, yEnd], [x1, yEnd], [x1, y0]]);
     // El medio campo pasa por la primera fila de dos; el círculo, en el hueco del centro.
     const r = placed.find(p => p.row.cells.length === 2);
     if (r) { const y = r.y + r.boxes[0].w * TEE_H * .55; line(c, [[x0, y], [x1, y]]); c.beginPath(); c.arc(cx, y, Math.min(76 * u, r.boxes[0].w * TEE_H * .55), 0, Math.PI * 2); c.stroke(); }
@@ -347,22 +386,74 @@ function lineSlide(F, pkg, index, total, kind) {
     line(c, [[cx - 254 * u, y0], [cx - 254 * u, y], [cx + 254 * u, y], [cx + 254 * u, y0]]);
   }
   drawRows(c, placed, F, u);
-  if (hint) {
-    const t = 'FALTAN LOS TRES MEJORES · DESLIZA'; c.font = FONT.sans(21 * u); const w = spacedWidth(c, t, 3.8 * u);
-    c.fillStyle = NAVY; c.fillRect(cx - w / 2 - 20 * u, yEnd - 20 * u, w + 40 * u, 40 * u); c.fillStyle = GOLD; drawSpaced(c, t, cx, yEnd + 7 * u, 3.8 * u);
-  }
+  if (hint) hook(c, hint, cx, yEnd, u, F);
   return canvas;
 }
-function bestSlide(F, pkg, index, total) {
-  const {canvas, c, u, cx, bottom} = base(F, index, total), best = bestOf(pkg);
-  const y0 = top(c, F, u, cx, labelOf(pkg), 'Los tres mejores'), x0 = F.l - 38 * u, x1 = F.r + 38 * u, yEnd = bottom - 6 * u;
-  const xOf = p => slotsOf(pkg.formation).find(s => s.code === p.slot)?.x ?? .5;
-  const [one, ...rest] = best; rest.sort((a, b) => xOf(a) - xOf(b));
-  const rows = [{cells: [{p: one, laurel: true, big: 196, name: 50, text: 32}]}, {cells: rest.map(p => ({p, laurel: true, big: 160, name: 42, text: 30}))}];
-  const placed = layoutRows(c, rows, F, u, y0 + 26 * u, yEnd - 22 * u);
+// El renglón que corta la línea de abajo: lo que falta por saber.
+function hook(c, text, cx, y, u, F) {
+  let size = 23 * u; c.font = FONT.sans(size);
+  while (spacedWidth(c, text, size * .17) > (F.r - F.l) * .9) { size -= .5 * u; c.font = FONT.sans(size); }
+  const w = spacedWidth(c, text, size * .17);
+  c.fillStyle = NAVY; c.fillRect(cx - w / 2 - 20 * u, y - 22 * u, w + 40 * u, 44 * u); c.fillStyle = GOLD; drawSpaced(c, text, cx, y + size * .35, size * .17);
+}
+const hidden = pkg => { const list = bestOf(pkg); list.low = lowOf(pkg); return list; };
+// Lo que ya se sabe del once al llegar a cada foto, del portero al delantero.
+function knownAt(pkg, kind) {
+  const kinds = plan(pkg), upto = kinds.indexOf(kind), best = bestOf(pkg), low = lowOf(pkg), slots = slotsOf(pkg.formation);
+  const seen = k => kinds.indexOf(k) >= 0 && kinds.indexOf(k) <= upto;
+  return slots.map(s => {
+    const p = starters(pkg).find(x => x.slot === s.code);
+    if (!p) return false;
+    if (p === best[0]) return seen('final');
+    if (best.includes(p)) return seen('podium');
+    if (p === low && seen('low')) return true;
+    return s.line === 'def' ? seen('back') : seen('front') || seen(s.line === 'med' ? 'mid' : 'att');
+  });
+}
+// La pregunta que deja cada foto. Todo sale de las notas; nada inventado.
+function hintOf(pkg, kind) {
+  const go = ' · DESLIZA', best = bestOf(pkg), tops = topsOf(pkg), top = best[0]?.grade, dt = coach(pkg);
+  const word = n => (n === 1 ? 'EL ' + gradeText(top) : 'LOS ' + howMany(n, gradeOf(top))).toUpperCase();
+  const missing = knownAt(pkg, kind).filter(k => !k).length;
+  if (kind === 'low') return (tops.length > 1 ? 'FALTAN ' : 'FALTA ') + word(tops.length) + go;
+  if (kind === 'back') return tops.some(p => p.role === 'titular' && slotsOf(pkg.formation).find(s => s.code === p.slot)?.line === 'def') ? 'AQUÍ FALTA ALGUIEN' + go : 'AQUÍ NO HAY NINGÚN ' + gradeText(top) + go;
+  if (kind === 'bench') return missing > 1 ? 'FALTAN ' + MANY[missing].toUpperCase() + ' TITULARES' + go : 'FALTA UN TITULAR' + go;
+  if (kind === 'mid') return 'FALTAN LOS DE ARRIBA' + go;
+  if (kind === 'front' || kind === 'att') return 'FALTAN LAS CLAVES DEL PARTIDO' + go;
+  if (kind === 'coach') return dt && tops.includes(dt) ? (tops.length > 2 ? 'QUEDAN ' : 'QUEDA ') + (tops.length > 2 ? howMany(tops.length - 1, gradeOf(top)) : 'el otro ' + gradeText(top)).toUpperCase() + go : 'FALTAN LOS TRES MEJORES' + go;
+  if (kind === 'podium') return '¿DE QUIÉN ES EL ' + gradeText(top) + '? · ÚLTIMA FOTO';
+  return '';
+}
+// La nota más baja, sola: dentro del círculo del medio campo.
+function lowSlide(F, pkg, index, total) {
+  const {canvas, c, u, cx, bottom} = base(F, index, total, knownAt(pkg, 'low')), p = lowOf(pkg), W = F.r - F.l;
+  const y0 = top(c, F, u, cx, labelOf(pkg), 'La nota más baja'), x0 = F.l - 38 * u, x1 = F.r + 38 * u, yEnd = bottom - 6 * u;
+  const text = (p.frase || '').trim(), t = text ? fitWrap(c, text, W - 110 * u, FONT.serif, 42 * u, 28 * u, 5) : {size: 0, lines: []};
+  c.font = FONT.serif(t.size || 10); const lines = text ? balance(c, text, W - 110 * u) : [];
+  const words = 92 * u + lines.length * t.size * 1.46, high = yEnd - 40 * u - y0, r = Math.min(236 * u, (high - words - 40 * u) / 2);
+  const gap = (high - words - r * 2) / 3, cy = y0 + gap * .9 + r;
+  pen(c, u, 9);
+  line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]); line(c, [[x0, cy], [cx - r, cy]]); line(c, [[cx + r, cy], [x1, cy]]);
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+  const w = r * 1.22; shirt(c, cx, cy - w * TEE_H * .5, w, gradeText(p.grade), isLow(p) ? 'baja' : 'oro');
+  let y = cy + r + gap;
+  const n = fitLine(c, p.name, W - 40 * u, FONT.title, 74 * u, 44 * u); c.font = FONT.title(n.size); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(n.text, cx, y + 56 * u); y += 92 * u;
+  c.font = FONT.serif(t.size); c.fillStyle = SOFT; lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (1 + i * 1.46)));
+  hook(c, hintOf(pkg, 'low'), cx, yEnd, u, F);
+  return canvas;
+}
+// Los otros dos mejores, con el primer puesto todavía tapado.
+function podiumSlide(F, pkg, index, total) {
+  const {canvas, c, u, cx, bottom} = base(F, index, total, knownAt(pkg, 'podium')), [one, ...rest] = bestOf(pkg);
+  const strict = gradeOf(one.grade) > gradeOf(rest[0].grade) && gradeOf(rest[0].grade) > gradeOf(rest[1].grade);
+  const y0 = top(c, F, u, cx, labelOf(pkg), strict ? 'Segundo y tercero' : 'Dos de los tres mejores'), x0 = F.l - 38 * u, x1 = F.r + 38 * u, yEnd = bottom - 6 * u, W = F.r - F.l;
+  const big = 268 * u, yBig = y0 + 74 * u, rows = [{cells: rest.map(p => ({p, laurel: true, big: 176, name: 44, text: 32}))}];
+  const placed = layoutRows(c, rows, F, u, yBig + big * TEE_H + 92 * u, yEnd - 40 * u);
   pen(c, u); line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]);
-  const y = placed[0].y + placed[0].boxes[0].w * TEE_H * .9; line(c, [[cx - 254 * u, y0], [cx - 254 * u, y], [cx + 254 * u, y], [cx + 254 * u, y0]]);
+  const y = yBig + big * TEE_H * .8; line(c, [[cx - 330 * u, y0], [cx - 330 * u, y], [cx + 330 * u, y], [cx + 330 * u, y0]]);
+  shirt(c, cx, yBig, big, '?', 'falta', true);
   drawRows(c, placed, F, u);
+  hook(c, hintOf(pkg, 'podium'), cx, yEnd, u, F);
   return canvas;
 }
 function pill(c, text, cx, y, u, size = 26, arrow = false) {
@@ -373,11 +464,13 @@ function pill(c, text, cx, y, u, size = 26, arrow = false) {
   return h;
 }
 function coachSlide(F, pkg, index, total) {
-  const {canvas, c, u, cx, bottom} = base(F, index, total), p = coach(pkg), W = F.r - F.l;
-  const y0 = top(c, F, u, cx, labelOf(pkg)), avail = bottom - y0;
+  const {canvas, c, u, cx, bottom} = base(F, index, total, knownAt(pkg, 'coach')), p = coach(pkg), W = F.r - F.l, tops = topsOf(pkg);
+  const title = !tops.includes(p) ? 'El entrenador' : tops.length > 1 ? 'El primer ' + inWords(p.grade) + ' no jugó' : 'El ' + inWords(p.grade) + ' no jugó';
+  const y0 = top(c, F, u, cx, labelOf(pkg), title), yEnd = bottom - 6 * u, avail = yEnd - 30 * u - y0, x0 = F.l - 38 * u, x1 = F.r + 38 * u;
+  pen(c, u); line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]); hook(c, hintOf(pkg, 'coach'), cx, yEnd, u, F);
   const t = p.frase ? fitWrap(c, p.frase, W - 120 * u, FONT.serif, 40 * u, 26 * u, 8) : {size: 0, lines: []};
   c.font = FONT.serif(t.size || 10); const lines = p.frase ? balance(c, p.frase, W - 120 * u) : [];
-  const sum = (290 + 100 + 90 + 40) * u + lines.length * t.size * 1.5;
+  const sum = (290 + 100 + 90 + 20) * u + lines.length * t.size * 1.5;
   let y = y0 + Math.max(0, (avail - sum) / 2);
   const g = gradeText(p.grade), laurel = p.mvp || gradeOf(p.grade) >= 9;
   if (laurel) { branch(c, cx - 338 * u, y + 8 * u, 3.5 * u, false); branch(c, cx + 338 * u, y + 8 * u, 3.5 * u, true); }
@@ -408,18 +501,39 @@ function chalk(F, u, paths) {
 const arcPts = (x, y, r, from, to) => Array.from({length: 49}, (_, i) => { const t = (from + (to - from) * i / 48) * Math.PI / 180; return [x + r * Math.cos(t), y + r * Math.sin(t)]; });
 const upFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
 const shortName = s => { const t = s.trim(); if (t.length <= 14) return t; const w = t.split(/\s+/); return w.length > 2 && SMALL.has(flat(w.at(-2))) ? upFirst(w.slice(-2).join(' ')) : w.at(-1); };
-function boardSlide(F, pkg, index, total) {
-  const {canvas, c, u, cx, bottom} = base(F, index, total), best = bestOf(pkg), boss = coach(pkg);
-  const y0 = top(c, F, u, cx, labelOf(pkg)) + 8 * u, y1 = bottom - 58 * u, x0 = F.l - 38 * u, x1 = F.r + 38 * u, H = y1 - y0, W = x1 - x0;
+// De abajo arriba: si un nombre cae sobre la camiseta o el laurel de quien tiene debajo, sube
+// él con toda su línea.
+function spread(c, at, u) {
+  c.font = FONT.name(27 * u);
+  const half = new Map(at.map(a => [a, c.measureText(shortName(a.p.name)).width / 2]));
+  for (const b of [...at].sort((p, q) => q.y - p.y)) for (const a of at) {
+    if (a === b || b.y - a.y < 40 * u) continue;
+    const dx = Math.abs(a.x - b.x), under = a.w * TEE_H, need = dx < b.w * .5 + Math.max(30 * u, half.get(a) - 4 * u) ? under + 41 * u : b.star && dx < b.w * .97 + half.get(a) ? under + 28 * u : 0;
+    const up = need - (b.y - a.y);
+    if (up > 0) { const y = a.y; at.filter(q => Math.abs(q.y - y) < 14 * u).forEach(q => { q.y -= up; }); }
+  }
+}
+// La última foto destapa la camiseta que faltaba (reveal); sola, es la pizarra de X.
+function finalSlide(F, pkg, index, total) { return boardSlide(F, pkg, index, total, true); }
+let lastBoard = null;
+function boardSlide(F, pkg, index, total, reveal = false) {
+  const {canvas, c, u, cx, bottom} = base(F, index, total, reveal ? knownAt(pkg, 'final') : null), best = bestOf(pkg), boss = coach(pkg), one = best[0];
+  let y0 = top(c, F, u, cx, labelOf(pkg), reveal ? 'El ' + inWords(one.grade) + ', para ' + shortName(one.name) : '') + (reveal ? -6 : 8) * u;
+  if (reveal && one.frase) {
+    const t = fitWrap(c, one.frase, F.r - F.l, FONT.serif, 31 * u, 24 * u, 2); c.font = FONT.serif(t.size); c.fillStyle = SOFT; c.textAlign = 'center';
+    balance(c, one.frase, F.r - F.l).forEach((l, i) => c.fillText(l, cx, y0 + t.size * (.8 + i * 1.4))); y0 += t.lines.length * t.size * 1.4 + 14 * u;
+  }
+  const y1 = bottom - (reveal ? 84 : 58) * u, x0 = F.l - 38 * u, x1 = F.r + 38 * u, H = y1 - y0, W = x1 - x0;
   const box = {l: cx - 264 * u, r: cx + 264 * u}, mid = y0 + H * .465, k = {color: INK, width: 7};
   c.drawImage(chalk(F, u, [
     {...k, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]}, {...k, pts: [[x0, mid], [x1, mid]]}, {...k, pts: arcPts(cx, mid, 118 * u, 0, 360)},
     {...k, pts: [[box.l, y0], [box.l, y0 + H * .152], [box.r, y0 + H * .152], [box.r, y0]]}, {...k, pts: [[box.l, y1], [box.l, y1 - H * .145], [box.r, y1 - H * .145], [box.r, y1]]}
   ]), 0, 0);
   const slots = slotsOf(pkg.formation), at = starters(pkg).map(p => {
-    const s = slots.find(x => x.code === p.slot), star = best.includes(p), w = (star ? 132 : 124) * u;
-    return s && {p, star, w, x: x0 + s.x * W, y: y0 + s.y * H - 66 * u};
+    const s = slots.find(x => x.code === p.slot), star = best.includes(p), w = (reveal ? (p === one ? (p.slot === 'POR' ? 124 : 148) : star ? 116 : 110) : star ? 132 : 124) * u;
+    return s && {p, star, w, x: x0 + s.x * W, y: Math.min(y0 + s.y * H - (reveal ? 60 : 66) * u, reveal ? y1 - w * TEE_H - 52 * u : Infinity)};
   }).filter(Boolean);
+  if (reveal) spread(c, at, u);
   // En tres pasadas, para que nadie tape al de al lado: huecos, camisetas y nombres.
   c.fillStyle = NAVY; at.filter(a => a.star).forEach(a => c.fillRect(a.x - a.w * .97, a.y - 2 * u, a.w * 1.94, a.w * .9));
   at.forEach(a => shirt(c, a.x, a.y, a.w, gradeText(a.p.grade), isLow(a.p) ? 'baja' : 'oro', a.star, false));
@@ -427,13 +541,25 @@ function boardSlide(F, pkg, index, total) {
     // Sitio para el nombre: el de al lado a la misma altura, o la camiseta que caiga encima.
     const room = Math.min(232 * u, ...at.filter(b => b !== a).map(b => {
       const dx = Math.abs(b.x - a.x), dy = b.y - a.y;
+      if (reveal) {
+        // Ya separados: solo aprieta quien de verdad queda a la altura del nombre.
+        const from = a.y + a.w * TEE_H, half = b.w * (b.star ? .97 : .5), name = b.y + b.w * TEE_H;
+        const tee = b.y < from + (b.star && dx > b.w * .5 + 30 * u ? 26 : 36) * u && name > from + 4 * u ? (dx - half) * 2 - 12 * u : Infinity;
+        return Math.min(tee, Math.abs(name - from) < 34 * u ? dx - 12 * u : Infinity);
+      }
       return Math.abs(dy) < 70 * u ? dx - 14 * u : dy > 0 && dy < 165 * u ? Math.max(0, dx - b.w * .5) * 2 - 14 * u : Infinity;
     }).filter(v => v > 60 * u));
     let n = fitLine(c, shortName(a.p.name), room, FONT.name, 27 * u, 18 * u);
     if (/…$/.test(n.text)) n = fitLine(c, a.p.name.trim().split(/\s+/).at(-1), room, FONT.name, 27 * u, 15 * u);
-    c.font = FONT.name(n.size); plate(c, n.text, a.x, a.y + a.w * TEE_H + 31 * u, n.size, INK, .3);
+    c.font = FONT.name(n.size); a.name = c.measureText(n.text).width / 2; a.size = n.size; a.text = n.text; plate(c, n.text, a.x, a.y + a.w * TEE_H + 31 * u, n.size, INK, .3);
   }
+  lastBoard = {at, u, y0, y1};
   const hero = pkg.players.find(p => p.mvp), left = boss ? boss.name.split(/\s+/).at(-1) + ': ' + gradeText(boss.grade) + (boss.mvp ? ', MVP' : '') : hero ? 'MVP: ' + shortName(hero.name) : '';
+  if (reveal) {
+    c.font = FONT.name(24 * u); c.fillStyle = INK; c.textAlign = 'left'; if (boss) c.fillText(left, x0 + 24 * u, y1 - 24 * u);
+    const q = fitLine(c, pkg.pregunta || '', F.r - F.l, FONT.italic, 50 * u, 26 * u); c.font = FONT.italic(q.size); c.fillStyle = GOLD; c.textAlign = 'center'; c.fillText(q.text, cx, bottom - 20 * u);
+    return canvas;
+  }
   c.font = FONT.name(25 * u); c.fillStyle = INK; c.textAlign = 'left'; c.fillText(left, F.l, bottom - 8 * u); const lw = c.measureText(left).width;
   const q = fitLine(c, pkg.pregunta || '', F.r - F.l - lw - 30 * u, FONT.italic, 28 * u, 16 * u); c.font = FONT.italic(q.size); c.fillStyle = GOLD; c.textAlign = 'right'; c.fillText(q.text, F.r, bottom - 8 * u);
   return canvas;
@@ -449,43 +575,49 @@ function prepare() {
   });
   return ballTask;
 }
-// La cancha con el marcador: la línea del medio separa los goles. Alto = .57 del ancho.
-function scoreboard(c, x, y, w, m) {
-  const k = w / 912, h = 520 * k, cx = x + w / 2, cy = y + h / 2;
-  pen(c, k, 10);
-  line(c, [[x + 6 * k, y + 6 * k], [x + w - 6 * k, y + 6 * k], [x + w - 6 * k, y + h - 6 * k], [x + 6 * k, y + h - 6 * k], [x + 6 * k, y + 6 * k]]);
-  line(c, [[x + 6 * k, y + 140 * k], [x + 116 * k, y + 140 * k], [x + 116 * k, y + 380 * k], [x + 6 * k, y + 380 * k]]);
-  line(c, [[x + w - 6 * k, y + 140 * k], [x + w - 116 * k, y + 140 * k], [x + w - 116 * k, y + 380 * k], [x + w - 6 * k, y + 380 * k]]);
-  line(c, [[cx, y + 6 * k], [cx, y + h - 6 * k]]);
-  c.beginPath(); c.arc(cx, cy, 96 * k, 0, Math.PI * 2); c.fillStyle = NAVY; c.fill(); c.stroke();
-  if (ball) { const r = 66 * k, side = r / .332; c.save(); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip(); c.drawImage(ball, cx - side / 2, cy - side / 2, side, side); c.restore(); }
-  [[m.hg, m.home, x + 242 * k, m.ours !== 'away'], [m.ag, m.away, x + 670 * k, m.ours === 'away']].forEach(([goals, name, at, ours]) => {
-    let size = 280 * k; c.font = FONT.name(size); while (c.measureText(goals).width > 208 * k) { size -= 4 * k; c.font = FONT.name(size); }
-    c.textAlign = 'center'; c.fillStyle = ours ? GOLD : INK; c.fillText(goals, at, y + 230 * k + size * .36);
-    const n = fitLine(c, name, 330 * k, FONT.name, 46 * k, 20 * k); c.font = FONT.name(n.size); plate(c, n.text, at, y + 446 * k, n.size, INK, .2);
+// Quién jugó y cómo quedó, de un vistazo (Eduard, 23 dic: «FC Barcelona vs Real Sociedad» y
+// «quita la cancha»): solo los nombres, el balón y los dos números, cada nombre encima del
+// suyo y del mismo color. `high` es el alto de los números; devuelve el alto total.
+function scoreboard(c, x, y, w, m, high = 330) {
+  const k = w / 912, cx = x + w / 2, t = y + 104 * k, tall = high * k, cy = t + tall / 2;
+  const sides = [[m.hg, m.home, x + 225 * k, m.ours !== 'away'], [m.ag, m.away, x + 687 * k, m.ours === 'away']];
+  // Los dos nombres con la misma letra: la que le quepa al más largo.
+  const names = sides.map(s => fullName(s[1])), size = Math.min(...names.map(n => fitLine(c, n, 424 * k, FONT.title, 66 * k, 34 * k).size));
+  // Centrado encima de su número; si es largo se aparta para que el «vs» respire.
+  sides.forEach(([, , at, ours], i) => {
+    const n = fitLine(c, names[i], 424 * k, FONT.title, size, 24 * k); c.font = FONT.title(n.size);
+    const away = Math.max(Math.abs(at - cx), c.measureText(n.text).width / 2 + 46 * k);
+    c.textAlign = 'center'; c.fillStyle = ours ? GOLD : INK; c.fillText(n.text, cx + (i ? away : -away), y + 50 * k);
   });
-  return h;
+  c.font = FONT.italic(38 * k); c.fillStyle = SOFT; c.textAlign = 'center'; c.fillText('vs', cx, y + 48 * k);
+  if (ball) { const q = 60 * k, side = q / .332; c.save(); c.beginPath(); c.arc(cx, cy, q, 0, Math.PI * 2); c.clip(); c.drawImage(ball, cx - side / 2, cy - side / 2, side, side); c.restore(); }
+  // En esta letra el 0, el 1 y el 2 son más bajos que el 3: cada número se ajusta al mismo alto.
+  for (const [goals, , at, ours] of sides) {
+    c.textAlign = 'center'; c.font = FONT.name(100); let box = c.measureText(goals);
+    const z = Math.min(100 * tall / (box.actualBoundingBoxAscent + box.actualBoundingBoxDescent), 100 * 340 * k / box.width);
+    c.font = FONT.name(z); box = c.measureText(goals); c.fillStyle = ours ? GOLD : INK;
+    // A la misma distancia del balón los dos, sean anchos o estrechos.
+    const off = 60 * k + 52 * k + (box.actualBoundingBoxLeft + box.actualBoundingBoxRight) / 2, mid = at < cx ? cx - off : cx + off;
+    c.fillText(goals, mid + (box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2, cy + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
+  }
+  return 104 * k + tall;
 }
-// Los goles en crema y dorado: los nombres en dorado, los minutos en crema.
-function goalsText(c, text, cx, y, u, width) {
-  const f = fitWrap(c, text, width, FONT.name, 33 * u, 22 * u, 3);
-  c.font = FONT.name(f.size); c.textAlign = 'left';
-  f.lines.forEach((l, i) => {
-    let x = cx - c.measureText(l).width / 2;
-    l.split(/(\s+)/).forEach(t => { c.fillStyle = /\d/.test(t) || /^(y|e|·|-|\(.*\))$/.test(t) ? INK : GOLD; c.fillText(t, x, y + f.size * (1 + i * 1.4)); x += c.measureText(t).width; });
-  });
-  return f.lines.length * f.size * 1.4;
-}
+// El resultado en grande y, debajo, las notas que dan que hablar, colgadas y sin nombre.
+const ASK = '¿Quiénes fueron las claves del partido?';
 function resultSlide(F, pkg, index, total) {
-  const {canvas, c, u, cx, bottom} = base(F, index, total), m = pkg.match, W = F.r - F.l;
+  const {canvas, c, u, cx, bottom} = base(F, index, total, knownAt(pkg, 'result')), m = pkg.match, W = F.r - F.l;
   const y0 = top(c, F, u, cx, 'Las notas' + (m.comp.trim() ? ' · ' + m.comp.trim() : ''));
-  const goals = m.goals.trim(), headline = (pkg.headline || '').trim();
-  const gf = goals ? fitWrap(c, goals, W, FONT.name, 33 * u, 22 * u, 3) : null, gh = gf ? gf.lines.length * gf.size * 1.4 : 0;
-  const hl = headline ? fitWrap(c, headline, W, FONT.title, 92 * u, 52 * u, 2) : null, hh = hl ? hl.lines.length * hl.size * 1.12 : 0;
-  const parts = [520 * u, gh, hh, 80 * u].filter(Boolean), gap = Math.max(18 * u, (bottom - y0 - parts.reduce((a, b) => a + b, 0)) / (parts.length + 1));
-  let y = y0 + gap; y += scoreboard(c, F.l, y, W, m) + gap;
-  if (gf) { goalsText(c, goals, cx, y, u, W); y += gh + gap; }
-  if (hl) { c.font = FONT.title(hl.size); c.fillStyle = INK; c.textAlign = 'center'; hl.lines.forEach((l, i) => c.fillText(l, cx, y + hl.size * (.86 + i * 1.12))); y += hh + gap; }
+  const teaser = teaserOf(pkg), w = 168 * u, step = w + 62 * u, hang = 34 * u;
+  c.font = FONT.title(76 * u); const lines = balance(c, ASK, W), h = w * TEE_H + hang, q = lines.length * 86 * u;
+  const parts = [434 * u, h, q, 80 * u], gap = Math.max(14 * u, (bottom - y0 - parts.reduce((a, b) => a + b, 0)) / (parts.length + .2));
+  let y = y0 + gap * .6; y += scoreboard(c, F.l, y, W, m) + gap * 1.15;
+  // La barra del vestuario.
+  pen(c, u); line(c, [[F.l, y], [F.r, y]]);
+  teaser.forEach((p, i) => {
+    const x = cx + (i - (teaser.length - 1) / 2) * step; pen(c, u, 6); line(c, [[x, y], [x, y + hang + w * .1]]);
+    shirt(c, x, y + hang, w, gradeText(p.grade), isLow(p) ? 'baja' : 'oro');
+  }); y += h + gap;
+  c.font = FONT.title(76 * u); c.fillStyle = INK; c.textAlign = 'center'; lines.forEach((l, i) => c.fillText(l, cx, y + (62 + i * 86) * u)); y += q + gap * .8;
   pill(c, 'SWIPE PARA VER LAS NOTAS', cx, y, u, 31, true);
   return canvas;
 }
@@ -559,27 +691,27 @@ function resultCover(pkg) {
   c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
   const lh = kit.drawLogo(c, F.w / 2, 40, 150);
   kicker(c, 'Las notas' + (m.comp.trim() ? ' · ' + m.comp.trim() : ''), F.w / 2, 40 + lh + 36, 1, 1200);
-  const w = 1090; scoreboard(c, (F.w - w) / 2, 178, w, m);
+  const w = 1090; scoreboard(c, (F.w - w) / 2, 206, w, m, 370);
   meander(c, (F.w - w) / 2, 838, w, 22);
   return canvas;
 }
-// Las fotos que tocan: sin suplentes con nota propia no hay foto de suplentes, y con más
+// Las fotos que tocan (la pizarra de X, `board`, va aparte): sin suplentes con nota propia no hay foto de suplentes, y con más
 // de cinco medios y delanteros se parten en dos para que la letra no se quede pequeña.
 function plan(pkg) {
   const best = bestOf(pkg), slots = slotsOf(pkg.formation), seen = p => !best.includes(p);
   const front = starters(pkg).filter(p => seen(p) && slots.find(s => s.code === p.slot)?.line !== 'def');
   const lines = new Set(front.map(p => slots.find(s => s.code === p.slot)?.line));
-  return ['result', subs(pkg).some(seen) ? 'bench' : '', 'back', ...(front.length > 5 && lines.size > 1 ? ['mid', 'att'] : ['front']), 'best', coach(pkg) ? 'coach' : '', 'board'].filter(Boolean);
+  return ['result', lowOf(pkg) ? 'low' : '', 'back', subs(pkg).some(seen) ? 'bench' : '', ...(front.length > 5 && lines.size > 1 ? ['mid', 'att'] : ['front']), coach(pkg) ? 'coach' : '', 'podium', 'final'].filter(Boolean);
 }
 const DRAW = {
-  result: resultSlide, best: bestSlide, coach: coachSlide, board: boardSlide,
+  result: resultSlide, low: lowSlide, podium: podiumSlide, final: finalSlide, coach: coachSlide, board: boardSlide,
   bench: (F, p, i, n) => lineSlide(F, p, i, n, 'bench'), back: (F, p, i, n) => lineSlide(F, p, i, n, 'back'), front: (F, p, i, n) => lineSlide(F, p, i, n, 'front'),
   mid: (F, p, i, n) => lineSlide(F, p, i, n, 'mid'), att: (F, p, i, n) => lineSlide(F, p, i, n, 'att')
 };
 const slide = (pkg, kind, format, index, total) => DRAW[kind](FORMATS[format], pkg, index, total);
 function carousel(pkg, format = 'post') { const kinds = plan(pkg); return kinds.map((k, i) => slide(pkg, k, format, i + 1, kinds.length)); }
 
-window.CamRedaccionPartido = Object.freeze({parse, place, problem, phrase, shortName, bestOf, starters, subs, coach, score, gradeOf, gradeText, slotsOf,
+window.CamRedaccionPartido = Object.freeze({parse, place, problem, phrase, shortName, bestOf, lowOf, topsOf, teaserOf, howMany, fullName, ASK, starters, subs, coach, score, gradeOf, gradeText, slotsOf,
   formations: Object.keys(FORMATIONS), prepare, plan, slide, carousel, cover, resultCover,
-  _test: {wideLayout: pkg => wideLayout(canvasFor(FORMATS.web).c, pkg), PITCH}});
+  _test: {wideLayout: pkg => wideLayout(canvasFor(FORMATS.web).c, pkg), PITCH, board: () => lastBoard}});
 })();

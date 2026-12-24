@@ -1387,7 +1387,7 @@ def fill_match(page, text=PARTIDO_TEXT, score=('Barça', '3', 'Real Sociedad', '
     page.click('.rd-section-tab:has-text("Partido")')
     page.click('text=Escribir el partido a mano')
     page.click('text=Pegar las notas ya escritas')
-    page.click('text=Jornada, goles, frase y firma')
+    page.click('text=Jornada, frase y firma')
     for key, value in zip(('home', 'hg', 'away', 'ag'), score):
         page.fill('#rdMatch-' + key, value)
     page.fill('#rdPartidoText', text)
@@ -1407,7 +1407,7 @@ def test_partido():
     with page_for(setup(cloudflare=True), function=fn) as page:
         fill_match(page)
         page.get_by_label('Competición y jornada').fill('LaLiga, jornada 17')
-        page.get_by_label('Frase de la primera foto (opcional)').fill('Con diez, y ni lo notó')
+        page.get_by_label('Frase del título (opcional)').fill('Con diez, y ni lo notó')
         no_overflow(page, 'partido 390')
         shot(page, 'redaccion-partido-escribir')
         page.click('text=Preparar publicación')
@@ -1419,8 +1419,8 @@ def test_partido():
         assert by['Flick']['role'] == 'dt' and by['Flick']['mvp'] and by['Rodri']['grade'] in ('9.75', 9.75), by['Flick']
         best = page.evaluate('window.CamRedaccionPartido.bestOf(window.camRedaccion._state().pkg).map(p => p.name)')
         assert best == ['Raphina', 'Olmo', 'Rodri'], best
-        assert match_plan(page) == ['result', 'bench', 'back', 'front', 'best', 'coach', 'board']
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 7", timeout=20000)
+        assert match_plan(page) == ['result', 'low', 'back', 'bench', 'front', 'coach', 'podium', 'final']
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 8", timeout=20000)
         assert page.input_value('#rdTitle') == 'Con diez, y ni lo notó: las notas del Barça 3-0 Real Sociedad', page.input_value('#rdTitle')
         # Cambiar de puesto intercambia a los dos, y nunca quedan dos en el mismo.
         page.click('text=Cambiar nombres, notas, puestos o frases')
@@ -1437,11 +1437,11 @@ def test_partido():
         page.wait_for_selector('.rd-done', timeout=60000)
         p = page.evaluate('window.__fake.published')
         assert p['kind'] == 'noticia' and p['category'] == 'Fútbol' and p['ranking'] is None, (p['kind'], p['category'], p['ranking'])
-        assert len(p['images']['instagram']) == 7 and len(p['images']['tiktok']) == 7 and len(p['images']['twitter']) == 2, p['images']
+        assert len(p['images']['instagram']) == 8 and len(p['images']['tiktok']) == 8 and len(p['images']['twitter']) == 2, p['images']
         assert 'Raphina' in p['body'] and 'Gerard Martín' in p['body'] and 'no le entra nada' in p['body']
         # La web abre con la cancha y las notas; X, con el resultado y después la pizarra (22 dic).
         assert p['cover_url'].endswith('/web.jpg') and [u.rsplit('/', 1)[1] for u in p['images']['twitter']] == ['x-1.jpg', 'x-2.jpg'], p['images']['twitter']
-        assert p['texts']['twitter'].endswith('{enlace}') and len(page.evaluate('window.__fake.uploads')) == 17
+        assert p['texts']['twitter'].endswith('{enlace}') and len(page.evaluate('window.__fake.uploads')) == 19
         assert not page.errors, page.errors
 
 
@@ -1450,9 +1450,9 @@ def test_partido_otros():
     lines = lambda grades: '\n\n'.join(f'{n}: {g}\nHizo su partido.' for n, g in zip(
         ['Lammens', 'Alexander-Arnold', 'Yoro', 'De Ligt', 'Dorgu', 'Mainoo', 'Bruno', 'Casemiro', 'Mbeumo', 'Cunha', 'Šeško'], grades))
     cases = [
-        ('4-3-3', [9, 8.5, 9.5, 8.75, 5, 6, 7, 4, 6.5, 3, 7], ['result', 'back', 'mid', 'att', 'best', 'board']),
-        ('4-4-2', [6, 6, 6, 6, 5, 9, 5.5, 6, 7.5, 8, 9.5], ['result', 'back', 'front', 'best', 'board']),
-        ('3-5-2', [6, 6, 6, 5, 6, 7, 8, 'S/C', 9, 9, 6], ['result', 'back', 'front', 'best', 'board']),
+        ('4-3-3', [9, 8.5, 9.5, 8.75, 5, 6, 7, 4, 6.5, 3, 7], ['result', 'low', 'back', 'mid', 'att', 'podium', 'final']),
+        ('4-4-2', [6, 6, 6, 6, 5, 9, 5.5, 6, 7.5, 8, 9.5], ['result', 'low', 'back', 'front', 'podium', 'final']),
+        ('3-5-2', [6, 6, 6, 5, 6, 7, 8, 'S/C', 9, 9, 6], ['result', 'low', 'back', 'front', 'podium', 'final']),
     ]
     for system, grades, want in cases:
         with page_for(setup()) as page:
@@ -1477,6 +1477,46 @@ def test_partido_otros():
     with page_for(setup()) as page:
         t = page.evaluate('window.CamRedaccionSlides.kit.FORMATS.tiktok')
         assert t['t'] >= 370 and t['foot'] <= 1530 and t['l'] >= 80 and t['r'] <= 910, t
+
+
+def test_partido_intriga():
+    """23 dic: tres notas de verdad sin nombre en la primera foto, textos que no cuentan el final y pizarra sin pisarse."""
+    with page_for(setup()) as page:
+        fill_match(page)
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-slide', timeout=20000)
+        teaser = page.evaluate('window.CamRedaccionPartido.teaserOf(window.camRedaccion._state().pkg).map(p => Number(p.grade))')
+        grades = page.evaluate("window.camRedaccion._state().pkg.players.filter(p => p.role !== 'dt' && p.grade).map(p => Number(p.grade))")
+        assert len(teaser) == 3 and teaser[1] == max(grades) and teaser[2] == min(grades) and teaser[0] in grades and min(grades) < teaser[0] < max(grades), (teaser, grades)
+        texts = page.evaluate('window.camRedaccion._state().pkg.texts')
+        for net in ('instagram', 'tiktok', 'twitter'):
+            t = texts[net]
+            assert t.startswith('FC Barcelona 3-0 Real Sociedad.') and '¿Quiénes fueron las claves del partido?' in t, t
+            assert not any(n in t for n in ('Raphina', 'Raphinha', 'Olmo', 'Rodri', 'Flick', 'Gerard')), t
+        assert 'Hay dos dieces, un ' in texts['instagram'] and 'uno de los dieces no jugó ni un minuto' in texts['instagram'], texts['instagram']
+        bad = page.evaluate("""async () => {
+          await window.CamRedaccionSlides.prepare({kind: 'partido'});
+          const P = window.CamRedaccionPartido, bad = [], H = 104 / 120;
+          const names = ['Lammens', 'Alexander-Arnold', 'Yoro', 'De Ligt', 'Gerard Martín', 'Mainoo', 'Bruno Fernandes', 'Casemiro', 'Mbeumo', 'Fermín López', 'Šeško'];
+          for (const formation of P.formations) {
+            const slots = P.slotsOf(formation); let turn = 0;
+            for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) for (let c = b + 1; c < 11; c++) {
+              if (turn++ % 9) continue;
+              const players = slots.map((s, i) => ({name: names[i], grade: [a, b, c].includes(i) ? '9.75' : '7.25', role: 'titular', slot: s.code, frase: 'Hizo su partido y poco más: cumplió atrás y le faltó soltarse con la pelota.'}));
+              P.slide({match: {home: 'Barça', away: 'Real Sociedad', hg: '3', ag: '0', comp: '', ours: 'home'}, formation, players, pregunta: '¿A quién le cambias la nota?'}, 'final', 'post', 7, 7);
+              const {at, u, y0, y1} = P._test.board(), id = formation + ' ' + [a, b, c].map(i => slots[i].code);
+              for (const p of at) {
+                const top = p.y + p.w * H + 8 * u, end = top + 28 * u;
+                if (p.y < y0 - 2 || end > y1) bad.push(id + ': ' + p.text + ' se sale');
+                if (p.size < 14 * u) bad.push(id + ': ' + p.text + ' a ' + Math.round(p.size));
+                for (const q of at) if (q !== p && Math.abs(p.x - q.x) < p.name + q.w * .5 - 3 && top < q.y + q.w * H && end > q.y + 8 * u) bad.push(id + ': ' + p.text + ' cae sobre ' + q.text);
+              }
+            }
+          }
+          return [bad.length, bad.slice(0, 20)];
+        }""")
+        assert bad[0] == 0, bad
+        assert not page.errors, page.errors
 
 
 def test_partido_portada():
@@ -1652,7 +1692,7 @@ def test_partido_pegar_en_once():
         page.get_by_label('Puesto', exact=True).select_option('ED')
         assert page.evaluate(on_pitch)['ED'] == 'Anthony Gordon' and page.evaluate(on_pitch)['EI'] == 'Karim Adeyemi'
         page.click('text=Preparar publicación'); page.wait_for_selector('.rd-slide', timeout=20000)
-        assert match_plan(page) == ['result', 'bench', 'back', 'front', 'best', 'coach', 'board']
+        assert match_plan(page) == ['result', 'low', 'back', 'bench', 'front', 'coach', 'podium', 'final']
         # «Volver» conserva la cancha.
         page.click('.rd-bar >> text=Volver'); page.wait_for_selector('.rd-pitch')
         assert page.evaluate(on_pitch)['ED'] == 'Anthony Gordon'

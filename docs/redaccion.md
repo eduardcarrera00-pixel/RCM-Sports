@@ -113,11 +113,21 @@ Pestaña **Partido** (`assets/cam-redaccion-partido.js`, `kind: 'partido'`). Se 
 resultado, se ponen las notas en la cancha (abajo) o se pegan como salgan (nombre y nota en
 una línea, el texto debajo; «Suplentes» a media lista; el entrenador al final; «MVP» junto a
 la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia de Fútbol con `cam_redaccion_publicar`.
-- **Fotos**: resultado con «Swipe para ver las notas» · suplentes · portero y defensas ·
-  medios y delanteros · los tres mejores · entrenador · pizarra con el once y las notas.
-  Los tres mejores (titular o suplente, por nota) no salen antes: su hueco es una camiseta
-  con «?». Sin suplentes con nota propia o sin entrenador, esa foto no sale; con más de
-  cinco medios y delanteros se parten en dos fotos (`plan`).
+- **Fotos** (desde el 23 dic · Eduard: «que hasta la última foto la gente siga con la
+  curiosidad», «de ahora en adelante cuando subamos las notas que sea este formato»; `plan`):
+  1. Quién jugó («FC Barcelona vs Real Sociedad»), el resultado muy grande, sin cancha, y tres
+     camisetas con nota y sin nombre: una del medio, la más alta y la más baja (7 · 10 · 4 en
+     el Barça 3-0). Son notas de verdad de ese partido (`teaserOf`). «¿Quiénes fueron las
+     claves del partido?» (`ASK`) y «Swipe para ver las notas». Sin goleadores: delatan al mejor.
+  2. La nota más baja, sola. 3. Portero y defensas. 4. Suplentes. 5. Medios y delanteros.
+  6. El entrenador; con la nota más alta, «El primer diez no jugó». 7. Segundo y tercero, con
+     el primero tapado. 8. El mejor, con el once en la pizarra y la pregunta en grande.
+  - Cada foto cierra con lo que falta (`hintOf`) y al pie se llena el once (`knownAt`).
+  - Los tres mejores no salen antes: su hueco es una camiseta con «?». Sin suplentes con nota
+    propia o sin entrenador, esa foto no sale; con más de cinco medios y delanteros se parten
+    en dos. `spread` separa nombres y camisetas en la pizarra final.
+  - En las fotos y en los textos, el nombre completo del equipo (`FULL`).
+- **Textos** (`syncPartido`): la misma pregunta y las notas, sin decir de quién son.
 - **Diseño** (Eduard: «que no se sienta tan Claude, que sea más CAM Sports»): plano, azul
   noche, dorado y crema; camiseta con la nota (menos de 6, solo contorno), laurel para los
   mejores, greca al pie. Sin degradados, brillos, sombras ni perspectiva.
@@ -130,7 +140,7 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
   nombre (`cover`, puestos en `WIDE`). `wideLayout` separa las líneas si un laurel o un
   nombre largo pisa a otro y, si no caben, encoge las camisetas.
 - A X van el resultado (`resultCover`, `x-1.jpg`) y la pizarra (`x-2.jpg`); a Instagram y
-  TikTok, todas, con el resultado primero.
+  TikTok, todas, con el resultado primero. En X las dos fotos se ven juntas: ahí no hay intriga.
 - **Zona de TikTok** (`FORMATS.tiktok`, para todas las publicaciones): el teléfono solo
   enseña el 3:4 del centro de la foto 9:16 (y 240–1680), con el buscador encima hasta
   y 352 y los botones desde x 932. Todo va entre x 90–900 e y 384–1520.
@@ -156,7 +166,7 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
   - El borrador se guarda en el teléfono 36 h y se borra al publicar.
 - `micButton` (todas las pestañas): ya no repite palabras en Android, y al dictar jugadores
   elige, entre lo que propone el micrófono, la frase con más nombres de la plantilla.
-- Pruebas: `test_partido`, `test_partido_otros`, `test_partido_cancha`, `test_partido_dictado`,
+- Pruebas: `test_partido`, `test_partido_intriga`, `test_partido_otros`, `test_partido_cancha`, `test_partido_dictado`,
   `test_partido_pegar_en_once`.
 
 ## Power Rankings como las publicaciones de los admins (17 dic)

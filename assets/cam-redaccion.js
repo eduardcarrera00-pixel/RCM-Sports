@@ -653,9 +653,9 @@ function showRankingSection() {
  * en la cancha (cam-redaccion-once.js lee el once y el dictado) y sale el carrusel con
  * el resultado, cada línea, los tres mejores, el entrenador y la pizarra. El lector y
  * los dibujos están en cam-redaccion-partido.js. */
-const GOALS_HINT = 'Raphinha 1’ y 5’ · Cancelo 51’';
 const PARTIDO_HINT = 'Joan García: 8.75\nEmpezó irregular, pero volvió a ser ese portero…\n\nKoundé: 9.15\n…\n\nSuplentes\nPedri: 8\n…\n\nFlick: 10 MVP\n…';
-const PHOTO_MAX = (pkg, p) => p.role === 'dt' ? 170 : Partido.bestOf(pkg).includes(p) ? 140 : 92;
+// El entrenador, los tres mejores y la nota más baja tienen más sitio en su foto.
+const PHOTO_MAX = (pkg, p) => p.role === 'dt' ? 170 : Partido.bestOf(pkg).includes(p) || Partido.lowOf(pkg) === p ? 140 : 92;
 /* El borrador. Desde el 21 dic (tarde) manda la cancha: «que sea muy sencillo, que ponga
  * por posición los números y que se pueda dictar también, sobre todo las alineaciones».
  * Se elige el equipo y su último partido entra solo (once, cambios, goles y resultado de
@@ -917,10 +917,9 @@ function showPartidoSection() {
       h('div', {class: 'rd-dictate'}, h('button', {type: 'button', class: 'rd-button', onclick: () => dictate('once')}, h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), 'Dictar alineación'), h('button', {type: 'button', class: 'rd-button', onclick: () => dictate('notas')}, h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), 'Dictar notas')),
       says, tally, pitch, h('p', {class: 'rd-label rd-bench-label'}, 'Suplentes y entrenador'), bench, h('p', {class: 'rd-help'}, 'Los suplentes sin número no salen. Toca un nombre para escribir o dictar su texto.'), note, people,
       h('details', {class: 'rd-more', id: 'rdPaste'}, h('summary', null, 'Pegar las notas ya escritas'), paste, h('p', {class: 'rd-help'}, 'El nombre con su número y debajo su texto. Cada nota va sola a su jugador.'), h('button', {type: 'button', class: 'rd-button', onclick: () => { d.read = ''; if (!usePaste()) tell(badPaste, 'error'); pitch.scrollIntoView({block: 'center', behavior: 'smooth'}); }}, 'Poner en la cancha')),
-      h('details', {class: 'rd-more', id: 'rdPartidoMore'}, h('summary', null, 'Jornada, goles, frase y firma'),
+      h('details', {class: 'rd-more', id: 'rdPartidoMore'}, h('summary', null, 'Jornada, frase y firma'),
         field('Competición y jornada', input('comp', {maxlength: 60, placeholder: 'LaLiga, jornada 17'})),
-        field('Goles (opcional)', input('goals', {maxlength: 160, placeholder: GOALS_HINT})),
-        field('Frase de la primera foto (opcional)', headline),
+        field('Frase del título (opcional)', headline),
         field('Firma', author)),
       go, status));
   paintTeams(); paintOurs(); paintAll();
@@ -940,19 +939,22 @@ function partidoPackage(d) {
   syncPartido(pkg);
   return pkg;
 }
-// Título y textos de redes a partir del partido, mientras el admin no los toque.
+// Título y textos de redes a partir del partido, mientras el admin no los toque. Los textos
+// dejan la misma pregunta que la primera foto y no cuentan de quién es cada nota (23 dic).
 function syncPartido(pkg) {
   const m = pkg.match, marcador = Partido.score(m), dt = Partido.coach(pkg), dot = s => /[.!?…]$/.test(s) ? s : s + '.';
-  const grades = pkg.players.filter(p => p.role !== 'dt').map(p => Partido.gradeOf(p.grade)).filter(n => n != null);
-  const hi = grades.length ? Math.max(...grades) : '', lo = grades.length ? Math.min(...grades) : '';
-  const line = oneLine(pkg.headline, 120), start = marcador + '.' + (line ? ' ' + dot(line) : '');
+  const line = oneLine(pkg.headline, 120), start = Partido.score({...m, home: Partido.fullName(m.home), away: Partido.fullName(m.away)}) + '.' + (line ? ' ' + dot(line) : '');
   if (!pkg.titleTouched) { pkg.title = line ? line.replace(/[.\s]+$/, '') + ': las notas del ' + marcador : 'Las notas del ' + marcador; const t = $('#rdTitle'); if (t && document.activeElement !== t) t.value = pkg.title; }
-  const parts = [Partido.subs(pkg).length ? 'suplentes' : '', 'defensa', 'medio y ataque', 'los tres mejores', dt ? dt.name.split(/\s+/).at(-1) : ''].filter(Boolean).join(', ') + ' y el once en la pizarra';
   const tag = s => '#' + String(s || '').replace(/[^\p{L}\p{N}]+/gu, '');
   const tags = [...new Set(['#CAMSports', '#Fútbol', tag(m.ours === 'away' ? m.away : m.home), tag(m.comp.split(/[,·]/)[0])])].filter(t => t.length > 2).join(' ');
-  const fight = hi === '' ? '' : hi === lo ? '' : 'Hay un ' + hi + ', hay un ' + lo + ' y hay mucho que discutir. ';
-  const long = start + '\n\nSwipe para ver las notas, línea por línea: ' + parts + '.\n\n' + fight + pkg.pregunta + ' Te leo en los comentarios.\n\nLas notas completas, en ' + SITE + '\n\n' + tags;
-  const fresh = {twitter: start + '\n\nLas notas, línea por línea. ' + fight + pkg.pregunta + '\n\n{enlace}', instagram: long, tiktok: long};
+  let fight = '', clue = '';
+  if (Partido.bestOf(pkg).length === 3) {
+    const [mid, hi, lo] = Partido.teaserOf(pkg), tops = Partido.topsOf(pkg), top = Partido.gradeOf(hi.grade), un = p => 'un ' + Partido.gradeText(p.grade);
+    if (lo && Partido.gradeOf(lo.grade) < top) fight = 'Hay ' + [Partido.howMany(tops.length, top), ...(Partido.gradeOf(mid.grade) < top && Partido.gradeOf(mid.grade) > Partido.gradeOf(lo.grade) ? [un(mid)] : [])].join(', ') + ' y ' + un(lo) + '. ';
+    if (dt && tops.includes(dt)) clue = 'Una pista: uno de los ' + Partido.howMany(2, top).slice(4) + ' no jugó ni un minuto. ';
+  }
+  const long = start + '\n\n' + Partido.ASK + '\n\n' + (fight || clue ? (fight + clue).trim() + '\n\n' : '') + 'Desliza hasta la última foto. ' + pkg.pregunta + ' Te leo en los comentarios.\n\nLas notas completas, en ' + SITE + '\n\n' + tags;
+  const fresh = {twitter: start + '\n\n' + Partido.ASK + ' ' + fight + pkg.pregunta + '\n\n{enlace}', instagram: long, tiktok: long};
   for (const net of Object.keys(fresh)) if (!pkg.touched?.[net]) pkg.texts[net] = fresh[net];
   pkg.paintTexts?.();
 }
@@ -1988,8 +1990,7 @@ async function showPreview() {
     h('div', {id: 'rdArtBar', class: 'rd-art-bar', role: 'status'}),
     field('Título', bind(h('input', {id: 'rdTitle', value: pkg.title}), v => { pkg.title = v; pkg.titleTouched = true; })),
     ...(pkg.kind === 'partido' ? [
-      field('Frase de la primera foto (opcional)', bind(h('input', {value: pkg.headline, placeholder: 'Con diez, y ni lo notó'}), v => { pkg.headline = v; syncPartido(pkg); })),
-      field('Goles (opcional)', bind(h('input', {value: pkg.match.goals, placeholder: GOALS_HINT}), v => { pkg.match.goals = v; }))] : []),
+      field('Frase del título (opcional)', bind(h('input', {value: pkg.headline, placeholder: 'Con diez, y ni lo notó'}), v => { pkg.headline = v; syncPartido(pkg); }))] : []),
     pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; }), 'Así sale en la portada del carrusel y en el ranking de la web.') : null,
     field('Entradilla', bind(h('textarea', {rows: 2}), v => { pkg.summary = v; }), null),
     pkg.kind === 'noticia' ? field('Sección', h('select', {onchange: ev => { pkg.category = ev.target.value; sportChanged(pkg); }}, CATEGORIES.map(c => h('option', {value: c, selected: c === pkg.category}, c)))) : null,
@@ -2092,7 +2093,7 @@ function paintArtBar() {
   let content;
   if (state.photo && state.pkg?.kind !== 'partido') content = [h('span', null, 'De fondo va tu foto.')];
   else if (state.pkg?.kind === 'power_rankings') content = [h('span', null, 'El ranking lleva los escudos de los equipos: no usa icono.')];
-  else if (state.pkg?.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado.')];
+  else if (state.pkg?.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado, con tres notas sin nombre.')];
   else if (state.artStatus === 'loading') content = [h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), h('span', null, 'Dibujando el icono… (unos segundos)')];
   else if (state.artStatus === 'error') content = [h('span', {class: 'rd-art-error'}, state.artError || 'No se pudo dibujar el icono.'), ' ', button('Reintentar', generateArt)];
   else if (state.art) content = [
