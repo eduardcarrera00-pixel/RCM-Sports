@@ -1218,7 +1218,7 @@ async function adminGroup(src, size = 'post') {
   const table = await adminWeek({...src, tagline: src.results ? '¿Les ganaste? Compáralo con tu grupo' : '¿Les ganas? Demuéstralo con tu grupo'}, size);
   // La zona que TikTok no tapa (la misma que las demás fotos de la Redacción).
   const layout = size === 'tiktok' ? {...SIZES.tiktok, l: 90, r: 900, t: 384, link: 1520} : null;
-  const cover = compose({layout, title: '¿Ya creaste tu grupo?', pill: 'Quiniela NFL · Jornada ' + src.week,
+  const cover = compose({layout, title: '¿Ya creaste tu grupo?', pill: src.groupPill || 'Quiniela NFL · Jornada ' + src.week,
     party: '¿Y ya estás participando con tus amigos?', body: podiumBody(),
     tagline: src.results ? 'Desliza para ver si les ganaste a los admins  →' : 'Desliza para ver si les ganas a los admins  →', maxScale: 1.12}, size);
   const how = compose({layout, title: 'Arma tu grupo', pill: 'Quiniela NFL', party: null,
