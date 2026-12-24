@@ -1,4 +1,4 @@
--- Lo que falta en parties-stub.sql para probar 20261224210000_cam_playoffs.sql en un PostgreSQL local.
+-- Lo que falta en parties-stub.sql para probar 20261224225623_cam_playoffs.sql en un PostgreSQL local.
 create schema if not exists extensions; create schema if not exists cam_rapida; create schema if not exists cam_editorial;
 create schema if not exists cam_competitive; create schema if not exists cam_football_private;
 grant usage on schema extensions to anon, authenticated;

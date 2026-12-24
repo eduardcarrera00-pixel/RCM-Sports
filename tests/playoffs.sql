@@ -134,5 +134,5 @@ select pg_temp.eq((select clave from portada), 'RPC cam_playoffs_state {"p_seaso
 select pg_temp.eq((select cuerpo::jsonb->'mine' from portada), '[]'::jsonb, 'la portada no lleva elecciones');
 reset role;
 -- Repetible: aplicarla otra vez no duplica nada.
-\i supabase/migrations/20261224210000_cam_playoffs.sql
+\i supabase/migrations/20261224225623_cam_playoffs.sql
 select pg_temp.eq((select points from public.cam_nfl_leaderboard('season',2026,null,null) where username='ana'), 44::bigint, 'repetible');

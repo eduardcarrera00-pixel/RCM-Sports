@@ -108,7 +108,7 @@ partido pospuesto y rompía la comprobación de bloqueo.
 
 ## El cuadro de playoffs (24 diciembre 2026)
 
-`supabase/migrations/20261224210000_cam_playoffs.sql`. Se guardan los 14 clasificados y las 13 elecciones de cada persona; los aciertos y
+`supabase/migrations/20261224225623_cam_playoffs.sql`. Se guardan los 14 clasificados y las 13 elecciones de cada persona; los aciertos y
 los puntos se calculan al leer, a partir de `cam_nfl_games` (semanas 19 a 22), así que una corrección de ESPN corrige el cuadro.
 
 - **Abrir:** NFL › Cuadro en vista de admin (o la llave › Cuadro de playoffs) → «Traer clasificados de ESPN» → revisar → «Abrir el cuadro».
