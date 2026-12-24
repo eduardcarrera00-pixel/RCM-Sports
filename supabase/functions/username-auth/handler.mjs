@@ -3,7 +3,7 @@ const allowedOrigins=new Set(['https://eduardcarrera00-pixel.github.io','https:/
 const reserved=/^(admin|administrator|administrador|moderator|moderador|support|soporte|system|sistema|aesports|ae_sports|root)$/;
 const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,'0')).join('');
-export function makeHandler({url,serviceKey,anonKey,createClient}) {
+export function makeHandler({url,serviceKey,anonKey,publicKeys=[],createClient}) {
  return async req=>{
  const started=Date.now(),origin=req.headers.get('origin');
  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS'};
@@ -12,8 +12,10 @@ export function makeHandler({url,serviceKey,anonKey,createClient}) {
  if(origin&&!allowedOrigins.has(origin))return respond({error:'Origen no permitido.'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(req.method!=='POST')return respond({error:'Método no permitido.'},405);
- // Supabase's JWT gateway remains enabled. Password/code verification below
- // authenticates the user; the public anon JWT alone never authorizes an account.
+ // The gateway's verify_jwt only understands the legacy anon JWT, so it is off and the
+ // project's public key is checked here. It is public: password/code verification below
+ // is what authenticates the user; this key alone never authorizes an account.
+ if(!publicKeys.includes(req.headers.get('apikey')||''))return respond({error:'Recarga la página e inténtalo de nuevo.'},401);
  try{
   let text='',size=0;const reader=req.body?.getReader();if(!reader)return respond({error:'Solicitud inválida.'},400);
   const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return respond({error:'Solicitud demasiado grande.'},413);}text+=decoder.decode(value,{stream:true});}text+=decoder.decode();
