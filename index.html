@@ -18,11 +18,12 @@
 </script>
     <!-- Critical navigation screen: available before the application downloads. -->
     <style id="cam-page-loader-style">
-      html{--cam-load-edge:#f7f1e7;--cam-load-center:#fffcf6;--cam-load-ink:#79532f;--cam-load-track:#805a3030;--cam-load-accent:#895b32}
-      html.dark{--cam-load-edge:#081724;--cam-load-center:#123353;--cam-load-ink:#c5cdd2;--cam-load-track:#b79a7630;--cam-load-accent:#b79a76}
+      html{--cam-load-edge:#f3ebdd;--cam-load-ink:#7a5229;--cam-load-track:#d9cbae;--cam-load-accent:#7a5229}
+      html.dark{--cam-load-edge:#061426;--cam-load-ink:#b9c6d6;--cam-load-track:#1d3557;--cam-load-accent:#fabc55}
       /* The full-screen cover must outrank the shared rounded corners, including during fade-out. */
       @layer cam-display-clarity{
         html body > #camPageLoader{border-radius:0!important}
+        html body #camPageLoader .cam-loading-caption{font:500 14px/1.4 Inter,system-ui,sans-serif!important}
         html.cam-booting,html.cam-booting body{background:var(--cam-load-edge)!important}
         /* Cambiar de sección (24 dic 2026): cabecera, barra y pestañas no se mueven; solo se funde el contenido. */
         html.cam-switching body > #mainContent > :not(#camSectionTabs):not(#camDeskRail),html.cam-switching body > footer{opacity:0!important;pointer-events:none!important}
@@ -31,7 +32,7 @@
       html.cam-booting{overflow:hidden!important}
       html.cam-booting body > :not(#camPageLoader):not(script):not(style){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
       html.cam-booting dialog::backdrop{visibility:hidden!important}
-      html body #camPageLoader{position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;margin:0;padding:24px;border:0!important;box-shadow:none!important;background:var(--cam-load-edge) radial-gradient(ellipse at center,var(--cam-load-center) 0,var(--cam-load-edge) 70%);color:var(--cam-load-ink);opacity:1;transition:opacity .18s ease;touch-action:none}
+      html body #camPageLoader{position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;margin:0;padding:24px;border:0!important;box-shadow:none!important;background:var(--cam-load-edge);color:var(--cam-load-ink);opacity:1;transition:opacity .18s ease;touch-action:none}
       html.cam-booting body #camPageLoader,html body #camPageLoader.is-leaving{display:grid}
       html body #camPageLoader.is-leaving{opacity:0;pointer-events:none}
       #camPageLoader .cam-loading-brand{display:grid;justify-items:center;gap:28px;width:min(228px,64vw)}
@@ -39,7 +40,7 @@
       html:not(.dark) #camPageLoader .cam-loading-logo{filter:brightness(0) saturate(100%) invert(17%) sepia(24%) saturate(1524%) hue-rotate(162deg) brightness(93%) contrast(94%)}
       #camPageLoader .cam-loading-track{display:block;width:88px;height:2px;overflow:hidden;border-radius:2px;background:var(--cam-load-track)}
       #camPageLoader .cam-loading-track::after{content:"";display:block;width:40%;height:100%;border-radius:inherit;background:var(--cam-load-accent);animation:cam-loading-slide 1.3s ease-in-out infinite}
-      #camPageLoader .cam-loading-caption{margin:0;color:var(--cam-load-ink);font:500 10px/1.5 system-ui,sans-serif!important;letter-spacing:.24em;text-transform:uppercase}
+      #camPageLoader .cam-loading-caption{margin:0;color:var(--cam-load-ink);font:500 14px/1.4 Inter,system-ui,sans-serif}
       @keyframes cam-loading-breathe{0%,100%{opacity:.72}50%{opacity:1}}
       @keyframes cam-loading-slide{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
       @media(prefers-reduced-motion:reduce){html body #camPageLoader{transition:none}#camPageLoader .cam-loading-logo,#camPageLoader .cam-loading-track::after{animation:none}#camPageLoader .cam-loading-track::after{transform:translateX(75%)}}
@@ -519,7 +520,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261224-ordenador-1">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261224-ventanas-1">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -3631,7 +3632,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 </dialog>
 
 <dialog id="cpComposePanel" class="ae-pick-compose-dialog" aria-labelledby="cpComposeTitle" aria-describedby="cpComposeIntro">
- <header class="ae-pick-compose-head"><div><span>COCINA PICKS</span><h2 id="cpComposeTitle" tabindex="-1" autofocus>Prepara tu Pick</h2></div><button id="cpComposeClose" type="button" aria-label="Cerrar formulario de Pick">×</button></header>
+ <header class="ae-pick-compose-head"><div><span>Cocina Picks</span><h2 id="cpComposeTitle" tabindex="-1" autofocus>Prepara tu Pick</h2></div><button id="cpComposeClose" type="button" aria-label="Cerrar formulario de Pick">×</button></header>
  <div id="cpComposeIntro">
   <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2 1.7-5.2 3-8.2 3.6v5.1c0 5.4 3.3 9.1 8.2 11.3 4.9-2.2 8.2-5.9 8.2-11.3V5.6C17.2 5 14 3.7 12 2Z"/><path d="m8.4 11.7 2.5 2.5 4.9-5.1"/></svg>¿Por qué una captura?</h3>
   <p>Así validamos que tu Pick coincida con tu apuesta real. <strong>Después borramos nuestra copia.</strong></p>
@@ -3670,7 +3671,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 </dialog>
 <dialog id="cpArchiveDialog" class="ae-picks-archive-dialog" aria-labelledby="cpArchiveTitle">
  <div class="ae-picks-archive-head"><h2 id="cpArchiveTitle">Todos los Picks</h2><button id="cpArchiveClose" type="button" aria-label="Cerrar historial de Picks">×</button></div>
- <p>Historial de pronósticos, incluidos los vencidos. Los Picks archivados no se eliminan y siguen disponibles para consultar sus resultados.</p>
+ <p>Del más nuevo al más antiguo, también los que ya se jugaron, con su resultado.</p>
  <p id="cpArchiveStatus" role="status"></p><div id="cpArchiveFeed"></div>
  <button id="cpArchiveMore" type="button" class="ae-history-more" hidden>Ver más Picks</button>
 </dialog>
@@ -5963,7 +5964,7 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261224-carga-2"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-escudos-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261223-publicar-pick-1"></script>
-<script src="assets/community-picks.js?v=20261223-publicar-pick-1"></script>
+<script src="assets/community-picks.js?v=20261224-ventanas-1"></script>
 <script src="assets/username-auth.js?v=20261223-sin-cuenta-1"></script>
 <script src="assets/cam-sin-cuenta.js?v=20261223-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
@@ -6898,7 +6899,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261224-ordenador-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261224-ventanas-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6906,7 +6907,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-grupo-takes.js?v=20261223-grupo-takes-2"></script>
 <script src="assets/cam-takes-perfil.js?v=20261223-burrada-2"></script>
 <script src="assets/cam-picks-perfil.js?v=20261223-picks-perfil-2"></script>
-<script src="assets/cam-sport-quiniela-loader.js?v=20261223-sin-cuenta-1"></script>
+<script src="assets/cam-sport-quiniela-loader.js?v=20261224-ventanas-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261223-campeon-hoy-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261223-sin-cuenta-1"></script>
@@ -6917,7 +6918,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/ae-sport-top-takes.js?v=20261223-cuerda-1"></script>
 <script src="assets/ae-take-replies.js?v=20261223-sin-cuenta-1"></script>
 <!-- 18 dic 2026: sección Takes «El Oráculo», en el lugar de Actualidad (?s=takes). -->
-<script src="assets/cam-takes-vitrina.js?v=20261223-take-boleto-1"></script>
+<script src="assets/cam-takes-vitrina.js?v=20261224-ventanas-1"></script>
 <script src="assets/cam-takes-oraculo.js?v=20261223-sin-cuenta-1"></script>
 <script src="assets/cam-take-resumen.js?v=20261223-resumen-2"></script>
 <script src="assets/cam-cuerda.js?v=20261223-sin-cuenta-1"></script>

@@ -183,7 +183,7 @@ def first_visit(dark):
         assert st['card'] == 'bienvenida' and st['step'] == 0, st
         assert st['title'] == 'Demuestra cuánto sabes de deporte', st['title']
         assert st['kicker'] == '' and st['logo'] and st['logo']['mask'] and st['logo']['w'] >= 96, f'{tag}: el logotipo en lugar de «Bienvenido» {st["logo"]}'
-        assert st['logo']['color'] == ('rgb(244, 232, 219)' if dark else 'rgb(19, 40, 58)'), f'{tag}: color del logotipo {st["logo"]}'
+        assert st['logo']['color'] == ('rgb(243, 235, 221)' if dark else 'rgb(2, 27, 67)'), f'{tag}: color del logotipo {st["logo"]}'
         assert 'Di lo que crees que va a pasar. Si aciertas, queda para la historia.' in st['body'], st['body']
         assert 'Gilberto Mora será Balón de Oro en 2030' in st['body'] and st['dots'] == 3, st
         assert st['primary'] == 'Siguiente' and st['secondary'] == 'Saltar', st

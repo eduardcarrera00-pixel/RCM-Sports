@@ -396,9 +396,9 @@ next: '<path d="M9 5l7 7-7 7"/>',
   }
 
   // ---------- Laureles y Columnas caídas: dos filas de tarjetas ----------
-  // Como el 21 dic 2026. Unas horas del 23 dic fueron un boleto con pestañas, «Ya se decidieron»; Eduard
-  // pidió volver a ponerlas como antes. Sus clases (cam-tkl-) no comparten estilos con el resto de la página.
-  const ROWS = { hit: ['laurel', 'Laureles', 'nadie lo firmó y pasó'], miss: ['column', 'Columnas caídas', 'todos lo firmaron y no pasó'] };
+  // La forma es la del 21 dic 2026 (el 23 dic Eduard descartó un boleto con pestañas y pidió volver a ella).
+  // Desde el 24 dic llevan los colores, las letras y la cabecera del resto de la página.
+  const ROWS = { hit: ['Laureles', 'Casi nadie lo firmó, y pasó'], miss: ['Columnas caídas', 'Casi todos lo firmaron, y no pasó'] };
   const rowX = { hit: 0, miss: 0 };
   // Tarjeta: escudos de 40 px y marcador con el sello en la esquina, autor, Take sin la fecha, votos en
   // puntos y «Leer y comentar ›». La liga va junto al autor solo si la cabeza no la dice ya.
@@ -407,9 +407,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
     const head = plaque(t, kind, ctx, false, 40);
     const body = make('div', 'cam-tkl-body');
     const by = make('div', 'cam-tkl-by');
-    const avatar = make('span', 'cam-tkl-avatar', (t.author || '?').charAt(0).toUpperCase());
-    avatar.setAttribute('aria-hidden', 'true');
-    by.append(avatar, make('span', 'cam-tkl-author', authorOf(t)));
+    by.append(make('span', 'cam-tkl-author', authorOf(t)));
     if (!head.querySelector('.cam-tkv-solo')) by.append(make('span', 'cam-tkl-league', '· ' + ctx.league(t)));
     const { up, down } = ctx.votes(t);
     const votes = make('div', 'cam-tkl-votes');
@@ -435,19 +433,14 @@ next: '<path d="M9 5l7 7-7 7"/>',
   }
   function sealedRow(kind, items, ctx) {
     if (!items.length) return null;
-    const [symbol, title, sub] = ROWS[kind];
+    const [title, sub] = ROWS[kind];
     const box = make('section', 'cam-tkl-row is-' + kind);
     box.setAttribute('aria-labelledby', 'camTkl-' + kind);
-    const head = make('div', 'cam-tkl-banner');
-    const words = make('div', 'cam-tkl-banner-text');
-    const h = make('h2', 'cam-tkl-banner-title', title);
-    h.id = 'camTkl-' + kind;
-    words.append(h, make('span', 'cam-tkl-banner-sub', sub));
-    const all = make('button', 'cam-tkl-all', 'Ver todos ›');
-    all.type = 'button';
+    // La misma cabecera que el resto de la sección: título, su enlace a la derecha y una línea debajo.
+    const head = ctx.heading(title, 'camTkl-' + kind, 'Ver todos', () => ctx.openHemeroteca({ st: kind }));
+    const all = head.querySelector('.cam-tk-link');
+    all.classList.add('cam-tkl-all');
     all.setAttribute('aria-label', 'Ver todos en la Hemeroteca: ' + title);
-    all.addEventListener('click', () => ctx.openHemeroteca({ st: kind }));
-    head.append(icon(symbol, 'cam-tkl-badge'), words, all);
     const track = make('div', 'cam-tkl-track');
     track.setAttribute('role', 'list');
     for (const t of items) {
@@ -459,7 +452,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
     // Al repintar la página (llegan los comentarios o los escudos) la fila sigue donde estaba.
     track.addEventListener('scroll', () => { rowX[kind] = track.scrollLeft; }, { passive: true });
     if (rowX[kind]) queueMicrotask(() => track.scrollTo({ left: rowX[kind], behavior: 'instant' }));
-    box.append(head, track);
+    box.append(head, make('p', 'cam-tkv-sub cam-tkl-banner-sub', sub), track);
     return box;
   }
   function rows(ctx) {

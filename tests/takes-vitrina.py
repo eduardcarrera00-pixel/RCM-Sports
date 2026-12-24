@@ -100,10 +100,9 @@ SHELF = """() => { const box = document.querySelector('#camTakesPage .cam-tkv-sh
 TALK = """() => { const c = document.querySelector('#camTakesPage .cam-tkv-talks'); return c && { band: [...c.querySelectorAll('.cam-tk-band > span')].map(n => n.textContent), take: c.querySelector('.cam-tkv-talk-take').textContent,
   quote: c.querySelector('.cam-tkv-talk-quote')?.textContent, who: c.querySelector('.cam-tkv-talk-who')?.textContent, pos: c.querySelector('.cam-tkv-pager-mini').textContent, cta: c.querySelector('.cam-tkv-cta').textContent }; }"""
 FLAT = """() => [...document.querySelectorAll('#camTakesPage *')].filter(n => n.getClientRects().length && !n.closest('.is-under')).flatMap(n => { const s = getComputedStyle(n), r = n.getBoundingClientRect(), out = [];
-  const row = n.closest('.cam-tkl-row');
-  if (!row && s.boxShadow !== 'none') out.push('sombra ' + n.className);
+  if (s.boxShadow !== 'none') out.push('sombra ' + n.className);
   if (n.matches('button, input, textarea') && !n.closest('.cam-tkv-search') && r.height < 43.5 && !n.matches('.cam-tk-card-title, .cam-tkv-title, .cam-tkv-talk-take, .cam-tkl-title')) out.push('bajo ' + n.className + ' ' + r.height);
-  if (!row && /Cinzel|Baskerville/.test(s.fontFamily) && [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim())) out.push('letra ' + n.className);
+  if (/Cinzel|Baskerville/.test(s.fontFamily) && [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim())) out.push('letra ' + n.className);
   return out; }).slice(0, 5)"""
 
 
@@ -126,13 +125,13 @@ def phone(dark):
         # Laureles y Columnas caídas: dos filas de tarjetas (23 dic 2026, Eduard las quiso como antes).
         lau = page.evaluate(ROW, 'hit')
         print(f'[390 {tag}] laureles:', lau)
-        check(lau['title'] == 'Laureles' and lau['sub'] == 'nadie lo firmó y pasó' and lau['slides'], f'Laureles se desliza ({lau})')
+        check(lau['title'] == 'Laureles' and lau['sub'] == 'Casi nadie lo firmó, y pasó' and lau['slides'], f'Laureles se desliza ({lau})')
         one, two = lau['items'][0], lau['items'][1]
         check(one['stamp'] == 'Se cumplió' and one['crests'] == ['ARS', 'RMA'] and one['score'] == '2–4' and one['title'] == 'Real Madrid ganará en casa del Arsenal', f'laurel: sello, equipos, marcador y título sin la fecha ({one})')
         check(one['dots'] == 13 and one['on'] == 3 and one['votes'] == 'Solo 3 de 13 lo firmaron' and one['cta'] == 'Leer y comentar ›', f'laurel: votos en puntos y comentarios ({one})')
         check(two['crests'] == ['PIT', 'HOU'] and two['cta'] == '¿Lo viste venir? Comenta ›', f'laurel NFL con los equipos de NFL_TEAMS ({two})')
         miss = page.evaluate(ROW, 'miss')
-        check(miss['title'] == 'Columnas caídas' and miss['sub'] == 'todos lo firmaron y no pasó' and miss['items'][0]['stamp'] == 'No se cumplió' and miss['items'][0]['score'] == '0–0' and miss['items'][0]['crests'] == ['LIV', 'LEE'] and miss['items'][0]['votes'] == '10 de 12 lo firmaron', f'columnas caídas ({miss})')
+        check(miss['title'] == 'Columnas caídas' and miss['sub'] == 'Casi todos lo firmaron, y no pasó' and miss['items'][0]['stamp'] == 'No se cumplió' and miss['items'][0]['score'] == '0–0' and miss['items'][0]['crests'] == ['LIV', 'LEE'] and miss['items'][0]['votes'] == '10 de 12 lo firmaron', f'columnas caídas ({miss})')
         check('Ya se decidieron' not in page.inner_text('#camTakesPage'), 'sin el boleto «Ya se decidieron»')
         page.evaluate("document.querySelector('#camTakesPage .cam-tkl-row.is-hit .cam-tkl-track').scrollTo({ left: 200, behavior: 'instant' })")
         page.wait_for_timeout(250)

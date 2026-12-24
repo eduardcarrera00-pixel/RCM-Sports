@@ -1,5 +1,26 @@
 # AE SPORTS · Guía visual v1
 
+### Las ventanas, el perfil y las filas de Takes, con el estilo de la casa · 24 dic 2026
+
+Pedido de Eduard («Mejora lo que sientas que desentona»). Lo que se ve en cada sección ya era el boleto; lo que se abre encima
+seguía con el verde azulado, el bronce, degradados y otras letras.
+
+- **Todas las ventanas igual:** de noche `#061426`, de día papel `#f3ebdd`; línea fina, esquina de 22, sin sombra y con el fondo
+  desenfocado. Título en Playfair, lo demás en Inter, nada en mayúsculas espaciadas. Cerrar es una × sin círculo. Se escribe sobre
+  papel. El botón que manda, dorado de noche y azul de día; los demás, sin relleno. Lo elegido entre varias opciones, banda azul con
+  borde dorado, como en Takes.
+- **Cuáles:** Liga CAM, la cuenta, la bienvenida y «¿Qué hay en…?», las del pie (de día, también papel), Todas las noticias, el lector,
+  Prepara tu Pick (sin la foto: banda azul), Todos los Picks (cada uno, un boleto), la receta del Chef, Compartir y el perfil
+  (cabecera, Resumen y Editar perfil). La cabecera del perfil conserva el color del rango, ahora sobre azul marino.
+- **El lector:** el logo de verdad en la barra, cerrar dentro de la barra también en ordenador, y la nota en Inter, como los Takes.
+- **Laureles y Columnas caídas:** la forma del 21 dic, que Eduard quiso conservar, con banda azul para el marcador, el laurel dorado
+  alrededor, dos letras y la cabecera del resto de la página. El verde y el rojo, solo en el sello y en la línea de votos.
+- **Detalles:** pantalla de carga con los colores de la casa; atajos del ordenador, planos; contadores de Inicio, en Inter.
+- **No cambia:** las imágenes que se comparten en redes, ni nada de cómo funciona cada ventana.
+
+Una ventana nueva entra en la lista de `assets/cam-ventanas.css` (paquete app-panels, capa cam-display-clarity) y usa sus `--vt-*`.
+Prueba: `python3 -B tests/ventanas-estilo.py`, que abre cada una y falla si aparece otra letra o una sombra.
+
 ### El ordenador es la versión del teléfono · 24 dic 2026
 
 Pedido de Eduard: «hay que hacer la versión ordenador basada en la del teléfono pero adaptada al ordenador». Sustituye a

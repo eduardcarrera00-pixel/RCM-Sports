@@ -136,7 +136,7 @@ def quiniela(page, sport, where):
     # Resultados, liga y anotadores en un boleto; los dos últimos se abren debajo.
     assert s['results'] == (['Commanders 24 – 20 BuccaneersSorpresa'] if sport == 'nfl' else ['Bournemouth 0 – 2 Sunderland']) and len(s['rowsBelow']) == 2, f'{where}: marcador {s["results"]} {s["rowsBelow"]}'
     tap(page, f'#cam{A}Score .cam-st-toggle', 700); assert read()['results'] and not page.evaluate(LOOK), f'{where}: liga abierta {page.evaluate(LOOK)}'
-    assert set(s['bottom']) == ({'Mis grupos', 'Ver mis jornadas', 'Compartir mis picks'} if sport == 'nfl' else {'Mis grupos', 'Ver mis jornadas ›'}), f'{where}: final {s["bottom"]}'
+    assert set(s['bottom']) == ({'Mis grupos', 'Ver mis jornadas', 'Compartir mis picks'} if sport == 'nfl' else {'Mis grupos', 'Ver mis jornadas'}), f'{where}: final {s["bottom"]}'
     # «¿Y tú?» lleva al templo, donde empieza la quiniela.
     tap(page, f'#cam{A}Liga .cam-cl-me button', 700)
     assert page.evaluate("i => { const r = document.getElementById(i).getBoundingClientRect(); return r.top > 0 && r.top < 200; }", f'cam{A}Semana'), f'{where}: «¿Y tú?» no lleva al templo'

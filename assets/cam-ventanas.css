@@ -1,0 +1,383 @@
+/* CAM SPORTS · Las ventanas con el estilo de la casa (24 dic 2026, pedido de Eduard: «Mejora lo que
+   sientas que desentona»). El resto de la web ya usaba dos letras, colores planos y papel crema; estas
+   ventanas seguían con el verde azulado, el bronce, los degradados y Libre Baskerville:
+     Liga CAM · la cuenta · ¿Qué hay en NFL / Fútbol? y la bienvenida · las del pie · Todas las noticias ·
+     el lector de noticias · Prepara tu Pick · Todos los Picks · la receta del Chef · Compartir · el perfil
+     (la cabecera, Resumen y Editar perfil; Takes, Picks, Rangos y Grupo ya estaban).
+   Reglas, las mismas que en un Take abierto (cam-take-conversacion.css):
+     · de noche #061426, de día papel #f3ebdd; una línea fina, esquina de 22 y ninguna sombra;
+     · el título en Playfair, lo demás en Inter; cerrar es una × sin círculo;
+     · se escribe sobre papel; el botón que manda, dorado de noche y azul de día; el resto, sin relleno.
+   Aquí solo hay color, letra y bordes: cada ventana se coloca en su propia hoja.
+   Va en cam-display-clarity, la primera capa: con !important gana a las hojas antiguas. Los #id repetidos
+   ganan a las que ya estaban en esta misma capa (la cuenta, el pie y el archivo de noticias). */
+@layer cam-display-clarity {
+  :is(#camLeagueDialog,#userAuthModal,#camIntro,#camFooterDialog,#aeNewsArchiveDialog,#articleModal,#cpComposePanel,#cpArchiveDialog,#camPickShareDialog,#camStandingsShareDialog,#aeProfileDialog,#cpDialog) {
+    --vt-page:#f3ebdd; --vt-body:#fffbf4; --vt-ink:#021b43; --vt-text:#33475c; --vt-muted:#465f73; --vt-line:#d9cbae; --vt-action:#7a5229;
+    --vt-paper:#fffbf4; --vt-paper-ink:#021b43; --vt-paper-muted:#52657a; --vt-field-line:#c4ad7c;
+    --vt-cta:#0f3566; --vt-cta-ink:#f3ebdd; --vt-on:#0f3566; --vt-on-ink:#f3ebdd; --vt-on-line:#0f3566; --vt-veil:rgba(28,26,22,.5);
+    --vt-up:#2f6f45; --vt-down:#a8432f;
+    --vt-serif:"Playfair Display",Georgia,serif; --vt-sans:Inter,system-ui,sans-serif;
+  }
+  html.dark :is(#camLeagueDialog,#userAuthModal,#camIntro,#camFooterDialog,#aeNewsArchiveDialog,#articleModal,#cpComposePanel,#cpArchiveDialog,#camPickShareDialog,#camStandingsShareDialog,#aeProfileDialog,#cpDialog) {
+    --vt-page:#061426; --vt-body:#021b43; --vt-ink:#f3ebdd; --vt-text:#d5dde7; --vt-muted:#b9c6d6; --vt-line:#1d3557; --vt-action:#fabc55;
+    --vt-paper:#f3ebdd; --vt-field-line:#f3ebdd;
+    --vt-cta:#fabc55; --vt-cta-ink:#021b43; --vt-on:#0f3566; --vt-on-ink:#f3ebdd; --vt-on-line:#fabc55; --vt-veil:rgba(3,11,19,.74);
+    --vt-up:#93d3a8; --vt-down:#f2a48f;
+  }
+
+  /* ---------- Lo común ---------- */
+  html body :is(#camLeagueDialog,#cpArchiveDialog,#cpComposePanel,#camPickShareDialog,#camStandingsShareDialog,#camFooterDialog#camFooterDialog,#aeNewsArchiveDialog#aeNewsArchiveDialog) {
+    border:1px solid var(--vt-line)!important; background:var(--vt-page)!important; background-image:none!important; box-shadow:none!important; color:var(--vt-text)!important;
+  }
+  html body :is(#camLeagueDialog,#cpArchiveDialog,#cpComposePanel,#camPickShareDialog,#camStandingsShareDialog) { border-radius:22px!important; font-family:var(--vt-sans)!important; }
+  html body :is(#camLeagueDialog,#camIntro,#camFooterDialog#camFooterDialog,#aeNewsArchiveDialog#aeNewsArchiveDialog,#cpComposePanel,#cpArchiveDialog,#camPickShareDialog,#camStandingsShareDialog)::backdrop {
+    background:rgba(28,26,22,.5)!important; -webkit-backdrop-filter:blur(4px)!important; backdrop-filter:blur(4px)!important;
+  }
+  html.dark body :is(#camLeagueDialog,#camIntro,#camFooterDialog#camFooterDialog,#aeNewsArchiveDialog#aeNewsArchiveDialog,#cpComposePanel,#cpArchiveDialog,#camPickShareDialog,#camStandingsShareDialog)::backdrop { background:rgba(3,11,19,.74)!important; }
+  html body :is(#camLeagueDialog,#cpArchiveDialog,#cpComposePanel,#camPickShareDialog,#camStandingsShareDialog) :is(h2,h3,h4) { color:var(--vt-ink)!important; font-family:var(--vt-serif)!important; font-weight:700!important; letter-spacing:-.2px!important; font-variant-numeric:lining-nums!important; }
+  html body :is(#camLeagueDialog,#cpArchiveDialog,#cpComposePanel,#camPickShareDialog,#camStandingsShareDialog) :where(p,small,label,summary,output,button,a,select,input,textarea,dt,dd,legend,span:not([class*="cam-cl"]):not([class*="rank"])) { font-family:var(--vt-sans)!important; }
+  /* Cerrar: la misma × sin círculo en todas. */
+  html body :is(#camLeagueDialog .cam-league-close,#cpArchiveDialog #cpArchiveClose,#cpComposePanel #cpComposeClose,#camFooterDialog#camFooterDialog [data-foot-close],#userAuthModal#userAuthModal .cam-access-close) {
+    border:0!important; border-radius:22px!important; background:none!important; box-shadow:none!important; color:var(--vt-ink)!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+  }
+
+  /* ---------- Liga CAM ---------- */
+  html body #camLeagueDialog { --ae-profile-line:var(--vt-line)!important; padding:18px 24px 26px!important; }
+  html body #camLeagueDialog > header { min-height:44px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
+  html body #camLeagueDialog #camLeagueTitle { font-size:24px!important; line-height:1.25!important; }
+  html body #camLeagueDialog .cam-league-close { margin:0 -12px 0 0!important; font:300 30px/1 var(--vt-sans)!important; }
+  html body #camLeagueDialog #camLeagueTabs { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:8px!important; margin:12px 0 18px!important; }
+  html body #camLeagueDialog button.cam-league-tab {
+    min-height:44px!important; margin:0!important; padding:4px 8px!important; border:2px solid var(--vt-body)!important; border-radius:14px!important; background:var(--vt-body)!important; box-shadow:none!important;
+    color:var(--vt-muted)!important; font:700 14px/1.2 var(--vt-sans)!important; text-wrap:balance!important;
+  }
+  html body #camLeagueDialog button.cam-league-tab[aria-pressed="true"] { border-color:#fabc55!important; background:#0f3566!important; color:#f3ebdd!important; }
+  html body #camLeagueDialog .cam-league-status { margin:0 0 12px!important; color:var(--vt-muted)!important; font:400 14px/1.5 var(--vt-sans)!important; }
+  html body #camLeagueDialog .cam-league-rules { margin:16px 0 0!important; padding:0!important; border:0!important; border-top:1px solid var(--vt-line)!important; border-radius:0!important; color:var(--vt-text)!important; font:400 14px/1.6 var(--vt-sans)!important; }
+  html body #camLeagueDialog .cam-league-rules > summary { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; min-height:48px!important; padding:0!important; border-radius:0!important; color:var(--vt-action)!important; font:600 14px/1.4 var(--vt-sans)!important; list-style:none!important; }
+  html body #camLeagueDialog .cam-league-rules > summary::-webkit-details-marker { display:none!important; }
+  html body #camLeagueDialog .cam-league-rules > summary::after { content:""!important; flex:none!important; width:8px!important; height:8px!important; margin:0 4px 4px 0!important; border:solid currentColor!important; border-width:0 2px 2px 0!important; transform:rotate(45deg)!important; }
+  html body #camLeagueDialog .cam-league-rules[open] > summary::after { margin:4px 4px 0 0!important; transform:rotate(225deg)!important; }
+  html body #camLeagueDialog .cam-league-ladder li { color:var(--vt-text)!important; font:500 13px/1.3 var(--vt-sans)!important; }
+  html body #camLeagueDialog .cam-league-my-race { margin:18px 0 0!important; padding:16px 0 4px!important; border:0!important; border-top:1px solid var(--vt-line)!important; border-radius:0!important; }
+  html body #camLeagueDialog .cam-league-my-race h3 { font-size:20px!important; }
+  html body #camLeagueDialog button.cam-league-link { min-height:46px!important; padding:0 18px!important; border:0!important; border-radius:14px!important; background:var(--vt-cta)!important; color:var(--vt-cta-ink)!important; font:700 15px/1.2 var(--vt-sans)!important; }
+  @media (max-width:760px) { html body #camLeagueDialog { padding:12px 16px 20px!important; } }
+
+  /* ---------- La cuenta ---------- */
+  html body #userAuthModal#userAuthModal {
+    --cam-access-paper:var(--vt-page)!important; --cam-access-field:var(--vt-paper)!important; --cam-access-header:var(--vt-page)!important; --cam-access-ink:var(--vt-ink)!important;
+    --cam-access-muted:var(--vt-muted)!important; --cam-access-line:var(--vt-line)!important; --cam-access-gold:var(--vt-action)!important; --cam-access-action:var(--vt-cta)!important;
+  }
+  html body #userAuthModal#userAuthModal:not(.hidden) { background:rgba(28,26,22,.5)!important; -webkit-backdrop-filter:blur(4px)!important; backdrop-filter:blur(4px)!important; }
+  html.dark body #userAuthModal#userAuthModal:not(.hidden) { background:rgba(3,11,19,.74)!important; }
+  html body #userAuthModal#userAuthModal .cam-access-shell { border-color:var(--vt-line)!important; box-shadow:none!important; }
+  html body #userAuthModal#userAuthModal .cam-access-header { border-bottom:0!important; }
+  html body #userAuthModal#userAuthModal .cam-access-header #camAuthTitle { font-weight:700!important; letter-spacing:-.5px!important; }
+  html body #userAuthModal#userAuthModal .cam-access-subtitle { font-size:14.5px!important; }
+  html body #userAuthModal#userAuthModal .cam-access-tabs button { font-size:15px!important; }
+  html body #userAuthModal#userAuthModal .cam-access-tabs button[aria-pressed="true"] { border-bottom-width:3px!important; font-weight:600!important; }
+  html body #userAuthModal#userAuthModal :is(#userAuthForm label,#authConfirmWrap,#authCodeWrap) { font-size:14px!important; font-weight:600!important; }
+  html body #userAuthModal#userAuthModal :is(input:not([type=hidden]),#authQuestions select) { border-color:var(--vt-field-line)!important; border-radius:14px!important; background:var(--vt-paper)!important; color:var(--vt-paper-ink)!important; -webkit-text-fill-color:var(--vt-paper-ink)!important; }
+  html body #userAuthModal#userAuthModal :is(#authConfirmWrap,#authCodeWrap) > input { margin-top:9px!important; font-weight:400!important; }
+  html body #userAuthModal#userAuthModal input::placeholder { color:var(--vt-paper-muted)!important; -webkit-text-fill-color:var(--vt-paper-muted)!important; }
+  html body #userAuthModal#userAuthModal #authShowPassword { color:var(--vt-paper-muted)!important; }
+  html body #userAuthModal#userAuthModal #authModeHelp { font:400 13px/1.55 var(--vt-sans)!important; }
+  html body #userAuthModal#userAuthModal #aeAuthPublishHint { font:500 14px/1.5 var(--vt-sans)!important; }
+  html body #userAuthModal#userAuthModal #authSubmit { border-radius:14px!important; background:var(--vt-cta)!important; color:var(--vt-cta-ink)!important; font:700 16px/1.3 var(--vt-sans)!important; }
+  html body #userAuthModal#userAuthModal #authRecoveryResult button:last-child { border-color:var(--vt-cta)!important; background:var(--vt-cta)!important; color:var(--vt-cta-ink)!important; }
+  html body #userAuthModal#userAuthModal :is(.cam-access-recovery summary,.cam-access-recovery-actions button,.cam-access-back) { font-size:14px!important; }
+  html body #userAuthModal#userAuthModal :is(.cam-access-recovery-actions button,.cam-access-back,#authRecoveryResult button) { border-radius:14px!important; }
+
+  /* ---------- La bienvenida y ¿Qué hay en…? ---------- */
+  html body dialog#camIntro {
+    --ci-bg:var(--vt-page)!important; --ci-card:var(--vt-body)!important; --ci-ink:var(--vt-ink)!important; --ci-text:var(--vt-text)!important; --ci-muted:var(--vt-muted)!important;
+    --ci-gold:var(--vt-action)!important; --ci-gold-deep:var(--vt-action)!important; --ci-line:var(--vt-line)!important;
+    --ci-cta:var(--vt-cta)!important; --ci-cta-hover:var(--vt-cta)!important; --ci-cta-ink:var(--vt-cta-ink)!important; --ci-logo:var(--vt-ink)!important;
+  }
+  html body dialog#camIntro .cam-intro-sheet { border-color:var(--vt-line)!important; box-shadow:none!important; }
+  html body dialog#camIntro .cam-intro-kicker { font:600 14px/1.3 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body dialog#camIntro .cam-intro-title { font-weight:700!important; letter-spacing:-.4px!important; }
+  html body dialog#camIntro .cam-intro-text { font:400 16px/1.55 var(--vt-sans)!important; }
+  html body dialog#camIntro .cam-intro-chevron { font:600 18px/1 var(--vt-sans)!important; }
+  html body dialog#camIntro .cam-intro-choice-title { font-weight:700!important; font-size:18px!important; }
+  html body dialog#camIntro .cam-intro-choice-text { font-size:14px!important; }
+  html body dialog#camIntro button.cam-intro-choice { border-color:var(--vt-body)!important; }
+  html body dialog#camIntro button.cam-intro-choice.is-featured { border:1.5px solid var(--vt-action)!important; }
+  html body dialog#camIntro button.cam-intro-choice .cam-intro-ico { border:0!important; background:none!important; }
+  html body dialog#camIntro :is(.cam-intro-choice-arrow,button.cam-intro-choice.is-featured .cam-intro-choice-arrow) { color:var(--vt-action)!important; }
+  html body dialog#camIntro button.cam-intro-primary { border-radius:14px!important; box-shadow:none!important; }
+  html body dialog#camIntro figure.cam-intro-take { border:0!important; border-radius:18px!important; }
+  html body dialog#camIntro .cam-intro-take-tag { font:600 13px/1.3 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body dialog#camIntro figure.cam-intro-take blockquote { font:italic 700 20px/1.35 var(--vt-serif)!important; }
+
+  /* ---------- Las del pie (de día, también papel) ---------- */
+  html body #camFooterDialog#camFooterDialog { --foot-ink:var(--vt-ink)!important; --foot-gold:var(--vt-action)!important; --foot-line:var(--vt-line)!important; }
+  html:not(.dark) body #camFooterDialog#camFooterDialog { color-scheme:light!important; }
+  html body #camFooterDialog#camFooterDialog .cam-foot-tools { background:var(--vt-page)!important; }
+  html body #camFooterDialog#camFooterDialog .cam-foot-tools span { color:var(--vt-muted)!important; font:600 14px/1.4 var(--vt-sans)!important; letter-spacing:0!important; }
+  html body #camFooterDialog#camFooterDialog [data-foot-close] { justify-content:center!important; margin:0 -12px 0 0!important; }
+  html body #camFooterDialog#camFooterDialog #camFootTitle { font:700 26px/1.2 var(--vt-serif)!important; letter-spacing:-.4px!important; }
+  html body #camFooterDialog#camFooterDialog p { color:var(--vt-text)!important; }
+  html body #camFooterDialog#camFooterDialog summary { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:14px!important; font:600 16px/1.4 var(--vt-sans)!important; list-style:none!important; }
+  html body #camFooterDialog#camFooterDialog summary::-webkit-details-marker { display:none!important; }
+  html body #camFooterDialog#camFooterDialog summary::after { content:""!important; flex:none!important; width:8px!important; height:8px!important; margin:0 4px 4px 0!important; border:solid var(--vt-action)!important; border-width:0 2px 2px 0!important; transform:rotate(45deg)!important; }
+  html body #camFooterDialog#camFooterDialog details[open] > summary::after { margin:4px 4px 0 0!important; transform:rotate(225deg)!important; }
+  html body #camFooterDialog#camFooterDialog .cam-foot-contact { border-radius:14px!important; background:var(--vt-cta)!important; color:var(--vt-cta-ink)!important; }
+  html body #camFooter .cam-foot-contact { border-radius:14px!important; background:#fabc55!important; color:#021b43!important; }
+
+  /* ---------- Todas las noticias ---------- */
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog {
+    --na-bg:var(--vt-page)!important; --na-ink:var(--vt-ink)!important; --na-muted:var(--vt-muted)!important; --na-gold:var(--vt-action)!important; --na-line:var(--vt-line)!important;
+    --na-field:var(--vt-paper)!important; --na-empty:var(--vt-body)!important; --na-on:var(--vt-page)!important;
+  }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog .ae-news-archive-head { background:var(--vt-page)!important; }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog #aeNewsArchiveTitle { font-weight:700!important; letter-spacing:-.4px!important; }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog .ae-news-archive-card-title { font-weight:700!important; }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog .ae-news-search-label { font-family:var(--vt-sans)!important; }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog #aeNewsArchiveSearch { height:52px!important; padding:0 20px!important; border-color:var(--vt-field-line)!important; border-radius:26px!important; background:var(--vt-paper)!important; color:var(--vt-paper-ink)!important; }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog #aeNewsArchiveSearch::placeholder { color:var(--vt-paper-muted)!important; }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog .ae-news-archive-chips button { border:2px solid var(--vt-body)!important; background:var(--vt-body)!important; color:var(--vt-muted)!important; font-weight:700!important; }
+  html body #aeNewsArchiveDialog#aeNewsArchiveDialog .ae-news-archive-chips button[aria-pressed="true"] { border-color:#fabc55!important; background:#0f3566!important; color:#f3ebdd!important; }
+
+  /* ---------- El lector de noticias: el logo, y dos letras ---------- */
+  html body #articleModal .cam-chronicle-brand {
+    display:block!important; flex:none!important; width:74px!important; height:38px!important; overflow:hidden!important; border-radius:0!important; font-size:0!important; line-height:0!important; color:transparent!important;
+    background:#f3ebdd!important; -webkit-mask:url("cam-sports-logo-carga.webp?v=20261224-1") left center / contain no-repeat!important; mask:url("cam-sports-logo-carga.webp?v=20261224-1") left center / contain no-repeat!important;
+  }
+  html body #articleModal .cam-chronicle-brand small { display:none!important; }
+  html body #articleModal #modalCategory { font:600 14px/1.3 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #articleModal .cam-chronicle-toolbar-date { color:#c9d3df!important; font:400 14px/1.3 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #articleModal#articleModal { background:rgba(28,26,22,.5)!important; -webkit-backdrop-filter:blur(4px)!important; backdrop-filter:blur(4px)!important; }
+  html.dark body #articleModal#articleModal { background:rgba(3,11,19,.74)!important; }
+  /* En el ordenador, cerrar vive en la barra azul (el botón que ya estaba ahí); antes flotaba encima del titular. */
+  @media (min-width:761px) {
+    html body #articleModal .ae-article-toolbar { min-height:58px!important; padding:7px 14px 7px 28px!important; }
+    html body #articleModal#articleModal:not(.hidden) > button.ae-article-floating-close { display:none!important; }
+    html body #articleModal#articleModal #aeArticleMobileClose {
+      display:grid!important; place-items:center!important; flex:none!important; width:44px!important; min-width:44px!important; height:44px!important; min-height:44px!important; margin:0!important; padding:0!important;
+      border:0!important; border-radius:22px!important; background:none!important; box-shadow:none!important; color:#f3ebdd!important; font-size:18px!important; opacity:1!important; visibility:visible!important; cursor:pointer!important;
+    }
+    html body #articleModal#articleModal #aeArticleMobileClose:hover { color:#fabc55!important; }
+    html body #articleModal#articleModal #aeArticleMobileClose:focus-visible { outline:2px solid #fabc55!important; outline-offset:0!important; }
+    html body #articleModal#articleModal #aeArticleMobileClose > span { display:none!important; }
+  }
+  html body #articleModal > .ae-article-panel { border-radius:22px!important; box-shadow:none!important; }
+  html body #articleModal #modalTitle { font-weight:700!important; font-variant-numeric:lining-nums!important; }
+  html body #articleModal .cam-chronicle-dek { font:400 18px/1.5 var(--vt-sans)!important; }
+  html body #articleModal .ae-article-intro > div:last-child,
+  html body #articleModal .ae-article-intro > div:last-child > :is(span,time) { font-family:var(--vt-sans)!important; font-size:14px!important; line-height:1.4!important; }
+  html body #articleModal #modalBody#modalBody { font-family:var(--vt-sans)!important; font-weight:400!important; }
+  html body #articleModal #modalBody#modalBody :where(p,li,strong,b,em,i:not([class*="fa-"]),a,span,div,td,th,blockquote) { font-family:inherit!important; }
+  html body #articleModal #modalBody#modalBody:not([data-reading-size="large"]):not([data-reading-size="extra"]) { font-size:17px!important; line-height:1.72!important; }
+  html body #articleModal #modalBody#modalBody :is(h1,h2,h3,h4),
+  html body #articleModal #modalBody#modalBody :is(h1,h2,h3,h4) * { font-family:var(--vt-serif)!important; font-weight:700!important; font-variant-numeric:lining-nums!important; }
+  html body #articleModal #modalBody#modalBody > p:first-child::first-letter { font-family:var(--vt-serif)!important; font-weight:700!important; }
+  html body #articleModal :is(.cam-chronicle-aside-kicker,.cam-chronicle-aside-label) { font:600 13px/1.4 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #articleModal .cam-chronicle-aside-link { font:500 14px/1.4 var(--vt-sans)!important; }
+  html body #articleModal .cam-chronicle-aside-signature { font:italic 700 18px/1.3 var(--vt-serif)!important; }
+
+  /* ---------- Prepara tu Pick y Todos los Picks ---------- */
+  html body dialog#cpComposePanel {
+    --cp-dialog-bg:var(--vt-page)!important; --cp-dialog-ink:var(--vt-ink)!important; --cp-dialog-line:var(--vt-line)!important; --cp-dialog-field:var(--vt-body)!important; --cp-dialog-muted:var(--vt-muted)!important; --cp-dialog-action:var(--vt-action)!important;
+    --cp-accent:var(--vt-action)!important; --cp-lead:var(--vt-text)!important; --cp-rule:var(--vt-line)!important;
+  }
+  /* La cabecera, en banda azul con filete dorado en vez de la foto. */
+  html body dialog#cpComposePanel .ae-pick-compose-head { align-items:center!important; min-height:0!important; padding:14px 8px 14px 20px!important; border:0!important; border-bottom:2px solid #fabc55!important; border-radius:0!important; background:#0f3566!important; background-image:none!important; }
+  html body dialog#cpComposePanel .ae-pick-compose-head > div { max-width:none!important; }
+  html body dialog#cpComposePanel .ae-pick-compose-head span { color:#fabc55!important; font:600 14px/1.3 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body dialog#cpComposePanel #cpComposeTitle { margin:3px 0 0!important; color:#f3ebdd!important; font-size:25px!important; line-height:1.2!important; }
+  html body #cpComposePanel#cpComposePanel #cpComposeClose { color:#f3ebdd!important; font:300 30px/1 var(--vt-sans)!important; }
+  html body dialog#cpComposePanel #cpComposeIntro h3 { font-size:21px!important; }
+  html body dialog#cpComposePanel #cpComposeIntro :is(p,strong) { font-family:var(--vt-sans)!important; }
+  html body dialog#cpComposePanel #cpComposeIntro p { font-size:15.5px!important; line-height:1.6!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm button.cp-capture-picker { border-radius:14px!important; background:var(--vt-cta)!important; box-shadow:none!important; color:var(--vt-cta-ink)!important; font:700 16px/1.25 var(--vt-sans)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm :is(.cp-capture-intro,.cp-capture-choice,.cp-capture-help) { color:var(--vt-muted)!important; font-size:14px!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm :is(.cp-capture-status,.cp-capture-cancel) { color:var(--vt-action)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-capture-cancel { border-color:var(--vt-line)!important; border-radius:14px!important; font-size:14px!important; min-height:44px!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-capture[data-state="error"] .cp-capture-status { color:var(--vt-down)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm :is(input:not([type="checkbox"]):not([readonly]),textarea) { border-color:var(--vt-field-line)!important; border-radius:14px!important; background:var(--vt-paper)!important; color:var(--vt-paper-ink)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm :is(input,textarea)::placeholder { color:var(--vt-paper-muted)!important; }
+
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-preview { padding:18px!important; border:0!important; border-radius:22px!important; background:var(--vt-body)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-preview h3, html body #cpComposePanel#cpComposePanel #cpForm .cp-capture-title { font-size:22px!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-ticket-sport { color:var(--vt-action)!important; font:600 14px/1.4 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-ticket-match { color:var(--vt-ink)!important; font:700 21px/1.3 var(--vt-serif)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-change-capture { min-height:44px!important; padding:0!important; border:0!important; background:none!important; color:var(--vt-action)!important; font:600 15px/1.3 var(--vt-sans)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-preview dt { font-size:13px!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .ae-draft-tools button { border:1px solid var(--vt-field-line)!important; border-radius:14px!important; }
+  html.dark body #cpComposePanel#cpComposePanel #cpForm .ae-draft-tools button { border-color:#36527a!important; }
+  /* Los campos son de papel también de noche: que el calendario, el cursor y el autorrelleno sean los de un campo claro. */
+  html body :is(#cpComposePanel#cpComposePanel #cpForm,#userAuthModal#userAuthModal,#aeNewsArchiveDialog#aeNewsArchiveDialog,#aeProfileDialog#aeProfileDialog .cam-username-field) :is(input:not([type="checkbox"]),textarea,select) { color-scheme:light!important; }
+
+  /* ---------- Todos los Picks ---------- */
+  html body #cpArchiveDialog#cpArchiveDialog { padding:14px 24px 26px!important; }
+  html body #cpArchiveDialog#cpArchiveDialog .ae-picks-archive-head { display:flex!important; align-items:center!important; justify-content:space-between!important; min-height:44px!important; margin:0 0 4px!important; padding:0!important; border:0!important; background:var(--vt-page)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveTitle { margin:0!important; font-size:25px!important; line-height:1.25!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveClose { flex:none!important; width:44px!important; min-width:44px!important; height:44px!important; padding:0!important; margin:0 -12px 0 0!important; font:300 30px/1 var(--vt-sans)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog > p { margin:0 0 14px!important; color:var(--vt-muted)!important; font:400 14.5px/1.55 var(--vt-sans)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveStatus:empty { display:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveMore:not([hidden]) { display:block!important; width:100%!important; min-height:48px!important; margin:16px 0 0!important; border:0!important; border-radius:14px!important; background:var(--vt-body)!important; color:var(--vt-action)!important; font:700 15px/1.2 var(--vt-sans)!important; }
+  @media (max-width:760px) { html body #cpArchiveDialog#cpArchiveDialog { padding:10px 16px 22px!important; } }
+
+  /* Cada Pick, con el boleto de Últimos Picks: banda con quién y el momio, lo que apuesta en grande y el papel para votar. */
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed { gap:14px!important; align-items:start!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card { display:flex!important; flex-direction:column!important; gap:0!important; min-height:0!important; height:auto!important; margin:0!important; padding:0!important; overflow:hidden!important; border:0!important; border-radius:22px!important; background:var(--vt-body)!important; background-image:none!important; box-shadow:none!important; color:var(--vt-ink)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card::before, html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card::after { content:none!important; display:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-card-header { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:10px!important; order:1!important; min-height:48px!important; margin:0!important; padding:2px 12px 2px 18px!important; border:0!important; border-bottom:2px solid #fabc55!important; border-radius:0!important; background:#0f3566!important; color:#f3ebdd!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-feed-author { display:inline-flex!important; align-items:center!important; gap:8px!important; flex:0 1 auto!important; min-width:0!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; color:#f3ebdd!important; font:600 14px/18px var(--vt-sans)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-feed-username { min-width:0!important; color:inherit!important; font:inherit!important; overflow-wrap:anywhere!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-feed-meta { display:flex!important; flex-direction:row!important; align-items:center!important; gap:10px!important; flex:none!important; width:auto!important; margin:0!important; padding:0!important; border:0!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-card-sport { margin:0!important; padding:0!important; border:0!important; background:none!important; color:#c9d3df!important; font:500 13.5px/18px var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-card-odds { display:block!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-odds { display:block!important; min-width:0!important; margin:0!important; padding:6px 10px!important; border:0!important; border-radius:10px!important; background:#021b43!important; box-shadow:none!important; color:#fabc55!important; font:700 15px/20px var(--vt-sans)!important; font-variant-numeric:tabular-nums!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-odds * { color:inherit!important; font:inherit!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cam-pick-impact { display:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cam-ticket-content { order:2!important; margin:0!important; padding:16px 18px 0!important; border:0!important; background:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cam-ticket-legs { display:grid!important; gap:0!important; margin:0!important; padding:0!important; border:0!important; list-style:none!important; counter-reset:vt-leg; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-pick-line { display:flex!important; align-items:flex-start!important; gap:10px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; counter-increment:vt-leg; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-pick-line::before, html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-pick-line::after { content:none!important; display:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-pick-line + .cp-pick-line { margin-top:10px!important; padding-top:10px!important; border-top:1px solid var(--vt-line)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cam-ticket-leg-number { display:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card[data-pick-type="combinada"] .cam-ticket-leg-number { display:block!important; flex:none!important; width:14px!important; height:auto!important; margin:0!important; border:0!important; background:none!important; color:var(--vt-action)!important; font:700 17px/26px var(--vt-serif)!important; font-variant-numeric:lining-nums!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card[data-pick-type="combinada"] .cam-ticket-leg-number::before { content:counter(vt-leg)!important; display:inline!important; position:static!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cam-ticket-leg-number::after { content:none!important; display:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-pick-line-body { display:flex!important; flex-direction:column!important; gap:3px!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-pick-line-choice { order:1!important; margin:0!important; padding:0!important; color:var(--vt-ink)!important; font:700 20px/26px var(--vt-serif)!important; font-variant-numeric:lining-nums!important; letter-spacing:-.2px!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card[data-pick-type="combinada"] .cp-pick-line-choice { font-size:17px!important; line-height:24px!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card :is(.cp-pick-line-market,.cp-pick-line-event) { order:2!important; margin:0!important; padding:0!important; color:var(--vt-muted)!important; font:400 14px/19px var(--vt-sans)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-card-title { order:3!important; margin:10px 18px 0!important; padding:0!important; color:var(--vt-ink)!important; font:italic 600 15px/1.4 var(--vt-serif)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-card-title > span { color:inherit!important; font:inherit!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cam-ticket-analysis { order:4!important; margin:4px 18px 8px!important; padding:0!important; border:0!important; background:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cam-ticket-analysis > summary { display:inline-flex!important; align-items:center!important; gap:9px!important; min-height:44px!important; padding:0!important; color:var(--vt-action)!important; font:600 14px/18px var(--vt-sans)!important; list-style:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cam-ticket-analysis > summary::-webkit-details-marker { display:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cam-ticket-analysis > summary::before { content:none!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cam-ticket-analysis > summary::after { content:""!important; width:7px!important; height:7px!important; margin:-4px 0 0!important; border:solid currentColor!important; border-width:0 2px 2px 0!important; transform:rotate(45deg)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-explanation { margin:0 0 8px!important; padding:0!important; color:var(--vt-text)!important; font:400 15px/1.55 var(--vt-sans)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-actions { order:5!important; display:flex!important; flex-wrap:nowrap!important; align-items:center!important; gap:8px!important; margin:auto 0 0!important; padding:10px 14px!important; border:0!important; border-top:1px solid var(--vt-line)!important; border-radius:0!important; background:var(--vt-paper)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-actions button { display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:6px!important; min-width:44px!important; min-height:44px!important; margin:0!important; padding:0 12px!important; border:0!important; border-radius:12px!important; background:none!important; box-shadow:none!important; color:var(--vt-paper-ink)!important; font:600 14px/18px var(--vt-sans)!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-actions :is(.cp-upvote,.cp-downvote) { background:#eadfca!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-actions :is(.cp-upvote,.cp-downvote)[aria-pressed="true"] { background:#0f3566!important; color:#f3ebdd!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card > .cp-actions .cp-replies-button { margin-left:auto!important; }
+  html body #cpArchiveDialog#cpArchiveDialog #cpArchiveFeed > .cp-card .cp-result-badge { margin:0!important; padding:0!important; border:0!important; background:none!important; color:#fabc55!important; font:700 13.5px/18px var(--vt-sans)!important; }
+
+  /* ---------- Compartir ---------- */
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) {
+    --share-bg:var(--vt-page)!important; --share-ink:var(--vt-ink)!important; --share-muted:var(--vt-muted)!important; --share-line:var(--vt-line)!important; --share-action:var(--vt-action)!important;
+  }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) h2 { font-size:24px!important; line-height:1.25!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) .cam-pick-share-heading { align-items:center!important; background:var(--vt-page)!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) button.cam-pick-share-close { min-height:44px!important; margin:0 -8px 0 0!important; padding:0 8px!important; border:0!important; background:none!important; color:var(--vt-action)!important; font:600 15px/1.2 var(--vt-sans)!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) :is(.cam-pick-share-intro,.cam-pick-share-hint,.cam-pick-share-status,.cam-take-share-caption) { color:var(--vt-muted)!important; font-size:14.5px!important; line-height:1.5!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) :is(.cam-take-share-destinations-title,.cam-standings-share-label,.cam-take-share-field) { color:var(--vt-ink)!important; font-weight:600!important; font-size:14px!important; line-height:1.4!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) button:is(.cam-take-share-destination,.cam-standings-share-view) { border:2px solid var(--vt-body)!important; border-radius:14px!important; background:var(--vt-body)!important; box-shadow:none!important; color:var(--vt-ink)!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) button:is(.cam-take-share-destination,.cam-standings-share-view) small { color:var(--vt-muted)!important; font-size:13px!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) button:is(.cam-take-share-destination,.cam-standings-share-view)[aria-pressed="true"] { border-color:#fabc55!important; background:#0f3566!important; color:#f3ebdd!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) button:is(.cam-take-share-destination,.cam-standings-share-view)[aria-pressed="true"] small { color:#c9d3df!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) :is(select,textarea) { border-color:var(--vt-field-line)!important; border-radius:14px!important; background:var(--vt-paper)!important; color:var(--vt-paper-ink)!important; }
+  /* La imagen que se comparte no cambia; solo la ventana. El botón que manda y los demás, como en toda la web. */
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) :is(button,a):is(.cam-take-share-primary,.cam-picks-share-primary) { border:0!important; border-radius:14px!important; background:var(--vt-cta)!important; color:var(--vt-cta-ink)!important; font:700 16px/1.2 var(--vt-sans)!important; }
+  html body :is(#camPickShareDialog,#camStandingsShareDialog) :is(.cam-pick-share-utilities,.cam-pick-share-networks) :is(button,a):not(.cam-take-share-primary):not(.cam-picks-share-primary) { border:1px solid var(--vt-line)!important; border-radius:14px!important; background:none!important; color:var(--vt-ink)!important; font:600 15px/1.25 var(--vt-sans)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-footer button[type="submit"]:not(:disabled) { border:0!important; border-radius:14px!important; background:var(--vt-cta)!important; color:var(--vt-cta-ink)!important; font:700 16px/1.2 var(--vt-sans)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-compose-footer button[type="submit"]:disabled { border:0!important; border-radius:14px!important; background:var(--vt-line)!important; color:var(--vt-muted)!important; }
+  html body #cpComposePanel#cpComposePanel #cpForm .cp-capture-shot { border-color:var(--vt-line)!important; background:var(--vt-body)!important; }
+
+  /* ---------- La receta del Chef ---------- */
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog {
+    --chef-paper:var(--vt-page)!important; --chef-ticket:var(--vt-body)!important; --chef-ink:var(--vt-ink)!important; --chef-muted:var(--vt-muted)!important; --chef-gold:var(--vt-action)!important; --chef-line:var(--vt-line)!important; --chef-rule:var(--vt-line)!important; --chef-cyan:#fabc55!important;
+    border:1px solid var(--vt-line)!important; border-radius:22px!important; background:var(--vt-page)!important; background-image:none!important; box-shadow:none!important; color:var(--vt-text)!important;
+  }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog::backdrop { background:rgba(28,26,22,.5)!important; -webkit-backdrop-filter:blur(4px)!important; backdrop-filter:blur(4px)!important; }
+  html.dark body dialog#cpDialog#cpDialog.ae-cp-detail-dialog::backdrop { background:rgba(3,11,19,.74)!important; }
+  html body dialog#cpDialog#cpDialog .ae-cp-detail-loading { color:var(--vt-muted)!important; font:400 15px/1.5 var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-hero { padding:12px 60px 8px 20px!important; border:0!important; background:none!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-hero-title { display:flex!important; align-items:center!important; min-height:44px!important; color:var(--vt-ink)!important; font:700 25px/1.2 var(--vt-serif)!important; letter-spacing:-.4px!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-close { top:12px!important; right:10px!important; width:44px!important; height:44px!important; border:0!important; border-radius:22px!important; background:none!important; box-shadow:none!important; color:var(--vt-ink)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-content { padding:6px 16px 24px!important; border:0!important; background:none!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-recipe-card { overflow:hidden!important; border:0!important; border-radius:22px!important; background:var(--vt-body)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-card-header { min-height:54px!important; padding:7px 18px!important; border-bottom:2px solid #fabc55!important; border-radius:0!important; background:#0f3566!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-detail-author { color:#f3ebdd!important; font-size:14px!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-selection-count { color:#c9d3df!important; font-size:13px!important; line-height:16px!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-card-sport { padding:0!important; border:0!important; color:#f3ebdd!important; font:500 13.5px/18px var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-result-badge { color:#fabc55!important; font:700 13.5px/18px var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-slip { margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-card-title { width:auto!important; max-width:none!important; margin:18px 18px 8px!important; font:italic 700 20px/1.35 var(--vt-serif)!important; white-space:normal!important; text-wrap:pretty!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-card-title * { white-space:normal!important; font:inherit!important; color:inherit!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-ticket-content { margin:0 18px!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-ticket-legs { padding:0!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 :is(.cam-chef-event,.cp-pick-line-market,.cp-pick-line-event) { font:400 14px/1.45 var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-pick-line-choice { font:700 20px/1.3 var(--vt-serif)!important; font-variant-numeric:lining-nums!important; letter-spacing:-.2px!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 [data-pick-type=combinada] .cp-pick-line-choice { font-size:18px!important; line-height:1.35!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 [data-pick-type=combinada] .cp-pick-line-market { font-size:14px!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 [data-pick-type=combinada] .cam-ticket-leg-number { width:auto!important; min-width:14px!important; height:auto!important; margin:0!important; border:0!important; font:700 17px/26px var(--vt-serif)!important; font-variant-numeric:lining-nums!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 [data-pick-type=combinada] .cp-pick-line { border-radius:0!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-odds { padding:6px 10px!important; border:0!important; border-radius:10px!important; background:#0f3566!important; color:#fabc55!important; font:700 16px/20px var(--vt-sans)!important; letter-spacing:0!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-total { margin:0!important; border-top:1px solid var(--vt-line)!important; border-radius:0!important; font:600 15px/1.4 var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-analysis { margin:4px 18px 18px!important; padding:14px 0 0!important; border:0!important; border-top:1px solid var(--vt-line)!important; border-radius:0!important; background:none!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-analysis-label { font:600 14px/1.4 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-explanation { color:var(--vt-text)!important; font:400 15.5px/1.6 var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions { padding:10px 14px!important; border-top-color:var(--vt-line)!important; background:var(--vt-paper)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions button { min-width:44px!important; min-height:44px!important; padding:0 12px!important; border:0!important; border-radius:12px!important; color:var(--vt-paper-ink)!important; font:600 14px/18px var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions :is(.cp-upvote,.cp-downvote) { background:#eadfca!important; color:var(--vt-paper-ink)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions :is(.cp-upvote,.cp-downvote)[aria-pressed="true"] { background:#0f3566!important; color:#f3ebdd!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions .cam-pick-share-button { font:600 14px/18px var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-detail-replies-heading { font:700 21px/1.35 var(--vt-serif)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-comment-count { width:auto!important; min-width:0!important; height:auto!important; border:0!important; color:var(--vt-muted)!important; font:500 15px/1.4 var(--vt-sans)!important; }
+  html body dialog#cpDialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-login-to-reply { border-color:var(--vt-paper)!important; border-radius:26px!important; min-height:52px!important; padding:0 20px!important; background:var(--vt-paper)!important; color:var(--vt-paper-muted)!important; font:400 15px/1.4 var(--vt-sans)!important; }
+
+  /* ---------- El perfil: cabecera, Resumen y Editar perfil ---------- */
+  html body #aeProfileDialog#aeProfileDialog {
+    --rs-card:var(--vt-body)!important; --rs-soft:var(--vt-page)!important; --rs-ink:var(--vt-ink)!important; --rs-text:var(--vt-text)!important; --rs-muted:var(--vt-muted)!important; --rs-line:var(--vt-line)!important; --rs-line-strong:var(--vt-field-line)!important;
+    --rs-gold:var(--vt-action)!important; --rs-accent:var(--vt-action)!important; --rs-accent-soft:rgba(15,53,102,.08)!important; --rs-won:var(--vt-up)!important; --rs-lost:var(--vt-down)!important; --rs-tab-bg:var(--vt-page)!important; --ae-profile-line:var(--vt-line)!important;
+    --fj-tint:color-mix(in srgb,var(--league-metal,#c4ad7c) 20%,#fffbf4)!important; --fj-chip:transparent!important; --fj-off:#8b98a5!important;
+    --fj-mission:var(--vt-paper)!important; --fj-mission-ink:#021b43!important; --fj-mission-off:#d9cbae!important;
+    border-color:var(--vt-line)!important; background:var(--vt-page)!important; background-image:none!important; box-shadow:none!important;
+  }
+  html.dark body #aeProfileDialog#aeProfileDialog { --rs-line-strong:#36527a!important; --rs-accent-soft:rgba(250,188,85,.1)!important; --fj-tint:color-mix(in srgb,var(--league-metal,#6d83a1) 7%,#0f3566)!important; --fj-off:#6d83a1!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-head::before, html body #aeProfileDialog#aeProfileDialog .cam-profile-head::after { background-image:none!important; background:none!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-head :is(p,span,strong,h2) { text-shadow:none!important; }
+  html.dark body #aeProfileDialog#aeProfileDialog .cam-profile-head { --rs-line:rgba(243,235,221,.2)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-names #aeProfileTitle { font-weight:700!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-names #aeProfileUsername { font-size:14px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-figure > span { font-size:13px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-title { font-weight:700!important; font-size:22px!important; letter-spacing:-.3px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-modes { border:0!important; border-radius:22px!important; padding:4px 18px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-mode-detail { font-size:14px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-mission { border-radius:22px!important; padding:17px 16px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-mission-bar > .is-done { background:#fabc55!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-mission-name { font-weight:700!important; font-size:20px!important; letter-spacing:-.3px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-mission-go { border-radius:14px!important; background:#0f3566!important; color:#f3ebdd!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-medal.is-earned .cam-fj-medal-disc { background:#fabc55!important; box-shadow:inset 0 0 0 4px #fabc55,inset 0 0 0 5.5px #b07a1f!important; color:#021b43!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-fj-medal-name { font-size:13px!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-footer-actions .cam-profile-action { border:1px solid var(--vt-field-line)!important; border-radius:14px!important; background:none!important; box-shadow:none!important; color:var(--vt-ink)!important; font:600 15px/1.25 var(--vt-sans)!important; }
+  html.dark body #aeProfileDialog#aeProfileDialog .cam-profile-footer-actions .cam-profile-action { border-color:#36527a!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-edit-head { background:var(--vt-page)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-edit-head h2 { color:var(--vt-ink)!important; font:700 20px/1.2 var(--vt-serif)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-edit-back { color:var(--vt-action)!important; font:600 15px/1.2 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog :is(.cam-profile-edit-avatar p,.cam-username-check,.cam-username-hint) { font:400 14px/1.5 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog :is(.cam-profile-edit-avatar p,.cam-username-hint) { color:var(--vt-muted)!important; }
+  html body #aeProfileDialog#aeProfileDialog :is(.cam-username-form > label,.cam-profile-account h3) { color:var(--vt-ink)!important; font:600 14px/1.4 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-username-field { border:1px solid var(--vt-field-line)!important; border-radius:14px!important; background:var(--vt-paper)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-username-field:focus-within { border-color:var(--vt-action)!important; box-shadow:0 0 0 2px var(--vt-action)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-username-field > span { color:var(--vt-paper-muted)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-username-field input { background:none!important; color:var(--vt-paper-ink)!important; -webkit-text-fill-color:var(--vt-paper-ink)!important; font:600 17px/1.2 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-primary { border:0!important; border-radius:14px!important; background:var(--vt-cta)!important; box-shadow:none!important; color:var(--vt-cta-ink)!important; font:700 16px/1.25 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-secondary { border:1px solid var(--vt-field-line)!important; border-radius:14px!important; background:none!important; color:var(--vt-ink)!important; font:600 15px/1.25 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-username-confirm { border:0!important; border-radius:18px!important; background:var(--vt-body)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-username-confirm > p { color:var(--vt-ink)!important; font:700 19px/1.3 var(--vt-serif)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-username-confirm ul { color:var(--vt-text)!important; font:400 14px/1.5 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-row { border:0!important; border-radius:18px!important; background:var(--vt-body)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-row strong { font:600 16px/1.35 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-row:not(.is-danger) strong { color:var(--vt-ink)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-row.is-danger strong { color:var(--vt-down)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-row span { color:var(--vt-muted)!important; font:400 14px/1.45 var(--vt-sans)!important; }
+  html body #aeProfileDialog#aeProfileDialog .cam-profile-row::after { color:var(--vt-action)!important; }
+
+  /* Restos de la letra vieja: los contadores de las noticias de Inicio en el teléfono y los avisos del perfil. */
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-news-interaction { font:500 13px/1 Inter,system-ui,sans-serif!important; }
+  html body #aeProfileDialog :is(.cam-ov-status,.cam-league-status,button.cam-league-link,#aeProfileStatus) { font-family:Inter,system-ui,sans-serif!important; }
+
+  /* Para quien navega con teclado: el atajo «Ir al contenido». */
+  html body .ae-skip-link { font-family:Inter,system-ui,sans-serif!important; }
+}

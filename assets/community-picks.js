@@ -1639,7 +1639,7 @@ async function loadArchive(){
  if(r.error){target.replaceChildren(el('p','No se pudo cargar el historial. '+message(r.error)));more.hidden=true;return;}
  const records=r.data||[];
  target.replaceChildren(...records.map(p=>card(p,true)));
- status.textContent=records.length?'Picks publicados, incluso vencidos y con resultado verificado.':'Todavía no hay Picks disponibles.';
+ status.textContent=records.length?'':'Todavía no hay Picks.';
  more.hidden=records.length<archiveLimit;
  }finally{finishEntrance?.();}
 }

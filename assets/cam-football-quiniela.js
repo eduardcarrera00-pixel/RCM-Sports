@@ -324,7 +324,7 @@
     // los días de partido quedan pegados al partido destacado de La semana (cam-liguilla.css).
     root.classList.toggle('cam-football-sin-banner',['champions','laliga','premier'].includes(competition));
     const nav=$('camFootballNav');if(!nav)return;
-    const history=button('Ver mis jornadas ›',()=>window.camOpenQuinielaHistory?.('football'),'cam-nfl-action cam-nfl-action-secondary');
+    const history=button('Ver mis jornadas',()=>window.camOpenQuinielaHistory?.('football'),'cam-nfl-action cam-nfl-action-secondary');
     // 13 nov 2026: «Ver mis jornadas» cierra La semana, debajo del marcador (#camFootballWeekActions).
     // Con la quiniela regular de Liga MX en pausa no hay jornadas que ver: se oculta, como antes.
     const below=$('camFootballHistory');

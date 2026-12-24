@@ -9,6 +9,16 @@
    Solo existe con body[data-cam-desk] (cam-escritorio.js). Va la última del paquete. */
 @layer cam-display-clarity {
 @media (min-width:761px) {
+  /* ---------- Atajos de la izquierda: planos, como las fichas de Takes ---------- */
+  html body[data-cam-desk] #mainContent #camDeskRail .cam-desk-rail-toggle { color:var(--ag-muted,#b9c6d6)!important; }
+  html body[data-cam-desk] #mainContent #camDeskRail .cam-hj-shortcut {
+    gap:9px!important; min-height:54px!important; padding:8px 10px!important; border:0!important; border-radius:14px!important; background:var(--ag-body)!important; box-shadow:none!important;
+    color:var(--ag-body-ink)!important; font:600 13.5px/1.25 Inter,system-ui,sans-serif!important;
+  }
+  html body[data-cam-desk] #mainContent #camDeskRail .cam-hj-shortcut:hover { background:var(--ag-band)!important; color:var(--ag-band-ink)!important; }
+  html body[data-cam-desk] #mainContent #camDeskRail .cam-hj-icon { width:26px!important; height:26px!important; background:none!important; color:var(--ag-action)!important; }
+  html body[data-cam-desk] #mainContent #camDeskRail .cam-hj-shortcut:hover .cam-hj-icon { color:var(--ag-gold)!important; }
+
   /* ---------- Pestañas: los colores de la barra del teléfono ---------- */
   html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) {
     height:54px!important; min-height:54px!important; margin-bottom:28px!important; gap:4px!important;
