@@ -35,15 +35,16 @@
   const teamOf = id => catalog().find(t => t.id === id) || null;
   const full = id => teamOf(id)?.name || id;
   const nick = id => full(id).trim().split(/\s+/).pop();
-  // El escudo no se anuncia: el nombre siempre va al lado. Si no carga, las siglas.
-  function crest(id, cls) {
-    const box = el('span', cls || 'cam-po-crest'), logo = teamOf(id)?.logo;
+  // El escudo no se anuncia: el nombre siempre va al lado. Si no carga, las siglas. Sobre azul o teja también de día
+  // (la tarjeta, un fallo) va el de fondo oscuro: el azul marino de Giants o Patriots se perdería.
+  function crest(id, onDark) {
+    const box = el('span', 'cam-po-crest'), logo = teamOf(id)?.logo, night = onDark && window.camEscudos?.nightOf(logo || '') || '';
     box.append(el('span', 'cam-po-crest-text', id, { 'aria-hidden': 'true' }));
     if (/^https:\/\//.test(logo || '')) {
       const img = el('img', null, null, { alt: '', decoding: 'async', width: 64, height: 64 });
       img.addEventListener('load', () => box.classList.add('is-loaded'));
-      img.addEventListener('error', () => img.remove());
-      img.src = logo;
+      img.addEventListener('error', () => { if (night && img.getAttribute('src') === night) img.src = logo; else img.remove(); });
+      img.src = night || logo;
       box.append(img);
     }
     return box;
@@ -181,7 +182,7 @@
     const n = el(open ? 'button' : 'span', cls, null, { 'data-team': id, 'data-stage': o.stage });
     const name = el('span', 'cam-po-name' + (nick(id).length > 8 ? ' is-long' : ''));
     name.append(el('span', 'cam-po-abbr', id, { 'aria-hidden': 'true' }), el('span', 'cam-po-nick', nick(id), { 'aria-hidden': 'true' }));
-    n.append(el('span', 'cam-po-seed', seedOf(id), { 'aria-hidden': 'true' }), crest(id), name);
+    n.append(el('span', 'cam-po-seed', seedOf(id), { 'aria-hidden': 'true' }), crest(id, result === 'miss'), name);
     const score = o.mode === 'real' ? scoreOf(o.game, id) : null;
     if (score != null) n.append(el('span', 'cam-po-score', score, { 'aria-hidden': 'true' }));
     else if (on && result !== 'live') n.append(drawing('cam-po-mark', result === 'miss' ? CROSS : CHECK));
@@ -500,7 +501,7 @@
     const text = words(), end = champion(), champ = isOpen() ? draft.sb : end ? end.winner_id : saved().sb;
     const b = button('cam-po-card', null, goBracket, { 'data-where': where });
     const art = el('span', 'cam-po-art', null, { 'aria-hidden': 'true' });
-    const side = conf => { const n = el('span', 'cam-po-seven'); for (const s of seeds(conf)) { const c = crest(s.team_id); if (gone(s.team_id)) c.classList.add('is-gone'); n.append(c); } return n; };
+    const side = conf => { const n = el('span', 'cam-po-seven'); for (const s of seeds(conf)) { const c = crest(s.team_id, true); if (gone(s.team_id)) c.classList.add('is-gone'); n.append(c); } return n; };
     art.append(side('AFC'), trophy(champ, 'is-small'), side('NFC'));
     const foot = el('span', 'cam-po-card-foot'), copy = el('span', 'cam-po-card-copy');
     copy.append(el('strong', null, text.title), el('span', null, text.note));
