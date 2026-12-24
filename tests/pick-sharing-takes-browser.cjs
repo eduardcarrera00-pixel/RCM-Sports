@@ -73,7 +73,7 @@ const server=http.createServer((req,res)=>{
  const photo=await png();assert.deepEqual([...photo.subarray(0,3)],[0xff,0xd8,0xff],'The camera-roll photo is a JPEG, not a PNG');
  assert.equal(await preview.evaluate(img=>img.naturalWidth+'x'+img.naturalHeight),'1080x1440','iPhone photo proportions (3:4)');
  assert.ok(await page.evaluate(()=>draws.filter(t=>t.font.includes('Playfair')&&t.text!=='“').every(t=>t.y>=180&&t.y<=1260)),'The title stays inside the square thumbnail of the Photos grid');
- assert.equal(await preview.evaluate(img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height).data;for(const [px,py] of [[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1],[540,0],[0,720]]){const p=(py*c.width+px)*4;if(Math.abs(d[p]-11)>4||Math.abs(d[p+1]-34)>4||Math.abs(d[p+2]-51)>4)return false;}return true;}),true,'The photo keeps the CAM night blue to the edges');
+ assert.equal(await preview.evaluate(img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const d=x.getImageData(0,0,c.width,c.height).data;for(const [px,py] of [[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1],[540,0],[0,720]]){const p=(py*c.width+px)*4;if(Math.abs(d[p]-2)>4||Math.abs(d[p+1]-27)>4||Math.abs(d[p+2]-67)>4)return false;}return true;}),true,'The photo keeps the CAM night blue to the edges');
  assert.equal(await page.locator('.cam-pick-share-download').isVisible(),false,'Foto offers no PNG download');
  assert.match(await page.locator('.cam-pick-share-hint').innerText(),/Guardar imagen/,'The hint names the share-sheet action that saves to the camera roll');
  await page.getByRole('button',{name:'Guardar en Fotos',exact:true}).click();
@@ -91,7 +91,7 @@ const server=http.createServer((req,res)=>{
   await select(0,mode);await page.evaluate(()=>draws=[]);await choose(size);await checkBounds(size);
   assert.deepEqual(await pressed(),[size]);
   const data=await png();assert.equal(data.readUInt32BE(16),size==='card'?1200:1080);assert.equal(data.readUInt32BE(20),size==='card'?675:heights[size]);
-  const edges=await preview.evaluate(img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const rgba=x.getImageData(0,0,c.width,c.height).data;let valid=true;for(let p=0;p<rgba.length;p+=4){const pixel=p/4,px=pixel%c.width,py=Math.floor(pixel/c.width);if(px===0||px===c.width-1||py===0||py===c.height-1){if(rgba[p]!==11||rgba[p+1]!==34||rgba[p+2]!==51||rgba[p+3]!==255)valid=false;}}return valid;});
+  const edges=await preview.evaluate(img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const rgba=x.getImageData(0,0,c.width,c.height).data;let valid=true;for(let p=0;p<rgba.length;p+=4){const pixel=p/4,px=pixel%c.width,py=Math.floor(pixel/c.width);if(px===0||px===c.width-1||py===0||py===c.height-1){if(rgba[p]!==2||rgba[p+1]!==27||rgba[p+2]!==67||rgba[p+3]!==255)valid=false;}}return valid;});
   assert.equal(edges,true,'Every export edge is opaque CAM night blue, with no white band or transparent corners');
   fs.writeFileSync(path.join(qa,'take-'+mode+'-'+size+'.png'),data);
   if(mode==='title'&&size==='story')fs.writeFileSync(path.join(qa,'take-story.png'),data);

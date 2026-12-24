@@ -249,7 +249,7 @@ def check_share(page, label):
         for (const [x,y,w,h] of rects) {
           const d = ctx.getImageData(x,y,w,h).data;
           for (let i = 0; i < d.length; i += 4 * 97) {
-            if (Math.abs(d[i]-11) > 6 || Math.abs(d[i+1]-34) > 6 || Math.abs(d[i+2]-51) > 6) { out.push(size + ' ' + [x,y,w,h].join(',')); break; }
+            if (Math.abs(d[i]-2) > 6 || Math.abs(d[i+1]-27) > 6 || Math.abs(d[i+2]-67) > 6) { out.push(size + ' ' + [x,y,w,h].join(',')); break; }
           }
         }
       }
