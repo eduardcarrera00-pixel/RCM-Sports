@@ -264,23 +264,36 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
   «Otra versión» o «Dejar el mío»; después, «Deshacer». Usa Claude si está, si no los modelos
   (gratis). No cambia lo que se piensa ni inventa datos; en X conserva `{enlace}`.
 
-## Iconos de las portadas (21 dic)
-- **Los dibuja la página** (`assets/cam-redaccion-iconos.js`): 18 dibujos (trofeo, corona, laurel,
-  podio, escalones que bajan o suben, calendario, maleta, venda, silbato…) con el balón de
-  cada deporte, en `#021B43` y `#FABC55`. No gastan cupo y salen siempre igual de bien.
-- **La idea** (`idea(pkg)`) sale del título, luego de la escena del modelo y de la entradilla.
-  Lo que baja manda: a una nota del descenso no le puede salir una flecha hacia arriba.
+## Portadas que salen del título (24 dic)
+Pedido de Eduard: «que se note que son de nosotros», «que el título más o menos cree la imagen,
+con el contexto de todo», «que no sea tan genérico». Sustituyen a los iconos del 21 dic.
+- **`assets/cam-redaccion-portadas.js`** dibuja una escena del mundo de CAM Sports: guerreros con el
+  nombre del equipo, jugador o posición en el escudo, templos, ánforas (los trofeos), columnas y
+  barcos, con el balón de su deporte. Todo plano: `#021B43`, `#123A73`, `#FABC55` y `#F3EBDD`; sin
+  degradados, brillos ni sombras, y sin escudos ni colores de los equipos.
+- **17 escenas** (`SCENES`, cuadro de 1000 × 760): trono, campeon (un ánfora por título), caida,
+  ascenso, balanza, duelo, viaje, herida, juicio, record, estadio, oraculo, cuesta, despedida,
+  dinero, calendario y anfora (cuando el título no da una idea clara).
+- **`leer(pkg, equipos)`** decide la escena por el título (`RULES`: palabras y peso; si empatan,
+  la que sale antes), y saca el protagonista, los otros, la cifra, el premio y la palabra clave. La
+  entradilla y la nota completan. Un equipo no es rival de sí mismo («Chicago» y «Bears»).
+- **`portada`** en el paquete de la función: escena, héroe y otros que propone el modelo. Solo
+  cuenta si el título no es claro, y sus nombres tienen que estar en la nota.
+- **Cambia sola** al cambiar el título. «Otro dibujo» pasa por las que van con él, «Quitarlo» deja
+  el título solo, y «Cambiar los nombres del dibujo» corrige lo que se leyó mal.
+- **Carrusel**: frontón con el logo arriba y greca abajo en todas; en las ideas desfilan los
+  guerreros, uno más por foto; en el cierre, el escudo dice «Tú». La foto propia va dentro del templo.
+- **Dos fotos 16:9 por nota**: `nota.jpg` (la escena sola, para la web) y `compartir.jpg` (con logo y
+  título, para X y para el enlace). `shareImage()` en `cam-article-seo.js` pone la segunda en
+  `og:image` cuando la nota lleva la primera. Las notas anteriores (`web.jpg`) no cambian. En el
+  partido, `compartir.jpg` es el resultado. El ranking sigue con una sola, que ya lleva el logo.
+- **Notas publicadas desde el chat**: `python3 scripts/fotos-nota.py nota.json assets/notas/<nombre>`
+  saca las mismas fotos.
 - **El deporte lo dice el texto**: `readSport` puntúa las palabras y corrige al modelo cuando no
-  hay dudas (deporte, sección y balón). Cambiar «Deporte» o «Sección» vuelve a dibujarlo; al
-  volver y preparar otra nota no se queda el icono anterior.
-- **La IA es el último de «Otro icono»** (FLUX.2 [klein] 4B, un ejemplo de estilo por deporte en
-  `assets/redaccion-base/`, ≈115 neuronas). Probado de verdad el 21 dic: puso un balón de
-  americano al United, una flecha al revés y las letras «AMERICAN FOOBAL». `normalizeIcon` lo
-  pasa a los dos colores, lo centra al 78 % y lo descarta si está cortado, vacío o hecho de
-  trazos finos; entonces va uno de la página y se avisa.
-- Portada del carrusel: logo, icono grande y titular; cierre con el icono; web/X: el icono
-  centrado. Los rankings no llevan icono.
-- Para añadir un dibujo: una función en `DRAW` (cuadro de 1000 × 1000) y su nombre en `FAMILY`.
+  hay dudas (deporte, sección y balón).
+- La función conserva la acción `ilustrar` (FLUX), que la página ya no usa.
+- Para añadir una escena: una función en `SCENES`, sus palabras en `RULES`, sus vecinas en `NEAR` y su
+  línea en `SCENES_COVER` de la función.
 - **Cifras en letras**: `inventos` también quita las que no dijo el admin («siete partidos»).
 
 ## Redactar como nota o dejarla como se escribió (12 dic)
@@ -326,24 +339,10 @@ Pedido de Eduard: «¿podemos darle un prompt o algo para que siga cierto tipo d
   renueva a las 7 p. m. de Toronto): hacerlas pocas y de noche. El 13 dic las pruebas de la
   mañana agotaron el cupo del día.
 
-## Ilustración al óleo (12 dic)
-- Con Cloudflare conectado, al llegar a la vista previa se pinta sola la ilustración
-  **tomando como base las pinturas de CAM Sports** (pedido de Eduard, 12 dic: «que las
-  fotos que hay sean la base»): FLUX.2 [klein] 4B con referencias de
-  `assets/redaccion-base/` (≤512 px: `terraza-noche`, `arco-noche`, `arco-balones`;
-  `terraza-dia` queda lista para un modo de día). Se pinta una ancha 1536×864 y una alta
-  1024×1536 (≈335 neuronas) con la misma terraza de arcos y balaustrada, y entre los
-  arcos la escena de la nota. Si FLUX.2 falla, respaldo con FLUX.1 schnell sin base.
-- Escena: la propone quien escribe (`escena`, en inglés: lo que se ve desde la terraza)
-  o una genérica por deporte. Sin texto, logos, colores de equipos ni personas
-  reconocibles (siluetas lejanas de espaldas).
-- Va de fondo en la portada y el cierre del carrusel (con velo azul) y como foto de la nota
-  (limpia; en rankings con velo, título y podio). La foto propia del admin tiene prioridad.
-- «Otra ilustración», «Quitarla/Ponerla». La función no guarda nada: devuelve base64.
-
 ## Fotos (`assets/cam-redaccion-slides.js`)
-Plantillas fijas: azul noche con montañas, crema y dorado, Playfair Display y Libre
-Baskerville. Sin colores de equipos (regla del 3 dic).
+Plantillas fijas: azul noche, crema y dorado, Playfair Display y Libre Baskerville. Sin
+colores de equipos (regla del 3 dic). Las de noticia y opinión las dibuja
+`cam-redaccion-portadas.js`.
 - Power Rankings (6): portada con podio · n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
 - Noticia / Opinión (4–8): portada (con la foto, si hay) · una idea por foto · cierre.
 - **Sin límite de texto (14 dic)**: Eduard: «que no haya límite de texto o caracteres».
