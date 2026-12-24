@@ -97,6 +97,8 @@ async function syncWeek(season: number, week: number, catalog: Set<string>) {
     const pair = event.competitions?.[0]?.competitors || [];
     const home = pair.find((t: any) => t.homeAway === "home");
     const away = pair.find((t: any) => t.homeAway === "away");
+    // En playoffs ESPN publica la ronda siguiente sin equipos («TBD @ TBD»): se espera, no es un error.
+    if (seasonType===3 && [home,away].some(t=>!t?.team?.abbreviation||t.team.abbreviation==="TBD")) continue;
     const h = teamsFix[home?.team?.abbreviation] || home?.team?.abbreviation;
     const a = teamsFix[away?.team?.abbreviation] || away?.team?.abbreviation;
     if (!/^[0-9]{6,16}$/.test(String(event.id)) || !catalog.has(h) || !catalog.has(a) || h === a ||
@@ -148,7 +150,8 @@ async function readNflverse(): Promise<NflRow[]> {
   const result: NflRow[]=[];
   for (const line of lines) {
     const values=line.split(",");
-    if (values[columns.indexOf("game_type")]!=="REG") continue;
+    // REG y las cuatro rondas de playoffs (semanas 19 a 22, como aquí).
+    if (!["REG","WC","DIV","CON","SB"].includes(values[columns.indexOf("game_type")])) continue;
     const year=Number(values[columns.indexOf("season")]);
     if (year!==current && year!==current-1 && year!==current+1) continue;
     const game: NflRow={};
@@ -228,6 +231,38 @@ async function syncNflverseWeek(season:number,week:number,catalog:Set<string>,ro
   }
   return {season,week,games:events.length,updated,frozen,source:"nflverse"};
 }
+// En playoffs los partidos vienen de ESPN y las cuotas, de nflverse: sin esto la quiniela no se abría.
+async function freezePlayoffOdds(weeks:{season:number,week:number}[],rows:NflRow[]|null) {
+  let frozen=0;
+  for(const {season,week} of weeks) {
+    if(week<19||!rows)continue;
+    const games=await db.from("cam_nfl_games").select("id,home_id,away_id,kickoff,opening_mode")
+      .eq("season",season).eq("week",week).eq("status","scheduled").is("odds_locked_at",null)
+      .gt("kickoff",new Date().toISOString());
+    if(games.error)throw games.error;
+    for(const game of games.data||[]) {
+      const team=(id:string)=>teamsFix[id]||id;
+      const event=rows.find(r=>Number(r.season)===season&&Number(r.week)===week&&
+        [team(r.home_team),team(r.away_team)].sort().join()===[game.home_id,game.away_id].sort().join());
+      if(!event)continue;
+      // En el Super Bowl (campo neutral) cada fuente puede poner de local a uno distinto.
+      const same=team(event.home_team)===game.home_id;
+      const ho=number(same?event.home_moneyline:event.away_moneyline),ao=number(same?event.away_moneyline:event.home_moneyline);
+      if(!validOdd(ho)||!validOdd(ao))continue;
+      const p=Math.round(implied(ho!)/(implied(ho!)+implied(ao!))*1e6)/1e6,q=1-p;
+      const saved=await db.from("cam_nfl_games").update({odds_home:ho,odds_away:ao,probability_home:p,probability_away:q,
+        points_home:Math.max(2,Math.min(12,Math.round(2/p))),points_away:Math.max(2,Math.min(12,Math.round(2/q))),
+        odds_source:"nflverse: nfldata games.csv",odds_locked_at:new Date().toISOString(),picks_open:game.opening_mode!=="closed"})
+        .eq("id",game.id).is("odds_locked_at",null).eq("status","scheduled").gt("kickoff",new Date().toISOString()).select("id");
+      if(saved.error)throw saved.error;
+      if(!saved.data?.length)continue;
+      frozen++;
+      await db.from("cam_nfl_audit").insert({game_id:game.id,action:"freeze_odds_auto",
+        detail:{provider:"nflverse nfldata",home:ho,away:ao,at:new Date().toISOString()}});
+    }
+  }
+  return frozen;
+}
 async function freezeOdds() {
   if (!oddsKey) return { provider: "Sin THE_ODDS_API_KEY", frozen: 0 };
   const params = new URLSearchParams({apiKey:oddsKey,markets:"h2h",regions:"us",oddsFormat:"american"});
@@ -303,7 +338,8 @@ Deno.serve(async req => {
         useNflverse=false;
         const current=playoffWeeks[apiWeek];
         const sequence=[19,20,21,22];
-        if(!current)weeks=[]; // Pro Bowl and other exhibition games are excluded.
+        // La semana del Pro Bowl (4): el Pro Bowl no entra, pero el Super Bowl ya se puede traer y abrir.
+        if(!current)weeks=apiWeek===4?[21,22].map(week=>({season:currentSeason,week})):[];
         else {
           const index=sequence.indexOf(current);
           weeks=sequence.slice(Math.max(0,index-1),Math.min(4,index+2)).map(week=>({season:currentSeason,week}));
@@ -323,7 +359,9 @@ Deno.serve(async req => {
     for(const entry of weeks) results.push(useNflverse && entry.week<=18 && nflverseRows
       ? await syncNflverseWeek(entry.season,entry.week,ids,nflverseRows)
       : await syncWeek(entry.season,entry.week,ids));
+    const playoffFrozen=await freezePlayoffOdds(weeks,nflverseRows);
     const freeze=await freezeOdds();
+    freeze.frozen+=playoffFrozen;
     return reply({ok:true,weeks:results,odds:freeze},200,origin);
   } catch (error) {
     const message=String(error instanceof Error?error.message:error);

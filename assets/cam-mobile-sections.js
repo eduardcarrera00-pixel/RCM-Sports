@@ -27,7 +27,7 @@
   const OLD_TABS = { clasificacion: 'takes' };
   const SECTIONS = {
     // ?s=nfl&v=quiniela (atajos de Inicio, perfil, enlaces viejos) abre La semana.
-    NFL: { key: 'nfl', group: 'sport', owners: 'nfl', label: 'NFL', tabs: NFL_TABS, aliases: SPORT_ALIASES },
+    NFL: { key: 'nfl', group: 'sport', owners: 'nfl', label: 'NFL', tabs: [...NFL_TABS], aliases: SPORT_ALIASES },
     'Fútbol': { key: 'futbol', group: 'sport', owners: 'football', label: 'Fútbol', tabs: NFL_TABS, aliases: SPORT_ALIASES },
     Picks: { key: 'picks', group: 'picks', label: 'Picks', tabs: [['picks', 'Picks'], ['chefs', 'Chefs'], ['historial', 'Historial']] }
   };
@@ -47,6 +47,7 @@
     nfl: {
       hoy: '#aeSeasonPredictions',
       semana: '#camNflSemana, #camNflQuiniela, #camNflScore',
+      cuadro: '#camPlayoffs',
       takes: '#freeTakes'
     },
     football: {
@@ -300,8 +301,29 @@
   }
   render();
   if (start.old) syncUrl({ replace: true });
+
+  /* Pestaña de temporada (24 dic 2026): el cuadro de playoffs de la NFL entra entre Quiniela y Takes
+     mientras hay cuadro, y se va sola (cam-playoffs-carga.js). Un enlace directo (?s=nfl&v=cuadro) o el
+     botón Atrás la abren en cuanto existe. */
+  let askedSeasonal = null;
+  try { askedSeasonal = new URL(location.href).searchParams.get('v'); } catch {}
+  function seasonal(cat, key, label, on) {
+    const section = SECTIONS[cat];
+    if (!section) return false;
+    const at = section.tabs.findIndex(([tab]) => tab === key);
+    if (on === at >= 0) return on;
+    if (on) section.tabs.splice(section.tabs.length - 1, 0, [key, label]);
+    else { section.tabs.splice(at, 1); if (chosen.get(cat) === key) chosen.delete(cat); }
+    if (barFor === cat) barFor = null;
+    const open = on && askedSeasonal === key && start.cat === cat && category() === cat && !chosen.has(cat);
+    askedSeasonal = null;
+    if (open) selectTab(key, { scroll: false }); else render();
+    if (!on && category() === cat) syncUrl({ replace: true });
+    return on;
+  }
   window.camSectionTabs = Object.freeze({
     select: (tab, options) => selectTab(tab, options),
+    seasonal,
     current: () => ({ section: SECTIONS[category()]?.key || null, tab: sectionOf(category()) ? tabOf(category()) : null }),
     reveal
   });

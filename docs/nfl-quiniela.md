@@ -105,3 +105,16 @@ recortado, contraste (AA) y tamaño de los controles.
 La fixture de la semana 8 de `tests/nfl-quiniela-browser.cjs` pasa a fecha fija:
 con un desplazamiento relativo caía algunos días en el 31 de octubre junto al
 partido pospuesto y rompía la comprobación de bloqueo.
+
+## El cuadro de playoffs (24 diciembre 2026)
+
+`supabase/migrations/20261224210000_cam_playoffs.sql`. Se guardan los 14 clasificados y las 13 elecciones de cada persona; los aciertos y
+los puntos se calculan al leer, a partir de `cam_nfl_games` (semanas 19 a 22), así que una corrección de ESPN corrige el cuadro.
+
+- **Abrir:** NFL › Cuadro en vista de admin (o la llave › Cuadro de playoffs) → «Traer clasificados de ESPN» → revisar → «Abrir el cuadro».
+  Solo después del último partido de la semana 18. Se puede rehacer mientras nadie haya guardado.
+- **Cierre:** el primer partido de la Wild Card en `cam_nfl_games`; mientras ESPN no publique horarios, el sábado a la 1 p. m. (Nueva York).
+- **Puntos:** 2 · 4 · 6 · 10. Suman a la quiniela NFL de temporada, histórica y del mes, a los grupos y a la Liga CAM; no a la semana.
+- **Resultados:** solos. Si falta uno, se pone a mano en la misma pestaña; si luego llega el de ESPN, manda ese.
+- **Sincronización:** en playoffs ESPN publica la ronda siguiente como «TBD @ TBD» y `cam-nfl-sync` fallaba con ella; ahora la salta. Las
+  cuotas de playoffs salen de nflverse, como las de la temporada: sin ellas los partidos no se abrían. Prueba: `node tests/nfl-playoffs-sync.mjs`.

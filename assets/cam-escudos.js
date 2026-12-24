@@ -8,8 +8,9 @@
   if (window.camEscudos) return;
   const CREST = /^(https:\/\/a\.espncdn\.com\/i\/teamlogos\/[a-z]+)\/500\//;
   // Fondos claros también de noche, donde va el escudo de siempre: los discos de la conversación y de
-  // Laureles y Columnas caídas, el cuadro de «por qué está en este puesto» y el equipo elegido (dorado) en las quinielas y la liguilla.
-  const LIGHT = ':is(#aeTakeDiscussion, .cam-tkl-card) .cam-tkv-crest, .ae-rank-note-logo, #camLiguilla :is(.cam-lg-team, .cam-lg-q8-team).is-chosen, '
+  // Laureles y Columnas caídas, el cuadro de «por qué está en este puesto» y el equipo elegido (dorado) en las quinielas, la liguilla
+  // y el cuadro de playoffs (también el campeón, en el trofeo).
+  const LIGHT = ':is(#aeTakeDiscussion, .cam-tkl-card) .cam-tkv-crest, .ae-rank-note-logo, #camLiguilla :is(.cam-lg-team, .cam-lg-q8-team).is-chosen, #camPlayoffs .cam-po-team.is-gold, .cam-po-cup, '
     + ':is(#camNflQuiniela, #camFootballQuiniela) .cam-nfl-team.is-selected:not(.cam-nfl-game[data-state="fallo"] .cam-nfl-team:not(.is-winner))';
   const root = document.documentElement;
   const missing = new Set();

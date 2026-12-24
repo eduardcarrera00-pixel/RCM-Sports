@@ -32,7 +32,7 @@
     ae_take_prestige ae_take_reply_vote_totals ae_take_result_ranking_details ae_take_result_ranking_rookies
     cam_chef_table cam_league_board cam_league_form cam_league_identities cam_league_profile
     cam_liguilla_candidates cam_liguilla_leaderboard cam_liguilla_state cam_nfl_expert_duel
-    cam_nfl_expert_picks cam_nfl_pick_split cam_profile_overview cam_profile_party cam_public_profile_card
+    cam_nfl_expert_picks cam_nfl_pick_split cam_playoffs_leaderboard cam_playoffs_state cam_profile_overview cam_profile_party cam_public_profile_card
     cam_quiniela_table cam_sport_tables_get cam_weekly_pick_result rcm_community_leaders`.split(/\s+/));
   // Ni se comparten ni cambian lo que se ve: visitas, avisos y consultas de grupos.
   const QUIET = new Set(`ae_bump_opinion_view ae_record_article_view ae_user_champion_picks cam_mark_hits_seen

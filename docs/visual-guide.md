@@ -1,5 +1,26 @@
 # AE SPORTS · Guía visual v1
 
+### El cuadro de playoffs de la NFL · 24 dic 2026
+
+Pedido de Eduard: que los admins puedan abrir el cuadro cuando llegue la fecha, «tipo CAM Sports», con el campeón al final como
+el de la Liga MX pero adaptado a la NFL. Es de temporada: aparece con el evento y se va solo.
+
+- **Dónde:** una pestaña más en NFL (Hoy · Quiniela · **Cuadro** · Takes) y una tarjeta en Inicio, debajo de la barra para escribir, y
+  en NFL › Hoy. No se añade nada a la Quiniela, que esas semanas tiene sus partidos.
+- **El cuadro:** un boleto por conferencia con tres columnas y llaves doradas; los puntos van una vez, en la cabecera de cada ronda. El
+  1.º descansa y el partido del peor que pasa se coloca junto a él. Elegido, dorado con ✓; fallado, teja con ✕; por jugar, filo dorado.
+- **El Super Bowl** es el templo de la Quiniela (`cam-templo.js`) con un campeón en cada columna.
+- **El campeón:** su escudo en una crátera griega entre laureles, sobre los escalones del templo. Sin campeón, lleva un balón y está
+  apagada. Es un dibujo propio; nunca el trofeo ni los logotipos de la liga.
+- **Teléfono:** AFC, NFC, Super Bowl y campeón, uno debajo de otro, con siglas. **Ordenador:** la AFC hacia la derecha y la NFC hacia la
+  izquierda, con nombres. Cada conferencia se ajusta a su propio ancho (`@container conf`).
+- **La tarjeta** cambia con el momento: ¿Quién gana el Super Bowl? · Termina tu cuadro · Tu campeón · Tu cuadro lleva N puntos · «X,
+  campeones», y desaparece siete días después de la final.
+
+`cam-playoffs-carga.js` (lo único que se carga siempre; de diciembre a febrero), `cam-playoffs.js` y `cam-playoffs.css`, que no va en los
+paquetes. Pestaña: `camSectionTabs.seasonal()`. Datos y reglas: `docs/nfl-quiniela.md`. Pruebas: `python3 -B tests/playoffs.py` y
+`bash tests/playoffs-sql.sh`.
+
 ### Las ventanas, el perfil y las filas de Takes, con el estilo de la casa · 24 dic 2026
 
 Pedido de Eduard («Mejora lo que sientas que desentona»). Lo que se ve en cada sección ya era el boleto; lo que se abre encima

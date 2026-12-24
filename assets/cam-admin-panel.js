@@ -26,7 +26,8 @@
     key: '<circle cx="8" cy="8" r="4.7" fill="currentColor" fill-opacity=".2"/><path d="m11.4 11.4 9.1 9.1M17 17l2.4-2.4M13.9 13.9l1.9-1.9"/>',
     publish: '<path d="M12 4v16M4 12h16"/>',
     edit: '<path d="m4 20 .9-4.2L16 4.7a1.9 1.9 0 0 1 2.7 0l.6.6a1.9 1.9 0 0 1 0 2.7L8.2 19.1 4 20Zm10.2-13.4 3.2 3.2"/>',
-    stats: '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>'
+    stats: '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>',
+    bracket: '<path d="M3 5h5v6H3M3 13h5v6H3M8 8h4v8H8M12 12h4"/><path d="M16 9h5v3a2.5 2.5 0 0 1-5 0Z" fill="currentColor" fill-opacity=".2"/><path d="M18.5 14.5V18M16.5 18h4"/>'
   };
   const icon = (name, cls) => {
     const span = el('span', null, cls || 'cam-ap-icon');
@@ -73,6 +74,18 @@
     paint();
   }
 
+  // El cuadro se abre desde NFL › Cuadro, en vista de admin.
+  function openBracket() {
+    if (dialog?.open) dialog.close();
+    if (!inAdminView()) {
+      try { const url = new URL(location.href); url.search = '?s=nfl&v=cuadro'; history.replaceState(history.state, '', url.href); } catch {}
+      setView(true);
+      return;
+    }
+    if (document.body.dataset.camSection !== 'nfl') window.filterByCategory?.('NFL');
+    window.camSectionTabs?.select?.('cuadro');
+  }
+
   // ---------- Panel ----------
   let dialog = null, hint, editState, segments = [];
   function build() {
@@ -116,6 +129,8 @@
     row('publish', 'Publicar', 'Notas, Power Rankings y quiniela', () => openRedaccion()).dataset.action = 'publish';
     const edit = row('edit', 'Editar la página', 'Textos e imágenes', toggleEdit);
     edit.dataset.action = 'edit';
+    // Solo en temporada de playoffs: cam-playoffs-carga.js no existe el resto del año.
+    if (window.camPlayoffsCarga) row('bracket', 'Cuadro de playoffs', 'Abrirlo y poner resultados', openBracket).dataset.action = 'bracket';
     editState = edit.querySelector('small');
     row('stats', 'Estadísticas', 'Visitas de CAM SPORTS', () => { dialog.close(); void window.camAnalytics?.open(); }).dataset.action = 'stats';
 

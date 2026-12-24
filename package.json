@@ -8,6 +8,7 @@
     "test:loading": "node tests/page-loader.mjs",
     "test:social:x": "node tests/social-x-only-daily-plates.mjs",
     "test:liguilla": "python3 -B tests/liguilla.py",
+    "test:playoffs": "python3 -B tests/playoffs.py && node tests/nfl-playoffs-sync.mjs && bash tests/playoffs-sql.sh",
     "test:quiniela:scoring": "node tests/quiniela-signed-scoring.mjs && node tests/profile-quiniela.mjs",
     "test:leagues": "node tests/monthly-leagues.mjs && node tests/monthly-leagues-ui.mjs",
     "build:css": "tailwindcss -i assets/styles-input.css -o assets/site.css --minify && node scripts/build-editorial-css.mjs && node scripts/build-performance-css.mjs",
