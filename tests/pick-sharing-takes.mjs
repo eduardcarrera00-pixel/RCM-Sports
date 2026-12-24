@@ -44,7 +44,7 @@ for(let i=0;i<pieces.length;i++){
  assert.ok(take.body.includes(fragment),'Every fragment is an exact, contiguous original slice');
  assert.ok(!fragment.includes('…'),'The selected text is never rewritten or ellipsized');
 }
-await option(0,'summary');assert.ok(frame.text.some(t=>t.text==='RESUMEN DEL TAKE'));
+await option(0,'summary');assert.ok(frame.text.some(t=>t.text==='Resumen del Take'));
 assert.match(dialog().querySelector('.cam-take-share-selection').textContent,/extractivo/);
 await destination('story');finish();assert.equal(dialog().querySelector('img').height,1920);assert.deepEqual(pressed(),['story']);
 assert.ok(frame.text.every(t=>t.y>=250&&t.y<=1664),'Every Instagram story text item stays clear of the app interface');

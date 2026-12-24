@@ -5,7 +5,7 @@ points, compact permalinks and public profile/community/editorial integration.
 Only the share dialog and exported artwork change. Take rendering is unchanged.
 There are no new queries, writes, auth rules, migrations or publication systems.
 
-The blue canvas is opaque #073B83 on every edge. All formats draw the exact
+The night-blue canvas is opaque #021B43 on every edge (same colours as the site since 24 dic 2026). All formats draw the exact
 transparent `cam-sports-logo-completo.webp` used by the header, with natural
 proportions. Generation awaits that asset and local Playfair fonts. A failed
 logo blocks image export; copying the original link remains available.

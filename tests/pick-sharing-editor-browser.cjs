@@ -35,18 +35,18 @@ const server=http.createServer((req,res)=>{
  const png=async()=>Buffer.from(await preview.evaluate(async img=>Array.from(new Uint8Array(await (await fetch(img.src)).arrayBuffer()))));
  async function checkImage(height){
   const bytes=await png();assert.equal(bytes.readUInt32BE(16),1080);assert.equal(bytes.readUInt32BE(20),height);
-  const edges=await preview.evaluate(async img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const {data}=x.getImageData(0,0,c.width,c.height);for(let y=0;y<c.height;y++)for(let z=0;z<c.width;z++){if(y!==0&&y!==c.height-1&&z!==0&&z!==c.width-1)continue;const i=(y*c.width+z)*4;if(data[i]!==7||data[i+1]!==59||data[i+2]!==131||data[i+3]!==255)return false;}return true;});assert.equal(edges,true);
+  const edges=await preview.evaluate(async img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);const {data}=x.getImageData(0,0,c.width,c.height);for(let y=0;y<c.height;y++)for(let z=0;z<c.width;z++){if(y!==0&&y!==c.height-1&&z!==0&&z!==c.width-1)continue;const i=(y*c.width+z)*4;if(data[i]!==2||data[i+1]!==27||data[i+2]!==67||data[i+3]!==255)return false;}return true;});assert.equal(edges,true);
   const drawn=await page.evaluate(()=>draws);for(const d of drawn){const left=d.align==='right'?d.x-d.width:d.x;assert.ok(left>=64&&left+d.width<=1016,JSON.stringify(d));assert.ok(d.y>=(d.h===1920?280:50)&&d.y<=(d.h===1920?1630:d.h-25),JSON.stringify(d));}
   return bytes;
  }
  const first=await checkImage(1080);fs.writeFileSync(path.join(qa,'pick-square.png'),first);
- assert.ok(await page.evaluate(()=>logos.every(s=>s.includes('/assets/cam-sports-logo-completo.webp'))));assert.ok(await page.evaluate(()=>draws.some(d=>d.text==='24/10/2026')));assert.ok(await page.evaluate(()=>draws.some(d=>d.text==='Cuota -110')));
+ assert.ok(await page.evaluate(()=>logos.every(s=>s.includes('/assets/cam-sports-logo-completo.webp'))));assert.ok(await page.evaluate(()=>draws.some(d=>d.text==='24/10/2026')));assert.ok(await page.evaluate(()=>draws.some((d,i)=>d.text==='Cuota '&&draws[i+1]?.text==='-110')));
  assert.equal(await page.evaluate(()=>document.fonts.check('600 72px "Playfair Display"')),true);
  let dl=page.waitForEvent('download');await page.getByRole('link',{name:'Descargar imagen',exact:true}).click();let download=await dl;assert.deepEqual(fs.readFileSync(await download.path()),first);
  await page.getByRole('button',{name:'Compartir imagen',exact:true}).click();assert.equal(await page.evaluate(()=>shares.at(-1).active),true);assert.deepEqual(Buffer.from(await page.evaluate(async()=>Array.from(new Uint8Array(await shares.at(-1).data.files[0].arrayBuffer())))),first);
  await page.getByRole('button',{name:'X',exact:true}).click();assert.equal(await page.evaluate(()=>shares.at(-1).data.files.length),1);assert.equal(context.pages().length,1,'X never opens an empty intent');
  for(const [value,height] of [['story',1920],['card',700],['square',1080]]){await refresh(()=>page.getByLabel('Formato',{exact:true}).selectOption(value));fs.writeFileSync(path.join(qa,'pick-'+value+'.png'),await checkImage(height));}
- await refresh(()=>page.getByLabel('Mostrar cuota',{exact:true}).uncheck());assert.equal(await page.evaluate(()=>draws.some(d=>/Cuota -110/.test(d.text))),false);
+ await refresh(()=>page.getByLabel('Mostrar cuota',{exact:true}).uncheck());assert.equal(await page.evaluate(()=>draws.some(d=>/Cuota|-110/.test(d.text))),false);
  await refresh(()=>page.getByLabel('Mostrar fecha',{exact:true}).uncheck());assert.equal(await page.evaluate(()=>draws.some(d=>d.text==='24/10/2026')),false);
  await refresh(()=>page.getByLabel('Mostrar análisis',{exact:true}).check());const options=await page.getByLabel('Fragmento original',{exact:true}).locator('option').count();assert.ok(options>1);await refresh(()=>page.getByLabel('Fragmento original',{exact:true}).selectOption('1'));assert.match(await page.locator('.cam-picks-share-analysis').innerText(),/Contexto/);
  await refresh(()=>page.getByRole('button',{name:'Restablecer diseño',exact:true}).click());assert.deepEqual(await png(),first,'Reset recreates the same PNG');
@@ -58,7 +58,7 @@ const server=http.createServer((req,res)=>{
   for(const [format,height] of [['square',1080],['card',700],['story',1920]]){
    await refresh(()=>page.getByLabel('Formato',{exact:true}).selectOption(format));await checkImage(height);
    const labels=await page.evaluate(()=>draws.map(d=>d.text));assert.ok(labels.includes(label));if(state==='lost')fs.writeFileSync(path.join(qa,'pick-reviewed-'+format+'.png'),await png());if(state!=='won')assert.equal(labels.includes('✓ Acertado'),false);
-   if(format!=='story')assert.ok(labels.includes('MERCADO')&&labels.includes('SELECCIÓN'));
+   if(format!=='story')assert.ok(labels.includes('Mercado')&&labels.includes('Selección'));
   }
  }
  await refresh(()=>page.evaluate(()=>CamPickShare.open(pick)));
@@ -87,7 +87,7 @@ const server=http.createServer((req,res)=>{
  dl=page.waitForEvent('download');await page.getByRole('link',{name:'Descargar imagen',exact:true}).click();assert.deepEqual(fs.readFileSync(await (await dl).path()),story);
  // Long parlays and unusual text are paginated at readable sizes, without loss.
  await page.evaluate(()=>{draws=[];CamPickShare.open({...pick,legs:Array.from({length:12},(_,i)=>({sport:'Fútbol',event:'Partido '+(i+1),selection:'Equipo '+(i+1)+' gana · Ganador del partido'}))});});await ready();
- let drawn=await page.evaluate(()=>draws.map(d=>d.text).join(' '));for(let i=1;i<=12;i++)assert.ok(drawn.includes('Equipo '+i+' gana'));assert.doesNotMatch(drawn,/…/);assert.match(drawn,/COMBINADA · 12 SELECCIONES/);await checkImage(1080);
+ let drawn=await page.evaluate(()=>draws.map(d=>d.text).join(' '));for(let i=1;i<=12;i++)assert.ok(drawn.includes('Equipo '+i+' gana'));assert.doesNotMatch(drawn,/…/);assert.match(drawn,/Combinada · 12 selecciones/);await checkImage(1080);
  await refresh(()=>page.getByLabel('Formato',{exact:true}).selectOption('story'));await checkImage(1920);
  drawn=await page.evaluate(()=>draws.map(d=>d.text).join(' '));for(let i=1;i<=12;i++)assert.ok(drawn.includes('Equipo '+i+' gana'),'Every selection appears across the stories');
  assert.match(await page.locator('.cam-picks-share-pagination').innerText(),/Imagen 1 de/);

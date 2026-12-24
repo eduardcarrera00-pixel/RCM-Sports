@@ -51,8 +51,8 @@ for(const selector of ['#aeProfileTakeHighlights .ae-profile-feature','#aeProfil
   const editor=dialog.querySelector('.cam-take-share-editor');assert.ok(editor,'Take editor exists');
   const selects=editor.querySelectorAll('select'),mode=selects[0],fragment=selects[2];
   assert.equal(mode.value,'summary');
-  mode.value='summary';mode.dispatchEvent(new a.w.Event('change'));await a.tick();assert.ok(a.drawn.includes('RESUMEN DEL TAKE'));
-  mode.value='fragment';mode.dispatchEvent(new a.w.Event('change'));await a.tick();assert.ok(a.drawn.includes('FRAGMENTO ORIGINAL'));assert.equal(fragment.closest('label').hidden,false);
+  mode.value='summary';mode.dispatchEvent(new a.w.Event('change'));await a.tick();assert.ok(a.drawn.includes('Resumen del Take'));
+  mode.value='fragment';mode.dispatchEvent(new a.w.Event('change'));await a.tick();assert.ok(a.drawn.includes('Fragmento original'));assert.equal(fragment.closest('label').hidden,false);
   dialog.querySelector('.cam-take-share-destination[data-size="story"]').click();await a.tick();assert.equal(dialog.querySelector('.cam-pick-share-preview img').height,1920);
   editor.querySelector('input[type=checkbox]').click();assert.ok(!a.drawn.includes('PRIVATE_EMAIL'));
   editor.querySelector('.cam-take-share-reset').click();await a.tick();assert.equal(mode.value,'summary');assert.equal(dialog.querySelector('.cam-take-share-destination[aria-pressed="true"]').dataset.size,'card');
@@ -61,7 +61,7 @@ for(const selector of ['#aeProfileTakeHighlights .ae-profile-feature','#aeProfil
   dialog.querySelector('.cam-pick-share-close').click();assert.equal(a.d.activeElement,button);
  }
 }
-assert.ok(a.drawn.includes('OFFICIAL_LOGO'));assert.ok(!a.drawn.includes('LA COMUNIDAD OPINA'),'Take cards should not show the vote panel');assert.ok(!a.drawn.includes('CUOTA TOTAL'));
+assert.ok(a.drawn.includes('OFFICIAL_LOGO'));assert.ok(!a.drawn.includes('LA COMUNIDAD OPINA'),'Take cards should not show the vote panel');assert.ok(!a.drawn.includes('Cuota total'));
 a.d.getElementById('aeProfileTabPicks').click();await a.tick();
 for(const selector of ['#aeProfilePickHighlights','#aeProfilePicks']){
  const button=a.d.querySelector(selector+' .cam-pick-share-button');assert.ok(button,'Featured and recent profile Picks stay shareable');button.click();

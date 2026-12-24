@@ -37,13 +37,15 @@
   if(!p||!UUID.test(String(p.id)))throw Error('No se puede compartir este Pick.');
   if(kind==='take'){
    if(p.hidden||!UUID.test(String(p.author_id)))throw Error('No se puede compartir este Take.');
-   const sports={nfl:'NFL',football:'Fútbol',laliga:'LaLiga',premier:'Premier League',ligamx:'Liga MX',champions:'Champions League',colegial:'Fútbol colegial'};
+   const sports={nfl:'NFL',football:'Fútbol',futbol:'Fútbol',laliga:'LaLiga',premier:'Premier League',ligamx:'Liga MX',champions:'Champions League',colegial:'Fútbol colegial'};
+   // Some Takes keep the internal code («laliga», «Futbol»): show its name.
+   const named=value=>sports[clean(value,60).toLocaleLowerCase('es').normalize('NFD').replace(/[^a-z]/g,'')]||'';
    const published=p.created_at?new Date(p.created_at):null;
    // Use the same local calendar day as the original Take's date on the site.
    const date=published&&!Number.isNaN(published.getTime())?[published.getFullYear(),String(published.getMonth()+1).padStart(2,'0'),String(published.getDate()).padStart(2,'0')].join('-'):'';
    return {id:String(p.id).toLowerCase(),kind:'take',author_id:String(p.author_id).toLowerCase(),
     author:'@'+clean(p.author||'Aficionado',80).replace(/^@/,''),title:String(p.title||'Take').trim(),body:String(p.body||'').trim(),
-    competition:clean(p.competition||sports[p.sport]||'Deportes',60),date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:'',
+    competition:named(p.competition)||clean(p.competition||sports[p.sport]||'Deportes',60),date:/^\d{4}-\d{2}-\d{2}$/.test(date)?date:'',
     up:Math.max(0,Math.trunc(Number(p.upvotes)||0)),down:Math.max(0,Math.trunc(Number(p.downvotes)||0))};
   }
   if(p.hidden)throw Error('Este Pick no está disponible para compartir.');
@@ -117,14 +119,20 @@
   const end=ends.length>1&&ends[1]<=200?ends[1]:ends[0];
   return first.slice(0,end);
  };
+ // Inter comes with the page from another host: the image waits for it a moment,
+ // never depends on it (the phone's own sans takes over if it cannot arrive).
+ const prepareInter=()=>Promise.race([
+  Promise.all(['400','600','700'].map(w=>document.fonts.load(w+' 32px Inter'))).catch(()=>{}),
+  new Promise(resolve=>setTimeout(resolve,3000))
+ ]);
+ const SANS='Inter, system-ui, sans-serif',DISPLAY='"Playfair Display", Georgia, serif';
  let takeFonts=null;
  function prepareTakeFonts(){
   if(!document.fonts?.load)return null;
   if(!takeFonts)takeFonts=Promise.all([
    document.fonts.load('600 80px "Playfair Display"'),
    document.fonts.load('italic 600 80px "Playfair Display"'),
-   document.fonts.load('400 32px "Libre Baskerville"'),
-   document.fonts.load('700 32px "Libre Baskerville"')
+   prepareInter()
   ]).catch(()=>{takeFonts=null;});
   return takeFonts;
  }
@@ -169,12 +177,13 @@
   desktop:{button:'Descargar foto',hint:'Pulsa «Descargar foto»: se guarda como JPG en tu carpeta de descargas.',done:'Foto descargada.'}
  };
  const TAKE_CARD={
-  bg:'#0B2233',ink:'#F3EBDD',muted:'#C2CDD4',gold:'#BE9270',label:'#B79A76',line:'#2E4A5E',
-  story:{h:1920,left:96,right:984,top:290,link:1630,ruleGap:62,logoW:220,logoGap:76,foot:64,quote:260,title:128,grow:148,extra:40,author:38,meta:24,linkFont:26,mark:84},
-  tiktok:{h:1920,left:180,right:900,top:262,link:1254,ruleGap:56,logoW:190,logoGap:56,foot:54,quote:230,title:112,grow:124,extra:37,author:35,meta:23,linkFont:25,mark:76},
-  post:{h:1350,left:96,right:984,top:78,link:1296,ruleGap:50,logoW:168,logoGap:48,foot:46,quote:200,title:102,grow:124,extra:34,author:32,meta:21,linkFont:22,mark:68},
-  photo:{h:1440,left:96,right:984,top:112,link:1364,ruleGap:54,logoW:184,logoGap:56,foot:50,quote:214,title:106,grow:130,extra:35,author:33,meta:22,linkFont:23,mark:72},
-  card:{h:608,left:84,right:996,top:38,link:-34,ruleGap:40,logoW:112,logoGap:22,foot:24,quote:140,title:76,extra:27,author:27,meta:16,linkFont:17,mark:56}
+  // The same flat colours as the site at night (24 dic 2026).
+  bg:'#021B43',ink:'#F3EBDD',text:'#D5DDE7',muted:'#B9C6D6',gold:'#FABC55',label:'#FABC55',panel:'#0F3566',line:'#2A4B7C',
+  story:{h:1920,left:96,right:984,top:290,link:1630,ruleGap:62,logoW:220,logoGap:76,foot:64,quote:260,title:128,grow:148,extra:40,author:38,meta:30,linkFont:30,mark:84},
+  tiktok:{h:1920,left:180,right:900,top:262,link:1254,ruleGap:56,logoW:190,logoGap:56,foot:54,quote:230,title:112,grow:124,extra:37,author:35,meta:28,linkFont:28,mark:76},
+  post:{h:1350,left:96,right:984,top:78,link:1296,ruleGap:50,logoW:168,logoGap:48,foot:46,quote:200,title:102,grow:124,extra:34,author:33,meta:27,linkFont:26,mark:68},
+  photo:{h:1440,left:96,right:984,top:112,link:1364,ruleGap:54,logoW:184,logoGap:56,foot:50,quote:214,title:106,grow:130,extra:35,author:34,meta:28,linkFont:27,mark:72},
+  card:{h:608,left:84,right:996,top:38,link:-34,ruleGap:40,logoW:112,logoGap:22,foot:24,quote:140,title:76,extra:27,author:27,meta:20,linkFont:20,mark:56}
  };
  const takeSize=value=>TAKE_FORMATS.some(([size])=>size===value)?value:'card';
  // Phones usually share to Instagram or TikTok; computers more often to X.
@@ -202,26 +211,25 @@
    c.fillStyle=T.bg;c.fillRect(0,0,canvas.width,canvas.height);
    const scale=canvas.height/h;c.scale(scale,scale);c.translate((canvas.width/scale-w)/2,0);
   }
+  else{c.fillStyle=T.bg;c.fillRect(0,0,w,h);}
   // Opaque colour reaches every edge, including the corners. Transparent
   // padding could be flattened to white by a receiving social application.
   const cx=(L.left+L.right)/2,maxWidth=L.right-L.left;
-  c.fillStyle=T.bg;c.fillRect(0,0,w,h);
   if(!takeLogo)throw Error('El logo oficial todavía no está listo.');
   const logoH=L.logoW*takeLogo.naturalHeight/takeLogo.naturalWidth;
   c.drawImage(takeLogo,cx-L.logoW/2,L.top,L.logoW,logoH);
   const linkY=L.link<0?h+L.link:L.link,ruleY=linkY-L.ruleGap;
   const top=L.top+logoH+L.logoGap,space=ruleY-L.foot-top;
-  const spacing=(px,em)=>{try{c.letterSpacing=Math.round(px*em*10)/10+'px';}catch{}};
   const centre=(text,y)=>{c.textAlign='left';c.fillText(text,Math.round(cx-c.measureText(text).width/2),y);};
   const titleFont=size=>'italic 600 '+size+'px "Playfair Display", Georgia, serif';
   const quoteFont=size=>'600 '+size+'px "Playfair Display", Georgia, serif';
-  const textFont=size=>'400 '+size+'px "Libre Baskerville", Georgia, serif';
-  const nameFont=size=>'700 '+size+'px "Libre Baskerville", Georgia, serif';
-  const metaFont=size=>'600 '+size+'px Arial, sans-serif';
+  const textFont=size=>'400 '+size+'px '+SANS;
+  const nameFont=size=>'700 '+size+'px '+SANS;
+  const metaFont=size=>'600 '+size+'px '+SANS;
   const username=p.author.replace(/^@/,'')||'Aficionado';
   const date=options.showDate===false||!p.date?'':p.date.split('-').reverse().join('/');
-  const prefix=('Take · '+(p.competition||'Deportes')).toLocaleUpperCase('es');
-  const label=mode==='summary'?'RESUMEN DEL TAKE':'FRAGMENTO ORIGINAL';
+  const prefix='Take · '+(p.competition||'Deportes');
+  const label=mode==='summary'?'Resumen del Take':'Fragmento original';
   const scale={compact:.86,large:1.14}[options.textSize]||1;
   // Prefer a slightly smaller title when it saves a line: «Lamine Yamal /
   // Balón de Oro 2026» reads better than three short broken lines.
@@ -235,7 +243,10 @@
   let fit=null;
   for(let title=start;title>=22;title--){
    const k=title/L.title,quote=Math.max(56,Math.round(L.quote*Math.min(1,k)));
-   const extraSize=Math.max(20,Math.min(L.extra,Math.round(title*.42))),author=Math.max(20,Math.min(L.author,Math.round(title*.4))),meta=Math.max(14,Math.min(L.meta,Math.round(title*.26)));
+   // On a phone 24 px of a tall image is the smallest comfortable line, so the
+   // title gives way first; only a very long text goes below that.
+   const roomy=size!=='card'&&title>54,least=roomy?[31,31,25]:[20,20,14];
+   const extraSize=Math.max(least[0],Math.min(L.extra,Math.round(title*.42))),author=Math.max(least[1],Math.min(L.author,Math.round(title*.4))),meta=Math.max(least[2],Math.min(L.meta,Math.round(title*.3)));
    c.font=quoteFont(quote);const qm=c.measureText('“');
    const ascent=Number.isFinite(qm.actualBoundingBoxAscent)&&qm.actualBoundingBoxAscent>0?qm.actualBoundingBoxAscent:quote*.72;
    const descent=Number.isFinite(qm.actualBoundingBoxDescent)?qm.actualBoundingBoxDescent:-quote*.4;
@@ -245,11 +256,10 @@
    c.font=textFont(extraSize);const extraLines=extra?balancedWrap(c,extra,Math.min(maxWidth,860)):[];
    c.font=nameFont(author);const authorLines=wrap(c,username,maxWidth,Infinity);
    // Keep the date as its own piece of text; break the line only if needed.
-   c.font=metaFont(meta);spacing(meta,.18);
+   c.font=metaFont(meta);
    const oneLine=c.measureText(prefix+(date?' · '+date:'')).width<=maxWidth;
    const metaLines=oneLine?[[prefix+(date?' · ':''),date]]:[...wrap(c,prefix,maxWidth,Infinity).map(t=>[t,'']),...(date?[['',date]]:[])];
-   spacing(meta,0);
-   const gap=Math.round(title*.34),titleLead=title*1.12,extraLead=extraSize*1.55;
+   const gap=Math.round(title*.34),titleLead=title*1.12,extraLead=extraSize*1.5;
    const block=quoteH+gap+titleLines.length*titleLead
     +(extra?gap*1.2+meta+meta*.9+extraLines.length*extraLead:0)
     +gap*1.4+2+gap*.8+authorLines.length*author*1.3+meta*.7+metaLines.length*meta*1.6;
@@ -262,21 +272,20 @@
   c.fillStyle=T.ink;c.font=titleFont(F.title);
   for(const line of F.titleLines){centre(line,y+F.title*.9);y+=F.titleLead;}
   if(extra){
-   y+=F.gap*1.2;c.fillStyle=T.label;c.font=metaFont(F.meta);spacing(F.meta,.18);centre(label,y+F.meta);spacing(F.meta,0);y+=F.meta+F.meta*.9;
-   c.fillStyle=T.muted;c.font=textFont(F.extraSize);
+   y+=F.gap*1.2;c.fillStyle=T.label;c.font=metaFont(F.meta);centre(label,y+F.meta);y+=F.meta+F.meta*.9;
+   c.fillStyle=T.text;c.font=textFont(F.extraSize);
    for(const line of F.extraLines){centre(line,y+F.extraSize*1.12);y+=F.extraLead;}
   }
   y+=F.gap*1.4;c.fillStyle=T.gold;c.fillRect(Math.round(cx-L.mark/2),Math.round(y),L.mark,2);y+=2+F.gap*.8;
   c.fillStyle=T.ink;c.font=nameFont(F.author);
   for(const line of F.authorLines){centre(line,y+F.author*.95);y+=F.author*1.3;}
-  y+=F.meta*.7;c.fillStyle=T.label;c.font=metaFont(F.meta);spacing(F.meta,.18);
+  y+=F.meta*.7;c.fillStyle=T.muted;c.font=metaFont(F.meta);
   for(const [text,day] of F.metaLines){
    const a=text?c.measureText(text).width:0,b=day?c.measureText(day).width:0,x=Math.round(cx-(a+b)/2);
    c.textAlign='left';if(text)c.fillText(text,x,y+F.meta);if(day)c.fillText(day,x+a,y+F.meta);y+=F.meta*1.6;
   }
-  spacing(F.meta,0);
   c.fillStyle=T.line;c.fillRect(L.left,ruleY,maxWidth,2);
-  c.fillStyle=T.muted;c.font=metaFont(L.linkFont);spacing(L.linkFont,.08);centre('camsports.github.io',linkY);spacing(L.linkFont,0);
+  c.fillStyle=T.muted;c.font=metaFont(L.linkFont);centre('camsports.github.io',linkY);
   return canvas;
  }
 
@@ -441,6 +450,10 @@
  const pickStatus=p=>({pending:'◷ Pendiente de resultado',won:'✓ Acertado',lost:'✓ Revisado · No acertado',void:'— Anulado'}[p.state]);
  function pickColumns(leg){
   const parts=leg.selection.split(/\s+[·•]\s+/),original=parts.shift();
+  // «Ganador del partido: Arizona» reads «Gana Arizona», as in the Pick itself.
+  const winner=/^(Ganador del partido|Resultado final \(tiempo regular\)): *(.+)$/i.exec(original);
+  if(winner&&!parts.length&&(!leg.market||/^MONEYLINE$/i.test(leg.market))&&!leg.line)
+   return {market:/^R/i.test(winner[1])?'Ganador · 90 min':'Ganador del partido',choice:/^(?:empate|x)$/i.test(winner[2])?'Empate':'Gana '+winner[2]};
   let choice=original,market=[...parts,leg.market,leg.line&&!leg.selection.includes(leg.line)?'Línea '+leg.line:''].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ');
   // Translate only explicit, recognized labels; never infer a missing market,
   // change a line, or write the readable presentation back to the saved Pick.
@@ -459,10 +472,10 @@
   const measure=document.createElement('canvas').getContext('2d');if(!measure)throw Error('Este navegador no permite generar imágenes.');
   const wrapAt=(text,font,width=808)=>{measure.font=font;return wrap(measure,text,width,Infinity);};
   const events=[...new Set(p.legs.map(l=>l.event).filter(Boolean))],common=events.length===1&&p.legs.every(l=>l.event===events[0])?events[0]:'';
-  const sport=wrapAt(p.competition||'PICKS','400 28px Arial, sans-serif',888);
+  const sport=wrapAt(p.competition||'Picks','400 28px '+SANS,888);
   const title=wrapAt(common||p.title,'600 64px "Playfair Display", Georgia, serif',888);
   const titleY=420+sport.length*36,top=titleY+(title.length-1)*76+62;
-  const author=wrapAt('Por '+p.author,'600 32px Arial, sans-serif',888),footer=1324-(author.length-1)*38,capacity=footer-48-top;
+  const author=wrapAt('Por '+p.author,'600 32px '+SANS,888),footer=1324-(author.length-1)*38,capacity=footer-48-top;
   if(capacity<180)throw Error('El encabezado es demasiado largo para una historia. Acorta el título del Pick antes de compartirlo.');
   const choiceSize=p.legs.length===1?84:p.legs.length===2?64:p.legs.length===3?56:48;
   const entries=[];
@@ -475,16 +488,16 @@
   for(const leg of p.legs){
    const values=pickColumns(leg),lines=[];
    const add=(value,font,step,muted)=>wrapAt(value,font).forEach(text=>lines.push({text,font,step,muted}));
-   if(!common&&leg.event)add(leg.event,'600 28px Arial, sans-serif',36,true);
-   add(values.market,'400 26px Arial, sans-serif',34,true);
-   add(values.choice,'600 '+choiceSize+'px Arial, sans-serif',choiceSize+12,false);
+   if(!common&&leg.event)add(leg.event,'600 30px '+SANS,40,true);
+   add(values.market,'400 29px '+SANS,42,true);
+   add(values.choice,'600 '+choiceSize+'px '+DISPLAY,choiceSize+12,false);
    addLines(lines);
   }
   if(options.showAnalysis&&p.analysis){
    const fragment=takeFragments(p.analysis)[options.fragments[pickKey(p)]||0]||'';
    addLines([
-    {text:'ANÁLISIS · FRAGMENTO ORIGINAL',font:'600 24px Arial, sans-serif',step:34,muted:true},
-    ...wrapAt(fragment,'400 30px Arial, sans-serif').map(text=>({text,font:'400 30px Arial, sans-serif',step:42,muted:false}))
+    {text:'Análisis · fragmento original',font:'600 24px '+SANS,step:34,muted:true},
+    ...wrapAt(fragment,'400 30px '+SANS).map(text=>({text,font:'400 30px '+SANS,step:42,muted:false}))
    ],true);
   }
   const pages=[];let rows=[],used=0;
@@ -496,38 +509,38 @@
   const {p,sport,title,titleY,top,footer,author,rows}=page,canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
   const c=canvas.getContext('2d');if(!c||!takeLogo)throw Error('No se pudo preparar la ficha con el logo oficial.');
   const left=96,right=984,width=888;
-  c.fillStyle='#073B83';c.fillRect(0,0,1080,1920);
+  c.fillStyle=TAKE_CARD.bg;c.fillRect(0,0,1080,1920);
   c.drawImage(takeLogo,right-156,282,156,156*takeLogo.naturalHeight/takeLogo.naturalWidth);
-  c.fillStyle='#fff';c.font='600 28px Arial, sans-serif';c.fillText(p.legs.length>1?'COMBINADA · '+p.legs.length+' SELECCIONES':p.kind==='weekly'?'PICK DEL EDITOR':'PICK INDIVIDUAL',left,308);
-  c.fillStyle='#B8CAE0';c.font='400 28px Arial, sans-serif';sport.forEach((line,i)=>c.fillText(line,left,382+i*36));
-  c.fillStyle='#fff';c.font='600 64px "Playfair Display", Georgia, serif';title.forEach((line,i)=>c.fillText(line,left,titleY+i*76));
-  const rule=at=>{c.strokeStyle='#BE9270';c.lineWidth=2;c.beginPath();c.moveTo(left,at);c.lineTo(right,at);c.stroke();};
+  c.fillStyle=TAKE_CARD.ink;c.font='600 28px '+SANS;c.fillText(p.legs.length>1?'Combinada · '+p.legs.length+' selecciones':p.kind==='weekly'?'Pick del editor':'Pick individual',left,308);
+  c.fillStyle=TAKE_CARD.muted;c.font='400 28px '+SANS;sport.forEach((line,i)=>c.fillText(line,left,382+i*36));
+  c.fillStyle=TAKE_CARD.ink;c.font='600 64px "Playfair Display", Georgia, serif';title.forEach((line,i)=>c.fillText(line,left,titleY+i*76));
+  const rule=at=>{c.strokeStyle=TAKE_CARD.gold;c.lineWidth=2;c.beginPath();c.moveTo(left,at);c.lineTo(right,at);c.stroke();};
   const capacity=footer-48-top,used=rows.reduce((n,r)=>n+r.height,0)+Math.max(0,rows.length-1)*18;
   const extra=Math.min(rows.length===1?180:56,Math.max(0,(capacity-used)/rows.length));
   let y=top+Math.max(0,(capacity-used-extra*rows.length)/2);
   for(const row of rows){
-   const height=row.height+extra;c.fillStyle='#0A3470';
+   const height=row.height+extra;c.fillStyle=TAKE_CARD.panel;
    if(c.roundRect){c.beginPath();c.roundRect(left,y,width,height,24);c.fill();}else c.fillRect(left,y,width,height);
-   c.fillStyle='#BE9270';c.fillRect(left,y+28,4,height-56);
+   c.fillStyle=TAKE_CARD.gold;c.fillRect(left,y+28,4,height-56);
    let baseline=y+32+extra/2;
-   for(const line of row.lines){baseline+=line.step;c.fillStyle=line.muted?'#B8CAE0':'#fff';c.font=line.font;c.fillText(line.text,left+40,baseline-8);}
+   for(const line of row.lines){baseline+=line.step;c.fillStyle=line.muted?TAKE_CARD.muted:TAKE_CARD.ink;c.font=line.font;c.fillText(line.text,left+40,baseline-8);}
    y+=height+18;
   }
   rule(footer);
   const hasOdds=options.showOdds&&p.odds!=='—';
   if(hasOdds){
-   c.fillStyle='#B8CAE0';c.font='600 24px Arial, sans-serif';c.fillText(p.legs.length>1?'CUOTA TOTAL':'CUOTA',left,footer+38);
-   let size=84;for(;size>28;size--){c.font='600 '+size+'px Arial, sans-serif';if(c.measureText(p.odds).width<=400)break;}
-   c.fillStyle='#fff';c.fillText(p.odds,left,footer+130);
-   if(p.review){c.fillStyle='#B8CAE0';c.font='400 23px Arial, sans-serif';c.fillText(p.review,left,footer+166);}
+   c.fillStyle=TAKE_CARD.muted;c.font='600 27px '+SANS;c.fillText(p.legs.length>1?'Cuota total':'Cuota',left,footer+44);
+   let size=84;for(;size>28;size--){c.font='700 '+size+'px '+SANS;if(c.measureText(p.odds).width<=400)break;}
+   c.fillStyle=TAKE_CARD.gold;c.fillText(p.odds,left,footer+130);
+   if(p.review){c.fillStyle=TAKE_CARD.muted;c.font='400 23px '+SANS;c.fillText(p.review,left,footer+166);}
   }
-  c.font='600 28px Arial, sans-serif';c.fillStyle=p.state==='lost'?'#F3C6A2':'#fff';
+  c.font='600 28px '+SANS;c.fillStyle=p.state==='lost'?'#F2A48F':TAKE_CARD.ink;
   wrap(c,pickStatus(p),hasOdds?440:width,Infinity).forEach((line,i)=>c.fillText(line,hasOdds?544:left,footer+82+i*36));
-  c.fillStyle='#fff';c.font='600 32px Arial, sans-serif';author.forEach((line,i)=>c.fillText(line,left,footer+204+i*38));
+  c.fillStyle=TAKE_CARD.ink;c.font='600 32px '+SANS;author.forEach((line,i)=>c.fillText(line,left,footer+204+i*38));
   const authorExtra=(author.length-1)*38;
-  if(options.showDate&&p.date){c.fillStyle='#B8CAE0';c.font='400 26px Arial, sans-serif';c.fillText(p.date.split('-').reverse().join('/'),left,footer+246+authorExtra);}
-  c.fillStyle='#B8CAE0';c.font='400 24px Arial, sans-serif';c.fillText('camsports.github.io',left,1610);
-  if(count>1){c.textAlign='right';c.fillText('IMAGEN '+(position+1)+' / '+count,right,1610);c.textAlign='left';}
+  if(options.showDate&&p.date){c.fillStyle=TAKE_CARD.muted;c.font='400 26px '+SANS;c.fillText(p.date.split('-').reverse().join('/'),left,footer+246+authorExtra);}
+  c.fillStyle=TAKE_CARD.muted;c.font='400 24px '+SANS;c.fillText('camsports.github.io',left,1610);
+  if(count>1){c.textAlign='right';c.fillText('Imagen '+(position+1)+' / '+count,right,1610);c.textAlign='left';}
   return canvas;
  }
  function pickPages(p,options){
@@ -537,25 +550,25 @@
   const wrapAt=(text,font,width)=>{measure.font=font;return wrap(measure,text,width,Infinity);};
   const events=[...new Set(p.legs.map(l=>l.event).filter(Boolean))],common=events.length===1&&p.legs.every(l=>l.event===events[0])?events[0]:'';
   const header=64;
-  const title=wrapAt(common||p.title,'600 36px Arial, sans-serif',948);
-  const sport=wrapAt(p.competition||'PICKS','400 26px Arial, sans-serif',948);
-  const tableTop=header+76+sport.length*32+title.length*44+14;
+  const title=wrapAt(common||p.title,'600 38px '+DISPLAY,948);
+  const sport=wrapAt(p.competition||'Picks','400 26px '+SANS,948);
+  const tableTop=header+76+sport.length*32+title.length*44+20;
   const dateVisible=options.showDate&&p.date;
-  let authorFont=25;for(;authorFont>18;authorFont--){measure.font='600 '+authorFont+'px Arial, sans-serif';if(measure.measureText('Por '+p.author).width<=(dateVisible?690:948))break;}
-  const authorExtra=Math.max(0,wrapAt('Por '+p.author,'600 '+authorFont+'px Arial, sans-serif',dateVisible?690:948).length-1)*20;
+  let authorFont=25;for(;authorFont>18;authorFont--){measure.font='600 '+authorFont+'px '+SANS;if(measure.measureText('Por '+p.author).width<=(dateVisible?690:948))break;}
+  const authorExtra=Math.max(0,wrapAt('Por '+p.author,'600 '+authorFont+'px '+SANS,dateVisible?690:948).length-1)*20;
   const footer=h-140-authorExtra,bottom=footer-82,top=tableTop+40,capacity=bottom-top;
   if(capacity<100)throw Error('El encabezado necesita más espacio. Elige el formato vertical.');
   const entries=[];
   for(const leg of p.legs){
-   const values=pickColumns(leg),left=wrapAt(values.market,'400 28px Arial, sans-serif',420),right=wrapAt(values.choice,'600 32px Arial, sans-serif',454);
-   const context=common?[]:wrapAt(leg.event,'400 25px Arial, sans-serif',948);
+   const values=pickColumns(leg),left=wrapAt(values.market,'400 28px '+SANS,420),right=wrapAt(values.choice,'600 34px '+DISPLAY,454);
+   const context=common?[]:wrapAt(leg.event,'400 25px '+SANS,948);
    const total=Math.max(left.length,right.length),contextHeight=context.length*31;
    // Long entries continue as readable table rows on additional images.
    const maxLines=Math.max(1,Math.floor((capacity-contextHeight-28)/40));
    if(contextHeight+68>capacity)throw Error('Este partido necesita más espacio. Elige el formato vertical.');
    for(let i=0;i<total;i+=maxLines){const market=left.slice(i,i+maxLines),selection=right.slice(i,i+maxLines);entries.push({context,market,selection,height:contextHeight+Math.max(market.length,selection.length)*40+24});}
   }
-  if(options.showAnalysis&&p.analysis){const fragment=takeFragments(p.analysis)[options.fragments[pickKey(p)]||0]||'',lines=wrapAt(fragment,'400 28px Arial, sans-serif',948),max=Math.max(1,Math.floor((capacity-70)/37));for(let i=0;i<lines.length;i+=max)entries.push({analysis:lines.slice(i,i+max),height:50+lines.slice(i,i+max).length*37});}
+  if(options.showAnalysis&&p.analysis){const fragment=takeFragments(p.analysis)[options.fragments[pickKey(p)]||0]||'',lines=wrapAt(fragment,'400 28px '+SANS,948),max=Math.max(1,Math.floor((capacity-70)/37));for(let i=0;i<lines.length;i+=max)entries.push({analysis:lines.slice(i,i+max),height:50+lines.slice(i,i+max).length*37});}
   const pages=[];let rows=[],used=0;
   const flush=()=>{if(rows.length){pages.push(rows);rows=[];used=0;}};
   for(const entry of entries){if(used&&used+entry.height>capacity)flush();rows.push(entry);used+=entry.height;}
@@ -569,33 +582,36 @@
   const {p,w,h,header,title,sport,top,tableTop,bottom,footer,rows}=page,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const c=canvas.getContext('2d');if(!c||!takeLogo)throw Error('No se pudo preparar la ficha con el logo oficial.');
   const margin=66,right=1014,choiceX=560;
-  c.fillStyle='#073B83';c.fillRect(0,0,w,h);
+  c.fillStyle=TAKE_CARD.bg;c.fillRect(0,0,w,h);
   c.drawImage(takeLogo,right-120,header-18,120,120*takeLogo.naturalHeight/takeLogo.naturalWidth);
-  c.fillStyle='#fff';c.font='600 28px Arial, sans-serif';c.fillText(p.legs.length>1?'COMBINADA · '+p.legs.length+' SELECCIONES':p.kind==='weekly'?'PICK DEL EDITOR':'PICK INDIVIDUAL',margin,header+16);
-  let y=header+76;c.fillStyle='#B8CAE0';c.font='400 26px Arial, sans-serif';for(const line of sport){c.fillText(line,margin,y);y+=32;}
-  c.fillStyle='#fff';c.font='600 36px Arial, sans-serif';for(const line of title){c.fillText(line,margin,y+6);y+=44;}
-  const rule=(at,color='#BE9270')=>{c.strokeStyle=color;c.lineWidth=1.5;c.beginPath();c.moveTo(margin,at);c.lineTo(right,at);c.stroke();};
-  c.fillStyle='#B8CAE0';c.font='600 23px Arial, sans-serif';c.fillText('MERCADO',margin,tableTop);c.fillText('SELECCIÓN',choiceX,tableTop);rule(tableTop+20);
+  c.fillStyle=TAKE_CARD.ink;c.font='600 28px '+SANS;c.fillText(p.legs.length>1?'Combinada · '+p.legs.length+' selecciones':p.kind==='weekly'?'Pick del editor':'Pick individual',margin,header+16);
+  let y=header+76;c.fillStyle=TAKE_CARD.muted;c.font='400 26px '+SANS;for(const line of sport){c.fillText(line,margin,y);y+=32;}
+  c.fillStyle=TAKE_CARD.ink;c.font='600 38px '+DISPLAY;for(const line of title){c.fillText(line,margin,y+12);y+=44;}
+  const rule=(at,color=TAKE_CARD.gold)=>{c.strokeStyle=color;c.lineWidth=1.5;c.beginPath();c.moveTo(margin,at);c.lineTo(right,at);c.stroke();};
+  c.fillStyle=TAKE_CARD.muted;c.font='600 23px '+SANS;c.fillText('Mercado',margin,tableTop);c.fillText('Selección',choiceX,tableTop);rule(tableTop+20);
   // Square and horizontal exports retain the approved compact table.
   y=top;
   for(const row of rows){
-   if(row.analysis){c.fillStyle='#B8CAE0';c.font='600 22px Arial, sans-serif';c.fillText('ANÁLISIS · FRAGMENTO ORIGINAL',margin,y+24);y+=50;c.fillStyle='#fff';c.font='400 28px Arial, sans-serif';for(const line of row.analysis){c.fillText(line,margin,y+28);y+=37;}continue;}
-   c.fillStyle='#B8CAE0';c.font='400 25px Arial, sans-serif';for(const event of row.context){c.fillText(event,margin,y+25);y+=31;}
+   if(row.analysis){c.fillStyle=TAKE_CARD.muted;c.font='600 22px '+SANS;c.fillText('Análisis · fragmento original',margin,y+24);y+=50;c.fillStyle=TAKE_CARD.ink;c.font='400 28px '+SANS;for(const line of row.analysis){c.fillText(line,margin,y+28);y+=37;}continue;}
+   c.fillStyle=TAKE_CARD.muted;c.font='400 25px '+SANS;for(const event of row.context){c.fillText(event,margin,y+25);y+=31;}
    const start=y;
-   c.fillStyle='#B8CAE0';c.font='400 28px Arial, sans-serif';row.market.forEach((line,i)=>c.fillText(line,margin,start+32+i*40));
-   c.fillStyle='#fff';c.font='600 32px Arial, sans-serif';row.selection.forEach((line,i)=>c.fillText(line,choiceX,start+32+i*40));
-   y=start+Math.max(row.market.length,row.selection.length)*40+24;rule(y-10,'#3B6094');
+   c.fillStyle=TAKE_CARD.muted;c.font='400 28px '+SANS;row.market.forEach((line,i)=>c.fillText(line,margin,start+32+i*40));
+   c.fillStyle=TAKE_CARD.ink;c.font='600 34px '+DISPLAY;row.selection.forEach((line,i)=>c.fillText(line,choiceX,start+32+i*40));
+   y=start+Math.max(row.market.length,row.selection.length)*40+24;rule(y-10,TAKE_CARD.line);
   }
   rule(footer);
-  c.fillStyle='#fff';c.font='600 32px Arial, sans-serif';if(options.showOdds&&p.odds!=='—')c.fillText((p.legs.length>1?'Cuota total ':'Cuota ')+p.odds,margin,footer+48);
+  if(options.showOdds&&p.odds!=='—'){
+   const name=p.legs.length>1?'Cuota total ':'Cuota ';c.fillStyle=TAKE_CARD.ink;c.font='600 32px '+SANS;c.fillText(name,margin,footer+48);
+   const at=margin+c.measureText(name).width;c.fillStyle=TAKE_CARD.gold;c.font='700 32px '+SANS;c.fillText(p.odds,at,footer+48);
+  }
   // Long loss/pending labels wrap within their own right-hand summary column.
-  c.font='600 25px Arial, sans-serif';c.fillStyle=p.state==='lost'?'#F3C6A2':'#fff';c.textAlign='right';wrap(c,pickStatus(p),454,Infinity).forEach((line,i)=>c.fillText(line,right,footer+46+i*30));c.textAlign='left';
-  if(options.showOdds&&p.review&&p.odds!=='—'){c.fillStyle='#B8CAE0';c.font='400 21px Arial, sans-serif';c.fillText(p.review,margin,footer+76);}
+  c.font='600 25px '+SANS;c.fillStyle=p.state==='lost'?'#F2A48F':TAKE_CARD.ink;c.textAlign='right';wrap(c,pickStatus(p),454,Infinity).forEach((line,i)=>c.fillText(line,right,footer+46+i*30));c.textAlign='left';
+  if(options.showOdds&&p.review&&p.odds!=='—'){c.fillStyle=TAKE_CARD.muted;c.font='400 21px '+SANS;c.fillText(p.review,margin,footer+76);}
   const date=options.showDate&&p.date?p.date.split('-').reverse().join('/'):'';
-  let font=25;for(;font>18;font--){c.font='600 '+font+'px Arial, sans-serif';if(c.measureText('Por '+p.author).width<=(date?690:948))break;}
-  c.font='600 '+font+'px Arial, sans-serif';c.fillStyle='#fff';wrap(c,'Por '+p.author,date?690:948,Infinity).forEach((line,i)=>c.fillText(line,margin,footer+110+i*20));
-  if(date){c.font='400 23px Arial, sans-serif';c.textAlign='right';c.fillText(date,right,footer+110);c.textAlign='left';}
-  if(count>1){c.fillStyle='#B8CAE0';c.font='400 21px Arial, sans-serif';c.textAlign='right';c.fillText('IMAGEN '+(position+1)+' / '+count,right,header+84);c.textAlign='left';}
+  let font=25;for(;font>18;font--){c.font='600 '+font+'px '+SANS;if(c.measureText('Por '+p.author).width<=(date?690:948))break;}
+  c.font='600 '+font+'px '+SANS;c.fillStyle=TAKE_CARD.ink;wrap(c,'Por '+p.author,date?690:948,Infinity).forEach((line,i)=>c.fillText(line,margin,footer+110+i*20));
+  if(date){c.font='400 23px '+SANS;c.textAlign='right';c.fillText(date,right,footer+110);c.textAlign='left';}
+  if(count>1){c.fillStyle=TAKE_CARD.muted;c.font='400 21px '+SANS;c.textAlign='right';c.fillText('Imagen '+(position+1)+' / '+count,right,header+84);c.textAlign='left';}
   return canvas;
  }
  // A standard uncompressed ZIP keeps every PNG byte-identical and avoids
@@ -717,52 +733,51 @@
   const canvas=document.createElement('canvas');canvas.width=wide?1200:w;canvas.height=wide?675:h;
   const c=canvas.getContext('2d');if(!c)throw Error('Este navegador no permite generar la imagen. Prueba desde otro navegador.');
   if(wide){c.fillStyle=T.bg;c.fillRect(0,0,canvas.width,canvas.height);const scale=canvas.height/h;c.scale(scale,scale);c.translate((canvas.width/scale-w)/2,0);}
-  c.fillStyle=T.bg;c.fillRect(0,0,w,h);
+  else{c.fillStyle=T.bg;c.fillRect(0,0,w,h);}
   if(!takeLogo)throw Error('El logo oficial todavía no está listo.');
   const cx=(L.left+L.right)/2,W=L.right-L.left;
   // Los recuadros dejan unos píxeles de aire: su borde nunca toca la zona que tapa la red.
   const BL=L.left+6,BW=W-12;
-  const spacing=(px,em)=>{try{c.letterSpacing=Math.round(px*em*10)/10+'px';}catch{}};
   const fitFont=(text,max,start,font,min)=>{let s=start;for(;s>(min||10);s--){c.font=font(s);if(c.measureText(text).width<=max)break;}c.font=font(s);return s;};
   const centre=(text,y)=>{c.textAlign='left';c.fillText(text,Math.round(cx-c.measureText(text).width/2),y);};
-  const serif=s=>'400 '+s+'px "Libre Baskerville", Georgia, serif',serifBold=s=>'700 '+s+'px "Libre Baskerville", Georgia, serif';
-  const display=s=>'italic 600 '+s+'px "Playfair Display", Georgia, serif',meta=s=>'600 '+s+'px Arial, sans-serif';
+  const text=s=>'400 '+s+'px '+SANS,textBold=s=>'700 '+s+'px '+SANS;
+  const display=s=>'italic 600 '+s+'px "Playfair Display", Georgia, serif',meta=s=>'600 '+s+'px '+SANS;
   // Cabecera: logo, etiqueta y torneo
   const logoW=wide?96:L.logoW,logoH=logoW*takeLogo.naturalHeight/takeLogo.naturalWidth;
   c.drawImage(takeLogo,cx-logoW/2,L.top,logoW,logoH);
   let y=L.top+logoH+(wide?14:Math.round(L.logoGap*.55));
-  const lab=wide?14:Math.round(L.meta*1.05);
-  c.fillStyle=T.label;c.font=meta(lab);spacing(lab,.24);centre('MI LIGUILLA · LIGA MX',y+lab);spacing(lab,0);y+=lab+(wide?6:12);
-  const sub=wide?17:Math.round(L.extra*.9);c.fillStyle=T.muted;fitFont(m.name,W,sub,s=>'italic 400 '+s+'px "Libre Baskerville", Georgia, serif',12);centre(m.name,y+sub);
+  const lab=wide?17:L.meta;
+  c.fillStyle=T.label;c.font=meta(lab);centre('Mi liguilla · Liga MX',y+lab);y+=lab+(wide?6:12);
+  const sub=wide?17:Math.round(L.extra*.9);c.fillStyle=T.muted;fitFont(m.name,W,sub,text,12);centre(m.name,y+sub);
   y+=sub+(wide?14:Math.round(L.logoGap*.6));
   // Pie: usuario, filete y enlace en la línea base segura de cada red.
   const linkY=L.link<0?h+L.link:L.link,ruleY=linkY-L.ruleGap;
   c.fillStyle=T.line;c.fillRect(L.left,ruleY,W,2);
-  c.fillStyle=T.muted;c.font=meta(L.linkFont);spacing(L.linkFont,.08);centre('camsports.github.io',linkY);spacing(L.linkFont,0);
+  c.fillStyle=T.muted;c.font=meta(L.linkFont);centre('camsports.github.io',linkY);
   const who=m.user?'El cuadro de @'+m.user:'Mi cuadro';const userS=wide?20:Math.round(L.author*1.05);
   c.fillStyle=T.ink;fitFont(who,W,userS,display,14);const userY=ruleY-(wide?12:Math.round(L.foot*.55));centre(who,userY);
   const bottom=userY-userS-(wide?10:Math.round(L.foot*.7));
-  const line=(pts)=>{c.strokeStyle='rgba(190,146,112,.55)';c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();};
+  const line=(pts)=>{c.strokeStyle='rgba(250,188,85,.6)';c.lineWidth=2;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();};
   const box=(x,yy,bw,bh,pair,winner,fs)=>{
-   c.fillStyle='#10304A';c.beginPath();const r=Math.min(14,bh*.14);
+   c.fillStyle=T.panel;c.beginPath();const r=Math.min(14,bh*.14);
    c.moveTo(x+r,yy);c.arcTo(x+bw,yy,x+bw,yy+bh,r);c.arcTo(x+bw,yy+bh,x,yy+bh,r);c.arcTo(x,yy+bh,x,yy,r);c.arcTo(x,yy,x+bw,yy,r);c.closePath();c.fill();
    c.strokeStyle=T.line;c.lineWidth=2;c.stroke();
    const rows=[...pair].sort((a,b)=>(b.seed===winner.seed)-(a.seed===winner.seed)),rh=bh/2,pad=Math.round(fs*.75);
    c.strokeStyle=T.line;c.lineWidth=1.5;c.beginPath();c.moveTo(x+pad*.6,yy+rh);c.lineTo(x+bw-pad*.6,yy+rh);c.stroke();
    rows.forEach((t,i)=>{
     const win=t.seed===winner.seed,ty=yy+rh*i+rh/2;
-    c.globalAlpha=win?1:.45;c.textBaseline='middle';c.textAlign='left';
-    c.font=meta(Math.round(fs*.7));c.fillStyle=win?'#E8BF79':T.muted;c.fillText(String(t.seed),x+pad,ty+1);
+    c.globalAlpha=win?1:.62;c.textBaseline='middle';c.textAlign='left';
+    c.font=meta(Math.round(fs*.7));c.fillStyle=win?T.gold:T.muted;c.fillText(String(t.seed),x+pad,ty+1);
     const sx=x+pad+fs*1.05;c.fillStyle=win?T.ink:T.muted;
-    fitFont(t.name,bw-(sx-x)-pad,fs,win?serifBold:serif,Math.round(fs*.55));c.fillText(t.name,sx,ty+1);
+    fitFont(t.name,bw-(sx-x)-pad,fs,win?textBold:text,Math.round(fs*.55));c.fillText(t.name,sx,ty+1);
    });
    c.globalAlpha=1;c.textBaseline='alphabetic';
   };
   const champion=(top,big,width)=>{
-   const lab2=Math.round(big*.3);c.fillStyle='#E8BF79';c.font=meta(lab2);spacing(lab2,.28);centre('CAMPEÓN',top+lab2);spacing(lab2,0);
+   const lab2=Math.round(big*.3);c.fillStyle=T.gold;c.font=meta(lab2);centre('Campeón',top+lab2);
    c.fillStyle=T.gold;c.fillRect(Math.round(cx-big*.8),Math.round(top+lab2*1.8),Math.round(big*1.6),2);
    c.fillStyle=T.ink;const s=fitFont(m.champion.name,width,big,display,Math.round(big*.5));const ny=top+lab2*1.8+s*1.06;centre(m.champion.name,ny);
-   const vs='en la final ante '+m.runner.name;c.fillStyle=T.muted;fitFont(vs,width,Math.round(big*.32),serif,12);centre(vs,ny+big*.6);
+   const vs='en la final ante '+m.runner.name;c.fillStyle=T.muted;fitFont(vs,width,Math.round(big*.32),text,12);centre(vs,ny+big*.6);
    return ny+big*.6;
   };
   const [A,B]=m.sides;
