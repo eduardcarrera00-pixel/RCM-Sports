@@ -50,6 +50,8 @@
   takesRoot.after(root, newsBox);
 
   const state = { ranksOpen: {} };
+  // Con dos columnas (cam-ordenador.css) los diez llenan la derecha: se abren enteros.
+  const wide = window.matchMedia('(min-width: 1024px)');
   function showTake() {
     const sport = sportNow();
     for (const [key, b] of Object.entries(boletos)) if (key !== sport) b.node.hidden = true;
@@ -66,7 +68,7 @@
     const rows = [...(document.getElementById(cfg.list)?.children || [])];
     rankBox.hidden = rows.length < 5;
     if (rankBox.hidden) { rankBox.replaceChildren(); return; }
-    const open = Boolean(state.ranksOpen[sport]);
+    const open = state.ranksOpen[sport] ?? wide.matches;
     const head = el('div', 'cam-hoy-head');
     head.append(el('h2', 'cam-hoy-title', 'Power Rankings', { id: 'camHoyRankTitle' }));
     if (rows.length > 5) head.append(button('cam-hoy-more', open ? 'Ver cinco' : 'Ver los diez ›', () => {
@@ -120,7 +122,7 @@
   const NEWS = { nfl: 'NFL', futbol: 'Fútbol' };
   let newsKey = '';
   function paintNews() {
-    const sport = document.body.dataset.camSportPage || sportNow();
+    const sport = sportNow();
     if (!NEWS[sport]) return;
     const all = typeof articles !== 'undefined' && Array.isArray(articles) ? articles : [];
     const shown = all.filter(a => a?.remote && a.id && a.title && categoryKey(a.category) === NEWS[sport])
@@ -170,13 +172,14 @@
       showTake(); paintRank();
     });
   }
-  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['data-cam-tab', 'data-cam-section', 'data-cam-sport-page'] });
+  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['data-cam-tab', 'data-cam-section'] });
   for (const { list, edit } of Object.values(SPORTS)) {
     const source = document.getElementById(list);
     if (source) new MutationObserver(schedule).observe(source, { childList: true });
     const editor = document.getElementById(edit);
     if (editor) new MutationObserver(schedule).observe(editor, { attributes: true, attributeFilter: ['class'] });
   }
+  wide.addEventListener?.('change', schedule);
   window.camSportHoy = Object.freeze({ refresh: schedule, openRanking, _state: state });
   schedule();
 })();

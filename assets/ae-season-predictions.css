@@ -59,12 +59,11 @@
   html body #mainContent #aeSeasonPredictions .cam-camp-status { margin:10px 0 0!important; color:var(--camp-ink)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-status:empty { display:none!important; }
 
-  /* Al final: gana a los display de arriba. En el teléfono, solo en Hoy. */
+  /* Al final: gana a los display de arriba. Solo en Hoy. */
   html body[data-cam-tabs="sport"]:not([data-cam-tab="hoy"]) #mainContent #aeSeasonPredictions { display:none!important; }
   html body #mainContent #aeSeasonPredictions[hidden], html body #mainContent #aeSeasonPredictions [hidden] { display:none!important; }
 
   @media (min-width:761px) {
-    html body[data-cam-sport-page] #mainContent #aeSeasonPredictions { margin:0!important; }
     html body #mainContent #aeSeasonPredictions .cam-camp-options { grid-template-columns:repeat(6,minmax(0,1fr))!important; }
     html body #mainContent #aeSeasonPredictions .cam-camp-tabs { max-width:560px!important; }
   }

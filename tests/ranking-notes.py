@@ -33,11 +33,10 @@ def hover(page, track, team_id, click=False):
     (page.mouse.click if click else page.mouse.move)(x, y); page.wait_for_timeout(500)
     return page.locator('#aeRankNote')
 
-# En el teléfono los Power Rankings son la lista de Hoy (22 dic 2026: ya no hay pestaña Noticias).
+# Los Power Rankings son la lista de Hoy: en el teléfono desde el 22 dic 2026 y en el ordenador desde el 24.
 TOP10 = "() => { camSportHoy.openRanking(); }"
 for width in (1366, 390):
-    phone = width < 600
-    nfl, ucl = ('#camHoyRankList',) * 2 if phone else ('#rankingTrack', '#championsTrack')
+    nfl = ucl = '#camHoyRankList'
     with fp.full_page(fake_js=FAKE, width=width) as page:
         page.evaluate("filterByCategory('NFL')"); page.wait_for_timeout(1200)
         page.evaluate(TOP10); page.wait_for_timeout(300)
@@ -46,7 +45,6 @@ for width in (1366, 390):
         text = note.inner_text()
         assert 'Kansas City Chiefs' in text and 'N.º 2' in text and 'Mahomes' in text and 'La defensiva' in text, text
         assert 'Buffalo' not in text, 'Solo el apartado de ese equipo'
-        assert phone or page.evaluate("document.getElementById('rankingTrack').matches('.ae-note-hold, :hover')"), 'El movimiento se detiene'
         page.mouse.move(2, 2); page.keyboard.press('Escape'); page.wait_for_timeout(400)
         assert page.locator('#aeRankNote').count() == 0, 'Se cierra'
         note = hover(page, nfl, 'SF', click=True)
@@ -69,7 +67,7 @@ for width in (1366, 390):
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
         assert 'Texto general' not in hover(page, ucl, '52265', click=True).inner_text(), 'Real Betis no hereda el texto de Real Madrid'
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
-        leader = page.locator('#camHoyRankList li' if phone else '#championsRankOneList li[data-rank-sport]').first
+        leader = page.locator('#camHoyRankList li').first
         leader.focus(); page.keyboard.press('Enter'); page.wait_for_timeout(400)
         assert 'El campeón domina' in page.locator('#aeRankNote').inner_text(), 'Teclado: el número uno abre su explicación'
         assert not page.errors, page.errors

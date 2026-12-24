@@ -1,33 +1,15 @@
-"""Escritorio: las mismas secciones, pestañas y direcciones que el teléfono (8 nov 2026).
+"""El ordenador es la versión del teléfono, repartida en una pantalla grande (24 dic 2026, pedido de Eduard).
 
-Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red).
-
-Cubre, a 1024, 1366 y 1920 px, de día y de noche:
-  · cabecera: Inicio · NFL · Fútbol · Picks · Actualidad · Perfil (Perfil sustituye a
-    «Iniciar sesión»), con la sección activa marcada;
-  · sub-barra de pestañas fija bajo la cabecera en NFL, Fútbol y Picks, con
-    pestaña activa, teclado (flechas) y direcciones ?s=…&v=… (también al
-    abrir una dirección directamente y con el botón Atrás);
-  · rejilla: ≥ 1280 px carril de atajos · contenido · carril derecho;
-    1024–1279 px los atajos arriba y el carril derecho a la derecha;
-    el carril derecho sigue fijo al bajar;
-  · Inicio: «Cierran pronto» a todo el ancho con flechas ‹ ›, una noticia
-    principal + cuatro, Takes en rejilla de tres, Power Rankings en el carril
-    derecho; siguen a la vista Popular/Unpopular Takes, Genios/Anoetos, Take
-    histórico y Picks de la comunidad;
-  · NFL y Fútbol: La semana con su cabecera a todo el ancho, el duelo a la
-    izquierda, lo de la semana a la derecha y la quiniela debajo; Takes en
-    rejilla con las opiniones en el carril derecho (y de vuelta a su sitio al
-    cambiar de pestaña); Noticias con Power Rankings y, en Fútbol, Lo más leído
-    en el carril;
-  · Picks: Mejores/Peores Chefs y Mis parties a la derecha del feed, el Pick
-    histórico al final del historial, Chefs a todo el ancho; Actualidad («moderna»,
-    9 nov) con su propia columna de Opinadores distinguidos y Lo más leído;
-  · Perfil (≥ 1024 px): cabecera y cifras a la izquierda, pestañas y
-    contenido a la derecha; «Cerrar» a la vista y sin textos recortados;
-  · sin scroll horizontal, sin textos recortados (por el borde o por una
-    esquina redondeada) y sin errores de consola;
-  · teléfono (390 px): nada del escritorio aparece.
+Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red). Cubre, a 820, 1024,
+1440 y 1920 px, de día y de noche:
+  · NFL y Fútbol llevan Hoy · Quiniela · Takes, con las mismas direcciones que el teléfono, y Picks las suyas;
+  · cada pestaña enseña los mismos títulos que en el teléfono: ni piezas viejas ni piezas de menos;
+  · hasta 1023 px, una columna; desde 1024, dos: Hoy (¿Quién gana? y el Take | Power Rankings, los diez),
+    Quiniela (el templo | sus partidos o el marcador; la tabla | El Olimpo), Takes (la cuerda | votar y el
+    porqué; dos o tres boletos enteros) y Takes de todos (el mazo | lo que se debate y el grupo);
+  · los nombres de los equipos van enteros, nada se recorta ni hay scroll horizontal, sin errores;
+  · Inicio sin el hueco de la portada antigua y «Lo más leído» sin caja;
+  · Perfil en dos columnas; al cambiar de tamaño, cada cosa vuelve a su sitio.
 
 Uso: python3 -B tests/escritorio-secciones.py [--shots DIR]
 """
@@ -121,280 +103,95 @@ TEXT_CHECK = r"""(scopes) => {
   return [...new Set(bad)].slice(0, 12);
 }"""
 
-STATE = r"""() => {
-  const q = s => document.querySelector(s);
-  const vis = s => { const e = typeof s === 'string' ? q(s) : s; return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; };
-  const rect = s => { const e = typeof s === 'string' ? q(s) : s; if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + scrollY), b: Math.round(r.bottom + scrollY), w: Math.round(r.width), h: Math.round(r.height), vt: Math.round(r.top)}; };
-  const nav = q('body > header nav.ae-sport-nav');
-  const navButtons = nav ? [...nav.querySelectorAll('button.category-btn')].filter(b => b.getClientRects().length)
-    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left) : [];
-  const bar = q('#camSectionTabs');
-  return {
-    desk: 'camDesk' in document.body.dataset, url: location.search, cat: currentCategory,
-    nav: navButtons.map(b => (b.textContent || '').trim()),
-    navCurrent: navButtons.filter(b => b.getAttribute('aria-current') === 'page').map(b => b.textContent.trim()),
-    login: vis('#guestAdminContainer'),
-    bar: vis(bar), tabs: bar ? [...bar.querySelectorAll('.cam-section-tab')].map(b => b.textContent.trim()) : [],
-    current: bar ? (bar.querySelector('[aria-current="true"]') || {}).textContent || null : null,
-    barRect: rect(bar), headerRect: rect('body > header'), mainRect: rect('#mainContent'),
-    rail: rect('#camDeskRail'), railItems: [...document.querySelectorAll('#camDeskRail .cam-hj-shortcut')].filter(b => b.getClientRects().length).map(b => b.dataset.deskLabel || b.textContent.trim()),
-    aside: rect('#camDeskAside'), asideIn: rect('#camDeskAside .cam-desk-aside-in'),
-    rankings: [...document.querySelectorAll('#camDeskAside .cam-desk-rank-card')].map(c => [c.dataset.sport, c.querySelectorAll('.cam-desk-rank').length]),
-    overflow: document.documentElement.scrollWidth - innerWidth,
-  };
-}"""
-
-HOME = r"""() => {
-  const q = s => document.querySelector(s);
-  const vis = s => { const e = typeof s === 'string' ? q(s) : s; return !!e && e.getClientRects().length > 0; };
-  const rect = e => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + scrollY), b: Math.round(r.bottom + scrollY), w: Math.round(r.width)}; };
-  const items = row => [...document.querySelectorAll('#camHomeJornada [data-row="' + row + '"] .cam-hj-item')].filter(e => e.getClientRects().length);
-  const strip = q('#camHomeJornada [data-row="jornada"]');
-  const pad = 24, main = q('#mainContent').getBoundingClientRect();
-  return {
-    on: document.body.classList.contains('cam-home-jornada'), head: vis('#camHomeJornada .cam-hj-top'),
-    strip: rect(strip), stripFull: !!strip && Math.abs(strip.getBoundingClientRect().left - (main.left + pad)) <= 1.5 && Math.abs(strip.getBoundingClientRect().right - (main.right - pad)) <= 1.5,
-    arrows: vis('#camHomeJornada .cam-desk-arrows'), nextDisabled: q('#camHomeJornada .cam-desk-arrow:last-child')?.disabled,
-    stripCards: items('jornada').length,
-    news: items('news').map(e => rect(e)), newsRow: rect(q('#camHomeJornada [data-row="news"] .cam-hj-row')),
-    takes: items('takes').map(e => rect(e)),
-    blocks: ['#aeHomeTakesPopular', '#aeHomeTakesUnpopular', '#aeHomeTopTakes', '#aeHomeTakeHistoric', '#camHomePicks'].map(s => vis(s)),
-    gone: ['#articlesGrid', '#heroSection', '#aeTrendingPortada', '#communityTitle'].map(s => vis(s)),
-  };
-}"""
-
 errors = []
-def check(cond, msg):
-    if not cond: errors.append(msg)
-
+def check(ok, message):
+    if not ok: errors.append(message)
 def shot(page, name):
-    if SHOTS: page.screenshot(path=str(SHOTS / (name + '.png')), full_page=False)
+    if SHOTS: page.screenshot(path=str(SHOTS / (name + '.png')), full_page=True)
+
+# Los títulos que se ven, sin los de lectores de pantalla ni los atajos y «Lo más leído», que solo tiene el ordenador.
+HEADINGS = r"""() => [...document.querySelectorAll('#mainContent :is(h1,h2,h3)')].filter(n => {
+  const r = n.getBoundingClientRect();
+  return r.width > 2 && r.height > 2 && !n.closest('#camDeskRail,#camDeskAside,article,.cam-snc-leaders-group,.cam-st-item');
+}).map(n => n.textContent.trim()).sort()"""
+STATE = r"""() => {
+  const box = s => { const n = [...document.querySelectorAll(s)].find(e => e.getClientRects().length); if (!n) return null;
+    const r = n.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + scrollY), b: Math.round(r.bottom + scrollY)}; };
+  const bar = document.querySelector('#camSectionTabs');
+  return {url: location.search, tabs: bar.hidden ? [] : [...bar.querySelectorAll('.cam-section-tab')].map(b => b.textContent),
+    on: bar.querySelector('[aria-current="true"]')?.textContent || null, over: document.documentElement.scrollWidth - innerWidth,
+    duel: box('#camNflSemana,#camFootballSemana'), take: box('#camHoy > .cam-boleto'), rank: box('#camHoyRank'), ranks: document.querySelectorAll('#camHoyRankList > *').length, news: box('#camSportNews'),
+    list: box('#camNflGames,#camFootballGames'), board: box('.cam-quiniela-liga .cam-cl-board'), olimpo: box('.cam-quiniela-liga .cam-cl-olimpo'), score: box('#camNflScoreBody,#camFootballScoreBody'),
+    scene: box('.cam-cu-scene'), vote: box('.cam-cu-choices'), feed: box('#freeTakesFeed'),
+    whole: [...document.querySelectorAll('#freeTakesFeed > article')].filter(n => { const r = n.getBoundingClientRect(), f = n.parentElement.getBoundingClientRect(); return r.width && r.left >= f.left - 1 && r.right <= f.right + 1; }).length,
+    broken: [...document.querySelectorAll(':is(#camNflGames,#camFootballGames) .cam-nfl-team-name strong')].filter(n => n.getClientRects().length && n.getBoundingClientRect().height > 26).map(n => n.textContent),
+    deck: box('#camTakesPage > .cam-tk-deck'), group: box('#camTakesGrupo'), talks: box('#camTakesPage > .cam-tkv-talks'),
+    old: ['#nflRankings', '#championsRankings', '.editorial-layout', '#aeTakesMore', '#aeTakesPickOrder'].filter(box),
+    most: getComputedStyle(document.querySelector('#aeTrendingPortada')).borderTopWidth};
+}"""
+PLACES = [('?s=nfl', 'nfl-hoy'), ('?s=nfl&v=quiniela', 'nfl-quiniela'), ('?s=nfl&v=takes', 'nfl-takes'), ('?s=futbol', 'futbol-hoy'),
+          ('?s=futbol&v=quiniela', 'futbol-quiniela'), ('?s=futbol&v=takes', 'futbol-takes'), ('?s=takes', 'takes'), ('?s=picks', 'picks'), ('?s=picks&v=chefs', 'chefs'), ('', 'inicio')]
 
 def visit(page, query):
-    page.goto(page.url.split('?')[0] + query, wait_until='load')
+    page.goto(page.url.split('?')[0] + query, wait_until='load', timeout=60000)
     page.wait_for_timeout(1500)
 
-def home(width, dark):
-    where = f'{width}-{"noche" if dark else "dia"}'
+def titles():
+    seen = {}
+    with fp.full_page(fake_js=FAKE, dark=True, width=390, height=844, scale=1) as page:
+        for query, name in PLACES:
+            visit(page, query); seen[name] = page.evaluate(HEADINGS)
+    return seen
+
+def desk(width, dark, phone):
     with fp.full_page(fake_js=FAKE, dark=dark, width=width, height=900, scale=1) as page:
-        page.wait_for_timeout(600)
-        st, h = page.evaluate(STATE), page.evaluate(HOME)
-        check(st['desk'], f'{where}: falta body[data-cam-desk]')
-        check(st['nav'] == ['Inicio', 'NFL', 'Fútbol', 'Picks', 'Actualidad', 'Perfil'], f'{where}: cabecera {st["nav"]}')
-        check(st['navCurrent'] == ['Inicio'], f'{where}: sección activa {st["navCurrent"]}')
-        check(not st['login'], f'{where}: «Iniciar sesión» duplica a Perfil')
-        check(not st['bar'], f'{where}: Inicio no lleva pestañas')
-        check(st['overflow'] <= 0, f'{where}: scroll horizontal {st["overflow"]}')
-        check(h['on'] and not h['head'], f'{where}: Tu jornada en escritorio {h["on"]} {h["head"]}')
-        check(h['stripFull'] and h['stripCards'] >= 5, f'{where}: «Cierran pronto» a todo el ancho {h["strip"]} {h["stripCards"]}')
-        check(h['arrows'] and h['nextDisabled'] is False, f'{where}: flechas de la tira {h["arrows"]} {h["nextDisabled"]}')
-        before = page.evaluate("document.querySelector('#camHomeJornada [data-row=jornada] .cam-hj-row').scrollLeft")
-        page.click('#camHomeJornada .cam-desk-arrow:last-child'); page.wait_for_timeout(700)
-        after = page.evaluate("document.querySelector('#camHomeJornada [data-row=jornada] .cam-hj-row').scrollLeft")
-        check(after > before, f'{where}: la flecha › no mueve la tira ({before} → {after})')
-        check(not page.evaluate("document.querySelector('#camHomeJornada .cam-desk-arrow').disabled"), f'{where}: ‹ sigue desactivada tras avanzar')
-        news = h['news']
-        check(len(news) == 5, f'{where}: noticias en portada {len(news)} (una principal + cuatro)')
-        if news and h['newsRow']:
-            check(news[0]['w'] >= h['newsRow']['w'] - 2 and len({n['l'] for n in news[1:]}) == 2, f'{where}: rejilla de noticias {news}')
-        takes = h['takes']
-        check(len({t['l'] for t in takes[:3]}) == 3 and len({t['t'] for t in takes[:3]}) == 1, f'{where}: Takes en rejilla de tres {takes[:3]}')
-        check(len(takes) == 6, f'{where}: cinco Takes + «Publica tu Take» ({len(takes)})')
-        check(all(h['blocks']), f'{where}: Popular/Unpopular, Genios/Anoetos, Take histórico y Picks deben verse {h["blocks"]}')
-        check(not any(h['gone']), f'{where}: bloques de la portada antigua a la vista {h["gone"]}')
-        check(st['railItems'] == ['Quiniela NFL', 'Quiniela Fútbol', 'Publicar Take', 'Sube tu Pick', 'Mis parties'], f'{where}: atajos {st["railItems"]}')
-        check(st['rankings'] and st['rankings'][0] == ['nfl', 5], f'{where}: Power Rankings en el carril {st["rankings"]}')
-        news_left = news[0]['l'] if news else 0
-        if width >= 1280:
-            check(st['rail']['r'] < news_left and st['aside']['l'] > news[0]['r'], f'{where}: tres columnas {st["rail"]} {news[:1]} {st["aside"]}')
-            check(st['rail']['t'] >= h['strip']['b'], f'{where}: los carriles empiezan bajo la tira {st["rail"]} {h["strip"]}')
-        else:
-            check(st['rail']['b'] <= news[0]['t'] and st['rail']['l'] == news_left, f'{where}: atajos sobre el contenido {st["rail"]} {news[:1]}')
-            check(st['aside']['l'] > news[0]['r'], f'{where}: carril derecho a la derecha {st["aside"]} {news[:1]}')
-        clipped = page.evaluate(TEXT_CHECK, ['body > header nav', '#camHomeJornada', '#camDeskRail', '#camDeskAside', '#mainContent > .editorial-layout'])
-        check(not clipped, f'{where}: textos recortados en Inicio {clipped}')
-        shot(page, f'{where}-inicio')
-        # El carril derecho sigue a la vista al bajar.
-        page.evaluate('window.scrollTo(0, 1100)'); page.wait_for_timeout(300)
-        st2 = page.evaluate(STATE)
-        check(st2['asideIn'] and 0 < st2['asideIn']['vt'] < 900, f'{where}: el carril derecho no se queda fijo {st2["asideIn"]}')
-        check(not page.errors, f'{where}: errores {page.errors}')
+        for query, name in PLACES:
+            where = f'{width}-{"noche" if dark else "dia"} {name}'
+            visit(page, query); st = page.evaluate(STATE); shot(page, f'{width}-{"noche" if dark else "dia"}-{name}')
+            wide = width >= 1024
+            check(st['over'] <= 0, f'{where}: scroll horizontal {st["over"]}')
+            check(not st['old'], f'{where}: salen piezas del diseño anterior {st["old"]}')
+            clipped = page.evaluate(TEXT_CHECK, ['#mainContent', 'body > header'])
+            check(not clipped, f'{where}: textos recortados {clipped}')
+            missing = [t for t in phone[name] if t not in page.evaluate(HEADINGS)]
+            check(not missing, f'{where}: faltan títulos del teléfono {missing}')
+            if 'nfl-' in name or 'futbol-' in name:
+                check(st['tabs'] == ['Hoy', 'Quiniela', 'Takes'], f'{where}: pestañas {st["tabs"]}')
+                check(st['on'] == {'hoy': 'Hoy', 'quiniela': 'Quiniela', 'takes': 'Takes'}[name.split('-')[1]], f'{where}: pestaña activa {st["on"]}')
+                extra = [t for t in page.evaluate(HEADINGS) if t not in phone[name]]
+                check(not extra, f'{where}: títulos que el teléfono no tiene {extra}')
+            if name.endswith('hoy'):
+                check(st['duel'] and st['take'] and (st['rank'] or name != 'nfl-hoy') and st['take']['t'] >= st['duel']['b'], f'{where}: ¿Quién gana? y debajo el Take {st}')
+                if not st['rank']: continue
+                if wide: check(st['rank']['l'] >= st['duel']['r'] and abs(st['rank']['t'] - st['duel']['t']) < 4 and st['ranks'] == 10, f'{where}: Power Rankings al lado, los diez {st["rank"]} {st["ranks"]}')
+                else: check(st['rank']['t'] >= st['take']['b'] and st['ranks'] == 5, f'{where}: una columna y cinco puestos {st["rank"]} {st["ranks"]}')
+                if st['news']: check(st['news']['t'] >= max(st['rank']['b'], st['take']['b']), f'{where}: las noticias cierran {st["news"]}')
+            if name.endswith('quiniela'):
+                check(not st['broken'], f'{where}: nombres partidos {st["broken"]}')
+                if wide and st['list']: check(st['list']['l'] >= st['duel']['r'], f'{where}: los partidos, al lado del templo {st["duel"]} {st["list"]}')
+                if wide and st['board'] and st['olimpo']: check(st['olimpo']['l'] >= st['board']['r'], f'{where}: El Olimpo, al lado de la tabla {st["board"]} {st["olimpo"]}')
+            if name.endswith('-takes'):
+                if wide and st['scene']: check(st['vote']['l'] >= st['scene']['r'], f'{where}: el voto, al lado de la cuerda {st["scene"]} {st["vote"]}')
+                total = page.locator('#freeTakesFeed > article').count()
+                check(st['whole'] >= min(total, 3 if width >= 1200 else 2), f'{where}: boletos enteros {st["whole"]} de {total}')
+            if name == 'takes' and st['deck'] and st['group'] and wide:
+                check(st['group']['l'] >= st['deck']['r'], f'{where}: el grupo, al lado del mazo {st["deck"]} {st["group"]}')
+            if name == 'inicio': check(st['most'] == '0px', f'{where}: «Lo más leído» sin caja {st["most"]}')
+        check(not page.errors, f'{width}: errores {page.errors}')
 
-def sections(width, dark):
-    where = f'{width}-{"noche" if dark else "dia"}'
-    with fp.full_page(fake_js=FAKE, dark=dark, width=width, height=900, scale=1) as page:
-        page.click('body > header nav.ae-sport-nav button[data-category="NFL"]'); page.wait_for_timeout(900)
-        st = page.evaluate(STATE)
-        check(st['url'] == '?s=nfl&v=semana', f'{where}: dirección de NFL {st["url"]}')
-        check(st['bar'] and st['tabs'] == ['La semana', 'Takes', 'Noticias'] and st['current'] == 'La semana', f'{where}: pestañas NFL {st["tabs"]} {st["current"]}')
-        check(abs(st['barRect']['vt'] - st['headerRect']['b']) <= 1.5, f'{where}: la sub-barra no toca la cabecera {st["barRect"]} {st["headerRect"]}')
-        check(st['navCurrent'] == ['NFL'], f'{where}: sección activa {st["navCurrent"]}')
-        shot(page, f'{where}-nfl')
-        page.click('#camSectionTabs [data-tab="takes"]'); page.wait_for_timeout(600)
-        st = page.evaluate(STATE)
-        check(st['url'] == '?s=nfl&v=takes' and st['current'] == 'Takes', f'{where}: pestaña Takes {st["url"]} {st["current"]}')
-        check(page.evaluate("!!document.getElementById('freeTakesFeed').getClientRects().length && !document.getElementById('camNflQuiniela').getClientRects().length"),
-              f'{where}: Takes muestra los Takes y esconde la quiniela')
-        page.focus('#camSectionTabs [data-tab="takes"]'); page.keyboard.press('ArrowRight'); page.wait_for_timeout(600)
-        st = page.evaluate(STATE)
-        check(st['url'] == '?s=nfl&v=noticias' and st['current'] == 'Noticias', f'{where}: flecha del teclado {st["url"]} {st["current"]}')
-        check(page.evaluate("!!document.getElementById('nflRankings').getClientRects().length"), f'{where}: Noticias enseña Power Rankings')
-        # La sub-barra sigue fija bajo la cabecera al bajar.
-        page.evaluate('window.scrollTo(0, 700)'); page.wait_for_timeout(300)
-        st = page.evaluate(STATE)
-        # Bajo la cabecera si la cabecera es fija; si no (modo noche), arriba del todo.
-        sticky_header = page.evaluate("/sticky|fixed/.test(getComputedStyle(document.querySelector('body > header')).position) && document.querySelector('body > header').getBoundingClientRect().top >= 0")
-        expected = st['headerRect']['h'] if sticky_header else 0
-        check(abs(st['barRect']['vt'] - expected) <= 1.5, f'{where}: sub-barra fija al bajar {st["barRect"]} (esperado {expected})')
-        # Otra sección suma un paso a Atrás; cambiar de pestaña no.
-        page.click('body > header nav.ae-sport-nav button[data-category="Fútbol"]'); page.wait_for_timeout(900)
-        st = page.evaluate(STATE)
-        check(st['url'] == '?s=futbol&v=semana' and st['tabs'] == ['La semana', 'Takes', 'Noticias'], f'{where}: Fútbol {st["url"]} {st["tabs"]}')
-        page.go_back(); page.wait_for_timeout(900)
-        st = page.evaluate(STATE)
-        check(st['cat'] == 'NFL' and st['current'] == 'Noticias', f'{where}: Atrás vuelve a NFL · Noticias {st["cat"]} {st["current"]} {st["url"]}')
-        # Direcciones directas.
-        for query, cat, tab in [('?s=futbol&v=takes', 'Fútbol', 'Takes'), ('?s=picks&v=chefs', 'Picks', 'Chefs'), ('?s=picks', 'Picks', 'Picks'),
-                                ('?s=nfl&v=quiniela', 'NFL', 'La semana')]:
-            visit(page, query)
-            st = page.evaluate(STATE)
-            check(st['cat'] == cat and st['current'] == tab, f'{where}: {query} abre {st["cat"]} · {st["current"]}')
-            check(st['overflow'] <= 0, f'{where}: {query} scroll horizontal {st["overflow"]}')
-            clipped = page.evaluate(TEXT_CHECK, ['body > header nav', '#camSectionTabs', '#camDeskRail', '#camDeskAside'])
-            check(not clipped, f'{where}: {query} textos recortados {clipped}')
-        # 18 dic 2026: Actualidad sale de la navegación; su dirección vieja abre Takes.
-        visit(page, '?s=opiniones')
-        st = page.evaluate(STATE)
-        check(st['cat'] == 'Takes' and not st['bar'] and st['navCurrent'] == ['Takes'], f'{where}: ?s=opiniones abre Takes {st["cat"]} {st["bar"]} {st["navCurrent"]}')
-        check(not page.errors, f'{where}: errores {page.errors}')
-
-SPORT = r"""() => {
-  const q = s => document.querySelector(s);
-  const rect = e => { e = typeof e === 'string' ? q(e) : e; if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + scrollY), b: Math.round(r.bottom + scrollY), w: Math.round(r.width)}; };
-  const main = q('#mainContent').getBoundingClientRect();
-  const visibleScore = ['#camNflScore', '#camFootballScore'].map(s => q(s)).find(e => e && e.getClientRects().length && e.childElementCount);
-  return {
-    main: {l: Math.round(main.left), r: Math.round(main.right)},
-    head: rect('#mainContent .cam-nfl-semana .cam-ns-head:not(:empty)') || [...document.querySelectorAll('.cam-nfl-semana .cam-ns-head')].map(rect).find(Boolean) || null,
-    leagues: !!q('#camFootballSemana .cam-ns-head .cam-football-leagues'),
-    duel: [...document.querySelectorAll('.cam-nfl-semana .cam-ns-feature')].map(rect).find(Boolean) || null,
-    score: rect(visibleScore), quiniela: rect('#camNflQuiniela') || rect('#camFootballQuiniela'),
-    feed: [...document.querySelectorAll('#freeTakesFeed > .ae-free-take-card')].map(rect).filter(Boolean),
-    asideKids: [...document.querySelectorAll('#camDeskAside .cam-desk-aside-in > *')].filter(e => e.getClientRects().length).map(e => e.id || e.className),
-    asideOn: 'camDeskAside' in document.body.dataset, aside: rect('#camDeskAside'),
-    leadersHome: (q('#aeSportTakeLeaders') || {}).parentElement?.id || null,
-    trending: document.querySelectorAll('#camDeskAside #aeTrendingPortada .ae-trending-item').length,
-    twin: [...document.querySelectorAll('#aeNflTwinRankings > section')].map(rect).filter(Boolean),
-    rankings: ['#nflRankings', '#championsRankings'].map(s => !!rect(s)),
-    rail: rect('#camDeskRail'),
-  };
-}"""
-
-def sport(width, dark):
-    where = f'{width}-{"noche" if dark else "dia"}'
-    with fp.full_page(fake_js=FAKE, dark=dark, width=width, height=900, scale=1) as page:
-        for query in ('?s=nfl', '?s=futbol'):
-            visit(page, query); page.wait_for_timeout(700)
-            sp = page.evaluate(SPORT)
-            check(sp['head'] and abs(sp['head']['l'] - (sp['main']['l'] + 24)) <= 1.5 and abs(sp['head']['r'] - (sp['main']['r'] - 24)) <= 1.5,
-                  f'{where} {query}: cabecera de La semana a todo el ancho {sp["head"]} {sp["main"]}')
-            check(sp['duel'] and sp['quiniela'] and sp['quiniela']['t'] > sp['duel']['b'], f'{where} {query}: la quiniela va debajo del duelo {sp["duel"]} {sp["quiniela"]}')
-            if sp['score']:
-                check(sp['score']['l'] > sp['duel']['r'] and sp['score']['t'] < sp['duel']['b'], f'{where} {query}: lo de la semana a la derecha del duelo {sp["duel"]} {sp["score"]}')
-            check(sp['rail']['t'] >= sp['head']['b'] - 1, f'{where} {query}: los carriles empiezan bajo la cabecera {sp["rail"]} {sp["head"]}')
-            if query == '?s=futbol':
-                check(sp['leagues'], f'{where}: el selector de ligas va en la cabecera de La semana')
-            clipped = page.evaluate(TEXT_CHECK, ['#freeTakes', '#camDeskAside', '#camSectionTabs'])
-            check(not clipped, f'{where} {query}: textos recortados {clipped}')
-            shot(page, f'{where}-semana-{query[3:]}')
-        visit(page, '?s=futbol&v=takes'); page.wait_for_timeout(500)
-        sp = page.evaluate(SPORT)
-        cols = 3 if width >= 1280 else 2
-        check(len(sp['feed']) >= cols and len({f['l'] for f in sp['feed']}) == cols, f'{where}: Últimos Takes en rejilla de {cols} {sp["feed"]}')
-        check(sp['asideKids'] == ['aeSportTakeLeaders'] and sp['leadersHome'] != 'freeTakes', f'{where}: opiniones en el carril {sp["asideKids"]} {sp["leadersHome"]}')
-        check(sp['aside'] and sp['feed'] and sp['aside']['l'] > max(f['r'] for f in sp['feed']), f'{where}: carril a la derecha de los Takes {sp["aside"]} {sp["feed"]}')
-        check(len(sp['twin']) == 2 and sp['twin'][0]['l'] == sp['twin'][1]['l'], f'{where}: Respira Fútbol y Vende Humos, una debajo de otra {sp["twin"]}')
-        clipped = page.evaluate(TEXT_CHECK, ['#freeTakes', '#camDeskAside'])
-        check(not clipped, f'{where} Takes: textos recortados {clipped}')
-        shot(page, f'{where}-takes')
-        page.click('#camSectionTabs [data-tab="noticias"]'); page.wait_for_timeout(700)
-        sp = page.evaluate(SPORT)
-        check(sp['leadersHome'] == 'freeTakes', f'{where}: las opiniones vuelven a su sitio al dejar Takes ({sp["leadersHome"]})')
-        check(sp['asideKids'] == ['aeTrendingPortada'] and sp['trending'] >= 3, f'{where}: Lo más leído en el carril de Noticias de Fútbol {sp["asideKids"]} {sp["trending"]}')
-        check(sp['rankings'][1], f'{where}: Power Rankings Champions en Noticias')
-        clipped = page.evaluate(TEXT_CHECK, ['#camDeskAside'])
-        check(not clipped, f'{where} Noticias: textos recortados {clipped}')
-        visit(page, '?s=nfl&v=noticias')
-        sp = page.evaluate(SPORT)
-        check(sp['rankings'][0] and not sp['asideOn'], f'{where}: Noticias NFL con Power Rankings y sin carril derecho {sp["rankings"]} {sp["asideOn"]}')
-        # Al ir a Actualidad, Lo más leído pasa a su hueco de Actualidad (no se queda suelto en el carril).
-        visit(page, '?s=futbol&v=noticias'); page.evaluate("filterByCategory('Opiniones')"); page.wait_for_timeout(900)
-        check(page.evaluate("!!document.querySelector('#aeOpinionsTrendingSlot > #aeTrendingPortada')"), f'{where}: Lo más leído no llegó a su hueco de Actualidad')
-        check(page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, f'{where}: scroll horizontal en NFL/Fútbol')
-        check(not page.errors, f'{where}: errores {page.errors}')
-
-PICKS = r"""() => {
-  const q = s => document.querySelector(s);
-  const rect = e => { e = typeof e === 'string' ? q(e) : e; if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + scrollY), b: Math.round(r.bottom + scrollY)}; };
-  const boards = [...document.querySelectorAll('#communityPicks > .ae-chefs-dual-standings > section')].map(rect);
-  return {
-    feed: rect('#communityPicks > .ae-picks-community-main') || rect('#cpFeed'), editor: rect('#aePicksTopPair'),
-    chefs: rect('#communityPicks > .ae-chefs-dual-standings'), boards, parties: rect('#camPartyEntryPicks'),
-    history: rect('#cpSettleHistorySection'), historic: rect('#aeHomePickHistoric'),
-    chefsHome: q('.ae-chefs-dual-standings')?.parentElement?.id || null,
-    asideOn: 'camDeskAside' in document.body.dataset,
-  };
-}"""
-
-OPINIONS = r"""() => {
-  const q = s => document.querySelector(s);
-  const rect = e => { e = typeof e === 'string' ? q(e) : e; if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return {l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + scrollY)}; };
-  return {
-    aside: [...document.querySelectorAll('#camDeskAside .cam-desk-aside-in > *')].map(e => e.id),
-    slots: ['#aeOpinionsCommunitySlot .editorial-community', '#aeOpinionsTrendingSlot #aeTrendingPortada'].map(s => !!q(s)),
-    highlights: rect('#aeOpinionsHighlights'), list: rect('#aeOpinionsList'), rail: rect('#camDeskRail'),
-    highlightsHome: q('#aeOpinionsHighlights')?.parentElement?.id || null,
-    trendingHome: q('#aeTrendingPortada')?.parentElement?.id || null,
-  };
-}"""
-
-def picks_and_opinions(width, dark):
-    where = f'{width}-{"noche" if dark else "dia"}'
-    with fp.full_page(fake_js=FAKE, dark=dark, width=width, height=900, scale=1) as page:
-        visit(page, '?s=picks')
-        pk = page.evaluate(PICKS)
-        check(pk['feed'] and pk['chefs'] and pk['parties'], f'{where}: Picks · Picks enseña feed, Chefs y Mis parties {pk}')
-        check(pk['chefsHome'] == 'communityPicks' and not pk['asideOn'], f'{where}: los Chefs no se mueven de #communityPicks {pk["chefsHome"]}')
-        if pk['feed'] and pk['chefs']:
-            check(pk['chefs']['l'] > pk['feed']['r'] and pk['chefs']['t'] < pk['feed']['b'], f'{where}: Chefs a la derecha del feed {pk["feed"]} {pk["chefs"]}')
-            check(pk['editor']['b'] <= pk['feed']['t'], f'{where}: el Pick del editor encima del feed {pk["editor"]} {pk["feed"]}')
-        clipped = page.evaluate(TEXT_CHECK, ['#footballTakes'])
-        check(not clipped, f'{where} Picks: textos recortados {clipped}')
-        shot(page, f'{where}-picks')
-        page.click('#camSectionTabs [data-tab="historial"]'); page.wait_for_timeout(600)
-        pk = page.evaluate(PICKS)
-        check(not pk['feed'] and not pk['chefs'] and pk['history'] and pk['historic'] and pk['historic']['t'] >= pk['history']['b'], f'{where}: Historial con el Pick histórico al final {pk}')
-        page.click('#camSectionTabs [data-tab="chefs"]'); page.wait_for_timeout(600)
-        pk = page.evaluate(PICKS)
-        check(not pk['feed'] and len(pk['boards']) == 2 and pk['boards'][1]['l'] > pk['boards'][0]['r'] and pk['boards'][0]['t'] == pk['boards'][1]['t'],
-              f'{where}: Chefs a todo el ancho, lado a lado {pk["boards"]} feed={pk["feed"]}')
-        check(not pk['historic'], f'{where}: el Pick histórico no está en Chefs {pk["historic"]}')
-        clipped = page.evaluate(TEXT_CHECK, ['#footballTakes'])
-        check(not clipped, f'{where} Chefs: textos recortados {clipped}')
-        page.evaluate("filterByCategory('Opiniones')"); page.wait_for_timeout(1500)
-        op = page.evaluate(OPINIONS)
-        # «Actualidad moderna» (9 nov) trae su propia columna derecha: no se presta nada.
-        check(op['aside'] == [] and all(op['slots']) and op['highlightsHome'] == 'aeOpinions', f'{where}: Actualidad con Opinadores y Lo más leído en su sitio {op}')
-        if width >= 1280 and op['highlights'] and op['list']:
-            check(op['rail']['r'] < op['list']['l'] and op['highlights']['l'] > op['list']['r'], f'{where}: Actualidad entre atajos y su columna derecha {op}')
-        clipped = page.evaluate(TEXT_CHECK, ['#camDeskAside', '#aeOpinions'])
-        check(not clipped, f'{where} Actualidad: textos recortados {clipped}')
-        shot(page, f'{where}-actualidad')
-        page.click('body > header nav.ae-sport-nav button[data-category="Todos"]'); page.wait_for_timeout(900)
-        op = page.evaluate(OPINIONS)
-        check(op['highlightsHome'] == 'aeOpinions' and op['trendingHome'] != 'aeOpinionsTrendingSlot', f'{where}: al salir de Actualidad todo vuelve a su sitio {op}')
-        check(page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0, f'{where}: scroll horizontal en Picks/Actualidad')
-        check(not page.errors, f'{where}: errores {page.errors}')
+def resize():
+    with fp.full_page(fake_js=FAKE, dark=True, width=1440, height=900, scale=1) as page:
+        visit(page, '?s=nfl&v=takes')
+        page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(700)
+        st = page.evaluate("() => ({desk: 'camDesk' in document.body.dataset, rail: !!document.getElementById('camDeskRail'), tab: document.body.dataset.camTab, url: location.search, profile: document.getElementById('camNavProfile')?.parentElement?.className || ''})")
+        check(st['desk'] is False and not st['rail'] and st['tab'] == 'takes' and 'v=takes' in st['url'] and 'ae-header-actions' in st['profile'], f'al pasar a teléfono: {st}')
+        page.set_viewport_size({'width': 1440, 'height': 900}); page.wait_for_timeout(700)
+        check(page.evaluate("document.body.dataset.camTab") == 'takes' and page.evaluate("!!document.querySelector('#camDeskRail .cam-hj-shortcuts')"), 'al volver a ordenador se sigue en Takes, con los atajos')
+        page.click('#camSectionTabs [data-tab="semana"]'); page.wait_for_timeout(400)
+        check('v=semana' in page.evaluate('location.search') and page.evaluate('scrollY') == 0, 'la pestaña cambia la dirección y empieza arriba')
+        page.click('body > header button[data-category="Todos"]'); page.wait_for_timeout(700)
+        check(page.evaluate("!!document.querySelector('#camDeskAside #aeTrendingPortada')"), 'Inicio recupera «Lo más leído» a la derecha')
+        check(not page.errors, f'cambio de tamaño: errores {page.errors}')
 
 _po_spec = importlib.util.spec_from_file_location('profile_overview', ROOT / 'tests/profile-overview.py')
 PO = importlib.util.module_from_spec(_po_spec)
@@ -436,34 +233,13 @@ def profile(width, dark):
     finally:
         PO.close(page)
 
-def phone(dark):
-    where = f'390-{"noche" if dark else "dia"}'
-    with fp.full_page(fake_js=FAKE, dark=dark, width=390, height=844) as page:
-        st = page.evaluate("""() => ({desk: 'camDesk' in document.body.dataset, rail: !!document.getElementById('camDeskRail'),
-          aside: !!document.getElementById('camDeskAside'), shortcuts: !!document.querySelector('#camHomeJornada > .cam-hj-shortcuts'),
-          arrows: !!document.querySelector('.cam-desk-arrows'), full: !!document.querySelector('[data-cam-desk-full]')})""")
-        check(st == {'desk': False, 'rail': False, 'aside': False, 'shortcuts': True, 'arrows': False, 'full': False}, f'{where}: el escritorio asoma en el teléfono {st}')
-        # Al pasar de escritorio a teléfono todo vuelve a su sitio.
-        page.set_viewport_size({'width': 1366, 'height': 900}); page.wait_for_timeout(500)
-        check(page.evaluate("!!document.querySelector('#camDeskRail .cam-hj-shortcuts')"), f'{where}: en 1366 los atajos van al carril')
-        page.set_viewport_size({'width': 390, 'height': 844}); page.wait_for_timeout(500)
-        back = page.evaluate("""() => ({desk: 'camDesk' in document.body.dataset, rail: !!document.getElementById('camDeskRail'),
-          shortcuts: !!document.querySelector('#camHomeJornada > .cam-hj-shortcuts'), parties: !!document.querySelector('.cam-desk-parties'),
-          profile: document.getElementById('camNavProfile')?.parentElement?.className || ''})""")
-        check(back['desk'] is False and not back['rail'] and back['shortcuts'] and not back['parties'] and 'ae-header-actions' in back['profile'],
-              f'{where}: no todo volvió a su sitio {back}')
-        check(not page.errors, f'{where}: errores {page.errors}')
-
-for width in (1024, 1366, 1920):
-    for dark in (False, True):
-        home(width, dark)
-        sections(width, dark)
-        sport(width, dark)
-        picks_and_opinions(width, dark)
-        profile(width, dark)
-for dark in (False, True):
-    phone(dark)
+PHONE = titles()
+for width in (820, 1024, 1440, 1920):
+    for dark in (True, False) if width in (1024, 1440) else (True,):
+        desk(width, dark, PHONE)
+for width in (1024, 1440): profile(width, True)
+resize()
 
 if errors:
     print('FALLOS:'); print('\n'.join('  · ' + e for e in errors)); sys.exit(1)
-print('OK: escritorio con secciones, pestañas, direcciones, rejilla, Inicio, NFL, Fútbol, Picks, Actualidad y Perfil (1024/1366/1920, día y noche); el teléfono sin cambios.')
+print('OK: el ordenador enseña lo mismo que el teléfono en NFL, Fútbol, Takes, Picks e Inicio, en una o dos columnas (820/1024/1440/1920), y el perfil en dos.')

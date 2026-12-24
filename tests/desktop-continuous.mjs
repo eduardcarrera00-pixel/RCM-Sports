@@ -41,31 +41,24 @@ const settle=()=>new Promise(resolve=>setTimeout(resolve,35));
 await settle();
 assert.equal(d.getElementById('camDeskMain').firstElementChild,home);
 assert.equal(d.querySelector('#camDeskAside #aeTrendingPortada'),original.get('aeTrendingPortada').node);
+// 24 dic 2026: NFL y Fútbol llevan las pestañas del teléfono y no se mueve ninguna pieza; solo los atajos van a la izquierda.
 for(const [category,slug,prefix] of [['NFL','nfl','camNfl'],['Fútbol','futbol','camFootball']]) {
   w.filterByCategory(category); await settle();
-  assert.equal(d.body.dataset.camSportPage,slug);
-  assert.equal(d.body.dataset.camTabs,undefined);
-  assert.equal(d.body.dataset.camTab,undefined);
-  assert.equal(d.getElementById('camSectionTabs').hidden,true);
-  const ranking=d.getElementById(slug==='nfl'?'nflRankings':'championsRankings');
-  assert.equal(ranking.parentNode.id,'camDeskTop','The original sport ranking leads the desktop content');
-  assert.equal(d.getElementById('camDeskTop').nextElementSibling,d.getElementById('camDeskLayout'));
+  assert.equal(d.body.dataset.camTabs,'sport');
+  assert.equal(d.body.dataset.camTab,'hoy');
+  assert.equal(d.getElementById('camSectionTabs').hidden,false);
+  assert.equal(d.getElementById('camDeskLayout'),null);
   assert.equal(d.querySelector('#camDeskRail .cam-desk-rail-in').tagName,'DIV','Shortcuts are always exposed, with no collapse control');
   assert.equal(d.querySelector('#camDeskRail summary'),null);
-  for(const id of [prefix+'Semana',prefix+'Quiniela','freeTakes']) assert.equal(d.getElementById(id).parentNode,d.getElementById('camDeskMain'));
-  // NFL y Fútbol sin noticias (22 dic 2026): el bloque editorial no entra en la página.
-  assert.equal(editorial.parentNode,originalEditorialParent);
-  assert.equal(d.getElementById(prefix+'Score').parentNode,d.querySelector('#camDeskAside > div'));
-  for(const tab of ['noticias','takes','quiniela']){
+  for(const id of [prefix+'Semana',prefix+'Quiniela',prefix+'Score','freeTakes']) assert.equal(d.getElementById(id).parentNode,original.get(id).parent,id+' stays in place');
+  for(const [tab,shown] of [['noticias','hoy'],['takes','takes'],['quiniela','semana']]){
     w.camSectionTabs.select(tab);await settle();
-    assert.equal(d.body.dataset.camTabs,undefined);
-    assert.equal(d.getElementById(prefix+'Semana').parentNode,d.getElementById('camDeskMain'));
-    assert.equal(new URL(w.location.href).searchParams.get('v'),null);
+    assert.equal(d.body.dataset.camTab,shown);
+    assert.equal(new URL(w.location.href).searchParams.get('v'),shown);
   }
-  assert.deepEqual(scrolls.slice(-3),[prefix+'Semana','freeTakes',prefix+'Quiniela']);
   button.click();
 }
-assert.equal(clicks,2,'Moving a live community module keeps its original event listeners');
+assert.equal(clicks,2,'Switching tabs keeps the original event listeners');
 w.filterByCategory('Opiniones');await settle();
 assert.equal(d.getElementById('camDeskLayout'),null);
 assert.equal(editorial.parentNode,originalEditorialParent);
@@ -76,24 +69,16 @@ assert.equal(d.body.dataset.camDesk,undefined);
 assert.equal(d.body.dataset.camTabs,'sport');
 assert.equal(d.getElementById('camSectionTabs').hidden,false);
 assert.equal(d.getElementById('camDeskLayout'),null);
-assert.equal(d.getElementById('camDeskTop'),null);
 assert.equal(shortcuts.parentNode,disclosure);
 for(const id of ids.filter(id=>id!=='aeTrendingPortada'))assert.equal(d.getElementById(id).parentNode,original.get(id).parent,'Restored '+id);
 w.camSectionTabs.select('noticias');assert.equal(d.body.dataset.camTab,'hoy');
 phone=false;for(const query of queries.values()) for(const listener of query.listeners) listener({matches:query.matches});await settle();
-assert.equal(d.body.dataset.camSportPage,'futbol');assert.equal(d.body.dataset.camTabs,undefined);
-assert.equal(d.querySelectorAll('#camDeskLayout').length,1);
-// Legacy mobile/data renderers can finish after the desktop resize callback.
-original.get('freeTakes').parent.append(d.getElementById('freeTakes'));
-original.get('championsRankings').parent.append(d.getElementById('championsRankings'));
-await settle();
-assert.equal(d.getElementById('freeTakes').parentNode,d.getElementById('camDeskMain'));
-assert.equal(d.getElementById('championsRankings').parentNode.id,'camDeskTop');
-assert.deepEqual([...d.querySelector('#camDeskAside > div').children].map(n=>n.id),['camFootballScore','aeSportTakeLeaders']);
+assert.equal(d.body.dataset.camTabs,'sport');assert.equal(d.body.dataset.camTab,'hoy','Widening the window keeps the tab');
+assert.equal(d.querySelectorAll('#camDeskRail').length,1);
 for(const id of ids)assert.equal(d.querySelectorAll('#'+id).length,1,'One live '+id+' after width changes');
 w.filterByCategory('Picks');await settle();
 assert.equal(d.body.dataset.camTabs,'picks');
 assert.equal(d.getElementById('camSectionTabs').hidden,false);
 assert.equal(d.getElementById('camDeskLayout'),null);
 await w.happyDOM.close();
-console.log('PASS: continuous desktop sports, anchor navigation, original handlers, route ownership, tablet/phone restoration and independent Picks tabs.');
+console.log('PASS: phone tabs on desktop sports, addresses, original handlers, route ownership, tablet/phone restoration and independent Picks tabs.');

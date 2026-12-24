@@ -191,10 +191,10 @@ def run():
         assert page.locator(BOX).is_hidden()
         assert not page.errors, page.errors
 
-    # 8) Escritorio (sin pestaña Hoy): en la página del deporte, después de la quiniela, y se va al elegir.
+    # 8) Ordenador (24 dic 2026): en Hoy, debajo de «¿Quién gana?», como en el teléfono, y se va al elegir.
     with fp.full_page(fake_js=fake(user=USER), width=1366, admin_view=False) as page:
         page.evaluate("filterByCategory('Fútbol')"); page.wait_for_timeout(1500)
-        assert page.locator(BOX).is_visible() and page.locator(BOX).evaluate('n => [n.previousElementSibling.id, n.nextElementSibling.id]') == ['camFootballQuiniela', 'freeTakes']
+        assert page.locator(BOX).is_visible() and page.evaluate("document.body.dataset.camTab") == 'hoy' and page.locator(BOX).evaluate("n => n.getBoundingClientRect().top >= document.querySelector('#camFootballSemana').getBoundingClientRect().bottom")
         check_clean(page, 'escritorio')
         page.locator('.cam-camp-option[data-team="Elche"]').click(); page.wait_for_timeout(400)
         page.locator('.cam-camp-action').nth(1).click(); page.locator('.cam-camp-option').first.click(); page.wait_for_timeout(400)

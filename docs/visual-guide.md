@@ -1,5 +1,28 @@
 # AE SPORTS · Guía visual v1
 
+### El ordenador es la versión del teléfono · 24 dic 2026
+
+Pedido de Eduard: «hay que hacer la versión ordenador basada en la del teléfono pero adaptada al ordenador». Sustituye a
+«Escritorio como página completa» (9 nov) y a lo que otros apartados dicen de que «el ordenador no cambia».
+
+- **Una sola versión de cada pieza.** NFL y Fútbol llevan Hoy · Quiniela · Takes con los mismos boletos, templo, cuerda, colores y
+  textos. Si algo cambia en el teléfono, cambia en el ordenador. Lo nuevo no se dibuja dos veces: solo se coloca.
+- **Hasta 1023 px, una columna**, en el orden del teléfono. **Desde 1024, dos:**
+  - Hoy: ¿Quién gana? y el Take | Power Rankings con los diez. Las noticias cierran, de tres en tres.
+  - Quiniela: el templo | sus partidos, uno por fila. La tabla | El Olimpo. El marcador, a lo ancho en tres partes. Si ese día solo
+    hay un partido, el marcador sube al lado del templo. La Liguilla en marcha ocupa la primera fila entera; ya jugada, una línea.
+  - Takes: la cuerda | votar y el porqué. Debajo, tres boletos enteros (dos hasta 1199 px); las flechas pasan los que se ven.
+    Opinadores, los dos grupos a la vez.
+  - Takes (sección): el mazo | lo que se está debatiendo y el grupo. Laureles | Columnas caídas. La Hemeroteca, a lo ancho.
+  - Picks: los últimos Picks de dos en dos; Chefs a la derecha desde 1201 px. Hasta ahí, en su pestaña, como en el teléfono.
+  - Inicio: las cuatro noticias pequeñas como en el teléfono, de dos en dos, y «Lo más leído» con esa misma lista, sin caja.
+- **Las pestañas** llevan los colores de la barra del teléfono y empiezan donde empieza el contenido.
+- **Solo del ordenador:** los atajos de la izquierda y «Lo más leído».
+
+Todo en `assets/cam-ordenador.css` (la última del paquete app-panels, capa cam-display-clarity). `cam-mobile-sections.js` pone las
+mismas pestañas y direcciones en todos los anchos. Prueba: `python3 -B tests/escritorio-secciones.py`, que compara los títulos de cada
+pestaña con los del teléfono. En `free-takes.js` y `cam-sport-news-community.js` queda el dibujo de la lista antigua, que ya no sale.
+
 ### Jugar sin cuenta · 23 dic 2026
 
 Pedido de Eduard («Aplica el 1», del diagnóstico de participación): el primer toque de quien llega no puede ser un formulario.
@@ -717,6 +740,8 @@ rankings ni carga datos adicionales.
 
 ### Escritorio como página completa · 9 nov 2026
 
+> Sustituido el 24 dic 2026: ver «El ordenador es la versión del teléfono». Sigue valiendo el ancho del contenedor.
+
 NFL y Fútbol ya no separan La semana, Takes y Noticias en tres pestañas del
 ordenador. Cada deporte muestra el duelo, noticias, Power Rankings, quiniela y
 Takes en una página continua, con clasificaciones, marcador, Lo más leído y
@@ -1154,6 +1179,8 @@ anchos. Estilos: `assets/cam-escritorio.css` (paquete `cam-perf-app-panels.css`,
 día y noche).
 
 ### NFL y Fútbol en escritorio · 8 nov 2026
+
+> Sustituido el 24 dic 2026: ver «El ordenador es la versión del teléfono».
 
 **La semana** se ve también en el ordenador (`cam-nfl-semana.js` y
 `cam-football-semana.js` ya no dependen del ancho). Su cabecera ocupa todo el ancho

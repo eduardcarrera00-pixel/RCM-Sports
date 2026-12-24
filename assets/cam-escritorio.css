@@ -555,98 +555,6 @@
       display: none !important;
     }
 
-    /* ---------- NFL y Fútbol · La semana ---------- */
-    /* La cabecera a todo el ancho; debajo, el duelo a la izquierda y lo que pasa
-       esta semana (En juego, ¿le ganas al editor?, marcador o crónica) a la derecha;
-       la quiniela completa debajo. Sin mover módulos: rejilla con áreas sobre
-       #freeTakes (La semana y su cuerpo con display:contents). Los atajos entran en
-       la rejilla bajo la cabecera (fila propia hasta 1279 px; carril desde 1280). */
-    html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="semana"] #freeTakes {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) !important;
-      grid-template-areas: "head head" "rail rail" "duel live" "duel score" "quin quin" !important;
-      /* La fila de «score» es flexible: el alto del duelo no estira «En juego». */
-      grid-template-rows: auto auto auto 1fr auto !important;
-      align-items: start !important;
-      gap: 20px 24px !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      border: 0 !important;
-      border-radius: 0 !important;
-      background: none !important;
-      background-image: none !important;
-      box-shadow: none !important;
-      overflow: visible !important;
-    }
-    html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="semana"] #freeTakes:not(:has(.cam-ns-live)) {
-      grid-template-areas: "head head" "rail rail" "duel score" "duel ." "quin quin" !important;
-    }
-    html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="semana"] #freeTakes:not(:has(.cam-ns-live)):not(:has(> :is(#camNflScore, #camFootballScore):not(:empty))) {
-      grid-template-areas: "head head" "rail rail" "duel duel" "duel duel" "quin quin" !important;
-    }
-    html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="semana"] #freeTakes > * { min-width: 0 !important; }
-    /* Los atajos son hijos de #freeTakes aquí: la regla de pestañas no debe esconderlos. */
-    html body[data-cam-desk][data-cam-tab="semana"] #freeTakes > #camDeskRail:not([hidden]):not(#cam-dk1):not(#cam-dk2):not(#cam-dk3):not(#cam-dk4) {
-      display: block !important;
-      grid-area: rail !important;
-    }
-    html body[data-cam-desk][data-cam-tab="semana"] :is(#camNflSemana, #camFootballSemana),
-    html body[data-cam-desk][data-cam-tab="semana"] :is(#camNflSemanaBody, #camFootballSemanaBody) { display: contents !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-head {
-      grid-area: head !important;
-      display: flex !important;
-      flex-wrap: wrap !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 12px 24px !important;
-      margin: -24px calc(var(--dk-pad) - var(--dk-pr)) 4px calc(var(--dk-pad) - var(--dk-pl)) !important;
-      padding: 18px 0 !important;
-      border: 0 !important;
-      border-image: linear-gradient(to top, var(--dk-line) 1px, var(--dk-band) 1px) fill 0 / 0 / 0 100vmax !important;
-      background: var(--dk-band) !important;
-    }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-title {
-      margin: 0 !important;
-      color: var(--dk-ink) !important;
-      font: 600 30px/1.15 "Playfair Display", Georgia, serif !important;
-    }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-head .cam-football-leagues { margin: 0 !important; width: auto !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-loading { grid-area: duel !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-feature {
-      grid-area: duel !important;
-      margin: 0 !important;
-      padding: 24px !important;
-    }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-feature .cam-ns-duel { gap: 16px !important; padding: 8px 0 !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-feature .cam-ns-duel-name { font-size: 28px !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] .cam-nfl-semana .cam-ns-live { grid-area: live !important; margin: 0 !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] #freeTakes > :is(#camNflScore, #camFootballScore) { grid-area: score !important; margin: 0 !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] #freeTakes > :is(#camNflScore, #camFootballScore) > :first-child { margin-top: 0 !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] #freeTakes > :is(#camNflScore, #camFootballScore) > * + * { margin-top: 16px !important; }
-    html body[data-cam-desk][data-cam-tab="semana"] #freeTakes > :is(#camNflQuiniela, #camFootballQuiniela) { grid-area: quin !important; margin: 8px 0 0 !important; }
-
-    /* ---------- NFL y Fútbol · Takes ---------- */
-    html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="takes"] #freeTakesFeed {
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
-      grid-auto-flow: row !important;
-      grid-auto-columns: auto !important;
-      overflow: visible !important;
-      width: 100% !important;
-      max-width: none !important;
-    }
-    html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="takes"] #freeTakesFeed > .ae-free-take-card {
-      width: auto !important;
-      min-width: 0 !important;
-      max-width: none !important;
-    }
-
-    /* Savant/Rookie (Respira Fútbol/Vende Humos), una tabla debajo de la otra: en media columna se pisaban sus cabeceras. */
-    html body[data-cam-desk][data-cam-tabs="sport"] #aeNflTwinRankings:not([hidden]) {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) !important;
-      gap: 16px !important;
-    }
-
     /* ---------- Picks ---------- */
     /* En el ordenador ae-picks-premium.js agrupa el feed en .ae-picks-community-main:
        la regla de pestañas solo conocía sus piezas sueltas (las del teléfono). */
@@ -967,8 +875,6 @@
     }
     html body[data-cam-desk] #mainContent #camDeskRail .cam-hj-shortcut::after { text-align:left!important; }
     html body[data-cam-desk] #mainContent #camDeskRail .cam-hj-shortcut:hover { background:var(--cam-calm-soft)!important; }
-    html body[data-cam-desk] #camDeskTop { margin:0 0 28px!important; min-width:0!important; }
-    html body[data-cam-desk] #camDeskTop > :is(#nflRankings,#championsRankings) { width:100%!important; max-width:none!important; margin:0!important; }
 
 
     /* Home: an editorial lead and two useful secondary stories, rather than
@@ -1028,35 +934,6 @@
     html body[data-cam-desk].ae-is-home #camDeskMain :is(#aeNewsHeadingRow,#aeSportLatestNews,#articlesGrid,#aeSportAllNewsFooter,#aeHomeAllNewsActions,#noResults,#aeHomeTakesSectionHeading,#aeHomeSidebarFeatures,.editorial-community) { display:none!important; }
     html body[data-cam-desk].ae-is-home #camDeskMain #aeHomeTopTakes .ae-top-takes-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
 
-    /* Sport pages: quiniela and Takes all remain available; no news since 22 Dec 2026. The week and
-       the score column can repaint independently without stretching each other. */
-    html body[data-cam-sport-page] #mainContent > #camSectionTabs { display:none!important; }
-    html body[data-cam-sport-page] #camDeskMain > :is(#camNflSemana,#camFootballSemana) { display:block!important; }
-    html body[data-cam-sport-page] .cam-ns-head {
-      display:flex!important; align-items:center!important; justify-content:space-between!important;
-      flex-wrap:wrap!important; gap:16px!important; margin:0 0 18px!important; padding:0!important;
-    }
-    html body[data-cam-sport-page] .cam-ns-head .cam-ns-rule { display:none!important; }
-    html body[data-cam-sport-page] .cam-ns-head .cam-football-leagues { margin:0!important; width:auto!important; }
-    html body[data-cam-sport-page] .cam-ns-feature { margin:0!important; padding:24px!important; }
-    html body[data-cam-sport-page] .cam-ns-duel-name { font-size:30px!important; }
-    html body[data-cam-sport-page="nfl"] #camNflScore,
-    html body[data-cam-sport-page="futbol"] #camFootballScore { display:block!important; }
-    html body[data-cam-sport-page] :is(#camNflScore,#camFootballScore):empty { display:none!important; }
-    html body[data-cam-sport-page] #camDeskMain #freeTakes {
-      display:flex!important; flex-direction:column!important; gap:20px!important;
-      margin:0!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important;
-    }
-    html body[data-cam-sport-page] #camDeskMain #freeTakes > * { margin-block:0!important; }
-    html body[data-cam-sport-page] #freeTakesFeed {
-      display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
-      grid-auto-columns:auto!important; grid-auto-flow:row!important;
-      gap:20px!important; max-height:none!important; overflow:visible!important;
-    }
-    html body[data-cam-sport-page] #freeTakesFeed > .ae-free-take-card { width:auto!important; min-width:0!important; max-width:none!important; }
-    html body[data-cam-sport-page] :is(#camNflQuiniela,#camFootballQuiniela):not([hidden]) { width:100%!important; margin:0!important; }
-    html body[data-cam-sport-page] #aeNflTwinRankings:not([hidden]) { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:20px!important; }
-
     /* The football news sidebar is the shared reference: artwork, thumbnails,
        readable headlines, quiet separators and one frame per module. */
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada { display:block!important; border-radius:18px!important; overflow:hidden!important; border:1px solid var(--cam-calm-line)!important; background:var(--cam-calm-surface)!important; }
@@ -1079,8 +956,6 @@
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-title { color:var(--cam-calm-ink)!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-category { color:var(--cam-calm-action)!important; padding:0!important; border:0!important; background:none!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-meta { position:static!important; align-self:flex-start!important; text-align:left!important; color:var(--cam-calm-muted)!important; }
-    html body[data-cam-sport-page] #camDeskAside :is(.cam-ns-block,.cam-quiniela-ranking) { border-radius:16px!important; }
-    html body[data-cam-sport-page] #camDeskAside :is(#camNflScore,#camFootballScore) details { border-radius:12px!important; }
 
     /* Actualidad retains its own two-column layout and generous lead. */
     html body[data-cam-desk].ae-is-opinions #aeOpinions .ae-opinion-card.is-lead .ae-opinion-open { min-height:380px!important; }

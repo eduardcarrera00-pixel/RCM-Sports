@@ -91,7 +91,8 @@ for width in (320, 390, 1366):
         for sport in ('nfl', 'football'):
             where = f'{sport}-{width}-{"noche" if dark else "dia"}'
             # 22 dic 2026 (noche): en el teléfono, cinco puestos y las ligas solo en el friso del templo.
-            phone = width < 761; first_rows = 5 if phone else 10
+            # 24 dic 2026: el ordenador, igual.
+            first_rows = 5
             with fp.full_page(fake(), dark=dark, width=width, height=900) as page:
                 A = visit(page, sport)
                 st = page.evaluate(READ, A)
@@ -122,23 +123,16 @@ for width in (320, 390, 1366):
                 if sport == 'football':
                     first = page.evaluate("camFootballQuiniela.snapshot().competition")
                     assert calls[-1] == f'football|all|{first}', f'{where}: sigue a la liga {calls} {first}'
-                    st = click(page, A, '.cam-ql-all' if phone else '[data-ql-league=""]')
-                    assert st['heading'] == ('Las cuatro ligas' if phone else 'Clasificación Quiniela') and (phone or st['pressed'][0] == 'Todas') and st['sub'] == 'Los tres mejores de las cuatro ligas' and page.evaluate(CALLS)[-1] == 'football|all|', f'{where}: Todas {st["pressed"]}'
+                    st = click(page, A, '.cam-ql-all')
+                    assert st['heading'] == 'Las cuatro ligas' and st['sub'] == 'Los tres mejores de las cuatro ligas' and page.evaluate(CALLS)[-1] == 'football|all|', f'{where}: Todas {st["pressed"]}'
                 st = click(page, A, '[data-ql-period="month"]')
                 assert st['pressed'][-2] == 'Diciembre' and st['zones'][:4] == ['ascenso'] * 3 + [''] and st['legend'] == 2 and st['sub'].endswith('en diciembre'), f'{where}: mes {st["zones"]} {st["sub"]}'
-                if sport == 'football' and phone:
+                if sport == 'football':
                     st = click(page, A, '.cam-ql-all')
                     assert st['heading'].startswith('Clasificación ') and page.evaluate("camFootballQuiniela.snapshot().competition") == first, f'{where}: vuelve a su liga {st["heading"]}'
                     page.evaluate("id => camFootballQuiniela.selectCompetition(id)", 'premier' if first != 'premier' else 'ligamx'); page.wait_for_timeout(400)
                     st = page.evaluate(READ, A)
                     assert st['heading'] == ('Clasificación Premier' if first != 'premier' else 'Clasificación Liga MX'), f'{where}: sigue a la nueva liga {st["heading"]}'
-                elif sport == 'football':
-                    st = click(page, A, '[data-ql-league="laliga"]')
-                    assert set(st['zones']) == {''} and st['legend'] == 0 and st['sub'] == 'Los tres mejores de LaLiga en diciembre', f'{where}: LaLiga {st["zones"]}'
-                    assert page.evaluate("camFootballQuiniela.snapshot().competition") == first, f'{where}: la tabla no cambia los partidos'
-                    page.evaluate("id => camFootballQuiniela.selectCompetition(id)", 'premier' if first != 'premier' else 'ligamx'); page.wait_for_timeout(400)
-                    st = page.evaluate(READ, A)
-                    assert st['pressed'][0] == ('Premier' if first != 'premier' else 'Liga MX'), f'{where}: sigue a la nueva liga {st["pressed"]}'
                 assert not page.errors, f'{where}: errores {page.errors}'
 
 # Igual que Chefs, pieza a pieza, en el teléfono.

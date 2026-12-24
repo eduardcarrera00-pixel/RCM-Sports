@@ -606,7 +606,7 @@
 
   window.camNflSemana = Object.freeze({ render, _ui: ui, _choose: chooseDuel, _phase: phase });
   function refreshLive() {
-    if (active() && !document.hidden && (['hoy','semana'].includes(document.body.dataset.camTab) || document.body.dataset.camSportPage) && (ui.liveOpen || ui.duelLive))
+    if (active() && !document.hidden && ['hoy','semana'].includes(document.body.dataset.camTab) && (ui.liveOpen || ui.duelLive))
       void quiniela()?.refreshLive?.();
   }
   setInterval(refreshLive, 60000);

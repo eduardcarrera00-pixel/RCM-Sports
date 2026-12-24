@@ -507,7 +507,7 @@
   new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
   window.camFootballSemana=Object.freeze({render,_choose:chooseDuel});schedule();
   function refreshLive(){
-    if(active()&&!document.hidden&&(['hoy','semana'].includes(document.body.dataset.camTab)||document.body.dataset.camSportPage)&&(ui.liveOpen||ui.duelLive))
+    if(active()&&!document.hidden&&['hoy','semana'].includes(document.body.dataset.camTab)&&(ui.liveOpen||ui.duelLive))
       void q()?.refreshLive?.();
   }
   setInterval(refreshLive,60000);

@@ -1,4 +1,4 @@
-/* CAM SPORTS — phone section tabs and addresses.
+/* CAM SPORTS — section tabs and addresses, the same on phone and desktop.
    Inside NFL: Hoy · Quiniela · Takes (4 nov 2026: La semana, now «Quiniela», holds the
    quiniela, the duel of the week and the scores; ?v=quiniela still works and opens it).
    Inside Fútbol: Hoy · Quiniela · Takes, with the same saved quiniela
@@ -9,8 +9,8 @@
    the same live modules stay where their own scripts put them.
    Every section and tab has its own address (?s=nfl&v=quiniela), so the phone's
    Back button works and a link can open a section directly.
-   Desktop sports use one continuous page; Picks keeps its section tabs.
-   Existing sport-tab addresses remain anchors into the complete desktop page. */
+   Desde el 24 dic 2026 (pedido de Eduard) el ordenador usa las mismas pestañas y las mismas piezas
+   que el teléfono; cam-escritorio.css solo las reparte en columnas. */
 (() => {
   'use strict';
 
@@ -113,18 +113,8 @@
       delete body.dataset.camTabs;
       delete body.dataset.camTab;
       delete body.dataset.camSection;
-      delete body.dataset.camSportPage;
       return;
     }
-    if (!mobile.matches && section.group === 'sport') {
-      body.dataset.camSection = section.key;
-      body.dataset.camSportPage = section.key;
-      delete body.dataset.camTabs;
-      delete body.dataset.camTab;
-      bar.hidden = true;
-      return;
-    }
-    delete body.dataset.camSportPage;
     buildBar(cat);
     // Each section pads #mainContent differently; the bar always meets the header.
     main.style.setProperty('--cam-tabs-pull', getComputedStyle(main).paddingTop);
@@ -156,8 +146,7 @@
     const cat = category();
     const slug = SLUGS[cat] || null;
     const section = SECTIONS[cat];
-    // Desktop sports are complete pages; phone and Picks tabs retain their addresses.
-    const tab = section && !searching() && (mobile.matches || section.group !== 'sport') ? tabOf(cat) : null;
+    const tab = section && !searching() ? tabOf(cat) : null;
     return { slug, tab };
   }
   function userGesture() {
@@ -196,20 +185,8 @@
     const cat = category();
     const section = SECTIONS[cat];
     if (!section || !validTab(section, tab)) return false;
-    const askedTab = tab;
     tab = aliasOf(section, tab);
     const previous = tabOf(cat);
-    if (!mobile.matches && section.group === 'sport') {
-      chosen.set(cat, tab);
-      render();
-      if (options.scroll !== false) requestAnimationFrame(() => {
-        const selector = tab === 'takes' ? '#freeTakes' : '#cam' + (cat === 'NFL' ? 'Nfl' : 'Football') + (askedTab === 'quiniela' ? 'Quiniela' : 'Semana');
-        document.querySelector(selector)?.scrollIntoView({block:'start', behavior:'instant'});
-      });
-      if (options.url !== false) syncUrl({replace:true});
-      document.dispatchEvent(new CustomEvent('cam:section-tab', {detail:{section:section.key,tab}}));
-      return true;
-    }
     if (previous === tab && !options.force) {
       if (options.scroll !== false) jumpTop();
       return true;
@@ -258,7 +235,7 @@
   function reveal(element) {
     const cat = category();
     const section = sectionOf(cat);
-    if (!section || !(element instanceof Element) || (!mobile.matches && section.group === 'sport')) return;
+    if (!section || !(element instanceof Element)) return;
     if (tabOf(cat) === 'hoy' && element.closest(HOY)) return;
     const owners = OWNERS[section.owners || section.group];
     for (const [tab, selector] of Object.entries(owners)) {
@@ -323,10 +300,6 @@
   }
   render();
   if (start.old) syncUrl({ replace: true });
-  if (!mobile.matches && SECTIONS[start.cat]?.group === 'sport' && start.tab) {
-    requestAnimationFrame(() => selectTab(start.tab, {url:false}));
-  }
-
   window.camSectionTabs = Object.freeze({
     select: (tab, options) => selectTab(tab, options),
     current: () => ({ section: SECTIONS[category()]?.key || null, tab: sectionOf(category()) ? tabOf(category()) : null }),

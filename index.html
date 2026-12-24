@@ -519,7 +519,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261224-carga-2">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261224-ordenador-1">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -548,15 +548,6 @@ html.dark [data-reading-size][aria-pressed="true"] {
 #camLiguilla .cam-lg-archive[open]{display:grid;gap:12px}
 @media(max-width:600px){
   #camLiguilla .cam-lg-pending-board{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(min-width:900px){
-  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="semana"].ae-is-football #freeTakes:has(#camLiguilla:not([hidden])){
-    grid-template-areas:"head head" "rail rail" "liguilla liguilla" "live live" "duel score" "quin quin"!important;
-  }
-  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="semana"].ae-is-football #freeTakes:has(#camLiguilla:not([hidden])):not(:has(.cam-ns-live)){
-    grid-template-areas:"head head" "rail rail" "liguilla liguilla" "duel score" "quin quin"!important;
-  }
-  html body[data-cam-desk][data-cam-tab="semana"].ae-is-football #camLiguilla:not([hidden]){grid-area:liguilla!important;min-width:0}
 }
 </style>
 <script defer src="assets/ae-nfl-mobile-telephoto.js?v=20261016-1"></script>
@@ -5977,7 +5968,7 @@ updateThemeButton();
 <script src="assets/cam-sin-cuenta.js?v=20261223-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
-<script src="assets/free-takes.js?v=20261223-sin-cuenta-1"></script>
+<script src="assets/free-takes.js?v=20261224-ordenador-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
 <script src="assets/cam-take-dictado.js?v=20261214-barra-1"></script>
 <script src="assets/cam-take-composer.js?v=20261218-creible-2"></script>
@@ -6907,7 +6898,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261224-sin-pantalla-3">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261224-ordenador-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6942,7 +6933,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/ae-notifications.js?v=20261223-avisos-take-1"></script>
 <script src="assets/cam-analytics.js?v=20261223-panel-admin-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->
-<script src="assets/cam-mobile-sections.js?v=20261224-sin-pantalla-1"></script>
+<script src="assets/cam-mobile-sections.js?v=20261224-ordenador-1"></script>
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->
 <script src="assets/cam-section-swipe.js?v=20261222-hoy-1"></script>
 <!-- Guías opcionales de Inicio, NFL y Fútbol, y tarjeta de primera visita para Actualidad. -->
@@ -6960,12 +6951,12 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- 22 dic 2026: «¿Quién gana?» es un boleto en Hoy (cam-duelo-boleto.js) y un templo en Quiniela (cam-templo.js). -->
 <script src="assets/cam-duelo-boleto.js?v=20261224-sin-pantalla-1"></script>
 <script src="assets/cam-templo.js?v=20261222-templo-1"></script>
-<script src="assets/cam-nfl-semana.js?v=20261224-sin-pantalla-1"></script>
-<script src="assets/cam-football-semana.js?v=20261224-sin-pantalla-1"></script>
+<script src="assets/cam-nfl-semana.js?v=20261224-ordenador-1"></script>
+<script src="assets/cam-football-semana.js?v=20261224-ordenador-1"></script>
 <!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings → Últimas noticias. -->
-<script src="assets/cam-sport-hoy.js?v=20261222-hoy-unificado-1"></script>
+<script src="assets/cam-sport-hoy.js?v=20261224-ordenador-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->
-<script defer src="assets/cam-escritorio.js?v=20261223-campeon-hoy-1"></script>
+<script defer src="assets/cam-escritorio.js?v=20261224-ordenador-1"></script>
 <script defer src="assets/cam-sport-news-community.js?v=20261223-sin-cuenta-1"></script>
 
 <script id="ae-home-news-carousel-motion">

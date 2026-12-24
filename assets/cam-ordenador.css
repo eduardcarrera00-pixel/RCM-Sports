@@ -1,0 +1,191 @@
+/* CAM SPORTS · El ordenador es la versión del teléfono, repartida en una pantalla grande
+   (24 dic 2026, pedido de Eduard: «hay que hacer la versión ordenador basada en la del
+   teléfono pero adaptada al ordenador»).
+   Mismas secciones, pestañas, piezas, colores y textos: aquí solo se colocan en columnas.
+   Las piezas se pintan en cam-home-olimpo.css, cam-sport-hoy.css, cam-sport-quiniela-takes.css,
+   cam-templo.css, cam-chefs-liga.css, cam-cuerda.css y cam-takes-oraculo.css. Si una pieza cambia
+   en el teléfono, cambia también aquí.
+   761–1023 px: una columna, el mismo orden que el teléfono. Desde 1024 px: dos columnas.
+   Solo existe con body[data-cam-desk] (cam-escritorio.js). Va la última del paquete. */
+@layer cam-display-clarity {
+@media (min-width:761px) {
+  /* ---------- Pestañas: los colores de la barra del teléfono ---------- */
+  html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) {
+    height:54px!important; min-height:54px!important; margin-bottom:28px!important; gap:4px!important;
+    border:0!important; border-image:linear-gradient(to top,var(--ag-line) 1px,var(--ag-dock) 1px) fill 0 / 0 / 0 100vmax!important;
+    background:var(--ag-dock)!important; box-shadow:none!important;
+  }
+  /* El nombre de la sección ocupa el sitio de los atajos: las pestañas empiezan donde empieza el contenido. */
+  html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden])::before {
+    flex:0 0 calc(var(--dk-rail) + var(--dk-gap) - 16px)!important; margin:0!important; padding:0 0 0 6px!important; border:0!important;
+    color:var(--ag-ink)!important; font:700 22px/1 "Playfair Display",Georgia,serif!important; letter-spacing:-.3px!important;
+  }
+  html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) > button.cam-section-tab { padding:0 20px!important; font-size:15px!important; }
+  html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) > button.cam-section-tab::after { left:12px!important; right:12px!important; }
+  html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) > button.cam-section-tab:not([aria-current]):hover { color:var(--ag-ink)!important; }
+  html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) > button.cam-section-tab:not([aria-current]):hover::after { background:var(--ag-line)!important; }
+
+  /* ---------- NFL y Fútbol: una columna hasta 1023 px ---------- */
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes:not([hidden]) { margin:0!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent { gap:0!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #freeTakes { margin:0 0 36px!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy { gap:36px!important; margin:0 0 36px!important; }
+}
+
+@media (min-width:1024px) {
+  /* ---------- Hoy: ¿Quién gana? y el Take, a la izquierda; Power Rankings, a la derecha; las noticias cierran ---------- */
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-template-rows:auto auto auto 1fr auto!important;
+    column-gap:32px!important; row-gap:0!important; align-items:start!important;
+  }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > nav#camSectionTabs { grid-column:1 / -1!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy { display:contents!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #freeTakes { grid-column:1!important; grid-row:2!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy > .cam-boleto { grid-column:1!important; grid-row:3!important; margin:0 0 40px!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy > #camHoyRank { grid-column:2!important; grid-row:2 / 5!important; margin:0 0 40px!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camSportNews:not([hidden]) { grid-column:1 / -1!important; grid-row:5!important; margin:0!important; }
+  html body[data-cam-desk][data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-list { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:28px!important; }
+  html body[data-cam-desk][data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-item { align-items:start!important; }
+  html body[data-cam-desk][data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-open { -webkit-line-clamp:6!important; }
+
+  /* ---------- Quiniela: el templo con sus partidos al lado; la tabla y El Olimpo; el marcador ---------- */
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="semana"] #mainContent #freeTakes:not([hidden]) {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:44px 32px!important; align-items:start!important;
+  }
+  html body[data-cam-desk][data-cam-section="nfl"][data-cam-tab="semana"] #mainContent #freeTakes > #camNflScore,
+  html body[data-cam-desk][data-cam-section="futbol"][data-cam-tab="semana"] #mainContent #freeTakes > #camFootballScore { display:contents!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes > :is(#camNflSemana,#camFootballSemana) { grid-column:1!important; grid-row:1!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes > :is(#camNflQuiniela,#camFootballQuiniela):not([hidden]) { grid-column:2!important; grid-row:1!important; margin:0!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes :is(#camNflScoreBody,#camFootballScoreBody,#camNflWeekActions,#camFootballWeekActions) { grid-column:1 / -1!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent#mainContent #freeTakes#freeTakes .cam-quiniela-liga { grid-column:1 / -1!important; grid-row:2!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:32px!important; }
+  /* Un solo partido ese día: a su lado no hay lista, así que sube el marcador. */
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused)) :is(#camNflScoreBody,#camFootballScoreBody) { grid-column:2!important; grid-row:1!important; }
+  /* La Liguilla ya jugada es una línea plegada: debajo, a lo ancho, y la tabla después. */
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused)):has(#camLiguilla:not([hidden]) .cam-lg-archive) > #camFootballQuiniela:not([hidden]) { grid-column:1 / -1!important; grid-row:2!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent#mainContent #freeTakes#freeTakes:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused)):has(#camLiguilla:not([hidden]) .cam-lg-archive) .cam-quiniela-liga { grid-row:3!important; }
+  /* En marcha, la primera fila es suya entera y todo lo demás baja. */
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:has(#camLiguilla:not([hidden])):not(:has(.cam-lg-archive)) > :is(#camFootballSemana,#camFootballQuiniela):not([hidden]),
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:has(#camLiguilla:not([hidden])):not(:has(.cam-lg-archive)) #camFootballScoreBody,
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent#mainContent #freeTakes#freeTakes:has(#camLiguilla:not([hidden])):not(:has(.cam-lg-archive)) .cam-quiniela-liga { grid-column:1 / -1!important; grid-row:auto!important; }
+  /* El marcador, a lo ancho: los resultados, la clasificación y los goleadores, uno al lado del otro. */
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:not(:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused))) .cam-st-menu .cam-ag-ticket { display:grid!important; grid-template-columns:minmax(0,1fr)!important; align-items:start!important; padding-bottom:10px!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:not(:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused))) .cam-st-menu .cam-ag-ticket:has(> [data-key="tabla"]) { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:not(:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused))) .cam-st-menu .cam-ag-ticket > .cam-ag-band { grid-column:1 / -1!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent #freeTakes:not(:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused))) .cam-st-menu .cam-ag-ticket > .cam-st-item { border-top:0!important; }
+
+  /* ---------- Takes: la cuerda con el voto y el porqué al lado; tres Takes por votar a la vista ---------- */
+  html body[data-cam-desk][data-cam-tab="takes"] #mainContent #camLaCuerda .cam-cu-body:not([hidden]) {
+    display:grid!important; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important; grid-template-rows:repeat(8,auto) 1fr!important; column-gap:32px!important; align-items:start!important;
+  }
+  html body[data-cam-desk][data-cam-tab="takes"] #mainContent #camLaCuerda .cam-cu-body > :is(.cam-cu-title,.cam-cu-line) { grid-column:1 / -1!important; }
+  html body[data-cam-desk][data-cam-tab="takes"] #mainContent #camLaCuerda .cam-cu-body > :not(.cam-cu-title,.cam-cu-line,.cam-cu-scene) { grid-column:2!important; }
+  html body[data-cam-desk][data-cam-tab="takes"] #mainContent #camLaCuerda .cam-cu-body > .cam-cu-scene { grid-column:1!important; grid-row:3 / 10!important; }
+  html body[data-cam-desk][data-cam-tab="takes"] #mainContent #camLaCuerda button.cam-cu-open { font-size:28px!important; }
+}
+
+@media (min-width:761px) {
+  /* Un partido por fila, como en el teléfono: los nombres van enteros. */
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent#mainContent :is(#camNflGames,#camFootballGames).cam-nfl-games:not(.is-empty) { grid-template-columns:minmax(0,1fr)!important; }
+  /* La escena de la cuerda va con esquinas, no de lado a lado de la pantalla. */
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #camLaCuerda .cam-cu-scene { width:auto!important; margin-inline:0!important; border-radius:22px!important; }
+
+  /* El carrusel: dos o tres boletos enteros a la vista. */
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes:not([hidden]) { gap:44px!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #aeTakesFeedHeading { margin:0 0 -42px!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #aeTakesOrder { margin:0 0 -30px!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #aeTakesNav:not([hidden]) { margin:-38px -14px -20px 0!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="takes"] #mainContent #freeTakes > #freeTakesFeed { gap:20px!important; margin:0!important; padding:0!important; scroll-padding:0!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes #freeTakesFeed > .cam-tkb { flex:0 0 calc((100% - 20px) / 2)!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes #freeTakesFeed > .cam-tkb:only-child { flex-basis:min(100%,560px)!important; }
+
+  /* Opinadores distinguidos: los más apoyados y los más cuestionados, cada uno en su boleto. */
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes #camSportLeadersList { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:20px 32px!important; align-items:start!important; border-radius:0!important; background:none!important; overflow:visible!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes #camSportLeadersList > .cam-tv-tabs { display:none!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes #camSportLeadersList#camSportLeadersList > .cam-snc-leaders-group { display:block!important; overflow:hidden!important; border-radius:22px!important; background:var(--ag-body)!important; }
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes #camSportLeadersList .cam-snc-group-title {
+    position:static!important; width:auto!important; height:auto!important; clip-path:none!important; margin:0!important; padding:13px 18px!important; border:0!important; border-bottom:2px solid var(--ag-gold)!important; border-radius:0!important;
+    background:var(--ag-band)!important; color:var(--ag-band-ink)!important; font:600 14px/18px Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important;
+  }
+}
+@media (min-width:1200px) {
+  html body[data-cam-desk][data-cam-tabs="sport"] #mainContent #freeTakes #freeTakesFeed > .cam-tkb { flex-basis:calc((100% - 40px) / 3)!important; }
+}
+
+/* ---------- Inicio ---------- */
+@media (min-width:761px) {
+  /* Como en el teléfono, la portada antigua no sale: solo dejaba un hueco al final. */
+  html body[data-cam-desk].cam-home-jornada #camDeskMain > .editorial-layout { display:none!important; }
+  /* Las otras cuatro noticias, igual que en el teléfono (sección, titular y debajo «me gusta» y respuestas), de dos en dos. */
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada [data-row="news"] .cam-hj-row { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:0 32px!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada [data-row="news"] .cam-hj-item:not(:first-child) { border-top:1px solid var(--ag-rule)!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) { display:block!important; padding:16px 0 8px!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-hj-news-open { grid-template-columns:72px minmax(0,1fr)!important; gap:14px!important; align-items:start!important; min-height:72px!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-hj-media { width:72px!important; height:72px!important; min-height:0!important; border-radius:16px!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-hj-chip { display:none!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-hj-news-body { display:flex!important; flex-direction:column!important; justify-content:flex-start!important; gap:4px!important; padding:0 0 36px!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-hj-news-kicker { display:block!important; color:var(--ag-action)!important; font:600 13px/18px Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-news-interactions { position:absolute!important; left:80px!important; bottom:6px!important; flex-direction:row!important; align-items:center!important; gap:8px!important; }
+  html body.cam-agora[data-cam-desk] #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-news-interaction { min-height:36px!important; padding:0 6px!important; font:500 13px/1 Inter,system-ui,sans-serif!important; }
+
+  /* Lo más leído: el mismo título y la misma lista que las noticias, sin caja aparte. */
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada { overflow:visible!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada::before, html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada::after,
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading::before, html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading::after { content:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading { display:flex!important; align-items:center!important; min-height:44px!important; height:auto!important; margin:0 0 4px!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingTitle { margin:0!important; padding:0!important; background:none!important; color:var(--ag-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; text-shadow:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingList { margin:0!important; padding:0!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingList > .ae-trending-item { margin:0!important; padding:0!important; border:0!important; background:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingList > .ae-trending-item + .ae-trending-item { border-top:1px solid var(--ag-rule)!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-link { align-items:flex-start!important; gap:14px!important; min-height:0!important; padding:14px 0!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-item:first-child .ae-trending-link { padding-top:4px!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-image { flex:0 0 64px!important; width:64px!important; height:64px!important; margin:0!important; border-radius:16px!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-story { gap:4px!important; padding:0!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-category { color:var(--ag-action)!important; font:600 13px/18px Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-title { color:var(--ag-ink)!important; font:700 16.5px/1.28 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:normal!important; text-wrap:pretty; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-meta { display:block!important; margin:0!important; color:var(--ag-muted)!important; font:500 13px/18px Inter,system-ui,sans-serif!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-meta > i { display:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-link:hover .ae-trending-title { text-decoration:underline!important; text-decoration-thickness:1px!important; text-underline-offset:3px!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-link:focus-visible { outline:3px solid var(--ag-action)!important; outline-offset:3px!important; }
+
+  /* Los nombres de la cabecera, enteros: la esquina redonda les cortaba la primera y la última letra. */
+  html body[data-cam-desk] > header nav.ae-sport-nav > button.category-btn > span:not(.ae-nav-icon) { border-radius:0!important; overflow:visible!important; text-overflow:clip!important; }
+}
+
+/* ---------- Picks ---------- */
+@media (min-width:761px) and (max-width:1200px) {
+  /* Una columna, como el teléfono: todo a lo ancho (las piezas se encogían y «Recientes · Arriesgados · Seguros»
+     se pisaban) y sin repetir la clasificación, que está en Chefs. */
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes, html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks { align-items:stretch!important; }
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > :is(#camPartyEntryPicks,.ae-chefs-dual-standings) { display:none!important; }
+}
+@media (min-width:1024px) {
+  /* Los últimos Picks, de dos en dos: cada boleto mide lo mismo que en el teléfono. */
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks #cpFeed { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:16px!important; align-items:start!important; }
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks #cpFeed > * { margin:0!important; min-width:0!important; }
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks #cpFeed > :not(article) { grid-column:1 / -1!important; }
+}
+@media (min-width:1201px) {
+  /* «Mis grupos» ya está en los atajos de la izquierda; en Chefs sigue donde en el teléfono. */
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > #camPartyEntryPicks { display:none!important; }
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes { grid-template-columns:minmax(0,1fr) 340px!important; grid-template-rows:repeat(8,auto) 1fr!important; }
+  html body[data-cam-desk][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > .ae-chefs-dual-standings { grid-row:1 / -1!important; margin-top:0!important; }
+}
+
+/* ---------- Takes ---------- */
+@media (min-width:1024px) {
+  /* El mazo a la izquierda y, a su lado, lo que se está debatiendo y el grupo. Luego Laureles junto a
+     Columnas caídas, y La Hemeroteca de lado a lado. */
+  html body[data-cam-desk] #mainContent #camTakesPage:not([hidden]) { max-width:none!important; padding:0 0 48px!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage:not([hidden]):has(> .cam-tk-deck) {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-template-rows:auto auto 1fr!important; gap:36px 32px!important; align-items:start!important;
+  }
+  html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > * { grid-column:1 / -1!important; min-width:0!important; margin-top:0!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > .cam-tk-head { grid-row:1!important; margin-bottom:-12px!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > .cam-tk-deck { grid-column:1!important; grid-row:2 / 4!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > .cam-tkv-talks { grid-column:2!important; grid-row:2!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > #camTakesGrupo { grid-column:2!important; grid-row:3!important; margin-top:-12px!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > .cam-tkl-row.is-hit:has(+ .cam-tkl-row.is-miss) { grid-column:1!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > .cam-tkl-row.is-hit + .cam-tkl-row.is-miss { grid-column:2!important; }
+  html body[data-cam-desk] #mainContent #camTakesPage .cam-tkl-row:is(.is-hit:has(+ .is-miss),.is-hit + .is-miss) .cam-tkl-slot { flex-basis:calc((100% - 16px) / 2)!important; }
+}
+}

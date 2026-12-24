@@ -9,7 +9,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
     llama a la misma función de siempre; sin «Publicar mi Take» al final.
   · En las cuatro: solo Playfair Display e Inter, sin degradados ni sombras, nada cortado ni desbordado
     y botones de 44 px o más.
-Escritorio (1366): las piezas del teléfono no salen y siguen las de siempre.
+Ordenador (1366, 24 dic 2026): las mismas piezas que el teléfono; Opinadores, los dos grupos a la vez.
 
 Uso: python3 -B tests/quiniela-takes-unificado.py [--shots DIR]
 """
@@ -185,15 +185,17 @@ with fp.full_page('window.__fake.guest = true;' + DATA, dark=True, width=390, to
     print('ok sin cuenta', flush=True)
 
 with fp.full_page(DATA, dark=True, width=1366) as page:
-    for sport in ('nfl', 'futbol'):
-        page.goto(page.url.split('?')[0] + f'?s={sport}', wait_until='load'); page.wait_for_timeout(2000)
-        assert page.evaluate("() => ['.cam-tv-tabs', '.cam-ql-all', '.cam-tkb', '.cam-snc-comment-name'].every(s => [...document.querySelectorAll(s)].every(n => !n.getClientRects().length))"), f'escritorio {sport}: salen piezas del teléfono'
-        assert page.evaluate("() => ['[data-block=\"duelo\"]', '.cam-cl-seg', '#camDeskAside #camLaCuerda', '#camSportDebatedList', '#aeSportTakePublish', '#freeTakesFeed .cam-tk'].every(s => [...document.querySelectorAll(s)].some(n => n.getClientRects().length))"), f'escritorio {sport}: falta algo de lo de siempre'
-    # Al estrechar la ventana se dibuja lo del teléfono, y al revés.
-    page.set_viewport_size({'width': 390, 'height': 900}); page.wait_for_timeout(1200); page.evaluate("camSectionTabs.select('semana')"); page.wait_for_timeout(500)
-    s = page.evaluate(QUINIELA, 'Football'); assert s['rows'] == 5 and s['table'] == 'Clasificación Premier', f'al estrechar: {s["rows"]} {s["links"]}'
-    page.set_viewport_size({'width': 1366, 'height': 900}); page.wait_for_timeout(1200)
-    assert page.evaluate("() => document.querySelectorAll('#camFootballRanking > .cam-cl-item').length") == 10 and page.evaluate("() => document.querySelector('#camFootballLiga .cam-cl-head h3').textContent") == 'Clasificación Quiniela', 'al ensanchar no vuelve la tabla de escritorio'
+    SEEN = "list => list.map(s => [...document.querySelectorAll(s)].filter(n => n.getClientRects().length).length)"
+    for sport, key in (('nfl', 'Nfl'), ('futbol', 'Football')):
+        page.goto(page.url.split('?')[0] + f'?s={sport}&v=takes', wait_until='load'); page.wait_for_timeout(2000)
+        cards, leaders, cuerda, old, tabs = page.evaluate(SEEN, ['#freeTakesFeed > .cam-tkb', '#camSportLeadersList > .cam-snc-leaders-group', '#freeTakes #camLaCuerda', '#freeTakesFeed > .cam-tk, #camSportDebatedList, #aeSportTakePublish, #aeTakesPickOrder', '.cam-tv-tabs'])
+        assert cards and leaders == 2 and cuerda == 1 and not old and not tabs, f'escritorio {sport} Takes: {cards} {leaders} {cuerda} {old} {tabs}'
+        page.click('#camSectionTabs [data-tab="semana"]'); page.wait_for_timeout(700)
+        s = page.evaluate(QUINIELA, key); assert s['rows'] == 5, f'escritorio {sport} Quiniela: {s["rows"]}'
+    # Al estrechar y ensanchar la ventana se sigue en la misma pestaña, con la misma tabla.
+    for size in (390, 1366):
+        page.set_viewport_size({'width': size, 'height': 900}); page.wait_for_timeout(1200)
+        s = page.evaluate(QUINIELA, 'Football'); assert s['rows'] == 5 and s['table'] == 'Clasificación Premier' and page.evaluate('document.body.dataset.camTab') == 'semana', f'a {size}: {s["rows"]} {s["table"]}'
     assert not page.errors, page.errors
     print('ok escritorio', flush=True)
 print('quiniela-takes-unificado: OK')

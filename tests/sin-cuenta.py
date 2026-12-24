@@ -95,9 +95,9 @@ for width, dark in ((390, True), (390, False), (320, True), (1366, True), (1366,
         assert 'Votaste «Burrada»' in page.inner_text('.cam-tk-receipt'), where
         assert len(page.evaluate(KEPT)['takes']) == 2 and not page.evaluate(SENT), where
         fits(page, where + ' mazo'); page.locator('.cam-tk-receipt').scroll_into_view_if_needed(); shot(page, f'mazo-{tag}')
-        # NFL › Takes: la cuerda y el carrusel (teléfono) o las tarjetas (ordenador).
+        # NFL › Takes: la cuerda y el carrusel.
         page.evaluate("filterByCategory('NFL')"); page.wait_for_timeout(900)
-        if phone: page.evaluate("window.camSectionTabs.select('takes')")
+        page.evaluate("window.camSectionTabs.select('takes')")
         page.wait_for_selector('#camLaCuerda .cam-cu-body:not([hidden])'); page.wait_for_timeout(900)
         page.evaluate("""() => { localStorage.removeItem('cam_sin_cuenta_v1'); document.dispatchEvent(new CustomEvent('ae:takes-updated', {detail: {source: 'prueba'}})); }""")
         page.wait_for_timeout(900)
@@ -129,14 +129,12 @@ for width, dark in ((390, True), (390, False), (1366, True)):
     with fp.full_page(BASE + DATA, dark=dark, width=width, touch=phone) as page:
         for section, key, pick, root, week in (('NFL', 'nfl', '[data-team="BAL"]', '#camNflGames', '#camNflSemana'), ('Fútbol', 'football', '[data-pick="draw"]', '#camFootballGames', '#camFootballSemana')):
             page.evaluate(f"filterByCategory('{section}')"); page.wait_for_timeout(1800)
-            if phone:        # Hoy: el boleto
-                page.locator(f'{week} .cam-dl-pick').first.click(); page.wait_for_timeout(700)
-                text = page.inner_text(week)
-                assert 'Guardado en este' in text and 'Para sumar puntos,' in text and 'crea tu cuenta antes ›' in text, f'{where} {section}: {text}'
-                fits(page, f'{where} {section} hoy'); page.locator(week).scroll_into_view_if_needed(); shot(page, f'hoy-{key}-{tag}')
-                page.evaluate("window.camSectionTabs.select('quiniela')"); page.wait_for_timeout(700)
-            else:
-                page.locator(f'{week} button.cam-tp-side').first.click(); page.wait_for_timeout(700)
+            # Hoy: el boleto
+            page.locator(f'{week} .cam-dl-pick').first.click(); page.wait_for_timeout(700)
+            text = page.inner_text(week)
+            assert 'Guardado en este' in text and 'Para sumar puntos,' in text and 'crea tu cuenta antes ›' in text, f'{where} {section}: {text}'
+            fits(page, f'{where} {section} hoy'); page.locator(week).scroll_into_view_if_needed(); shot(page, f'hoy-{key}-{tag}')
+            page.evaluate("window.camSectionTabs.select('quiniela')"); page.wait_for_timeout(700)
             assert 'Guardado en este' in page.inner_text(f'{week} .cam-templo') and page.locator(f'{week} .cam-templo .cam-sc').count() == 1, f'{where} {section}'
             page.locator(f'{root} .cam-nfl-game:not([hidden]) .cam-nfl-team').first.click(); page.wait_for_timeout(500)
             game = page.locator(f'{root} .cam-nfl-game:not([hidden])').first

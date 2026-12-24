@@ -1,8 +1,9 @@
-/* CAM SPORTS · Desktop pages, 9 November 2026.
-   Two independent content columns reuse the live modules. NFL/Fútbol show the
-   week, rankings, quiniela and Takes together (since 22 Dec 2026 the news are a short list at the end). Every moved node has a
-   return marker: routing and resizing restore the exact original nodes before
-   the phone composition takes over. No copies, data requests or inline heights. */
+/* CAM SPORTS · Ordenador (9 nov 2026; mismas secciones que el teléfono desde el 24 dic 2026).
+   Pedido de Eduard: el ordenador es la versión del teléfono, repartida en una pantalla grande.
+   NFL y Fútbol llevan Hoy · Quiniela · Takes con las mismas piezas; las columnas las pone
+   cam-escritorio.css, sin mover nada. Aquí solo se colocan los atajos a la izquierda y, en
+   Inicio, «Lo más leído» a la derecha. Cada nodo movido deja una marca y vuelve a su sitio al
+   cambiar de sección o de tamaño. Sin copias ni peticiones. */
 (() => {
   'use strict';
   const main = document.getElementById('mainContent');
@@ -21,7 +22,6 @@
   }
   function page() {
     if (body.classList.contains('ae-is-home')) return 'home';
-    if (body.dataset.camSportPage) return body.dataset.camSportPage;
     if (body.classList.contains('ae-is-opinions')) return 'opiniones';
     return window.camSectionTabs?.current?.().section || 'otra';
   }
@@ -99,7 +99,6 @@
   }
 
 
-  const top = el('div', null, 'cam-desk-top', {id:'camDeskTop'});
   const shell = el('div', null, 'cam-desk-layout', {id:'camDeskLayout'});
   const primary = el('div', null, 'cam-desk-main', {id:'camDeskMain'});
   shell.append(primary, aside);
@@ -133,7 +132,6 @@
     }
     placements.clear();
     shell.remove();
-    top.remove();
     rail.remove();
     returnShortcuts();
     mounted = null;
@@ -144,28 +142,13 @@
     if (p !== mounted) { restore(); mounted = p; }
     adoptShortcuts();
     rail.hidden = !shortcuts;
-    if (p === 'home' || p === 'nfl' || p === 'futbol') {
+    if (p === 'home') {
       if (!shell.isConnected) main.append(shell);
       if (rail.parentNode !== main) main.insertBefore(rail,shell);
-      if (p === 'home') {
-        move(byId('camHomeJornada'), primary);
-        move(editorial, primary);
-        move(byId('aeTrendingPortada'), asideIn);
-        order(primary,[byId('camHomeJornada'),editorial]);
-      } else {
-        const prefix = p === 'nfl' ? 'camNfl' : 'camFootball';
-        move(byId(prefix + 'Semana'), primary);
-        if (top.parentNode !== main || top.nextSibling !== shell) main.insertBefore(top,shell);
-        move(byId(p === 'nfl' ? 'nflRankings' : 'championsRankings'), top);
-        move(byId(prefix + 'Quiniela'), primary);
-        move(byId('aeSeasonPredictions'), primary);
-        move(byId('freeTakes'), primary);
-        move(byId('camSportNews'), primary);
-        move(byId(prefix + 'Score'), asideIn);
-        move(byId('aeSportTakeLeaders'), asideIn);
-        order(primary,[byId(prefix+'Semana'),byId(prefix+'Quiniela'),byId('aeSeasonPredictions'),byId('freeTakes'),byId('camSportNews')]);
-        order(asideIn,[byId(prefix+'Score'),byId('aeSportTakeLeaders')]);
-      }
+      move(byId('camHomeJornada'), primary);
+      move(editorial, primary);
+      move(byId('aeTrendingPortada'), asideIn);
+      order(primary,[byId('camHomeJornada'),editorial]);
       aside.hidden = false;
       body.dataset.camDeskAside = '';
       asideFor = p;
@@ -208,11 +191,11 @@
     frame = requestAnimationFrame(() => { frame=0; layout(); });
   }
   mobile.addEventListener?.('change',queue);
-  new MutationObserver(queue).observe(body,{attributes:true,attributeFilter:['class','data-cam-section','data-cam-sport-page','data-cam-tab']});
+  new MutationObserver(queue).observe(body,{attributes:true,attributeFilter:['class','data-cam-section','data-cam-tab']});
   // Mobile and legacy renderers may restore their own nodes after a resize.
   // Re-adopt only when ownership actually changes; stable nodes keep focus.
   const children = new MutationObserver(queue);
-  for (const node of [main,top,primary,asideIn]) children.observe(node,{childList:true});
+  for (const node of [main,primary,asideIn]) children.observe(node,{childList:true});
   document.addEventListener('cam:section-tab',queue);
   window.addEventListener('resize',queue);
   window.addEventListener('pageshow',queue);

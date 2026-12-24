@@ -204,26 +204,28 @@
    const area=$('freeTakesFeed'),cards=area?[...area.querySelectorAll(':scope > article')]:[];
    if(!cards.length)return null;
    const step=cards.length>1?cards[1].offsetLeft-cards[0].offsetLeft:area.clientWidth;
-   return {area,cards,step,index:Math.max(0,Math.min(cards.length-1,Math.round(area.scrollLeft/(step||1))))};
+   // En el ordenador se ven dos o tres a la vez (cam-ordenador.css): las flechas pasan esos.
+   const seen=Math.max(1,Math.round(area.clientWidth/(step||1)));
+   return {area,cards,step,seen,index:Math.max(0,Math.min(cards.length-1,Math.round(area.scrollLeft/(step||1))))};
  }
  function paintCarousel(){
    const nav=$('aeTakesNav');if(!nav)return;
    const at=onPhone()?carousel():null,total=at?sortedSectionTakes().length:0;
-   nav.hidden=total<2;
+   nav.hidden=total<2||total<=at.seen;
    if(nav.hidden)return;
-   const text=(at.index+1)+' de '+total,count=$('aeTakesCount');
+   const text=(at.index+1)+(at.seen>1?' a '+Math.min(total,at.index+at.seen):'')+' de '+total,count=$('aeTakesCount');
    if(count.textContent!==text)count.textContent=text;
    $('aeTakesPrev').disabled=at.index===0;
-   $('aeTakesNext').disabled=at.index===total-1;
+   $('aeTakesNext').disabled=at.index>=total-at.seen;
  }
  function moveCarousel(direction){
    const at=carousel();if(!at)return;
-   at.area.scrollTo({left:Math.max(0,Math.min(at.cards.length-1,at.index+direction))*at.step,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+   at.area.scrollTo({left:Math.max(0,Math.min(at.cards.length-1,at.index+direction*at.seen))*at.step,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  }
  function onCarouselScroll(){
    const at=onPhone()?carousel():null;if(!at)return;
    // Quedan tres por ver: se añaden los siguientes al final, sin mover lo que está a la vista.
-   if(at.index>=at.cards.length-4&&at.cards.length<sortedSectionTakes().length){
+   if(at.index+at.seen>=at.cards.length-3&&at.cards.length<sortedSectionTakes().length){
      footballVisibleCount=at.cards.length+PAGE;
      for(const t of latestTakes().slice(at.cards.length))at.area.append(buildCard(t));
      void loadReplyCounts(request);
@@ -791,6 +793,10 @@
    // La cuerda ya sabe qué Takes están sellados: cambian los botones de esos boletos, no su sitio.
    document.addEventListener('cam:takes-sellados',()=>{if(onPhone()&&items.length){render();void loadReplyCounts(request);}});
    document.addEventListener('cam:sport-layout',()=>{if(items.length){footballVisibleCount=PAGE;render();void loadReplyCounts(request);}});
+   // Las flechas dependen de cuántos boletos caben: se repasan al abrir la pestaña y al cambiar el ancho.
+   const recount=()=>requestAnimationFrame(()=>{if(onPhone()&&$('freeTakesFeed')?.getClientRects().length)paintCarousel();});
+   document.addEventListener('cam:section-tab',recount);
+   window.addEventListener('resize',recount,{passive:true});
    visibility();
  });
 })();

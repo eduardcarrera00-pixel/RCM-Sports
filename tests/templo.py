@@ -76,7 +76,7 @@ def go(page, sport, tab='semana'):
     page.wait_for_function("s => window[s] && window[s].snapshot && window[s].snapshot().loaded && !window[s].snapshot().loading", arg='camNflQuiniela' if sport == 'NFL' else 'camFootballQuiniela', timeout=15000)
     if sport == 'Fútbol':
         page.evaluate("() => window.camFootballQuiniela.selectCompetition('laliga')"); page.wait_for_timeout(500)
-    if page.evaluate('innerWidth') <= 760: page.evaluate('t => camSectionTabs.select(t)', tab)
+    page.evaluate('t => camSectionTabs.select(t)', tab)
     page.wait_for_timeout(700)
     return page.evaluate(STATE)
 
@@ -199,7 +199,7 @@ with opened() as page:
     page.evaluate("() => { currentAdmin = {id: 'u-1'}; window.dispatchEvent(new Event('cam:admin-state-change')); camNflQuiniela.selectDay(camNflQuiniela.snapshot().day); }"); page.wait_for_timeout(400)
     assert page.locator('#camNflGames .is-featured .cam-nfl-admin-game').is_visible() and not page.locator('#camNflGames .is-featured .cam-nfl-sides').is_visible(), 'admin: faltan los controles del destacado'
 
-# Escritorio: el templo no se estira y la lista va a dos columnas.
+# Ordenador: el templo no se estira y sus partidos van al lado, uno por fila.
 for sport in ('NFL', 'Fútbol'):
     with opened(width=1366, dark=sport == 'NFL') as page:
         st = go(page, sport)

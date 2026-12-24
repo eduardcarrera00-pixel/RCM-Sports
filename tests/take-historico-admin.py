@@ -98,7 +98,7 @@ def visitor(width, dark):
         st = page.evaluate(STATE)
         assert st['historic'] and st['historicTitle'] == 'Green Bay anotará al menos 30 puntos ante Miami' and st['laurel'], f'{where}: {st}'
         heading, hist, cta = st['order']
-        assert (heading < hist < cta if width > 760 else cta is None), f'{where}: orden {st["order"]}'
+        assert cta is None, f'{where}: orden {st["order"]}'
         assert not st['buttons'] and st['over'] <= 0, f'{where}: {st}'
         shot(page, f'visitante-nfl-{width}-{"noche" if dark else "dia"}')
         # Fútbol sin elegir: nada; el de NFL no se cuela.

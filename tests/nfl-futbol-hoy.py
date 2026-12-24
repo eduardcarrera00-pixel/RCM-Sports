@@ -1,14 +1,14 @@
 """NFL y Fútbol, pestaña «Hoy» (22 dic 2026, pedido de Eduard).
 
   · las dos abren en Hoy con el mismo orden: ¿Quién gana? → Take → Power Rankings → Últimas noticias;
-  · sin el bloque grande de noticias: solo las tres últimas de ese deporte, al final de Hoy y de la página de escritorio;
+  · sin el bloque grande de noticias: solo las tres últimas de ese deporte, al final de Hoy;
   · Fútbol abre en la liga del próximo partido abierto y respeta la que elige la persona;
   · Power Rankings de Champions: guardar dos veces la misma lista no borra las flechas;
   · ninguna cinta de Power Rankings se mueve sola y la ventana de sección no sale sola (queda en la «i»);
   · votar el Take: sin sesión pide entrar; con sesión guarda y ofrece Comentar o el siguiente, sin porcentajes;
   · las direcciones de antes siguen abriendo: ?v=quiniela, ?v=takes, y ?v=noticias en Hoy;
   · «Ver Top 10» abre la lista de Hoy con los diez; los admins tienen ahí «Editar ranking» en modo edición;
-  · escritorio: la página continua de siempre, sin Hoy.
+  · ordenador (24 dic 2026): el mismo Hoy en dos columnas, con los diez de Power Rankings a la vista (escritorio-secciones.py).
 
 Uso: python3 -B tests/nfl-futbol-hoy.py [--shots DIR]
 """
@@ -152,11 +152,11 @@ with fp.full_page(BASE + DATA + USER, width=390) as page:
 with fp.full_page(BASE + DATA + USER, dark=True, width=1366) as page:
     for category in ('NFL', 'Fútbol'):
         go(page, category)
-        assert page.evaluate("() => !document.body.dataset.camTab && !document.getElementById('camHoy').getClientRects().length"), category
+        assert page.evaluate("() => document.body.dataset.camTab") == 'hoy', category
         assert page.evaluate(MOVING) == ['none', 'none']
         assert not page.evaluate(NEWS), f'escritorio {category}: noticias {page.evaluate(NEWS)}'
-        assert page.locator('#camSportNewsCommunity').is_visible() and page.locator('#nflRankings' if category == 'NFL' else '#championsRankings').is_visible(), category
-        assert set(page.evaluate(LATEST)) == {category} and page.evaluate("() => document.getElementById('camDeskMain').lastElementChild.id") == 'camSportNews', f'escritorio {category}: últimas noticias al final'
+        assert page.locator('#camHoyRankList > *').count() == 10 and not page.locator('#nflRankings' if category == 'NFL' else '#championsRankings').is_visible(), category
+        assert set(page.evaluate(LATEST)) == {category}, f'escritorio {category}: últimas noticias al final'
         assert page.evaluate("() => document.documentElement.scrollWidth - innerWidth") <= 0
         if SHOTS: page.screenshot(path=str(SHOTS / f'hoy-1366-{category}.png'))
 print('nfl-futbol-hoy: OK')

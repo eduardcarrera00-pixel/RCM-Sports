@@ -181,12 +181,12 @@ html body:is([data-cam-tabs="sport"],[data-cam-tabs="picks"]) #mainContent > nav
 
 /* Últimas noticias: el final de Hoy en el teléfono y de la página en escritorio. */
 html body #camSportNews { display: none !important; }
-html body:is([data-cam-tabs="sport"][data-cam-tab="hoy"], [data-cam-sport-page]) #mainContent #camSportNews:not([hidden]) {
+html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #camSportNews:not([hidden]) {
   --sn-ink: #102e47; --sn-muted: #465f73; --sn-gold: #7a5229; --sn-line: rgba(16, 46, 71, .16); --sn-empty: #dfd5c6;
   display: block !important; margin: 0 0 36px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
   color: var(--sn-ink) !important; font-family: Inter, system-ui, sans-serif !important;
 }
-html.dark body:is([data-cam-tabs="sport"][data-cam-tab="hoy"], [data-cam-sport-page]) #mainContent #camSportNews:not([hidden]) {
+html.dark body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #camSportNews:not([hidden]) {
   --sn-ink: #f6efe3; --sn-muted: #b4c7d6; --sn-gold: #ecca8f; --sn-line: rgba(180, 199, 214, .2); --sn-empty: #16374d;
 }
 html body #mainContent #camSportNews :is(h2, h3, ul, li, button) { border-radius: 0 !important; }

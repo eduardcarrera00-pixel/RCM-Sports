@@ -10,7 +10,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
   · El Take que acabas de votar no se va de la pestaña aunque deje de ser popular.
   · Decir por qué: se publica con ae_post_take_reply, no se pierde lo escrito y luego sale tu razón.
   · Sin cuenta: pide entrar y el voto se guarda al volver, sin retirarlo si ya estaba.
-  · Teléfono a 320, 360 y 390 px, noche y día; escritorio en la columna derecha.
+  · Teléfono a 320, 360 y 390 px, noche y día; en el ordenador, en la misma pestaña, con el voto al lado de la escena.
 
 Uso: python3 -B tests/cuerda.py
 """
@@ -202,12 +202,12 @@ with fp.full_page(DATA + 'window.__fake.failFeed = true;', dark=True, width=390,
     assert s['notice'].startswith('Ningún Take va ganando todavía.') and not page.evaluate(LOOK), f'sin Takes {s["notice"]}'
     assert not page.errors, page.errors; print('ok sin red y sin Takes', flush=True)
 
-# Escritorio: en la columna derecha, en lugar de las dos listas.
+# Ordenador (24 dic 2026): en la pestaña Takes, como en el teléfono, con el voto al lado de la escena.
 for dark in (True, False):
     with fp.full_page(DATA, dark=dark, width=1366, scale=1, reduced_motion=True) as page:
         for sport in ('nfl', 'futbol'):
-            page.goto(page.url.split('?')[0] + f'?s={sport}', wait_until='load'); page.wait_for_timeout(2200)
-            assert page.evaluate("() => !!document.querySelector('#camDeskAside #camLaCuerda')?.getClientRects().length && !document.querySelector('.cam-op-row')"), f'escritorio {sport}: no está en su sitio'
+            page.goto(page.url.split('?')[0] + f'?s={sport}&v=takes', wait_until='load'); page.wait_for_timeout(2200)
+            assert page.evaluate("() => { const b = s => document.querySelector('#freeTakes #camLaCuerda ' + s).getBoundingClientRect(); return b('.cam-cu-choices').left >= b('.cam-cu-scene').right && b('.cam-cu-scene').width < innerWidth / 2; }"), f'escritorio {sport}: no está en su sitio'
             s = page.evaluate(READ); assert s['votes'] == ['8 votos · 21 %', '30 votos · 79 %'] and not page.evaluate(LOOK) and not page.evaluate(CONTRAST), f'escritorio {sport}: {s["votes"]} {page.evaluate(LOOK)} {page.evaluate(CONTRAST)}'
         assert not page.errors, page.errors
 print('ok escritorio', flush=True)

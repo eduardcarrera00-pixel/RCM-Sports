@@ -16,8 +16,7 @@ Cubre, a 390 px de día y de noche y a 320 px:
   · mientras se arrastra asoma el nombre del apartado siguiente;
   · al terminar no queda ningún estilo en línea, ni desbordamiento lateral;
   · «reducir movimiento»: cambia sin animación;
-  · escritorio (1366 px, pantalla táctil): NFL es una página continua y no
-    cambia nada; Picks, que tiene pestañas, sí se desliza.
+  · ordenador (1366 px, pantalla táctil): NFL y Picks pasan de pestaña igual que el teléfono;
 
 Uso: python3 -B tests/section-swipe.py [--shots DIR]
 """
@@ -335,11 +334,8 @@ def desktop():
     with fp.full_page(fake_js=FAKE, width=1366, height=900, scale=1, touch=True) as page:
         cdp = page.context.new_cdp_session(page)
         open_area(page, 'NFL')
-        y = page.evaluate("Math.round(document.getElementById('mainContent').getBoundingClientRect().top) + 260")
-        search = page.evaluate('location.search')
-        swipe(page, cdp, 1000, y, -600)
-        st = settled(page, 'escritorio NFL')
-        assert page.evaluate('currentCategory') == 'NFL' and st['url'] == search, f'escritorio NFL: algo cambió {st}'
+        # 24 dic 2026: con pantalla táctil, NFL también pasa de pestaña, como en el teléfono y como ya hacía Picks.
+        loop(page, cdp, 'sec', ['hoy', 'semana', 'takes'], 'escritorio NFL', url=True)
         open_area(page, 'Picks')
         if page.evaluate("!document.getElementById('camSectionTabs').hidden"):
             loop(page, cdp, 'sec', ['picks', 'chefs', 'historial'], 'escritorio Picks', url=True)

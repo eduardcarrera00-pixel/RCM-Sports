@@ -1,6 +1,6 @@
 /* CAM SPORTS · NFL y Fútbol «La semana» (4 nov 2026).
    1. La sección :is(#camNflSemana,#camNflScore,#camFootballSemana,#camFootballScore): en la pestaña La semana de
-      NFL y Fútbol (body[data-cam-section]:is([data-cam-tab="semana"],[data-cam-tab="hoy"],[data-cam-sport-page]), que pone
+      NFL y Fútbol (body[data-cam-section]:is([data-cam-tab="semana"],[data-cam-tab="hoy"]), que pone
       cam-mobile-sections.js). Desde el 8 nov 2026 también en escritorio, donde
       cam-escritorio.css la compone en columnas. Los Power
       Rankings viven en Noticias, con su diseño de siempre.
@@ -17,8 +17,8 @@
   html body :is(#camNflTakePrompt,#camFootballTakePrompt) { display:none!important; }
 
   /* 8 nov 2026: en todos los anchos; en escritorio cam-escritorio.css (capa cam-header) la compone en columnas. */
-    html body[data-cam-section="nfl"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"],[data-cam-sport-page]) :is(#camNflSemana,#camNflScore),
-    html body[data-cam-section="futbol"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"],[data-cam-sport-page]) :is(#camFootballSemana,#camFootballScore),
+    html body[data-cam-section="nfl"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"]) :is(#camNflSemana,#camNflScore),
+    html body[data-cam-section="futbol"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"]) :is(#camFootballSemana,#camFootballScore),
     html body.ae-is-nfl[data-cam-section="nfl"]:not([data-cam-tab="semana"]):not([data-cam-tab="hoy"]):not([data-cam-tab="noticias"]) #camNflTakePrompt:not(:empty),
     html body.ae-is-football[data-cam-section="futbol"]:not([data-cam-tab="semana"]):not([data-cam-tab="hoy"]):not([data-cam-tab="noticias"]) #camFootballTakePrompt:not(:empty) {
       --ns-card:#fffdf9;
@@ -44,8 +44,8 @@
       font:400 14px/1.45 Inter,system-ui,sans-serif!important;
       text-align:left!important;
     }
-    html.dark body[data-cam-section="nfl"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"],[data-cam-sport-page]) :is(#camNflSemana,#camNflScore),
-    html.dark body[data-cam-section="futbol"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"],[data-cam-sport-page]) :is(#camFootballSemana,#camFootballScore),
+    html.dark body[data-cam-section="nfl"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"]) :is(#camNflSemana,#camNflScore),
+    html.dark body[data-cam-section="futbol"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"]) :is(#camFootballSemana,#camFootballScore),
     html.dark body.ae-is-nfl[data-cam-section="nfl"]:not([data-cam-tab="semana"]):not([data-cam-tab="hoy"]):not([data-cam-tab="noticias"]) #camNflTakePrompt:not(:empty),
     html.dark body.ae-is-football[data-cam-section="futbol"]:not([data-cam-tab="semana"]):not([data-cam-tab="hoy"]):not([data-cam-tab="noticias"]) #camFootballTakePrompt:not(:empty) {
       --ns-card:#11293d;
@@ -228,7 +228,7 @@
     html body #camFootballSemana .cam-ns-league-name { margin-top:6px!important; color:var(--ns-muted)!important; font:600 12px/1.4 Inter,system-ui,sans-serif!important; }
     html body #camFootballSemana .cam-ns-pick strong { font-size:12px!important; }
     html body :is(#camNflSemana,#camFootballSemana) .cam-ns-section-title { margin-bottom:10px!important; }
-    html body[data-cam-tabs="sport"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"],[data-cam-sport-page]) :is(#camNflScore,#camFootballScore):empty { display:none!important; }
+    html body[data-cam-tabs="sport"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"]) :is(#camNflScore,#camFootballScore):empty { display:none!important; }
 
     /* En juego: un único control compacto; la lista solo ocupa espacio al abrir. */
     html body :is(#camNflSemana,#camFootballSemana) .cam-ns-block.cam-ns-live { padding:0 14px!important; }
@@ -386,8 +386,8 @@
       html body :is(#camNflTakePrompt,#camFootballTakePrompt) .cam-ns-take-placeholder { font-size:14.5px!important; }
     }
     /* Escritorio: la tarjeta es ancha; los equipos no se estiran de más. */
-    html body:is([data-cam-desk],[data-cam-sport-page]) #camNflSemana .cam-ns-step { max-width:640px!important; }
-    html body:is([data-cam-desk],[data-cam-sport-page]) :is(#camNflTakePrompt,#camFootballTakePrompt) .cam-ns-take { padding:22px 24px 20px!important; }
+    html body[data-cam-desk] #camNflSemana .cam-ns-step { max-width:640px!important; }
+    html body[data-cam-desk] :is(#camNflTakePrompt,#camFootballTakePrompt) .cam-ns-take { padding:22px 24px 20px!important; }
 
   /* ---------- 2. La Quiniela NFL: editor y comunidad ---------- */
   /* 12 nov 2026: la línea de cada partido (NFL y Fútbol) solo lleva el estado; sigue a la derecha. */
@@ -632,7 +632,7 @@ html body #camFootballWeekActions #camFootballHistory[hidden] + .cam-party-entry
    En la Liga MX la Liguilla sigue arriba sin cambios. */
 @layer cam-banners {
   /* Sin el panel de fondo de Fútbol, como La semana de NFL. */
-  html body[data-cam-section="futbol"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"],[data-cam-sport-page]) #freeTakes:has(> #camFootballSemana.cam-fs-duelo) {
+  html body[data-cam-section="futbol"]:is([data-cam-tab="semana"],[data-cam-tab="hoy"]) #freeTakes:has(> #camFootballSemana.cam-fs-duelo) {
     border-radius:0!important; background:transparent!important; background-image:none!important; box-shadow:none!important;
   }
   html body #camFootballSemana.cam-fs-duelo .cam-ns-head .cam-ns-rule { margin:12px 0 14px!important; }
@@ -660,5 +660,5 @@ html body #camFootballWeekActions #camFootballHistory[hidden] + .cam-party-entry
   html body #camFootballSemana.cam-fs-duelo .cam-ns-hint .cam-ns-ico { width:16px!important; height:16px!important; margin:0 6px 0 0!important; vertical-align:-3px!important; color:var(--ns-accent)!important; }
   html body #camFootballSemana.cam-fs-duelo .cam-ns-hint.is-error { color:var(--ns-down)!important; }
   /* Escritorio: los equipos no se estiran de más, como en NFL. */
-  html body:is([data-cam-desk],[data-cam-sport-page]) #camFootballSemana.cam-fs-duelo .cam-ns-step { max-width:640px!important; }
+  html body[data-cam-desk] #camFootballSemana.cam-fs-duelo .cam-ns-step { max-width:640px!important; }
 }

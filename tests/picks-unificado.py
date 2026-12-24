@@ -62,7 +62,7 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
             page.click(f'#camSectionTabs [data-tab="{tab}"]'); page.wait_for_timeout(600)
             s = page.evaluate(LOOK)
             assert s['page'].startswith('rgb(6, 20, 38)none' if dark else 'rgb(243, 235, 221)none') and s['page'].endswith('none'), f'{where}: fondo {s["page"]}'
-            parts = PARTS[tab] + (['tabla', 'grupos'] if tab == 'picks' and not phone else [])
+            parts = PARTS[tab] + (['tabla'] if tab == 'picks' and not phone else [])   # «Mis grupos» está en los atajos del ordenador
             assert s['parts'] == parts, f'{where}: partes {s["parts"]}'
             assert [h.split('|')[0] for h in s['heads']][:len(HEADS[tab])] == HEADS[tab] and len({h.split('|')[1] for h in s['heads']}) == (1 if width > 360 else len({h.split('|')[1] for h in s['heads']})), f'{where}: títulos {s["heads"]}'
             assert s['bands'] == ['rgb(15, 53, 102),2px,rgb(250, 188, 85),none'] and s['bandCount'] >= 2, f'{where}: bandas {s["bands"]}'
