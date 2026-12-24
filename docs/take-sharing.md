@@ -5,9 +5,11 @@ que recibe el flujo de perfil existente. No actualiza la publicación, sus
 votos, comentarios ni ningún dato de Supabase. Picks y Pick del Editor
 conservan sus generadores y opciones.
 
-La imagen azul #073B83 utiliza Playfair Display 600 y Libre Baskerville
-servidas desde los archivos de fuentes existentes. La exportación espera
-a que se carguen. La vista previa, la descarga y Web Share utilizan los
+Desde el 24 dic 2026 las fichas de Takes, Picks y la liguilla usan los colores
+planos de la web de noche (`TAKE_CARD`: fondo #021B43, banda #0F3566, dorado
+#FABC55, letra #F3EBDD), Playfair Display 600 para títulos y selecciones e
+Inter para lo demás, sin mayúsculas espaciadas. La exportación espera a las
+fuentes; a Inter, que viene de otro servidor, como mucho 3 segundos. La vista previa, la descarga y Web Share utilizan los
 mismos bytes PNG. La ficha compacta predeterminada exporta 1080 × 566
 píxeles (1080 × 840 con texto adicional); también existen 1080 × 1080
 y 1080 × 1920. El archivo tiene fondo azul opaco hasta los bordes: no

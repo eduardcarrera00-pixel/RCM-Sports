@@ -61,7 +61,7 @@ for(const selector of ['#aeProfileTakeHighlights .ae-profile-feature','#aeProfil
   dialog.querySelector('.cam-pick-share-close').click();assert.equal(a.d.activeElement,button);
  }
 }
-assert.ok(a.drawn.includes('OFFICIAL_LOGO'));assert.ok(!a.drawn.includes('LA COMUNIDAD OPINA'),'Take cards should not show the vote panel');assert.ok(!a.drawn.includes('CUOTA TOTAL'));
+assert.ok(a.drawn.includes('OFFICIAL_LOGO'));assert.ok(!a.drawn.includes('LA COMUNIDAD OPINA'),'Take cards should not show the vote panel');assert.ok(!a.drawn.includes('Cuota total'));
 a.d.getElementById('aeProfileTabPicks').click();await a.tick();
 for(const selector of ['#aeProfilePickHighlights','#aeProfilePicks']){
  const button=a.d.querySelector(selector+' .cam-pick-share-button');assert.ok(button,'Featured and recent profile Picks stay shareable');button.click();
