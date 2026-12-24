@@ -15,14 +15,17 @@ html.dark:not(#camTerrace):not(#camTerrace):not(#camTerrace):not(#camTerrace) bo
   border-bottom-color:rgba(190,148,94,.45)!important;
 }
 html:not(.dark):not(#camTerrace):not(#camTerrace):not(#camTerrace):not(#camTerrace) body > header.sticky.top-0.z-40{
-  background-color:#26394b!important;
+  /* 23 dic 2026: de día, el azul marino de la marca teñido sobre la misma imagen (multiplicado).
+     El velo oscuro sobre un cielo claro se veía gris y los iconos dorados se perdían. */
+  background-color:#0f3566!important;
   background-image:
-    linear-gradient(90deg,rgba(10,27,42,.79) 0%,rgba(17,36,49,.48) 27%,rgba(18,35,48,.39) 60%,rgba(14,29,43,.66) 100%),
+    linear-gradient(#123f7a,#123f7a),
     url('cam-header-terrace-day.jpg')!important;
+  background-blend-mode:multiply,normal!important;
   background-position:center center,center 48%!important;
   background-repeat:no-repeat!important;
   background-size:cover!important;
-  border-bottom-color:rgba(158,117,70,.43)!important;
+  border-bottom-color:#fabc55!important;
 }
 /* Phone uses an independent lightweight rendition, with the framed temple still visible. */
 @media(max-width:760px){
@@ -34,7 +37,7 @@ html:not(.dark):not(#camTerrace):not(#camTerrace):not(#camTerrace):not(#camTerra
   }
   html:not(.dark):not(#camTerrace):not(#camTerrace):not(#camTerrace):not(#camTerrace) body > header.sticky.top-0.z-40{
     background-image:
-      linear-gradient(90deg,rgba(10,27,42,.76),rgba(17,36,49,.48) 55%,rgba(14,29,43,.69)),
+      linear-gradient(#123f7a,#123f7a),
       url('cam-header-terrace-day-mobile.jpg')!important;
     background-position:center center,60% 46%!important;
   }

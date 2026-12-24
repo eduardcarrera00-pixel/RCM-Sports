@@ -7,7 +7,10 @@
    22 dic 2026 (tarde) · «Inicio unificado»: el boleto es la única pieza (banda azul,
    filete dorado, contenido, línea de corte y tu acción). De noche, el papel crema es
    «te toca a ti». Colores planos de la cancha y de Instagram: marino, dorado y crema,
-   sin degradados, brillos ni sombras. Solo Playfair Display e Inter. */
+   sin degradados, brillos ni sombras. Solo Playfair Display e Inter.
+   23 dic 2026 · «Inicio más calmado»: en Inicio el boleto queda solo para el Take que se
+   vota, con los botones en contorno; la escalera de rangos sube al templo de la quiniela y
+   la noticia grande se lee sin tarjeta. En NFL y Fútbol el boleto sigue igual. */
 @layer cam-display-clarity {
   /* La barra de apoyo de las tarjetas solo existe dentro del Ágora. */
   html body .cam-hj-support,html body .cam-hj-news-kicker {display:none!important}
@@ -18,12 +21,14 @@
     --ag-ink:#021b43; --ag-action:#7a5229; --ag-muted:#465f73; --ag-line:#d9cbae;
     --ag-body:#fffbf4; --ag-body-ink:#021b43; --ag-stair:#ebddbe;
     --ag-dock:#fffbf4; --ag-dock-ink:#465f73; --ag-dock-on:#7a5229;
+    --ag-stone:#fffbf4; --ag-stone-line:#a98f58; --ag-flute:#bfa56c; --ag-rule:#d9cbae; --ag-pill:#6b7f92; --ag-error:#9e2a1c;
   }
   html.dark body:is(.cam-agora,.cam-is-takes,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) {
     --ag-page:#061426; --ag-paper:#f3ebdd; --ag-hole:#061426;
     --ag-ink:#f3ebdd; --ag-action:#fabc55; --ag-muted:#b9c6d6; --ag-line:#1d3557;
     --ag-body:#021b43; --ag-body-ink:#f3ebdd; --ag-stair:#0f3566;
     --ag-dock:#021b43; --ag-dock-ink:#b9c6d6; --ag-dock-on:#fabc55;
+    --ag-stone:#f3ebdd; --ag-stone-line:#f3ebdd; --ag-flute:#c4b48f; --ag-rule:#1d3557; --ag-pill:#6d83a1; --ag-error:#f2a48f;
   }
   /* Fondo liso: las muescas del boleto son agujeros y dejan ver la página. */
   html body:is(.cam-agora,.cam-is-takes,[data-cam-tabs="sport"]) {background:var(--ag-page)!important}
@@ -53,36 +58,47 @@
   }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-card {background:var(--ag-paper)!important;color:var(--ag-paper-ink)!important}
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-ag-ticket {background:var(--ag-body)!important;color:var(--ag-body-ink)!important}
-  html body .cam-hj-band, html body .cam-hj-cut {display:none!important}
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-top,.cam-ag-band,.is-lead .cam-hj-band) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-top,.cam-ag-band) {
     display:flex!important;justify-content:space-between!important;gap:12px!important;margin:0!important;padding:13px 18px!important;
     background:var(--ag-band)!important;border:0!important;border-bottom:2px solid var(--ag-gold)!important;border-radius:0!important;color:var(--ag-band-ink)!important;
     font:600 14px/18px Inter,system-ui,sans-serif!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-ag-band,.cam-hj-band) > span {min-width:0!important;color:inherit!important;font:inherit!important;overflow-wrap:anywhere!important}
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-ag-band,.cam-hj-band) > span + span {flex:none!important;max-width:60%!important;text-align:right!important}
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.is-lead .cam-hj-cut) {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-ag-band) > span {min-width:0!important;color:inherit!important;font:inherit!important;overflow-wrap:anywhere!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-ag-band) > span + span {flex:none!important;max-width:60%!important;text-align:right!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut) {
     display:block!important;position:relative!important;height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:var(--ag-paper)!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.cam-hj-cut)::before {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut)::before {
     content:''!important;position:absolute!important;inset:6px 16px!important;height:6px!important;border:0!important;
     background:radial-gradient(circle,var(--ag-hole) 1.5px,transparent 2px) center/10px 6px!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut,.cam-hj-cut)::after {
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-cut,.cam-ag-cut)::after {
     content:''!important;position:absolute!important;inset:0 -9px!important;pointer-events:none!important;
     background:radial-gradient(circle at 9px 9px,var(--ag-page) 9px,transparent 9.5px),radial-gradient(circle at calc(100% - 9px) 9px,var(--ag-page) 9px,transparent 9.5px)!important;
   }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-title {
     padding:20px 18px 16px!important;color:var(--ag-paper-ink)!important;font:italic 700 22px/1.36 "Playfair Display",Georgia,serif!important;
   }
-  /* Los dos botones de respuesta son iguales en el Take y en la Actualidad: no a la izquierda, sí a la derecha. */
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-choice,.cam-hj-ask-btn) {
+  /* Los dos botones de respuesta: no a la izquierda, sí a la derecha. */
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice {
     min-height:48px!important;height:auto!important;margin:0!important;padding:8px 6px!important;border:1.5px solid transparent!important;border-radius:14px!important;box-shadow:none!important;
     color:var(--ag-band-ink)!important;font:700 15px/1.2 Inter,system-ui,sans-serif!important;text-align:center!important;cursor:pointer!important;
   }
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-choice.is-no,.cam-hj-ask-btn:first-child) {background:var(--ag-no)!important}
-  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-choice.is-yes,.cam-hj-ask-btn:last-child) {background:var(--ag-band)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice.is-no {background:var(--ag-no)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice.is-yes {background:var(--ag-band)!important}
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice.is-plain {background:none!important;border-color:var(--ag-band)!important;color:var(--ag-paper-ink)!important}
+  /* En Inicio, «Burrada» y «Lo firmo» van en contorno y pesan lo mismo; se llenan al tocarlos. */
+  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice {background:none!important;transition:background-color .15s ease,color .15s ease!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no {border-color:var(--ag-no)!important;color:var(--ag-no)!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes {border-color:var(--ag-band)!important;color:var(--ag-band)!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice:is(:active,.is-picked) {color:var(--ag-band-ink)!important;opacity:1!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no:is(:active,.is-picked) {background:var(--ag-no)!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes:is(:active,.is-picked) {background:var(--ag-band)!important}
+  @media(hover:hover){
+    html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice:hover:enabled {color:var(--ag-band-ink)!important}
+    html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no:hover:enabled {background:var(--ag-no)!important}
+    html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes:hover:enabled {background:var(--ag-band)!important}
+  }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-said,.cam-boleto-title) {color:var(--ag-paper-ink)!important}
 
   /* ---------- Bienvenida ---------- */
@@ -160,10 +176,21 @@
   html body.cam-agora #camHomeJornada .cam-ag-label {font:700 14px/1.4 Inter,sans-serif!important;color:var(--ag-action)!important}
   html body.cam-agora #camHomeJornada .cam-ag-rule {margin:0!important;font:inherit!important;color:inherit!important}
   html body.cam-agora #camHomeJornada .cam-ag-rule + .cam-ag-rule {margin-top:8px!important}
-  /* Una sola escalera: cada escalón sigue al anterior, con el filete dorado por el borde. */
+  /* La escalera sube hasta el templo, de lado a lado de la pantalla. El título ocupa el cielo que
+     queda libre a la izquierda; con las reglas abiertas, la escalera baja y no las pisa. */
+  html body.cam-agora #mainContent #camHomeJornada .cam-ag-compete > .cam-ag-head {
+    position:relative!important;z-index:1!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:0!important;
+    width:fit-content!important;height:81px!important;margin:0!important;padding:7px 0 0!important;
+  }
+  html body.cam-agora #camHomeJornada .cam-ag-climb {margin:-81px 0 0!important;border-radius:0 0 22px 22px!important;overflow:hidden!important}
+  html body.cam-agora #camHomeJornada .cam-ag-hint:not([hidden]) + .cam-ag-climb {margin-top:14px!important}
+  @media(max-width:760px){
+    html body.cam-agora #camHomeJornada .cam-ag-climb {margin-inline:-16px!important;border-radius:0!important}
+  }
+  /* Cada escalón sigue al anterior, con el filete dorado por el borde. */
   html body.cam-agora #camHomeJornada .cam-ag-ranks {
-    display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0!important;align-items:end!important;
-    position:static!important;margin:22px 0 0!important;padding:0!important;list-style:none!important;background:none!important;border:0!important;border-radius:0!important;
+    display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(114px,2.4fr)!important;gap:0!important;align-items:end!important;
+    position:static!important;margin:0!important;padding:4px 0 0!important;list-style:none!important;background:none!important;border:0!important;border-radius:0!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-ranks::before {content:none!important;display:none!important}
   html body.cam-agora #camHomeJornada .cam-ag-rank {
@@ -173,25 +200,44 @@
   html body.cam-agora #camHomeJornada .cam-ag-rank .cam-rank-emblem {flex:none!important;width:29px!important;height:34px!important}
   html body.cam-agora #camHomeJornada .cam-ag-rank .cam-rank-emblem svg {width:100%!important;height:100%!important;filter:none!important}
   html body.cam-agora #camHomeJornada .cam-ag-step {
-    display:block!important;position:relative!important;width:100%!important;height:12px!important;border-radius:0!important;background:var(--ag-stair)!important;
+    display:block!important;position:relative!important;width:100%!important;height:18px!important;border-radius:0!important;background:var(--ag-stair)!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-step::before {content:''!important;position:absolute!important;inset:0 0 auto!important;height:2px!important;background:var(--ag-gold)!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank + .cam-ag-rank .cam-ag-step::after {content:''!important;position:absolute!important;left:0!important;top:0!important;width:2px!important;height:14px!important;background:var(--ag-gold)!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank.is-here .cam-ag-step::before {height:12px!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(2) .cam-ag-step {height:24px!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(3) .cam-ag-step {height:36px!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(4) .cam-ag-step {height:48px!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(5) .cam-ag-step {height:60px!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(6) .cam-ag-step {height:72px!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(7) .cam-ag-step {height:84px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank + .cam-ag-rank .cam-ag-step::after {content:''!important;position:absolute!important;left:0!important;top:0!important;width:2px!important;height:18px!important;background:var(--ag-gold)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank.is-here .cam-ag-step::before {height:11px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(2) .cam-ag-step {height:34px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(3) .cam-ag-step {height:50px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(4) .cam-ag-step {height:66px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(5) .cam-ag-step {height:82px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(6) .cam-ag-step {height:98px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-rank:nth-child(7) .cam-ag-step {height:114px!important}
+  /* El templo: piedra, estrías y tejado como en la quiniela (cam-templo.css). El escudo, entre las columnas. */
+  html body.cam-agora #camHomeJornada .cam-ag-rank:last-child {gap:0!important}
+  html body.cam-agora #camHomeJornada .cam-ag-temple {display:block!important;position:relative!important;width:112px!important;max-width:100%!important;margin:0!important}
+  html body.cam-agora #camHomeJornada .cam-ag-temple > svg {display:block!important;width:100%!important;height:auto!important;overflow:visible!important}
+  html body.cam-agora #camHomeJornada .cam-ag-temple .is-stone {fill:var(--ag-stone)!important;stroke:var(--ag-stone-line)!important;stroke-width:1!important}
+  html body.cam-agora #camHomeJornada .cam-ag-temple .is-flute {fill:none!important;stroke:var(--ag-flute)!important;stroke-width:1.5!important}
+  html body.cam-agora #camHomeJornada .cam-ag-temple .is-beam {fill:var(--ag-band)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-temple .is-roof {fill:var(--ag-band)!important;stroke:var(--ag-gold)!important;stroke-width:2!important;stroke-linejoin:round!important}
+  html body.cam-agora #camHomeJornada .cam-ag-temple > .cam-rank-emblem {position:absolute!important;left:50%!important;bottom:17%!important;width:26%!important;height:auto!important;aspect-ratio:48/56!important;margin:0!important;transform:translateX(-50%)!important}
+  @media(min-width:761px){
+    html body.cam-agora #camHomeJornada .cam-ag-temple {width:136px!important}
+  }
   html body.cam-agora #camHomeJornada .cam-ag-rank-name {
     position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-ends {
-    display:flex!important;justify-content:space-between!important;gap:8px!important;margin:-1px 0 0!important;padding:9px 18px 14px!important;
+    display:flex!important;justify-content:space-between!important;gap:8px!important;margin:-1px 0 0!important;padding:9px 16px 12px!important;
     background:var(--ag-stair)!important;color:var(--ag-body-ink)!important;font:600 13px/18px Inter,system-ui,sans-serif!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-ends > span {color:inherit!important;font:inherit!important}
+  /* Tu turno: una barra de papel, como la de escribir el Take. */
+  html body.cam-agora #camHomeJornada .cam-ag-play {margin:-1px 0 0!important;padding:5px 16px 26px!important;background:var(--ag-stair)!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-ag-play button.cam-ag-main {
+    display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;box-sizing:border-box!important;
+    width:100%!important;min-height:64px!important;padding:10px 10px 10px 20px!important;border-radius:32px!important;text-align:left!important;
+    background:var(--ag-paper)!important;color:var(--ag-paper-ink)!important;
+  }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) :is(#camHomeJornada,#camHoy,#freeTakes) :is(.cam-ag-ticket,.cam-nfl-games,.cam-ql-ticket) button.cam-ag-main {
     display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;box-sizing:border-box!important;
     min-height:60px!important;width:100%!important;padding:4px 14px 16px 18px!important;border-radius:0!important;text-align:left!important;
@@ -223,9 +269,10 @@
   /* ---------- Actualidad: miniatura, sección, titular y debajo «me gusta» y respuestas ---------- */
   @media(max-width:760px){
     html body.cam-agora #camHomeJornada [data-row="news"] .cam-hj-head {display:flex!important;align-items:baseline!important;justify-content:space-between!important;margin:0 0 4px!important}
-    html body.cam-agora #camHomeJornada [data-row="news"] .cam-hj-row {display:grid!important;grid-template-columns:1fr!important;gap:6px!important}
+    html body.cam-agora #camHomeJornada [data-row="news"] .cam-hj-row {display:grid!important;grid-template-columns:1fr!important;gap:0!important}
     html body.cam-agora #camHomeJornada [data-row="news"] .cam-hj-item {width:100%!important;max-width:none!important;min-width:0!important}
-    html body.cam-agora #camHomeJornada .cam-hj-news {display:block!important;position:relative!important;width:100%!important;height:auto!important;padding:6px 0!important;margin:0!important;background:none!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news {display:block!important;position:relative!important;width:100%!important;height:auto!important;padding:14px 0 6px!important;margin:0!important;background:none!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+    html body.cam-agora #camHomeJornada [data-row="news"] .cam-hj-item + .cam-hj-item {border-top:1px solid var(--ag-rule)!important}
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-news-open {
       display:grid!important;grid-template-columns:64px minmax(0,1fr)!important;gap:14px!important;align-items:start!important;
       width:100%!important;height:auto!important;min-height:64px!important;padding:0!important;text-align:left!important;
@@ -234,7 +281,7 @@
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-chip {display:none!important}
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-news-body {display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;padding:0 0 36px!important}
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-news-kicker {
-      display:block!important;color:var(--ag-action)!important;font:700 11px/1.3 Inter,system-ui,sans-serif!important;letter-spacing:1.5px!important;text-transform:uppercase!important;
+      display:block!important;color:var(--ag-action)!important;font:600 12px/1.3 Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;
     }
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-card-title {
       color:var(--ag-ink)!important;font:600 16.5px/1.28 'Playfair Display',serif!important;min-height:0!important;height:auto!important;
@@ -252,26 +299,29 @@
     }
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-news-interaction i {font-size:13px}
   }
-  /* ---------- Actualidad: la publicación más nueva es un boleto y se responde en el papel (22 dic 2026) ---------- */
+  /* ---------- Actualidad: la publicación más nueva se lee como noticia y se responde en pequeño (23 dic 2026) ---------- */
   html body .cam-hj-ask {display:none!important}
   html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-ask {
-    display:flex!important;flex-direction:column!important;gap:12px!important;grid-column:1/-1!important;
-    margin:0!important;padding:4px 18px 18px!important;border:0!important;background:var(--ag-paper)!important;color:var(--ag-paper-ink)!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:12px 10px!important;grid-column:1/-1!important;
+    margin:14px 0 0!important;padding:0!important;border:0!important;background:none!important;color:var(--ag-ink)!important;
   }
-  html body.cam-agora #camHomeJornada .cam-hj-ask-q {margin:0!important;color:var(--ag-paper-ink)!important;font:700 16px/1.35 Inter,system-ui,sans-serif!important}
-  html body.cam-agora #camHomeJornada .cam-hj-ask-row {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask > .cam-hj-why {grid-column:1/-1!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-q {margin:0!important;color:var(--ag-muted)!important;font:400 14px/1.35 Inter,system-ui,sans-serif!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-row {display:flex!important;gap:8px!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-ask-btn {
+    min-width:56px!important;min-height:44px!important;margin:0!important;padding:0 16px!important;border:1.5px solid var(--ag-pill)!important;border-radius:22px!important;box-shadow:none!important;
+    background:none!important;color:var(--ag-ink)!important;font:600 14px/1.2 Inter,system-ui,sans-serif!important;cursor:pointer!important;
+  }
   html body.cam-agora #camHomeJornada .cam-hj-ask-btn:focus-visible {outline:3px solid var(--ag-gold)!important;outline-offset:2px!important}
-  html body.cam-agora #camHomeJornada .cam-hj-ask-hint {margin:0!important;color:var(--ag-paper-muted)!important;font:400 13px/1.4 Inter,system-ui,sans-serif!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-hint {margin:0!important;color:var(--ag-muted)!important;font:400 13px/1.4 Inter,system-ui,sans-serif!important}
   html body.cam-agora #camHomeJornada .cam-hj-ask > .cam-hj-ask-hint {display:none!important}
   /* La respuesta elegida queda marcada y debajo sale «Comenta por qué». */
   html body.cam-agora #camHomeJornada .cam-hj-ask-btn:disabled {cursor:default!important;opacity:1!important}
-  html body.cam-agora #mainContent #camHomeJornada .cam-hj-ask-row:has([aria-pressed="true"]) .cam-hj-ask-btn[aria-pressed="false"] {
-    background:none!important;border-color:var(--ag-band)!important;color:var(--ag-paper-ink)!important;
-  }
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-ask-btn[aria-pressed="true"] {background:var(--ag-ink)!important;border-color:var(--ag-ink)!important;color:var(--ag-page)!important}
   html body.cam-agora #camHomeJornada .cam-hj-why {display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;margin:4px 0 0!important;padding:0!important;border:0!important;background:none!important;animation:cam-hj-why-in .22s ease-out}
   @keyframes cam-hj-why-in {from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
   @media(prefers-reduced-motion:reduce){html body.cam-agora #camHomeJornada .cam-hj-why {animation:none!important}}
-  html body.cam-agora #camHomeJornada .cam-hj-why-title {display:block!important;margin:0!important;color:var(--ag-paper-ink)!important;font:600 16px/1.35 Inter,system-ui,sans-serif!important}
+  html body.cam-agora #camHomeJornada .cam-hj-why-title {display:block!important;margin:0!important;color:var(--ag-ink)!important;font:600 16px/1.35 Inter,system-ui,sans-serif!important}
   html body.cam-agora #camHomeJornada .cam-hj-why-field {
     box-sizing:border-box!important;display:block!important;width:100%!important;min-height:76px!important;max-height:220px!important;margin:0!important;padding:12px 14px!important;
     border:1.5px solid var(--ag-band)!important;border-radius:14px!important;background:#fffbf4!important;color:var(--ag-paper-ink)!important;box-shadow:none!important;
@@ -281,10 +331,10 @@
   html body.cam-agora #camHomeJornada .cam-hj-why-field:focus {outline:2px solid var(--ag-gold)!important;outline-offset:1px!important}
   html body.cam-agora #camHomeJornada .cam-hj-why-foot {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
   html body.cam-agora #camHomeJornada .cam-hj-why-foot .cam-hj-ask-hint {flex:1 1 auto!important;min-width:0!important}
-  html body.cam-agora #camHomeJornada .cam-hj-ask-hint.is-error {color:var(--ag-no)!important}
+  html body.cam-agora #camHomeJornada .cam-hj-ask-hint.is-error {color:var(--ag-error)!important}
   html body.cam-agora #camHomeJornada .cam-hj-why-send {
     flex:none!important;align-self:flex-end!important;min-height:44px!important;margin:0!important;padding:0 22px!important;border:0!important;border-radius:22px!important;
-    background:var(--ag-band)!important;color:var(--ag-band-ink)!important;font:600 14px/1 Inter,system-ui,sans-serif!important;cursor:pointer!important;box-shadow:none!important;
+    background:var(--ag-gold)!important;color:var(--ag-navy)!important;font:600 14px/1 Inter,system-ui,sans-serif!important;cursor:pointer!important;box-shadow:none!important;
   }
   html body.cam-agora #camHomeJornada .cam-hj-why-send.is-wide {align-self:stretch!important;min-height:48px!important;border-radius:14px!important;font-size:15px!important}
   html body.cam-agora #camHomeJornada .cam-hj-why:focus {outline:none!important}
@@ -292,23 +342,29 @@
   html body.cam-agora #camHomeJornada .cam-hj-why-send:focus-visible {outline:3px solid var(--ag-gold)!important;outline-offset:2px!important}
   @media(max-width:760px){
     html body.cam-agora #camHomeJornada .cam-hj-news.is-lead {
-      margin:0 0 10px!important;padding:0!important;overflow:hidden!important;
-      background:var(--ag-body)!important;border:0!important;border-radius:22px!important;box-shadow:none!important;
+      margin:0!important;padding:0 0 22px!important;overflow:visible!important;
+      background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
     }
     html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-open {display:flex!important;flex-direction:column!important;gap:0!important;align-items:stretch!important}
-    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-media {width:100%!important;height:auto!important;aspect-ratio:16/9!important;border-radius:0!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-media {width:100%!important;height:auto!important;aspect-ratio:16/9!important;border-radius:16px!important}
     html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-media.is-empty {display:none!important}
-    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {gap:0!important;padding:16px 18px 20px!important}
-    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font:700 22px/1.32 "Playfair Display",Georgia,serif!important;-webkit-line-clamp:4!important;text-wrap:pretty}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {gap:4px!important;padding:14px 0 0!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font:700 22px/1.3 "Playfair Display",Georgia,serif!important;-webkit-line-clamp:4!important;text-wrap:pretty}
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-news-interactions {position:static!important;padding:4px 12px 8px!important}
   }
   html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-media {background:var(--ag-band)!important}
-  /* En la banda ya van el autor y la sección. */
-  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead :is(.cam-hj-news-kicker,.cam-hj-chip,.cam-hj-news-summary) {display:none!important}
-  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {color:var(--ag-body-ink)!important}
-  html body.cam-agora #camHomeJornada .cam-hj-news.is-lead :is(.cam-hj-band,.cam-hj-cut) {grid-column:1/-1!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead :is(.cam-hj-chip,.cam-hj-news-summary) {display:none!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-kicker {display:block!important;color:var(--ag-action)!important;font:600 13px/18px Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-news-by {color:var(--ag-muted)!important;font:inherit!important;font-weight:500!important}
+  /* El dibujo de la miniatura (Power Rankings y notas): dorado sobre marino en los dos temas. */
+  html body.cam-agora #camHomeJornada .cam-hj-art {display:grid!important;place-items:center!important;width:100%!important;height:100%!important;background:var(--ag-navy)!important}
+  html body.cam-agora #camHomeJornada .cam-hj-art svg {display:block!important;width:64px!important;height:64px!important;fill:var(--ag-gold)!important}
+  html body.cam-agora #camHomeJornada .cam-hj-art .is-line {fill:none!important;stroke:var(--ag-navy)!important;stroke-width:1.5!important}
+  html body.cam-agora #camHomeJornada .cam-hj-art .is-hole {fill:var(--ag-navy)!important}
+  html body.cam-agora #camHomeJornada .cam-hj-art text {fill:var(--ag-navy)!important;font:700 14px Inter,system-ui,sans-serif!important}
   /* Los números de la tipografía de titulares, a la altura de las letras («3-0» se leía «3-o»). */
-  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-card-title {font-variant-numeric:lining-nums!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-card-title {font-variant-numeric:lining-nums!important;color:var(--ag-ink)!important}
+  html body.cam-agora #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-hj-card-title {text-wrap:balance}
   /* Escritorio: la Actualidad de antes (miniatura a la izquierda y controles a la derecha). */
   @media(min-width:761px){
     html body.cam-agora #camHomeJornada [data-row="news"] .cam-hj-row {display:grid!important;grid-template-columns:1fr!important;gap:14px!important}
@@ -330,22 +386,25 @@
     }
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-news-interaction i {font-size:13px}
   }
-  /* Escritorio: el mismo boleto, con la foto a la izquierda y el titular a la derecha. */
+  /* Escritorio: sin tarjeta, con la foto a la izquierda y el titular a la derecha. */
   @media(min-width:761px){
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead {
       display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:0!important;overflow:hidden!important;
-      background:var(--ag-body)!important;border:0!important;border-radius:22px!important;box-shadow:none!important;
+      background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 0 12px!important;
     }
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {padding:4px 0 4px 24px!important;gap:8px!important;justify-content:center!important}
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font-size:26px!important;line-height:1.25!important;-webkit-line-clamp:5!important}
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-ask {grid-template-columns:auto minmax(0,1fr)!important;column-gap:16px!important}
     /* La imagen, entera (16:9): en la cancha de las notas tienen que verse los once. */
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-open {
       grid-column:1/-1!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important;gap:0!important;align-items:stretch!important;min-height:0!important;
     }
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-media {
-      align-self:stretch!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:16/9!important;border-radius:0!important;
+      align-self:stretch!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:16/9!important;border-radius:16px!important;
     }
   }
   @media(min-width:761px) and (max-width:899px){
-    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {padding:16px 18px!important}
+    html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {padding:4px 0 4px 18px!important}
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font-size:20px!important;-webkit-line-clamp:5!important}
   }
 

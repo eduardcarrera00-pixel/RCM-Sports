@@ -1,4 +1,4 @@
-/* CAM SPORTS · Inicio. El Take del día (cam-take-boleto.js) y las noticias.
+/* CAM SPORTS · Inicio. El ejemplo de Take (cam-take-boleto.js) y las noticias.
    Los próximos partidos alimentan los atajos de NFL y Fútbol. */
 (() => {
   'use strict';
@@ -153,8 +153,8 @@
   shortcutDisclosure.append(el('summary', 'Demuestra tu conocimiento', 'cam-desk-rail-toggle'), shortcuts);
   root.append(head, shortcutDisclosure, rows.news.section);
 
-  // El Take del día: un solo Take para votar ahí mismo (cam-take-boleto.js). Los demás, en Takes.
-  const take = window.camTakeBoleto?.create({ id: 'camHomeTakeTitle', title: 'El Take del día', more: 'Ver todos ›', daily: true, active });
+  // Ejemplo de Take: un solo Take para votar ahí mismo (cam-take-boleto.js). Los demás, en Takes.
+  const take = window.camTakeBoleto?.create({ id: 'camHomeTakeTitle', title: 'Ejemplo de Take', more: 'Ver todos ›', daily: true, active });
   if (take) root.append(take.node);
 
   function place() {
@@ -254,11 +254,11 @@
      cuadro, sin salir de Inicio. El comentario empieza por la respuesta («De acuerdo: …»). */
   function newsAsk(a) {
     const title = String(a.title || '');
-    if (/power\s+rankings?/i.test(title)) return { q: '¿Cambiarías algo de este ranking?', yes: ['Así está bien', 'Está bien porque…'], no: ['Cambiaría algo', '¿Qué cambiarías y por qué?'] };
-    if (/(^|[\s:])notas\s+del?\s/i.test(title)) return { q: '¿Estás de acuerdo con las notas?', yes: ['De acuerdo', 'Estoy de acuerdo porque…'], no: ['No con todas', '¿Qué nota cambiarías y por qué?'] };
+    if (/power\s+rankings?/i.test(title)) return { q: '¿Cambiarías algo de este ranking?', short: '¿De acuerdo con el ranking?', yes: ['Así está bien', 'Está bien porque…'], no: ['Cambiaría algo', '¿Qué cambiarías y por qué?'] };
+    if (/(^|[\s:])notas\s+del?\s/i.test(title)) return { q: '¿Estás de acuerdo con las notas?', short: '¿De acuerdo con las notas?', yes: ['De acuerdo', 'Estoy de acuerdo porque…'], no: ['No con todas', '¿Qué nota cambiarías y por qué?'] };
     // Solo un nombre y apellido se tutea; los usuarios y «CAM SPORTS» no.
     const first = /^(\p{Lu}\p{Ll}+)\s+\p{Lu}\p{Ll}/u.exec(String(a.author || '').trim())?.[1];
-    return { q: first ? '¿Estás de acuerdo con ' + first + '?' : '¿Estás de acuerdo?', yes: ['De acuerdo', 'Estoy de acuerdo porque…'], no: ['No lo veo así', 'No lo veo así porque…'] };
+    return { q: first ? '¿Estás de acuerdo con ' + first + '?' : '¿Estás de acuerdo?', short: first ? '¿De acuerdo con ' + first + '?' : '¿Estás de acuerdo?', yes: ['De acuerdo', 'Estoy de acuerdo porque…'], no: ['No lo veo así', 'No lo veo así porque…'] };
   }
   window.camNewsAsk = newsAsk;   // la misma pregunta al final de la noticia (cam-nota-cierre.js)
   const signedUser = () => (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
@@ -345,8 +345,9 @@
       if (typeof refreshArticleStats === 'function') void refreshArticleStats();
       if (typeof refreshCommunity === 'function') void refreshCommunity();
     }
-    for (const option of [ask.no, ask.yes]) {
-      const b = el('button', option[0], 'cam-hj-ask-btn', { type: 'button', 'aria-pressed': 'false' });
+    // En Inicio la pregunta y los botones van en corto (No / Sí); el comentario lleva la respuesta entera.
+    for (const [text, option] of [['No', ask.no], ['Sí', ask.yes]]) {
+      const b = el('button', text, 'cam-hj-ask-btn', { type: 'button', 'aria-pressed': 'false', 'aria-label': text + ': ' + option[0] });
       b.addEventListener('click', () => {
         if (posting) return;
         side = option;
@@ -361,8 +362,23 @@
       });
       row.append(b);
     }
-    box.append(el('p', ask.q, 'cam-hj-ask-q'), row, hint);
+    box.append(el('p', ask.short, 'cam-hj-ask-q'), row, hint);
     asks.set(key, { q: ask.q, box });
+    return box;
+  }
+  /* En la lista, la imagen de los Power Rankings y la cancha de las notas se cortaban en la
+     miniatura («mana 14»): llevan un dibujo (23 dic 2026). Las demás, su imagen. */
+  const BALLS = {
+    nfl: '<g transform="translate(32 20) rotate(-22)"><path d="M-12 0C-7-9 7-9 12 0 7 9-7 9-12 0Z"/><path class="is-line" d="M-5 0H5M-2-2v4M2-2v4"/></g>',
+    ball: '<circle cx="32" cy="20" r="9"/><path class="is-hole" d="m32 15.5 4.3 3.1-1.6 5h-5.4l-1.6-5Z"/>'
+  };
+  function newsArt(a) {
+    const title = String(a.title || '');
+    const art = /power\s+rankings?/i.test(title) ? '<path d="M12 39h12v12H12ZM26 32h12v19H26ZM40 43h12v8H40Z"/>' + (a.category === 'NFL' ? BALLS.nfl : BALLS.ball)
+      : /(^|[\s:])notas\s+del?\s/i.test(title) ? '<path d="m22 15-13 8 6 11 5-3v19h24V31l5 3 6-11-13-8c-2 4-5 6-10 6s-8-2-10-6Z"/><text x="32" y="42" text-anchor="middle">10</text>' : '';
+    if (!art) return null;
+    const box = el('span', null, 'cam-hj-art', { 'aria-hidden': 'true' });
+    box.innerHTML = '<svg viewBox="0 0 64 64" focusable="false">' + art + '</svg>';
     return box;
   }
   function newsCard(a, index) {
@@ -370,7 +386,9 @@
     const card = el('article', null, 'cam-hj-card cam-hj-news' + (lead ? ' is-lead' : ''));
     const read = el('button', null, 'cam-hj-news-open', { type: 'button' });
     const media = el('span', null, 'cam-hj-media');
-    if (/^https?:\/\//i.test(String(a.image || ''))) {
+    const art = lead ? null : newsArt(a);
+    if (art) media.append(art);
+    else if (/^https?:\/\//i.test(String(a.image || ''))) {
       const img = el('img', null, null, { alt: '', decoding: 'async', loading: 'lazy' });
       if (typeof window.setImageFocus === 'function') window.setImageFocus(img, a);
       else img.style.setProperty('--ae-image-focus', (a.image_focus_x ?? 50) + '% ' + (a.image_focus_y ?? 50) + '%');
@@ -382,18 +400,14 @@
     read.append(media);
     const body = el('span', null, 'cam-hj-news-body');
     // El Ágora (15 dic 2026) pone la sección encima del titular en lugar de sobre la foto.
-    if (a.category) body.append(el('span', a.category, 'cam-hj-news-kicker'));
+    const kicker = el('span', a.category || '', 'cam-hj-news-kicker');
+    if (lead) kicker.append(el('span', (a.category ? ' · ' : '') + (a.author || 'CAM SPORTS'), 'cam-hj-news-by'));
+    if (kicker.textContent) body.append(kicker);
     body.append(el('span', a.title || '', 'cam-hj-card-title'));
     if (a.summary) body.append(el('span', a.summary, 'cam-hj-news-summary'));
     read.append(body);
     read.setAttribute('aria-label', (a.category ? a.category + ': ' : '') + (a.title || 'Noticia'));
     read.addEventListener('click', () => { if (typeof window.openArticleModal === 'function') window.openArticleModal(a.id); });
-    if (lead) {
-      // El boleto de Inicio: quién firma y de qué va arriba; la respuesta, bajo la línea de corte.
-      const band = el('div', null, 'cam-hj-band');
-      band.append(el('span', a.author || 'CAM SPORTS'), el('span', a.category || 'Actualidad'));
-      card.append(band);
-    }
     card.append(read);
     // En la grande solo se vota: «me gusta» y comentarios están dentro de la noticia.
     if (!lead) {
@@ -401,7 +415,7 @@
       actions.innerHTML = window.renderArticleInteractions(a);
       card.append(actions.firstElementChild);
     }
-    if (lead) card.append(el('div', null, 'cam-hj-cut', { 'aria-hidden': 'true' }), askBlock(a));
+    if (lead) card.append(askBlock(a));   // sin boleto: se lee como noticia y se responde en pequeño
     return card;
   }
   // Repintar quitaría el foco (y el teclado) a quien está escribiendo: se espera a que termine.

@@ -1,8 +1,10 @@
 /* CAM SPORTS · El Ágora. Inicio comparte los botones y los datos del resto del sitio.
    15 dic 2026 (diseño «D · Fusión A + B» que eligió Eduard): arriba el titular
    «yo lo dije» y una barra para escribir (o dictar) el Take. 22 dic 2026: debajo, un solo
-   Take para votar (cam-take-boleto.js) y «Ahora, demuéstralo»: un boleto con los escudos
-   sobre una escalera y un botón a la quiniela que cierra antes. Al final, la Actualidad. */
+   Take para votar (cam-take-boleto.js). 23 dic 2026 («Inicio más calmado»): «Ahora,
+   demuéstralo» ya no es un boleto. La escalera de rangos va de lado a lado y termina en el
+   templo de la quiniela, con Leyenda CAM dentro; debajo, un botón a la quiniela que cierra
+   antes. Al final, la Actualidad. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -92,12 +94,12 @@
   info.setAttribute('aria-expanded', 'false');
   const top = node('div', 'head');
   top.append(heading, info);
-  // La banda del boleto dice qué quiniela es y cuándo cierra.
-  const band = node('div', 'band');
-  band.id = 'camAgoraNext';
-  const bandName = node('span', 'band-name');
-  const bandTime = node('span', 'band-time');
-  band.append(bandName, bandTime);
+
+  // El templo de la quiniela (cam-templo.js) en pequeño: los colores salen de cam-home-olimpo.css.
+  const TEMPLE = '<svg viewBox="0 0 112 106" aria-hidden="true" focusable="false">'
+    + '<path class="is-stone" d="M3 100h106v6H3ZM8 94h96v6H8ZM9 36h13v4H9ZM28 36h13v4H28ZM71 36h13v4H71ZM90 36h13v4H90ZM10 40h11v54H10ZM29 40h11v54H29ZM72 40h11v54H72ZM91 40h11v54H91Z"/>'
+    + '<path class="is-flute" d="M13.5 42v50M17.5 42v50M32.5 42v50M36.5 42v50M75.5 42v50M79.5 42v50M94.5 42v50M98.5 42v50"/>'
+    + '<path class="is-beam" d="M6 30h100v6H6Z"/><path class="is-roof" d="M1.5 30 56 1.5 110.5 30Z"/></svg>';
 
   const ranks = node('ol', 'ranks');
   ranks.setAttribute('aria-label', 'Rangos de CAM SPORTS, de menor a mayor');
@@ -107,7 +109,13 @@
     const shield = leagues.emblem(index);
     step.dataset.rank = shield.dataset.rank;
     step.title = name;
-    step.append(shield, node('span', 'step'), node('span', 'rank-name', name));
+    let top = shield;
+    if (index === leagues.levels.length - 1) {   // el último rango espera dentro del templo
+      top = node('span', 'temple');
+      top.innerHTML = TEMPLE;
+      top.append(shield);
+    }
+    step.append(top, node('span', 'step'), node('span', 'rank-name', name));
     ranks.append(step);
   });
   const ends = node('p', 'ends');
@@ -124,13 +132,12 @@
   let soon = 'nfl';
   const main = button('main', '', () => play(soon));
   const mainText = node('span', 'main-text');
-  const mainNote = node('span', 'main-note', 'Elige quién gana cada partido');
+  const mainNote = node('span', 'main-note');   // qué quiniela es y cuándo cierra
   const mainTitle = node('strong', 'main-title');
   mainText.append(mainTitle, mainNote);
   const go = node('span', 'go');
   go.append(icon('M9 5l7 7-7 7'));
   main.append(mainText, go);
-  main.setAttribute('aria-describedby', band.id);
   function left(iso) {
     const m = Math.max(1, Math.round((Date.parse(iso) - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
     const nb = '\u00a0';   // «2 d 11 h» no se parte en dos líneas
@@ -142,20 +149,18 @@
     soon = next?.sport || 'nfl';
     // El editor solo juega la quiniela de la NFL.
     mainTitle.textContent = soon === 'nfl' ? '¿Le ganas al editor?' : '¿Quién gana?';
-    bandName.textContent = QUINIELAS[soon];
-    bandTime.textContent = next ? 'Cierra en ' + left(next.kickoff) : '';
+    mainNote.textContent = QUINIELAS[soon] + (next ? ' · cierra en ' + left(next.kickoff) : '');
   }
   paintNext();
   document.addEventListener('cam:home-painted', paintNext);
   setInterval(() => { if (!document.hidden && active()) paintNext(); }, 60000);
 
-  const ticket = node('article', 'ticket');
-  const cut = node('div', 'cut');
-  cut.setAttribute('aria-hidden', 'true');
-  ticket.append(band);
-  if (ranks.childElementCount) ticket.append(ranks, ends);
-  ticket.append(cut, main);
-  compete.append(top, hint, ticket);
+  const climb = node('div', 'climb');
+  if (ranks.childElementCount) climb.append(ranks, ends);
+  const playBox = node('div', 'play');
+  playBox.append(main);
+  climb.append(playBox);
+  compete.append(top, hint, climb);
 
   // El escalón propio sale del escudo de la cabecera (sin sesión: Cobre).
   const headerRank = $('camHeaderRank');

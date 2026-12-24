@@ -1,5 +1,5 @@
 /* CAM SPORTS · El boleto: un solo Take para votar, con el diseño de la sección Takes
-   (22 dic 2026, pedido de Eduard). Lo usan Inicio («El Take del día», cam-home-olimpo.js)
+   (22 dic 2026, pedido de Eduard). Lo usan Inicio («Ejemplo de Take», cam-home-jornada.js)
    y la pestaña Hoy de NFL y Fútbol (cam-sport-hoy.js).
      · Elige un Take que siga abierto en el mazo de Takes (así no pregunta por algo que ya
        pasó) y que la persona no haya votado ni escrito: el más votado o, con daily (Inicio), uno del último día con
@@ -70,7 +70,7 @@
   function create(options) {
     const node = el('section', 'cam-boleto', null, { 'aria-labelledby': options.id });
     node.hidden = true;
-    const state = { shown: null, said: null, busy: false, error: '', skipped: new Set() };
+    const state = { shown: null, said: null, busy: false, picked: 0, error: '', skipped: new Set() };
 
     const pinned = () => options.daily ? (store.takes || []).find(t => String(t.id) === HOME_PIN.id) : null;
     function choose() {
@@ -86,7 +86,7 @@
     async function vote(t, value) {
       if (state.busy) return;
       if (!viewer() && !window.camSinCuenta?.on) { window.openUserAuthModal?.(); return; }
-      state.busy = true; state.error = ''; paint();
+      state.busy = true; state.picked = value; state.error = ''; paint();
       try {
         const r = await client().rpc('ae_vote_free_take', { p_take_id: t.id, p_value: value });
         if (r.error) throw r.error;
@@ -95,7 +95,7 @@
         state.said = { id: String(t.id), value };
         document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'boleto', takeId: t.id } }));
       } catch { state.error = 'No se guardó tu voto. Inténtalo otra vez.'; }
-      finally { state.busy = false; paint(); }
+      finally { state.busy = false; state.picked = 0; paint(); }
     }
     function next() {
       if (state.shown) state.skipped.add(String(state.shown.id));
@@ -148,6 +148,7 @@
         for (const [cls, text, value] of [['is-no', 'Burrada', -1], ['is-yes', 'Lo firmo', 1]]) {
           const b = button('cam-boleto-choice ' + cls, text, () => vote(t, value));
           b.disabled = state.busy;
+          b.classList.toggle('is-picked', state.busy && state.picked === value);   // se llena mientras guarda
           row.append(b);
         }
         foot.append(row);

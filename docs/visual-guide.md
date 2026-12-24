@@ -496,6 +496,25 @@ Todo en `assets/cam-home-olimpo.css` (variables `--ag-*` en `body.cam-agora`),
 - La imagen de la noticia grande va siempre entera, en 16:9, también en el ordenador: en la
   cancha de las notas tienen que verse los once.
 
+**Más calmado · 23 dic 2026** (Eduard: «Aplícalo», sobre el lienzo «CAM Sports · Inicio más
+calmado»). Solo Inicio; manda sobre lo de arriba donde se contradigan:
+
+- **Un solo boleto: el del Take que se vota.** La sección se llama «Ejemplo de Take». En NFL y
+  Fútbol el boleto sigue siendo la pieza común.
+- **«Burrada» y «Lo firmo» en contorno**, con el mismo peso (teja y azul). Se llenan al tocarlos y
+  mientras se guarda el voto. El rojo lleno ya no es lo primero que se ve.
+- **«Ahora, demuéstralo» es una escalera, no una tarjeta.** Va de lado a lado del teléfono (en el
+  ordenador, del ancho de la columna) y termina en el templo de la quiniela con el escudo de Leyenda
+  CAM entre las columnas. El título y «Cómo subir ›» ocupan el cielo de la izquierda; al abrir las
+  reglas, la escalera baja. Debajo, una barra de papel: la quiniela que cierra antes y cuándo cierra.
+- **La noticia grande se lee sin tarjeta**: imagen con esquinas de 16 px, sección y autor, titular y
+  la pregunta en corto con No / Sí pequeños, sin rojo. El comentario sigue empezando por la
+  respuesta entera («De acuerdo: …»).
+- **Miniaturas con dibujo** para los Power Rankings (podio con el balón de su deporte) y las notas
+  (camiseta con un 10): su imagen se cortaba. Las demás noticias, su imagen. Una línea fina entre ellas.
+- **Cabecera de día en azul marino** en toda la web: la misma imagen teñida (`multiply`) en lugar del
+  velo oscuro, que sobre un cielo claro se veía gris. La imagen se sigue cambiando desde el editor.
+
 ### NFL y Fútbol · Hoy con el mismo boleto · 22 dic 2026
 
 Lo aprobó Eduard («Aplica») sobre el lienzo «CAM Sports · NFL y Fútbol unificados».

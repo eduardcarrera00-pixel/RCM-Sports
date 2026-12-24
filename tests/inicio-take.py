@@ -1,4 +1,4 @@
-"""Inicio: «El Take del día» y «Ahora, demuéstralo» (22 dic 2026, pedido de Eduard).
+"""Inicio: «Ejemplo de Take» y «Ahora, demuéstralo» (22 y 23 dic 2026, pedido de Eduard).
 
   · un solo Take para votar ahí mismo, sin carrusel, pestañas ni porcentajes;
   · es del último día con Takes y, ese día, van primero los de la gente;
@@ -45,7 +45,6 @@ STATE = """() => {
     order: ['.cam-ag-intro', '.cam-boleto', '.cam-ag-compete', '[data-row="news"]'].map(top),
     head: q('.cam-boleto-heading')?.textContent, title: q('.cam-boleto-title')?.textContent, meta: [...document.querySelectorAll('#camHomeJornada .cam-boleto-top > span')].map(n => n.textContent),
     pct: /\\d ?%/.test(q('.cam-boleto')?.textContent || ''), old: [...document.querySelectorAll('.cam-take-filters, .cam-home-takes-track, #aeHomeTakesPopular, #aeHomeTakesUnpopular, .cam-ag-reasons')].filter(shown).length,
-    band: [...document.querySelectorAll('.cam-ag-band > span')].map(n => n.textContent.replace(/\\u00a0/g, ' ')),
     main: [...document.querySelectorAll('.cam-ag-main-text > *')].map(n => n.textContent.replace(/\\u00a0/g, ' ')), extra: document.querySelectorAll('.cam-ag-link, .cam-ag-lead').length,
     small: [...document.querySelectorAll('.cam-boleto button, .cam-ag-compete button')].filter(b => shown(b) && Math.min(b.getBoundingClientRect().height, b.getBoundingClientRect().width) < 44).map(b => b.textContent),
     cut: [...document.querySelectorAll('.cam-boleto button, .cam-ag-compete button, .cam-ag-main-text > *')].filter(b => shown(b) && b.scrollWidth > b.clientWidth + 1).map(b => b.textContent),
@@ -61,13 +60,12 @@ for width, dark, nfl, football in ((390, True, 59, 90), (390, False, 90, 5), (32
         page.wait_for_selector('#camHomeJornada .cam-boleto-card'); page.wait_for_timeout(600)
         s = page.evaluate(STATE)
         assert None not in s['order'] and s['order'] == sorted(s['order']), f'{where}: orden {s["order"]}'
-        assert s['head'] == 'El Take del día' and s['title'] == 'El Arsenal llegará a la final de la Champions', f'{where}: {s["title"]}'
+        assert s['head'] == 'Ejemplo de Take' and s['title'] == 'El Arsenal llegará a la final de la Champions', f'{where}: {s["title"]}'
         assert s['meta'] == ['@aficion_3', 'Champions'], f'{where}: {s["meta"]}'
         assert not s['pct'] and not s['old'], f'{where}: porcentaje o listas de antes {s}'
         first = nfl < football
         left = {59: '2 d 11 h', 5: '5 h', 16: '16 h'}[min(nfl, football)]
-        assert s['main'] == ['¿Le ganas al editor?' if first else '¿Quién gana?', 'Elige quién gana cada partido'], f'{where}: {s["main"]}'
-        assert s['band'] == ['Quiniela NFL' if first else 'Quiniela de fútbol', 'Cierra en ' + left], f'{where}: {s["band"]}'
+        assert s['main'] == ['¿Le ganas al editor?' if first else '¿Quién gana?', ('Quiniela NFL' if first else 'Quiniela de fútbol') + ' · cierra en ' + left], f'{where}: {s["main"]}'
         assert s['extra'] == 0, f'{where}: sobran la frase o los enlaces de antes'
         assert not s['small'] and not s['cut'] and s['overflow'] <= 0, f'{where}: {s["small"]} {s["cut"]} {s["overflow"]}'
         if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True); page.screenshot(path=str(SHOTS / f'inicio-{width}-{"noche" if dark else "dia"}.png'), full_page=True)
