@@ -107,8 +107,21 @@
       }
     }).catch(()=>{});
   }
+  // Sin cuenta (cam-sin-cuenta.js): se elige igual y se queda en el teléfono. Suma puntos solo si
+  // la cuenta llega antes del partido, y se dice así.
+  const guest=()=>!user&&!!window.camSinCuenta?.on;
+  function keepHere(g,id){
+    if(!window.camSinCuenta.pick('nfl',g,id)){window.openUserAuthModal?.();return false;}
+    mine.set(g.id,{game_id:g.id,team_id:id});
+    justSaved=g.id;clearTimeout(justSavedTimer);
+    justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
+    st('camNflStatus','');
+    paintGames();announce();
+    return true;
+  }
   function choose(g,id){
     if(!isOpen(g))return;
+    if(guest()){if(mine.get(g.id)?.team_id!==id)keepHere(g,id);return;}
     if(!user){window.openUserAuthModal?.();return;}
     // Tocar lo que ya está guardado no hace nada.
     if(!draft.has(g.id)&&mine.get(g.id)?.team_id===id)return;
@@ -175,7 +188,11 @@
   }
   async function loadMine(){
     mine.clear();
-    if(!user)return;
+    if(!user){
+      for(const [id,team] of window.camSinCuenta?.picks('nfl')||[])mine.set(id,{game_id:id,team_id:team});
+      return;
+    }
+    await window.camSinCuenta?.synced();
     const ids=games.filter(g=>g.season===season).map(g=>g.id);
     if(!ids.length)return;
     const rows=await run(client().from('cam_nfl_picks').select('game_id,team_id,awarded_points,settled_at').eq('user_id',user.id).in('game_id',ids).limit(500));
@@ -260,8 +277,9 @@
   async function saveOne(gameId,teamId){
     const g=games.find(x=>x.id===gameId);
     if(!g||![g.home_id,g.away_id].includes(teamId))return false;
-    if(!user){window.openUserAuthModal?.();return false;}
+    if(!user&&!guest()){window.openUserAuthModal?.();return false;}
     if(!isOpen(g)){st('camNflStatus','Este partido ya está cerrado.','error');return false;}
+    if(!user)return keepHere(g,teamId);
     try{
       await run(client().rpc('cam_nfl_save_pick',{p_game_id:g.id,p_team_id:teamId}));
       mine.set(g.id,{game_id:g.id,team_id:teamId,awarded_points:0});
@@ -371,6 +389,7 @@
     if(g.status==='cancelled'||g.status==='tie')return 'Anulado · 0 pts';
     if(g.status==='final'){
       if(!pick)return 'Finalizado · sin pick';
+      if(!user&&g.winner_id)return pick.team_id===g.winner_id?'Acertaste':'Fallaste';
       if(!g.winner_id||!pick.settled_at)return 'Puntuación pendiente';
       const value=Number(pick.awarded_points||0);
       return (pick.team_id===g.winner_id?'Acertado · ':'Fallado · ')+(value>0?'+':value<0?'−':'')+Math.abs(value)+' pts'+(g.is_bonus&&value>=7?' · bonus':'');
@@ -381,7 +400,7 @@
     if(!g.odds_locked_at)return 'Pendiente de cuotas';
     if(!g.picks_open)return 'Cerrada';
     if(busy(g.id))return 'Guardando…';
-    return unsaved(g)?'Sin guardar':mine.has(g.id)?'Guardado':'Abierto';
+    return unsaved(g)?'Sin guardar':mine.has(g.id)?(user?'Guardado':'Guardado aquí'):'Abierto';
   }
   // Los partidos van por horas: la hora se dice una vez, encima de los suyos.
   const hour=g=>window.CamTemplo?.hour(g.kickoff)||'';
@@ -463,6 +482,7 @@
       if(editor())box.append(adminGame(g));
       target.append(box);
     }
+    if(guest()&&!mine.has(featured)&&visible.some(g=>mine.has(g.id)&&isOpen(g)))target.append(window.camSinCuenta.offer('partido'));
     // Un día con un solo partido, el del templo, no deja una caja vacía debajo.
     target.classList.toggle('is-empty',!target.querySelector('.cam-nfl-game:not([hidden])'));
 
@@ -478,7 +498,7 @@
     }
     if(saveDay){
       const pendingDay=visible.some(stuck);
-      // Sin sesión tampoco se muestra: tocar un equipo ya abre el acceso (y La semana tiene el suyo).
+      // Sin cuenta no se muestra: la oferta de guardar va al final de la lista (abajo) y bajo el templo.
       saveDay.hidden=!user||(!pendingDay&&!saving);
       saveDay.disabled=saving||(user?!pendingDay:false);
       saveDay.textContent=user?'Guardar picks del día':'Iniciar sesión';
@@ -622,7 +642,7 @@
   // Lo que «La semana» (cam-nfl-semana.js) necesita: los mismos datos, sin otra consulta.
   window.camNflQuiniela=Object.freeze({
     snapshot:()=>({
-      loaded,season,week,day:dayKey,user:user?{id:user.id}:null,
+      loaded,season,week,day:dayKey,user:user?{id:user.id}:null,guest:guest(),
       games:games.slice(),
       liveGames:liveGames().map(g=>({...g})),
       mine:new Map([...mine].map(([id,row])=>[id,row.team_id])),

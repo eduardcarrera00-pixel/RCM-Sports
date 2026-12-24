@@ -56,11 +56,11 @@
     if(typeof db==='undefined'||!db)return;
     try{
       const auth=await db.auth.getUser();
-      if(!auth.data?.user){
+      if(!auth.data?.user&&!window.camSinCuenta?.on){
         if(typeof openUserAuthModal==='function')openUserAuthModal();
         return;
       }
-      if(auth.data.user.id===t.author_id)return;
+      if(auth.data?.user?.id===t.author_id)return;
       button.disabled=true;
       const response=await db.rpc('ae_vote_free_take',{p_take_id:t.id,p_value:direction});
       if(response.error)throw response.error;

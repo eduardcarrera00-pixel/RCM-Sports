@@ -196,7 +196,7 @@
     if (g.status === 'live') return mine ? T.hint('Tu pick: ' + nick(mine)) : null;
     if (started(g)) return T.hint(mine ? 'Tu pick: ' + nick(mine) + ' · pronósticos cerrados' : 'Pronósticos cerrados');
     if (!open) return T.hint('Se abre cuando lleguen las cuotas.');
-    return mine ? T.hint('Guardado', 'saved') : null;
+    return mine ? T.hint(snap.guest ? 'Guardado en ' + window.camSinCuenta.here : 'Guardado', 'saved') : null;
   }
 
   /* Los días del friso y el que se está viendo: el siguiente con partidos (el mismo que la lista de la
@@ -221,7 +221,7 @@
   function temple(snap, g, frieze, week) {
     const open = !started(g) && !!quiniela()?.isOpen?.(g), over = finished(g);
     const away = teamOf(g.away_id)?.name || g.away_id, home = teamOf(g.home_id)?.name || g.home_id;
-    const share = snap.split?.get(g.id), notes = [hintLine(snap, g, open)];
+    const share = snap.split?.get(g.id), notes = [hintLine(snap, g, open), open && snap.guest && snap.mine.has(g.id) ? window.camSinCuenta.offer('partido') : null];
     if (share && Number(share.total) >= 5) {
       const pct = Math.round(100 * Number(share.away_picks) / Number(share.total));
       notes.push(el('p', 'La comunidad: ' + pct + ' % ' + nick(g.away_id) + ' · ' + (100 - pct) + ' % ' + nick(g.home_id), 'cam-tp-note'));
@@ -270,7 +270,7 @@
       hint.textContent = 'Se abre cuando lleguen las cuotas.';
     } else if (mine) {
       hint.classList.add('is-saved');
-      hint.append(icon('check'), el('span', 'Guardado'));
+      hint.append(icon('check'), el('span', snap.guest ? 'Guardado en ' + window.camSinCuenta.here : 'Guardado'));
     }
     return hint;
   }
@@ -332,7 +332,7 @@
         result: over && duel.winner_id ? (duel.winner_id === id ? 'winner' : 'loser') : '' })),
       options: open ? ids.map(id => ({ key: id, team: id, label: nick(id), name: 'a ' + full(id), chosen: snap.mine.get(duel.id) === id, saved: snap.mine.get(duel.id) === id, check: true })) : null,
       saving: ui.savingGame != null, pick: id => void savePick(duel, id, snap),
-      hint: ticketHint(snap, duel, open), extras: [splitLine(snap, duel), snap.mine.has(duel.id) ? journeyBlock(snap, weekGames) : null]
+      hint: ticketHint(snap, duel, open), extras: [open && snap.guest && snap.mine.has(duel.id) ? window.camSinCuenta.offer('partido') : null, splitLine(snap, duel), snap.mine.has(duel.id) ? journeyBlock(snap, weekGames) : null]
     });
   }
 

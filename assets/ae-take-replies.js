@@ -342,6 +342,8 @@
     const raw=total?Math.round(up/total*100):0,yes=up&&down?Math.min(99,Math.max(1,raw)):raw,no=total?100-yes:0;
     const meter=$('camTvMeter');
     meter.dataset.empty=String(!total);
+    meter.parentElement.querySelector('.cam-sc')?.remove();
+    if(Number(take.my_vote)&&window.camSinCuenta?.has(take.id))meter.after(window.camSinCuenta.offer('voto'));
     meter.querySelector('.is-first').textContent=total?'':own?'Nadie ha votado todavía':'Sé el primero en votar';
     for(const [side,share,count,word] of [['is-no',no,down,down===1?'burrada':'burradas'],['is-yes',yes,up,up===1?'firma':'firmas']]){
       const label=meter.querySelector('.cam-tv-legend .'+side);
@@ -360,11 +362,11 @@
       if(typeof db==='undefined'||!db)throw Error('No hay conexión.');
       const session=await db.auth.getUser();
       const user=session.data?.user;
-      if(!user){
+      if(!user&&!window.camSinCuenta?.on){
         if(typeof openUserAuthModal==='function')openUserAuthModal();
         return;
       }
-      if(user.id===take.author_id){
+      if(user&&user.id===take.author_id){
         $('aeDiscussionStatus').textContent='No puedes votar tu propio Take.';
         return;
       }

@@ -32,11 +32,13 @@
   const auth = {
     getUser: async () => ({ data: { user: fake.user }, error: null }),
     getSession: async () => ({ data: { session: fake.user ? { user: fake.user } : null }, error: null }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    // window.__fake.signIn(usuario) entra en la cuenta sin recargar, como al terminar de crearla.
+    onAuthStateChange: cb => { (fake.authListeners = fake.authListeners || []).push(cb); return { data: { subscription: { unsubscribe() {} } } }; },
     signOut: async () => ({ error: null }),
     signInWithPassword: async () => ({ data: {}, error: { message: 'sin red' } }),
     signInAnonymously: async () => ({ data: {}, error: { message: 'sin red' } })
   };
+  fake.signIn = fake.signIn || (user => { fake.user = user; for (const cb of fake.authListeners || []) cb('SIGNED_IN', { user }); });
   const client = {
     from: builder, auth,
     rpc: async (name, args) => {

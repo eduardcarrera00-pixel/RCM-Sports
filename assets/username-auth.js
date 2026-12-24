@@ -32,14 +32,13 @@ async function aeRequestPublication(kind,continueToComposer,onAuthRequired){
   const hint=document.getElementById('aeAuthPublishHint');
   if(hint){
    hint.textContent=kind==='vote'
-    ? 'Para votar, inicia sesión o crea una cuenta. Tu voto se guardará al entrar.'
+    ? 'Para votar, crea tu cuenta o inicia sesión. Tu voto se guardará al entrar.'
     : kind==='reply'
-    ? 'Para responder, inicia sesión o crea una cuenta. Después volverás directamente a la conversación.'
-    : 'Para publicar tu '+(kind==='pick'?'Pick':'Take')+', inicia sesión o crea una cuenta. Después volverás directamente al formulario.';
+    ? 'Para responder, crea tu cuenta o inicia sesión. Después volverás directamente a la conversación.'
+    : 'Para publicar tu '+(kind==='pick'?'Pick':'Take')+', crea tu cuenta o inicia sesión. Después volverás directamente al formulario.';
    hint.hidden=false;
   }
   if(typeof onAuthRequired==='function')onAuthRequired();
-  setAuthMode('login');
   openUserAuthModal();
  }catch(error){
   if(request!==aePublicationRequest)return;
@@ -185,6 +184,14 @@ function setAuthMode(mode,ids=[]){
  }[mode];
  authField('userAuthError').classList.add('hidden');
  authField('userAuthModal').querySelector('.cam-access-shell').scrollTop=0;
+}
+/* 23 dic 2026: al abrirse sin sesión, quien nunca ha entrado en este teléfono ve «Crear cuenta»
+   y, si ya votó o eligió partidos sin cuenta, se le dice que se guardan (cam-sin-cuenta.js). */
+function prepareAuthModal(){
+ if(currentUser)return;
+ setAuthMode(window.camSinCuenta?.known()===false?'register':'login');
+ const hint=authField('aeAuthPublishHint'),kept=window.camSinCuenta?.hint();
+ if(hint?.hidden&&kept){hint.textContent=kept;hint.hidden=false;}
 }
 function clearAuthSecrets(){
  authOfferQuestions=false;

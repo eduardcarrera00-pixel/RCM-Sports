@@ -273,18 +273,19 @@
   // Votar con la ficha de arriba (deslizando o con su botón). false si no se pudo (sin sesión…).
   async function vote(t, value, card, o = {}) {
     if (state.busy) return false;
+    // Sin cuenta el voto se queda en el teléfono (cam-sin-cuenta.js); publicar la razón sí la pide.
     const user = await (o.user || quickUser());
-    if (!user) { askLogin(); return false; }
-    if (user.id === t.author_id || state.busy) return false;
-    if (!state.me) state.me = user.id;
+    if (!user && !window.camSinCuenta?.on) { askLogin(); return false; }
+    if (state.busy || (user && user.id === t.author_id)) return false;
+    if (user && !state.me) state.me = user.id;
     const id = String(t.id);
     const text = (state.drafts.get(id) || '').trim();
     const comment = text.length >= 2 ? text : '';
-    if (comment) state.drafts.delete(id);
+    if (comment && user) state.drafts.delete(id);
     if (state.opinion === id) state.opinion = null;
     t.my_vote = value;
     if (value === 1) t.upvotes = (Number(t.upvotes) || 0) + 1; else t.downvotes = (Number(t.downvotes) || 0) + 1;
-    const lv = { t, value, comment, commentState: comment ? 'sending' : null, voteState: 'saving' };
+    const lv = { t, value, comment, commentState: !comment ? null : user ? 'sending' : 'guest', voteState: 'saving' };
     state.lastVote = lv; state.receiptNew = true; state.compose = null; state.sealOpen = null;
     if (o.swiped) { try { localStorage.setItem(SWIPED_KEY, '1'); } catch {} }
     const stamp = card?.querySelector(':scope > .cam-tk-swipe-stamp.' + (value === 1 ? 'is-yes' : 'is-no'));
@@ -322,7 +323,7 @@
       if (!state.busy) renderDeck();
       return;
     }
-    if (lv.comment) {
+    if (lv.comment && lv.commentState !== 'guest') {
       try {
         const r = await client().rpc('ae_post_take_reply', { p_take_id: t.id, p_body: lv.comment, p_parent_id: null });
         if (r.error) throw r.error;
@@ -887,7 +888,8 @@
     text.append(live, make('p', 'cam-tk-receipt-take', shortTitleOf(t)), make('p', 'cam-tk-receipt-side', side + ' ' + more));
     const pct = pctOf(t);
     if (lv.commentState) {
-      const note = { sending: 'Publicando tu opinión…', ok: 'Tu opinión ya está en la conversación.', error: 'No se pudo publicar tu opinión. Te la guardamos para que lo intentes.' }[lv.commentState];
+      const note = { sending: 'Publicando tu opinión…', ok: 'Tu opinión ya está en la conversación.', error: 'No se pudo publicar tu opinión. Te la guardamos para que lo intentes.',
+        guest: 'Para publicar tu razón necesitas una cuenta. Toca «Comentar»: lo escrito sigue ahí.' }[lv.commentState];
       text.append(make('p', 'cam-tk-receipt-note' + (lv.commentState === 'error' ? ' is-error' : ''), note));
     }
     const row = make('div', 'cam-tk-receipt-row');
@@ -905,6 +907,7 @@
       }, 80);
     });
     row.append(bar(pct), make('span', 'cam-tk-receipt-pct', (pct ?? 0) + ' % sí'), btn);
+    if (window.camSinCuenta?.has(id)) text.append(window.camSinCuenta.offer('voto'));
     box.append(mark, text, row);
     return box;
   }

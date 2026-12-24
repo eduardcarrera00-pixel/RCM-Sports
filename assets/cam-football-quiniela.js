@@ -203,7 +203,9 @@
   // para esos partidos, en lotes acotados para que el filtro «in» quepa en la URL.
   async function loadMine(fixtures=games){
     const ticket=++mineRequest,owner=user?.id;
-    if(!owner){mine.clear();return;}
+    if(!owner){mine=new Map([...window.camSinCuenta?.picks('football')||[]].map(([id,pick])=>[id,{game_id:id,pick}]));return;}
+    await window.camSinCuenta?.synced();
+    if(ticket!==mineRequest||owner!==user?.id)return;
     const before=new Map(mine);
     const ids=fixtures.map(g=>g.id),batchSize=300,queries=[];
     for(let i=0;i<ids.length;i+=batchSize){
@@ -345,8 +347,20 @@
   let tapQueue=Promise.resolve(),justSaved=null,justSavedTimer=0,bulk=false;
   const queued=new Map();            // id del partido → toques esperando su turno
   const busy=id=>queued.has(id);
+  // Sin cuenta (cam-sin-cuenta.js): igual que en NFL, se elige y se queda en el teléfono.
+  const guest=()=>!user&&!!window.camSinCuenta?.on;
+  function keepHere(g,pick){
+    if(!window.camSinCuenta.pick('football',g,pick)){window.openUserAuthModal?.();return false;}
+    mine.set(g.id,{game_id:g.id,pick});
+    justSaved=g.id;clearTimeout(justSavedTimer);
+    justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
+    st('camFootballStatus','');
+    paintGames();announce();
+    return true;
+  }
   function choose(g,pick){
     if(!isOpen(g)||loadError)return;
+    if(guest()){if(mine.get(g.id)?.pick!==pick)keepHere(g,pick);return;}
     if(!user){window.openUserAuthModal?.();return;}
     // Tocar lo que ya está guardado no hace nada.
     if(!draft.has(g.id)&&mine.get(g.id)?.pick===pick)return;
@@ -414,6 +428,7 @@
     if(g.status==='cancelled')return 'Anulado · 0 pts';
     if(g.status==='final'){
       if(!pick)return 'Finalizado · sin pick';
+      if(!user&&g.outcome)return pick.pick===g.outcome?'Acertaste':'Fallaste';
       if(!g.outcome||!pick.settled_at)return 'Puntuación pendiente';
       const value=Number(pick.awarded_points||0);
       return (pick.pick===g.outcome?'Acertado · ':'Fallado · ')+(value>0?'+':value<0?'−':'')+Math.abs(value)+' pts'+(g.is_bonus&&value>=7?' · bonus':'');
@@ -425,7 +440,7 @@
     if(!g.odds_locked_at)return 'Preparando puntos';
     if(!g.picks_open)return 'Cerrada';
     if(busy(g.id))return 'Guardando…';
-    return unsaved(g)?'Sin guardar':mine.has(g.id)?'Guardado':'Abierto';
+    return unsaved(g)?'Sin guardar':mine.has(g.id)?(user?'Guardado':'Guardado aquí'):'Abierto';
   }
   // Los partidos van por horas: la hora se dice una vez, encima de los suyos.
   const hour=g=>window.CamTemplo?.hour(g.kickoff)||'';
@@ -507,6 +522,7 @@
 
       target.append(box);
     }
+    if(guest()&&!mine.has(featured)&&visible.some(g=>mine.has(g.id)&&isOpen(g)))target.append(window.camSinCuenta.offer('partido'));
     // Un día con un solo partido, el del templo, no deja una caja vacía debajo.
     target.classList.toggle('is-empty',!target.querySelector('.cam-nfl-game:not([hidden])'));
     const save=$('camFootballSave'),saveDay=$('camFootballSaveDay');
@@ -522,7 +538,8 @@
       const pendingDay=visible.some(g=>unsaved(g)&&isOpen(g)&&!busy(g.id));
       // Con sesión, cada toque ya se guarda: el botón solo vuelve si algo quedó sin guardar.
       // (Un guardado de un solo toque no lo hace aparecer: solo el guardado en bloque.)
-      saveDay.hidden=!!user&&!pendingDay&&!bulk;
+      // Sin cuenta no hace falta: se elige igual, y la oferta de guardar va al final de la lista y bajo el templo.
+      saveDay.hidden=user?!pendingDay&&!bulk:guest();
       saveDay.disabled=saving||!!loadError||(user?!pendingDay:false);
       saveDay.textContent=user?'Guardar picks del día':'Inicia sesión para participar';
     }
@@ -560,8 +577,9 @@
   async function saveOne(gameId,pick){
     const g=games.find(x=>x.id===gameId);
     if(!g||!PICKS.includes(pick)||saving||loadError)return false;
-    if(!user){window.openUserAuthModal?.();return false;}
+    if(!user&&!guest()){window.openUserAuthModal?.();return false;}
     if(!isOpen(g)){st('camFootballStatus','Este partido ya está cerrado.','error');return false;}
+    if(!user)return keepHere(g,pick);
     const owner=user.id;
     saving=true;
     try{
@@ -650,7 +668,7 @@
       results:inScope().filter(g=>g.status==='final').map(g=>({...g})),
       teams:new Map([...teams].map(([id,t])=>[id,{...t}])),
       mine:new Map(inScope().filter(g=>mine.has(g.id)).map(g=>[g.id,mine.get(g.id).pick])),draft:new Map(draft),
-      user:user?{id:user.id}:null,competitionName:competitionName(competition)}),
+      user:user?{id:user.id}:null,guest:guest(),competitionName:competitionName(competition)}),
     isOpen,save:saveOne,focus:focusGame,feature,selectCompetition,competitionNav,refresh:hydrate,refreshLive,
     refreshStandings:paintRanking
   });

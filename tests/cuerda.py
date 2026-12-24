@@ -165,17 +165,17 @@ for width in (320, 360, 390):
                 check(page, sport, where); print('ok', where, flush=True)
             assert not page.errors, page.errors
 
-# Sin cuenta: se pide entrar y, al volver, el voto se guarda. Si ya habías votado lo mismo, no se retira.
+# Sin cuenta (23 dic 2026): se vota igual y el voto se queda en el teléfono; al entrar se guarda solo. Si la cuenta
+# ya había votado lo mismo, no se retira. Lo demás de jugar sin cuenta está en tests/sin-cuenta.py.
 with fp.full_page('window.__fake.guest = true;' + DATA, dark=True, width=390, touch=True, reduced_motion=True) as page:
-    visit(page, 'nfl'); tap(page, '.cam-cu-choice.is-yes', 400)
-    assert not calls(page, 'ae_vote_free_take') and page.evaluate(READ)['votes'] == ['8 votos · 21 %', '30 votos · 79 %'] and 'Para votar' in page.locator('#aeAuthPublishHint').inner_text(), 'sin cuenta'
-    page.evaluate("window.__fake.signIn(); closeUserAuthModal?.(); " if page.evaluate("typeof closeUserAuthModal === 'function'") else "window.__fake.signIn()")
-    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
-    if not page.evaluate("typeof aePendingPublication === 'function'"): tap(page, '.cam-cu-choice.is-yes', 600)
-    else: page.evaluate("aeResumePendingPublication()"); page.wait_for_timeout(900)
-    s = page.evaluate(READ); assert len(calls(page, 'ae_vote_free_take')) == 1 and s['votes'][1] == '31 votos · 79 %*', f'al volver {s["votes"]}'
+    visit(page, 'nfl'); tap(page, '.cam-cu-choice.is-yes', 600)
+    s = page.evaluate(READ); assert not calls(page, 'ae_vote_free_take') and s['votes'][1] == '31 votos · 79 %*', f'sin cuenta {s["votes"]}'
+    assert page.evaluate("document.getElementById('userAuthModal').classList.contains('hidden')") and 'Guárdalo con tu nombre' in page.inner_text('#camLaCuerda'), 'sin cuenta'
+    enter = "window.__fake.signIn(); window.camSinCuenta.synced()"
+    page.evaluate(enter); page.wait_for_timeout(900)
+    s = page.evaluate(READ); assert len(calls(page, 'ae_vote_free_take')) == 1 and s['votes'][1] == '31 votos · 79 %*', f'al entrar {s["votes"]}'
     page.evaluate("window.__fake.user = null"); page.evaluate("refreshAeSportTopTakes(true)"); page.wait_for_timeout(500); tap(page, '.cam-cu-choice.is-yes', 400)
-    page.evaluate("window.__fake.signIn()"); page.evaluate("aeResumePendingPublication()"); page.wait_for_timeout(900)
+    page.evaluate(enter); page.wait_for_timeout(900)
     s = page.evaluate(READ); assert len(calls(page, 'ae_vote_free_take')) == 1 and s['votes'][1] == '31 votos · 79 %*', f'ya votado {s["votes"]}'
     assert not page.errors, page.errors; print('ok sin cuenta', flush=True)
 

@@ -269,8 +269,8 @@ async function voteProfileTake(t,owner,value){
   if(working||t.hidden)return '';
   try{
     const viewer=await me();
-    if(!viewer){window.openUserAuthModal?.();return '';}
-    if(viewer.id===(t.author_id||owner))return '';
+    if(!viewer&&!window.camSinCuenta?.on){window.openUserAuthModal?.();return '';}
+    if(viewer?.id===(t.author_id||owner))return '';
     working=true;
     const r=await db.rpc('ae_vote_free_take',{p_take_id:t.id,p_value:value});
     if(r.error)throw r.error;

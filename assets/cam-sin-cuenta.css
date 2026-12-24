@@ -1,0 +1,29 @@
+/* CAM SPORTS · Jugar sin cuenta (23 dic 2026). La oferta de guardar el voto o el partido con tu
+   nombre: una línea dentro de lo que acabas de tocar. Ver assets/cam-sin-cuenta.js.
+   --sc-link: el color del enlace sobre papel (los dos temas); sobre fondo oscuro, el dorado.
+   El enlace se lee pegado a su frase, pero se toca en 44 px: lo que sobra queda debajo. */
+@layer cam-display-clarity {
+html body .cam-sc.cam-sc {
+  --sc-link: #7a5229;
+  display: flex !important; flex-wrap: wrap !important; align-items: flex-start !important; gap: 0 6px !important;
+  margin: 0 0 -20px !important; padding: 0 !important; border: 0 !important; background: none !important;
+  color: inherit !important; font: 400 14px/20px Inter, system-ui, sans-serif !important; text-align: left !important;
+}
+html.dark body :is(.cam-tk-receipt, #camLaCuerda, .cam-templo, #camNflGames, #camFootballGames) .cam-sc.cam-sc { --sc-link: #ecca8f; }
+html body .cam-sc.cam-sc > span { color: inherit !important; font: inherit !important; }
+html body .cam-sc.cam-sc > button.cam-sc-go {
+  display: inline-flex !important; align-items: flex-start !important; width: auto !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 6px !important; background: none !important; box-shadow: none !important; cursor: pointer !important;
+  color: var(--sc-link) !important; font: 700 14px/20px Inter, system-ui, sans-serif !important; letter-spacing: normal !important; text-transform: none !important; text-align: left !important;
+  -webkit-tap-highlight-color: transparent;
+}
+html body .cam-sc.cam-sc > button.cam-sc-go:focus-visible { outline: 3px solid var(--sc-link) !important; outline-offset: 2px !important; }
+html body #mainContent #camLaCuerda .cam-cu-keep { margin: 12px 0 0 !important; color: var(--cu-ink) !important; }
+html body #mainContent #camLaCuerda .cam-cu-keep[hidden] { display: none !important; }
+html body #aeTakeDiscussion .cam-sc.cam-sc { margin-top: 12px !important; }
+html body #mainContent #freeTakesFeed > article.cam-tk > .cam-sc.cam-sc { margin-top: 10px !important; }
+/* Bajo un partido todo va centrado, como «Guardado». */
+html body #mainContent :is(.cam-templo, .cam-dl, #camNflGames, #camFootballGames) .cam-sc.cam-sc { justify-content: center !important; text-align: center !important; }
+html body #mainContent .cam-templo .cam-sc.cam-sc { margin-top: 4px !important; color: var(--tp-ink) !important; }
+html body #mainContent :is(#camNflGames, #camFootballGames) > .cam-sc.cam-sc { grid-column: 1 / -1 !important; margin-top: 14px !important; }
+}

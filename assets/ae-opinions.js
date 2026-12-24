@@ -370,8 +370,8 @@
     try{
       const session=await sb.auth.getUser();
       const user=session.data?.user;
-      if(!user){window.openUserAuthModal?.();return;}
-      if(String(user.id)===String(t.author_id))return;
+      if(!user&&!window.camSinCuenta?.on){window.openUserAuthModal?.();return;}
+      if(user&&String(user.id)===String(t.author_id))return;
       voteBusy=true;
       const r=await sb.rpc('ae_vote_free_take',{p_take_id:t.id,p_value:value});
       if(r.error)throw r.error;

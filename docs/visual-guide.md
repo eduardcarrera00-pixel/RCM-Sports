@@ -1,5 +1,22 @@
 # AE SPORTS · Guía visual v1
 
+### Jugar sin cuenta · 23 dic 2026
+
+Pedido de Eduard («Aplica el 1», del diagnóstico de participación): el primer toque de quien llega no puede ser un formulario.
+
+- **Sin cuenta se vota y se elige:** Takes (Inicio, Hoy, el mazo, la cuerda, el carrusel, un Take abierto y perfiles) y quinielas NFL
+  y Fútbol. Se queda en el teléfono (`localStorage`); no se manda nada y no suma para los demás. Publicar, comentar, los Picks y los
+  grupos siguen pidiendo cuenta.
+- **Primero el resultado, luego la oferta:** «Lo firmaste. Contigo, 5 de 7 lo firman.» y, debajo, una línea: «Tu voto está solo en
+  este teléfono. **Guárdalo con tu nombre ›**». En un partido: «✓ Guardado en este teléfono» y «Para sumar puntos, **crea tu cuenta
+  antes ›**». Siempre dentro de lo que se acaba de tocar (`.cam-sc`): ni ventanas ni barras que tapen.
+- **Nunca «Guardado» a secas** sin cuenta: hay que decir dónde está.
+- **La ventana de la cuenta** abre en «Crear cuenta» si en ese teléfono nunca se ha entrado, y dice lo que hay guardado («Tienes 3
+  votos y 1 partido en este teléfono. Al entrar se guardan con tu nombre.»).
+- **Al entrar** se guarda solo y se avisa. Un partido que ya empezó no se guarda, y también se dice.
+- `cam-sin-cuenta.js` (envuelve `db.rpc` para votar y leer Takes) y `cam-sin-cuenta.css`. Sin cambios en la base de datos.
+- Prueba: `python3 -B tests/sin-cuenta.py`.
+
 ### Las notas del partido en redes · 23 dic 2026
 
 Pedido de Eduard: que la curiosidad dure hasta la última foto. Es el formato fijo de cada partido; solo cambian los

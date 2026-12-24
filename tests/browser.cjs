@@ -74,7 +74,7 @@ async function backend(q){
   return page;
  }
  async function ready(page,url=root){await page.goto(url);await page.waitForFunction(()=>typeof articles!=='undefined'&&articles.some(a=>a.remote));}
- async function login(page,name){await page.evaluate(()=>openUserAuthModal());await page.locator('#userAuthUsername').fill(name);await page.locator('#userAuthPassword').fill('password123');await page.locator('#userAuthModal button[type=submit]').click();await page.waitForFunction(name=>currentUser?.id===name,name);await page.waitForTimeout(150);}
+ async function login(page,name){await page.evaluate(()=>{openUserAuthModal();setAuthMode('login')});await page.locator('#userAuthUsername').fill(name);await page.locator('#userAuthPassword').fill('password123');await page.locator('#userAuthModal button[type=submit]').click();await page.waitForFunction(name=>currentUser?.id===name,name);await page.waitForTimeout(150);}
  const one=await newPage(),two=await newPage();await ready(one,root+'?article='+aid);await ready(two,root+'?article='+aid);
  await one.locator('#comment-c1').waitFor();assert.equal(await one.evaluate(()=>window.pwned),undefined);assert.equal(await one.locator('#comment-c1 script').count(),0);
  await login(one,'alice');await login(two,'bob');

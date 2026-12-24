@@ -231,13 +231,15 @@ def phone(dark):
 def signed_out_and_failure():
     with fp.full_page(fake_js='window.__noUser = true;' + FAKE, dark=True, width=390, height=844, touch=True) as page:
         cdp = page.context.new_cdp_session(page)
-        page.evaluate("window.openUserAuthModal = () => { window.__askedLogin = (window.__askedLogin || 0) + 1; }")
+        page.evaluate("window.openUserAuthModal = () => { window.__askedLogin = (window.__askedLogin || 0) + 1; }; 0")
         open_takes(page)
         first = page.evaluate(STATE)['title']
         drag(page, cdp, 230); page.wait_for_timeout(560)
         st = page.evaluate(STATE)
-        check(page.evaluate('window.__askedLogin || 0') >= 1, 'sin sesión: pide entrar')
-        check(not calls(page, 'ae_vote_free_take') and st['choices'] and st['title'] == first and st['transform'] == '' and st['yes'] == 0, f'sin sesión: la ficha vuelve ({st["title"]}, {st["transform"]}, {st["yes"]})')
+        # 23 dic 2026: sin cuenta también se vota; el voto se queda en el teléfono (tests/sin-cuenta.py).
+        check(not page.evaluate('window.__askedLogin || 0') and not calls(page, 'ae_vote_free_take'), 'sin sesión: vota sin pedir la cuenta ni mandar nada')
+        check(st['title'] != first and 'Lo firmaste' in st['receipt'] and 'Guárdalo con tu nombre' in st['receipt'], f'sin sesión: pasa a la siguiente ({st["title"]} / {st["receipt"]})')
+        first = st['title']
         page.click('#camTakesPage .cam-tk-card.is-top .cam-tk-skip')
         page.wait_for_timeout(400)
         check(page.evaluate(STATE)['title'] != first and not calls(page, 'ae_vote_free_take'), 'Saltar pasa a la siguiente sin votar')

@@ -127,7 +127,7 @@
     if(started(g))return T.hint(mine?'Tu pick: '+label(snap,g,mine)+' · pronósticos cerrados':'Pronósticos cerrados');
     if(!open)return T.hint('Se abre cuando lleguen las cuotas.');
     if(draft&&draft!==mine)return T.hint('Tu elección sin guardar: '+label(snap,g,draft));
-    return mine?T.hint('Guardado','saved'):null;
+    return mine?T.hint(snap.guest?'Guardado en '+window.camSinCuenta.here:'Guardado','saved'):null;
   }
   const TITLE='camFootballSemanaTitle';
   function temple(snap,g,frieze){
@@ -140,7 +140,7 @@
       sides:[answer(snap,g,'home',open),answer(snap,g,'away',open)],draw:answer(snap,g,'draw',open),
       live:over?'Final':g.status==='live'?'En juego':null,
       mid:g.status==='live'?[]:over?[T.shortDay(g.kickoff)]:[T.relativeDay(g.kickoff)||T.shortDay(g.kickoff),T.hour(g.kickoff)],
-      notes:[hintLine(snap,g,open)]
+      notes:[hintLine(snap,g,open),open&&snap.guest&&snap.mine.has(g.id)?window.camSinCuenta.offer('partido'):null]
     });
   }
   const notice=(frieze,...message)=>T.build({titleId:TITLE,title:'¿Quién gana?',frieze,state:'empty',message});
@@ -162,7 +162,7 @@
     else if(draft&&draft!==mine)hint.textContent='Tu elección sin guardar: '+label(snap,g,draft);
     else if(mine){
       hint.classList.add('is-saved');
-      hint.append(nsIcon('check'),el('span','Guardado'));
+      hint.append(nsIcon('check'),el('span',snap.guest?'Guardado en '+window.camSinCuenta.here:'Guardado'));
     }
     return hint;
   }
@@ -296,7 +296,8 @@
         color:clubColor(snap,id(pick)),crest:crest(snap,id(pick),92),score:scored?g[pick+'_score']:null,
         result:over&&g.outcome?(g.outcome===pick?'winner':'loser'):''})),
       options:open?['home','draw','away'].map(pick=>({key:pick,label:label(snap,g,pick),name:pick==='draw'?'empate':'a '+fullName(snap,id(pick)),chosen:current===pick,saved:current===pick&&snap.mine.get(g.id)===pick})):null,
-      saving:ui.saving,pick:pick=>void choosePick(snap,g,pick),hint:ticketHint(snap,g,open)
+      saving:ui.saving,pick:pick=>void choosePick(snap,g,pick),hint:ticketHint(snap,g,open),
+      extras:[open&&snap.guest&&snap.mine.has(g.id)?window.camSinCuenta.offer('partido'):null]
     });
   }
 

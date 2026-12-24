@@ -5,6 +5,8 @@
        pasó) y que la persona no haya votado ni escrito: el más votado o, con daily (Inicio), uno del último día con
        Takes, primero los de la gente y después los firmados «Editorial CAM SPORTS».
      · Tras votar no enseña un porcentaje: pregunta por qué y ofrece el siguiente.
+     · Sin cuenta también se vota (cam-sin-cuenta.js): dice cuántos piensan igual, lleva a más
+       Takes y ofrece guardar el voto con su nombre (23 dic 2026).
    Todos comparten una sola lectura de Takes (se renueva como mucho cada minuto). */
 (() => {
   'use strict';
@@ -83,12 +85,13 @@
     }
     async function vote(t, value) {
       if (state.busy) return;
-      if (!viewer()) { window.openUserAuthModal?.(); return; }
+      if (!viewer() && !window.camSinCuenta?.on) { window.openUserAuthModal?.(); return; }
       state.busy = true; state.error = ''; paint();
       try {
         const r = await client().rpc('ae_vote_free_take', { p_take_id: t.id, p_value: value });
         if (r.error) throw r.error;
         t.my_vote = value;
+        t[value === 1 ? 'upvotes' : 'downvotes'] = (Number(t[value === 1 ? 'upvotes' : 'downvotes']) || 0) + 1;
         state.said = { id: String(t.id), value };
         document.dispatchEvent(new CustomEvent('ae:takes-updated', { detail: { source: 'boleto', takeId: t.id } }));
       } catch { state.error = 'No se guardó tu voto. Inténtalo otra vez.'; }
@@ -126,6 +129,13 @@
         row.append(button('cam-boleto-choice is-yes', 'Comentar', () => window.aeTakeReplies?.open(t, { focusComposer: true })),
           button('cam-boleto-choice is-plain', 'Ver todos ›', openTakes));
         foot.append(row);
+      } else if (said && window.camSinCuenta?.has(t.id)) {
+        foot.append(el('p', 'cam-boleto-said', (said.value === 1 ? 'Lo firmaste. ' : 'Para ti es una burrada. ') + window.camSinCuenta.tally(t), { role: 'status' }));
+        const row = el('div', 'cam-boleto-choices');
+        row.append(button('cam-boleto-choice is-plain', 'Comentar', () => window.aeTakeReplies?.open(t, { focusComposer: true })),
+          !fixed && choose() ? button('cam-boleto-choice is-yes', 'Siguiente Take ›', next)
+            : button('cam-boleto-choice is-yes', 'Votar más ›', openTakes));
+        foot.append(row, window.camSinCuenta.offer('voto'));
       } else if (said) {
         foot.append(el('p', 'cam-boleto-said', (said.value === 1 ? 'Lo firmaste.' : 'Para ti es una burrada.') + ' ¿Por qué?', { role: 'status' }));
         const row = el('div', 'cam-boleto-choices');

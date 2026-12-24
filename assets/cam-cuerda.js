@@ -121,6 +121,7 @@
   note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
   const under = make('div', 'cam-cu-under');
   const nextButton = button('cam-cu-next', null, next);
+  const keep = make('div', 'cam-cu-keep');   // sin cuenta: guardar el voto con su nombre (cam-sin-cuenta.js)
   // El recuadro entero se puede tocar; quien usa teclado o lector de pantalla tiene «Leer completo».
   const summary = make('div', 'cam-cu-sum'), why = make('div', 'cam-cu-why');
   summary.addEventListener('click', e => { if (!e.target.closest('button') && !String(getSelection?.() || '')) open(current()); });
@@ -129,7 +130,7 @@
   readLink.setAttribute('aria-label', 'Leer completo el Take');
   foot.append(readLink, talkLink);
   summary.append(why, foot);
-  body.append(title, line, scene, choices, note, under, nextButton, summary);
+  body.append(title, line, scene, choices, note, under, keep, nextButton, summary);
   root.replaceChildren(head, tabs, notice, body);
 
   /* ---------- Pintar ---------- */
@@ -163,6 +164,9 @@
     }
     paintNote(t);
     paintUnder(t);
+    const guest = Boolean(mine) && Boolean(window.camSinCuenta?.has(id));
+    keep.hidden = !guest;
+    if (guest !== Boolean(keep.firstChild)) keep.replaceChildren(...(guest ? [window.camSinCuenta.offer('voto')] : []));
     paintSummary(t);
     const replies = talk(t);
     const shared = state.mine.get(id)?.fresh && window.CamPickShare && t.author_id;
@@ -324,12 +328,12 @@
     state.notes.delete(id);
     try {
       const user = await session();
-      if (!user) { signIn('vote', async () => {
+      if (!user && !window.camSinCuenta?.on) { signIn('vote', async () => {
         await window.refreshAeSportTopTakes?.(true);
         const fresh = state.takes.get(id);
         if (fresh && (Number(fresh.my_vote) || 0) !== value) vote(fresh, value);
       }); return; }
-      state.me = user.id;
+      state.me = user?.id || null;
       if (isOwn(t)) { paint(); return; }
       const from = Number(t.my_vote) || 0, to = from === value ? 0 : value;
       state.saving.add(id);

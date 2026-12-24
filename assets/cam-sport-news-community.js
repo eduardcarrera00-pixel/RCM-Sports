@@ -93,8 +93,8 @@
   }
   async function vote(row, type, direction) {
     const viewer = typeof currentUser !== 'undefined' ? currentUser : null;
-    if (!viewer) { window.openUserAuthModal?.(); return; }
-    if (type === 'take' && String(viewer.id) === String(row.author_id)) return;
+    if (!viewer && !(type === 'take' && window.camSinCuenta?.on)) { window.openUserAuthModal?.(); return; }
+    if (type === 'take' && viewer && String(viewer.id) === String(row.author_id)) return;
     const key = type + ':' + row.id;
     if (pending.has(key)) return;
     pending.add(key); render();

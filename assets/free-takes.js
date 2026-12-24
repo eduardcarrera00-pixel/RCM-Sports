@@ -57,6 +57,12 @@
    const n=$('freeTakesStatus');if(n)n.textContent=msg;
    const modal=$('aeTakeComposerStatus');if(modal)modal.textContent=msg;
  }
+ // Votar sin cuenta: el voto se queda en el teléfono (cam-sin-cuenta.js). Publicar sí la pide.
+ async function voter(){
+  if(!window.camSinCuenta?.on)return requireLogin();
+  const r=await db.auth.getSession();
+  return r?.data?.session?.user||{id:null};
+ }
  async function requireLogin(resumeComposer=false){
   if(!db)throw Error('No hay conexión.');
   const r=await db.auth.getUser();
@@ -254,12 +260,18 @@
    const count=replyCount(t);
    const total=votesOf(t.upvotes)+votesOf(t.downvotes);
    const row=el('div',null,'cam-tkb-row');
-   row.append(el('span',total?total+(total===1?' voto':' votos'):'','cam-tkb-votes'));
+   const guest=Number(t.my_vote)&&window.camSinCuenta?.has(t.id);
+   row.append(el('span',total&&!guest?total+(total===1?' voto':' votos'):'','cam-tkb-votes'));
    if(window.CamPickShare&&t.author_id){
      const share=button(null,()=>window.CamPickShare.open(t,{kind:'take',opener:share}),'cam-tkb-share');
      share.setAttribute('aria-label','Compartir Take: '+t.title);
      share.innerHTML=SVG.share;
      row.append(share);
+   }
+   // Sin cuenta, en el sitio de «Responder»: el boleto no cambia de alto y el título abre la conversación.
+   if(guest){
+     row.append(button('Guárdalo con tu nombre ›',window.camSinCuenta.enter,'cam-tkb-talk'));
+     return row;
    }
    const talk=button(count?count+(count===1?' respuesta ›':' respuestas ›'):'Responder ›',()=>window.aeTakeReplies?.open(t,{focusComposer:!count}),'cam-tkb-talk');
    talk.setAttribute('aria-label',(count?'Ver '+talk.textContent.replace(' ›','')+' del Take: ':'Responder al Take: ')+t.title);
@@ -448,6 +460,7 @@
    form.append(field,row);
    form.addEventListener('submit',event=>{event.preventDefault();postQuick(t,form);});
    card.append(form);
+   if(Number(t.my_vote)&&window.camSinCuenta?.has(id))card.append(window.camSinCuenta.offer('voto'));
    const note=el('p',notes.get(id)||'','cam-tk-note');
    note.setAttribute('role','status');
    note.setAttribute('aria-live','polite');
@@ -602,7 +615,7 @@
    if(busy||pendingVotes.has(id))return;
    const focus='[data-vote="'+(value===1?'up':'down')+'"]';
    try{
-     const user=await requireLogin();if(!user)return;
+     const user=await voter();if(!user)return;
      if(String(user.id)===String(t.author_id)){note(t,'No puedes votar tu propio Take.');return;}
      const prev=Number(t.my_vote)||0;
      const expected=prev===value?0:value;
