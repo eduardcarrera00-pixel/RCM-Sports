@@ -21,7 +21,9 @@ la función cam-redaccion se responde aquí. Cubre:
     (21 dic), «Otro icono» (la IA, al final), «Quitarlo», y publicar espera;
   · (12 dic, tarde) quiniela rápida (favoritos, «igual que», texto «Marco: igual que
     Eduard pero Bears»), redes solas sin canción y «Mejorar texto»;
-  · (12 dic) secciones: «Power Rankings» (los diez tocando, desde el ranking vigente) y
+  · (23 dic) la mesa de los Power Rankings: arrastrar, escribir por equipo, pegar o dictar
+    (con números, sin ellos o solo el orden), borrador en el teléfono e ida y vuelta;
+  · (12 dic) secciones: «Power Rankings» (desde el ranking vigente) y
     «Quiniela NFL» (cada admin elige al tocar, por él o por otro admin; imagen 4:5 y
     9:16 con los récords; el total corregido se guarda; publicar en redes);
   · (13 dic) estilo de escritura: el de CAM Sports (quién lo cambió) y el propio; se
@@ -179,8 +181,8 @@ def test_guided_power_rankings():
         assert page.is_visible('text=modo guiado')
         page.fill('#rdText', PR_TEXT)
         page.click('text=Preparar publicación')
-        page.wait_for_selector('.rd-rank-list')
-        rows = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
+        page.wait_for_selector('#rdStrip img')
+        rows = page.evaluate('window.camRedaccion._state().pkg.teams.map(t => t.id)')
         assert rows == ['SF', 'BUF', 'DEN', 'CHI', 'KC', 'DET', 'JAX', 'CIN', 'MIN', 'LAR'], rows
         state = page.evaluate('window.camRedaccion._state().pkg')
         assert state['edition'] == 'Semana 14' and state['title'] == 'Power Rankings NFL · Semana 14', state['title']
@@ -231,8 +233,7 @@ def test_guided_power_rankings():
 def test_missing_ranks():
     with page_for(setup()) as page:
         page.wait_for_selector('#rdText')
-        page.click('text=Power Rankings NFL')
-        page.fill('#rdText', '1. 49ers: invictos\n2. Bills: sólidos\n3. Chiefs: vivos')
+        page.fill('#rdText', 'Power Rankings NFL\n1. 49ers: invictos\n2. Bills: sólidos\n3. Chiefs: vivos')
         page.click('text=Preparar publicación')
         page.wait_for_selector('.rd-question')
         text = page.inner_text('.rd-question')
@@ -488,8 +489,9 @@ def test_illustration():
         page.wait_for_selector('#rdArtBar >> text=Icono de CAM Sports en la portada', timeout=15000)
         assert page.evaluate(state + '.art.name') == 'baja' and page.evaluate(state + '.artSport') == 'futbol'
         page.click('.rd-bar >> text=Volver'); page.wait_for_selector('#rdText')
-        page.click('.rd-chip >> text=Power Rankings NFL')
-        page.fill('#rdText', PR_TEXT); page.click('text=Preparar publicación')
+        page.fill('#rdText', PR_TEXT); page.click('.rd-chip >> text=Power Rankings NFL')
+        page.wait_for_selector('.rd-pr-note >> text=Listo'); page.click('text=Ver cómo queda')
+        page.click('#rdFoldWeb summary')
         page.wait_for_selector('#rdArtBar >> text=no usa icono')
         assert not page.errors, page.errors
 
@@ -743,19 +745,81 @@ def test_quiniela_grupo():
         assert len(boxes) == 3 and all(l >= 48 and r <= 915 and t >= 350 and b <= 1550 for l, r, t, b in boxes), boxes
 
 
+ORDER = "[...document.querySelectorAll('#rdRankList .rd-pr-row')].map(r => r.dataset.id)"
+MARKS = "[...document.querySelectorAll('#rdRankList .rd-pr-n small')].map(r => r.textContent)"
+RANK = "window.camRedaccion._state().rankDraft"
+SAVED = "JSON.parse(localStorage.getItem('cam_redaccion_ranking_borrador') || 'null')"
+
+
+def open_ranking(page, champions=False):
+    page.wait_for_selector('#rdText')
+    page.click('.rd-sections >> text=Power Rankings')
+    page.wait_for_selector('#rdRankList')
+    if champions:
+        page.click('.rd-chip >> text=Fútbol · Champions')
+        page.wait_for_function("document.querySelector('.rd-chip[aria-checked=true]').textContent.includes('Champions')")
+
+
+def fill_ranking(page, text):
+    """Por el cuadro (como cuando el teléfono no deja leer lo copiado)."""
+    page.click('#rdRankDictate')
+    page.fill('#rdRankText', text)
+    page.click('text=Acomodar los diez')
+    page.wait_for_selector('.rd-pr-note .rd-notice')
+
+
+def drag_team(page, team, to, touch=False):
+    """Arrastra un equipo por su asa hasta el puesto `to` (1–10)."""
+    page.evaluate("t => document.querySelector(`[data-id=\"${t}\"]`).scrollIntoView({block: 'center'})", team)
+    grip = page.locator(f'[data-id="{team}"] .rd-pr-grip').bounding_box()
+    rows = page.evaluate("[...document.querySelectorAll('#rdRankList .rd-pr-row')].map(r => r.getBoundingClientRect().top)")
+    at = page.evaluate(ORDER).index(team)
+    x, y = grip['x'] + grip['width'] / 2, grip['y'] + grip['height'] / 2
+    page.mouse.move(x, y); page.mouse.down()
+    page.mouse.move(x, y + (rows[to - 1] - rows[at]) / 2, steps=4)
+    page.mouse.move(x, y + (rows[to - 1] - rows[at]), steps=6)
+
+
+# 23 dic (Eduard: «que sea más fácil para los admins subirlos»): la mesa de los diez.
 def test_ranking_section():
     with page_for(setup()) as page:
-        page.wait_for_selector('#rdText')
-        page.click('.rd-sections >> text=Power Rankings')
-        page.wait_for_selector('#rdRankEdition')
+        open_ranking(page)
         assert page.input_value('#rdRankEdition') == 'Semana 12'
-        vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
-        assert vals == ['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB'], vals
-        page.select_option('[aria-label="Equipo del puesto 10"]', 'LAR')
-        page.fill('[aria-label="Explicación del puesto 1"]', 'Cuatro triunfos al hilo. La defensa ahoga.')
+        assert page.evaluate(ORDER) == ['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB']
+        assert page.evaluate(MARKS) == ['='] * 10
+        assert page.evaluate(SAVED) is None  # sin tocar nada no hay borrador
+        # Arrastrar: Detroit del 6 al 2; los demás se recorren y las flechas se ven antes de soltar.
+        drag_team(page, 'DET', 2)
+        assert page.evaluate(MARKS) == ['=', '−1', '−1', '−1', '−1', '+4', '=', '=', '=', '='], page.evaluate(MARKS)
+        page.mouse.up()
+        assert page.evaluate(ORDER) == ['SF', 'DET', 'BUF', 'CHI', 'DEN', 'JAX', 'KC', 'CIN', 'MIN', 'GB']
+        assert page.evaluate(MARKS)[1] == '+4'
+        # Con teclado, desde el asa.
+        page.focus('[data-id=DET] .rd-pr-grip'); page.keyboard.press('ArrowDown')
+        assert page.evaluate(ORDER)[1:3] == ['BUF', 'DET']
+        assert page.evaluate("document.activeElement.closest('li').dataset.id") == 'DET'
+        # Tocar un equipo: se escribe ahí mismo; el texto va con el equipo al moverlo.
+        page.click('[data-id=SF] .rd-pr-open')
+        page.fill('[aria-label="Texto de San Francisco 49ers"]', 'Cuatro triunfos al hilo. La defensa ahoga.')
+        page.click('.rd-pr-down')
+        assert page.evaluate(ORDER)[:2] == ['BUF', 'SF']
+        assert page.input_value('[aria-label="Texto de San Francisco 49ers"]') == 'Cuatro triunfos al hilo. La defensa ahoga.'
+        page.click('.rd-pr-up')
+        page.click('.rd-pr-next')  # Siguiente: el 2, con el cursor puesto
+        assert page.evaluate("document.activeElement.getAttribute('aria-label')") == 'Texto de Buffalo Bills'
+        page.keyboard.type('Ganan sin brillar.')
+        assert page.inner_text('#rdRankProgress') == '2 de 10 con texto'
+        # Cambiar equipo: solo salen los que no están; el que se va deja su sitio.
+        page.click('[data-id=GB] .rd-pr-open')
+        page.click('text=Cambiar equipo')
+        names = page.eval_on_selector_all('.rd-pr-choice > span:last-child', 'els => els.map(e => e.innerText.trim())')
+        assert names == ['Los Angeles Rams', 'Philadelphia Eagles', 'Dallas Cowboys', 'Los Angeles Chargers'], names
+        page.click('.rd-pr-choice >> text=Los Angeles Rams')
+        assert page.evaluate(ORDER)[9] == 'LAR' and page.evaluate(MARKS)[9] == 'Nuevo'
+        assert page.inner_text('.rd-pr-leaving') == 'Sale: Green Bay Packers.'
         no_overflow(page, 'ranking 390')
         shot(page, 'redaccion-ranking-390')
-        page.click('text=Preparar publicación')
+        page.click('text=Ver cómo queda')
         page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert pkg['title'] == 'Power Rankings NFL · Semana 12' and pkg['teams'][9]['id'] == 'LAR' and pkg['teams'][9]['move'] == 'new'
@@ -763,9 +827,174 @@ def test_ranking_section():
         page.click('.rd-bar >> text=Publicar')
         page.wait_for_selector('.rd-done', timeout=20000)
         p = page.evaluate('window.__fake.published')
-        assert p['ranking']['team_ids'][-1] == 'LAR' and p['ranking']['edition'] == 'Semana 12'
+        assert p['ranking']['team_ids'] == ['SF', 'BUF', 'DET', 'CHI', 'DEN', 'JAX', 'KC', 'CIN', 'MIN', 'LAR'] and p['ranking']['edition'] == 'Semana 12'
+        # Publicado: el borrador se borra y la siguiente empieza limpia.
+        assert page.evaluate(SAVED) is None
         page.click('text=Nueva publicación')
-        page.wait_for_selector('#rdRankEdition')  # vuelve a su sección
+        page.wait_for_selector('#rdRankList')  # vuelve a su sección
+        assert page.inner_text('#rdRankProgress') == 'Todavía sin textos'
+        assert not page.errors, page.errors
+
+
+GAMES = """
+    F.tables.cam_nfl_games = [
+      {week: 12, status: 'final', home_id: 'LAC', away_id: 'SF', home_score: 21, away_score: 31, kickoff: '2026-12-18T01:15:00Z'},
+      {week: 12, status: 'final', home_id: 'BUF', away_id: 'CHI', home_score: 34, away_score: 28, kickoff: '2026-12-20T01:20:00Z'},
+      {week: 12, status: 'tie', home_id: 'KC', away_id: 'DEN', home_score: 13, away_score: 13, kickoff: '2026-12-20T01:20:00Z'},
+      {week: 13, status: 'final', home_id: 'GB', away_id: 'SF', home_score: 7, away_score: 10, kickoff: '2026-12-22T01:20:00Z'},
+      {week: 13, status: 'final', home_id: 'MIN', away_id: 'DET', home_score: 24, away_score: 27, kickoff: '2026-12-22T01:20:00Z'},
+      {week: 14, status: 'scheduled', home_id: 'SF', away_id: 'DAL', home_score: null, away_score: null, kickoff: '2026-12-27T01:20:00Z'}];
+"""
+
+
+def test_ranking_results():
+    """NFL: cómo le fue a cada equipo esa semana; si se saltó una semana, propone la última jugada."""
+    with page_for(setup() + GAMES) as page:
+        open_ranking(page)
+        page.wait_for_function("document.querySelector('#rdRankEdition').value === 'Semana 13'")
+        subs = page.eval_on_selector_all('.rd-pr-sub', 'els => els.map(e => e.textContent)')
+        assert subs[0] == 'Ganó 10-7 a Packers' and subs[5] == 'Ganó 27-24 a Vikings' and subs[8] == 'Perdió 24-27 con Lions' and subs[1] == 'Descansó', subs
+        page.fill('#rdRankEdition', 'Semana 12')
+        subs = page.eval_on_selector_all('.rd-pr-sub', 'els => els.map(e => e.textContent)')
+        assert subs[:4] == ['Ganó 31-21 a Chargers', 'Ganó 34-28 a Bears', 'Perdió 28-34 con Bills', 'Empató 13-13 con Chiefs'], subs
+        page.fill('#rdRankEdition', 'Semana 13')
+        page.click('[data-id=SF] .rd-pr-open')
+        assert page.inner_text('.rd-pr-info') == 'Sigue: Cowboys en casa'
+        assert not page.errors, page.errors
+
+
+def test_ranking_draft_kept():
+    """El borrador sigue ahí al recargar; «Empezar de nuevo» lo borra; avisa si otro publicó antes."""
+    with page_for(setup()) as page:
+        open_ranking(page)
+        page.click('[data-id=SF] .rd-pr-open')
+        page.fill('[aria-label="Texto de San Francisco 49ers"]', 'Siguen mandando.')
+        page.focus('[data-id=GB] .rd-pr-grip'); page.keyboard.press('ArrowUp')
+        page.reload()
+        page.wait_for_selector('text=Seguimos donde lo dejaste.')
+        assert page.evaluate(ORDER)[8:] == ['GB', 'MIN']
+        page.click('[data-id=SF] .rd-pr-open')
+        assert page.input_value('.rd-pr-why') == 'Siguen mandando.'
+        # Otro admin publicó mientras tanto.
+        page.evaluate("""() => { const all = JSON.parse(localStorage.getItem('cam_redaccion_ranking_borrador')); all.nfl.base = 'otro'; window.addEventListener('pagehide', () => localStorage.setItem('cam_redaccion_ranking_borrador', JSON.stringify(all))); }""")
+        page.reload()
+        page.wait_for_selector('text=se publicó «Week 11»')
+        page.click('.rd-pr-note >> text=Empezar de nuevo')
+        assert page.evaluate(ORDER)[8:] == ['MIN', 'GB'] and page.inner_text('#rdRankProgress') == 'Todavía sin textos'
+        assert page.evaluate(SAVED) is None
+        assert not page.errors, page.errors
+
+
+def test_ranking_preview_back():
+    """De la vista previa a la mesa y vuelta: nada de lo cambiado se pierde."""
+    with page_for(setup()) as page:
+        open_ranking(page)
+        fill_ranking(page, PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
+        page.click('text=Ver cómo queda')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        assert not page.is_visible('#rdTitle')  # lo que ya está listo va plegado
+        shot(page, 'redaccion-ranking-previa-390')
+        page.click('#rdFoldNote summary')
+        assert '10. Los Angeles Rams' in page.inner_text('.rd-pr-read') and 'Caleb Williams' in page.inner_text('.rd-pr-read')
+        page.click('#rdFoldWeb summary')
+        page.fill('#rdTitle', 'Los 49ers no sueltan el trono')
+        page.click('#rdFoldTexts summary')
+        assert page.input_value('#rdTextX').startswith('Los 49ers no sueltan el trono')  # el texto de X sigue al título
+        page.fill('#rdTextIg', 'Mi texto de Instagram #CAMSports')
+        no_overflow(page, 'ranking previa abierta 390')
+        page.click('.rd-bar >> text=Cambiar los diez')
+        page.wait_for_selector('#rdRankList')
+        page.focus('[data-id=CHI] .rd-pr-grip'); page.keyboard.press('ArrowUp')
+        page.click('text=Ver cómo queda')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        pkg = page.evaluate('window.camRedaccion._state().pkg')
+        assert pkg['title'] == 'Los 49ers no sueltan el trono' and pkg['texts']['instagram'] == 'Mi texto de Instagram #CAMSports', pkg['texts']
+        assert pkg['teams'][0]['id'] == 'CHI' and pkg['texts']['twitter'].startswith('Los 49ers no sueltan el trono\n1. Chicago Bears'), pkg['texts']
+        assert pkg['summary'].startswith('Chicago Bears manda'), pkg['summary']
+        # Un título muy corto: el aviso abre lo plegado.
+        page.click('#rdFoldWeb summary'); page.fill('#rdTitle', 'Top'); page.click('#rdFoldWeb summary')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('text=El título necesita al menos 5 caracteres.')
+        assert page.is_visible('#rdTitle')
+        assert not page.errors, page.errors
+
+
+def test_ranking_dictate():
+    """«Dictarlo» arranca escuchando y el micrófono se apaga al cerrar, al acomodar y al cambiar de pantalla."""
+    with page_for(setup() + MIC) as page:
+        open_ranking(page)
+        off = lambda: page.wait_for_function('window.__micOn === false')
+        for close in ('.rd-dialog [aria-label=Cerrar]', None):
+            page.click('#rdRankDictate')
+            assert page.evaluate('window.__micOn') is True, 'el micrófono arranca solo'
+            page.click(close) if close else page.keyboard.press('Escape')
+            off(); page.wait_for_selector('#rdRankText', state='hidden')
+        page.click('#rdRankDictate')
+        page.evaluate("__say('número uno los Bears van en serio', 'número dos los 49ers', 'número tres los Broncos ganan cerrado')")
+        page.click('text=Acomodar los diez'); off()
+        page.wait_for_selector('.rd-pr-note .rd-notice')
+        assert page.evaluate(ORDER)[:3] == ['CHI', 'SF', 'DEN'] and page.evaluate(RANK + '.nfl.texts.CHI') == 'Van en serio'
+        # El de un equipo: se guarda con él y se apaga al pasar al siguiente o a otra sección.
+        page.click('[data-id=SF] .rd-pr-open'); page.click('.rd-pr-panel .rd-mic')
+        page.evaluate("__say('siguen mandando')"); page.click('.rd-pr-next'); off()
+        assert page.evaluate(RANK + '.nfl.texts.SF') == 'siguen mandando'
+        page.click('.rd-pr-panel .rd-mic'); page.click('.rd-sections >> text=Notas'); off()
+        assert not page.errors, page.errors
+
+
+def test_ranking_paste_button():
+    """«Pegar mi texto»: un toque lee lo copiado; si no trae equipos, abre el cuadro."""
+    with page_for(champions_setup()) as page:
+        page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        open_ranking(page)
+        page.evaluate("t => navigator.clipboard.writeText(t)", CHAMPIONS_PASTE)
+        page.click('#rdRankPaste')  # está en NFL y pegó el de Champions: se cambia solo
+        page.wait_for_selector('text=Listo: los diez en su lugar y con su texto.')
+        assert page.evaluate(ORDER) == CHAMPIONS_IDS
+        assert page.inner_text('#rdRankProgress') == 'Los diez con su texto'
+        page.click('.rd-pr-note >> text=Deshacer')
+        assert page.evaluate(ORDER)[0] == '52747' and page.inner_text('#rdRankProgress') == 'Todavía sin textos'
+        page.evaluate("navigator.clipboard.writeText('La lista del súper: pan, leche y huevos')")
+        page.click('#rdRankPaste')
+        page.wait_for_selector('#rdDialog >> text=no trae equipos')
+        assert page.input_value('#rdRankText').startswith('La lista del súper')
+        assert not page.errors, page.errors
+
+
+def test_ranking_paste_free():
+    """Sin números (como lo escribe Adrián), en un solo renglón dictado y solo el orden."""
+    with page_for(setup()) as page:
+        open_ranking(page)
+        guided = lambda t: page.evaluate("t => window.camRedaccion._guided(t, 'power_rankings_nfl')", t)
+        ids = lambda out: [t and t['id'] for t in out['teams']]
+        names = ['San Francisco 49ers', 'Denver Broncos', 'Buffalo Bills', 'Chicago Bears', 'Jaguars', 'Kansas City Chiefs', 'Los Bengals', 'Detroit Lions', 'Minnesota Vikings', 'Green Bay Packers']
+        want = ['SF', 'DEN', 'BUF', 'CHI', 'JAX', 'KC', 'CIN', 'DET', 'MIN', 'GB']
+        body = lambda n: n + '\nLo de ' + n + ' esta semana fue serio, aunque los Bears y los Lions aprietan.\nSegundo párrafo.'
+        out = guided('Power rankings semana 12\nQué semana.\n\n' + '\n\n'.join(body(n) for n in names))
+        assert ids(out) == want and out['edition'] == 'Semana 12' and out['intro'] == 'Qué semana.', out
+        assert out['teams'][3]['texto'].endswith('\n\nSegundo párrafo.') and not out['reversed'], out['teams'][3]
+        # Del 10 al 1, sin números: se nota por el ranking vigente.
+        out = guided('\n'.join(body(n) for n in reversed(names)))
+        assert ids(out) == want and out['reversed'], ids(out)
+        # «Equipo: texto» sin número.
+        out = guided('49ers: siguen arriba.\nBroncos (12-2): ganan cerrado.\nBills – Allen volvió.')
+        assert ids(out)[:3] == ['SF', 'DEN', 'BUF'] and out['teams'][1]['texto'] == 'Ganan cerrado.', out['teams'][:3]
+        # Dictado de corrido.
+        out = guided('número uno los 49ers siguen siendo el número uno en defensa número dos los Bears que ganaron 3 seguidos en el tercero los Broncos con Bo Nix y número 4 Buffalo')
+        assert ids(out)[:4] == ['SF', 'CHI', 'DEN', 'BUF'], out['teams'][:4]
+        assert out['teams'][0]['texto'] == 'Siguen siendo el número uno en defensa' and out['teams'][1]['texto'] == 'Que ganaron 3 seguidos', out['teams'][:3]
+        # Solo el orden: no toca los textos que ya había y completa con los que estaban.
+        page.click('[data-id=KC] .rd-pr-open'); page.fill('.rd-pr-why', 'Mahomes.')
+        fill_ranking(page, 'Bears, 49ers, Broncos, Bills, Chiefs, Lions y Rams')
+        assert page.evaluate(ORDER) == ['CHI', 'SF', 'DEN', 'BUF', 'KC', 'DET', 'LAR', 'JAX', 'CIN', 'MIN'], page.evaluate(ORDER)
+        assert page.evaluate(RANK + '.nfl.texts.KC') == 'Mahomes.'
+        note = page.inner_text('.rd-pr-note')
+        assert 'los puestos 8, 9 y 10: dejé a Jacksonville Jaguars, Cincinnati Bengals y Minnesota Vikings' in note, note
+        # Desde Notas, el botón de Power Rankings trae aquí lo ya escrito.
+        page.click('.rd-sections >> text=Notas'); page.fill('#rdText', PASTE_TEXT)
+        page.click('.rd-chip >> text=Power Rankings NFL')
+        page.wait_for_selector('.rd-pr-note >> text=no reconocí «Pittsburgh Steelers')
+        assert page.evaluate(ORDER)[:3] == ['SF', 'CHI', 'DEN']
         assert not page.errors, page.errors
 
 
@@ -787,18 +1016,16 @@ Cuatro triunfos seguidos y el ataque más equilibrado de la conferencia.
 
 def test_ranking_paste():
     with page_for(setup()) as page:
-        page.wait_for_selector('#rdText')
-        page.click('.rd-sections >> text=Power Rankings')
-        page.wait_for_selector('#rdRankEdition')
-        page.click('summary:has-text("Pegar o dictar el ranking")')
-        page.fill('#rdRankText', PASTE_TEXT)
-        page.click('text=Llenar los 10')
-        # Los Steelers no están en la lista de equipos de la prueba: avisa y deja el 10 como estaba.
-        page.wait_for_selector('text=No encontré los puestos 10: elígelos abajo.')
-        vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
+        open_ranking(page)
+        fill_ranking(page, PASTE_TEXT)
+        # Los Steelers no están en la lista de equipos de la prueba: avisa y deja en el 10 al que ya estaba.
+        note = page.inner_text('.rd-pr-note')
+        assert 'En el 10 no reconocí «Pittsburgh Steelers' in note and 'dejé a Green Bay Packers' in note, note
+        vals = page.evaluate(ORDER)
         assert vals == ['SF', 'CHI', 'DEN', 'BUF', 'DET', 'KC', 'JAX', 'CIN', 'MIN', 'GB'], vals
         assert page.input_value('#rdRankEdition') == 'Semana 14'
-        why = page.eval_on_selector_all('.rd-rank-why', 'els => els.map(e => e.value)')
+        texts = page.evaluate(RANK + '.nfl.texts')
+        why = [texts.get(i, '') for i in vals]
         assert why[0].startswith('Cuatro triunfos al hilo') and 'Purdy' in why[0], why[0]
         assert why[1].startswith('Caleb Williams') and 'ataque más equilibrado' in why[1], why[1]
         assert why[6] == 'Dos derrotas que duelen.', why[6]
@@ -810,15 +1037,10 @@ def test_ranking_paste():
 
 def test_ranking_paste_carousel():
     with page_for(setup()) as page:
-        page.wait_for_selector('#rdText')
-        page.click('.rd-sections >> text=Power Rankings')
-        page.wait_for_selector('#rdRankEdition')
-        page.click('summary:has-text("Pegar o dictar el ranking")')
-        # Los Steelers no están en la lista de prueba: el 10 se elige a mano.
-        page.fill('#rdRankText', PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
-        page.click('text=Llenar los 10')
-        page.wait_for_selector('text=Listo: los diez llenos')
-        page.click('text=Preparar publicación')
+        open_ranking(page)
+        fill_ranking(page, PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
+        assert 'Listo: los diez en su lugar y con su texto.' in page.inner_text('.rd-pr-note')
+        page.click('text=Ver cómo queda')
         page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert [t['id'] for t in pkg['teams']] == ['SF', 'CHI', 'DEN', 'BUF', 'DET', 'KC', 'JAX', 'CIN', 'MIN', 'LAR']
@@ -901,18 +1123,14 @@ def champions_setup():
 
 def test_ranking_paste_formatted():
     with page_for(champions_setup()) as page:
-        page.wait_for_selector('#rdText')
-        page.click('.rd-sections >> text=Power Rankings')
-        page.click('.rd-chip >> text=Fútbol · Champions')
-        page.wait_for_selector('#rdRankEdition')
-        page.click('summary:has-text("Pegar o dictar el ranking")')
-        page.fill('#rdRankText', CHAMPIONS_PASTE)
-        page.click('text=Llenar los 10')
-        page.wait_for_selector('text=Listo: los diez llenos')
-        vals = page.eval_on_selector_all('.rd-rank-row select', 'els => els.map(e => e.value)')
+        open_ranking(page, champions=True)
+        fill_ranking(page, CHAMPIONS_PASTE)
+        assert 'Listo: los diez en su lugar y con su texto.' in page.inner_text('.rd-pr-note')
+        vals = page.evaluate(ORDER)
         assert vals == CHAMPIONS_IDS, vals
         assert page.input_value('#rdRankEdition') == 'Jornada 6'
-        why = page.eval_on_selector_all('.rd-rank-why', 'els => els.map(e => e.value)')
+        texts = page.evaluate(RANK + '.champions.texts')
+        why = [texts.get(i, '') for i in vals]
         # El 1 y el 2, completos y con las palabras del admin.
         assert why[0].startswith('Es el único con pleno') and 'le metió cinco al Osasuna.' in why[0], why[0]
         assert why[1].startswith('Ganó sus tres partidos') and why[1].endswith('ni un punto en Europa.'), why[1]
@@ -926,7 +1144,7 @@ def test_ranking_paste_formatted():
         assert why[6] == 'Perdió 2-0 con el Monza. El sábado visita al Milan.', why[6]
         assert why[9] == 'Es tercero en LaLiga. Cayó 5-6 en casa con el Betis. En la Champions es 19.º.', why[9]
         no_overflow(page, 'ranking champions pegado 390')
-        page.click('text=Preparar publicación')
+        page.click('text=Ver cómo queda')
         page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert [t['id'] for t in pkg['teams']] == CHAMPIONS_IDS
@@ -1650,7 +1868,7 @@ def test_partido_dictado():
         shot(page, 'redaccion-partido-dictar')
         no_overflow(page, 'dictar')
         page.click('text=Poner en la cancha >> visible=true')
-        assert page.evaluate('window.__micOn') is False, 'al cerrar deja de escuchar'
+        page.wait_for_function('window.__micOn === false')  # al cerrar deja de escuchar
         got = page.evaluate(on_pitch)
         assert got['POR'] == 'Joan García' and got['LD'] == 'João Cancelo' and got['DFC2'] == 'Eric García' and got['LI'] == 'Alejandro Balde' and got['MC2'] == 'Frenkie de Jong', got
         roles = page.evaluate("window.camRedaccion._state().partido.players.filter(p => p.role !== 'titular').map(p => p.role + ':' + p.name)")

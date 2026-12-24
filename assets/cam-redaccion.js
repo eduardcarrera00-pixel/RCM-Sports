@@ -171,7 +171,7 @@ const state = {
   when: 'now', at: '',
   result: null, busy: false,
   // Secciones (12 dic): nota u opinión, Power Rankings y Quiniela de los admins.
-  section: 'nota', rankSport: 'nfl', rankDraft: {}, quiniela: null, partido: null,
+  section: 'nota', rankSport: 'nfl', rankDraft: {}, rankGames: null, quiniela: null, partido: null,
   // Estilo de escritura (13 dic): {casa, mio} desde cam_redaccion_estilo(); null si no cargó.
   estilo: null
 };
@@ -188,6 +188,7 @@ const writer = () => Boolean(state.estado?.cloudflare || state.estado?.claude);
 const view = () => $('#rdView');
 function show(...nodes) {
   const v = view();
+  v.querySelectorAll('.rd-mic[aria-pressed="true"]').forEach(b => b.click()); // al cambiar de pantalla deja de escuchar
   v.replaceChildren(...nodes.filter(n => n != null && n !== false));
   window.scrollTo({top: 0, behavior: 'instant' in window ? 'instant' : 'auto'});
 }
@@ -270,8 +271,6 @@ function showDenied() {
 /* ---------- 1. Escribir o dictar ---------- */
 const PLACEHOLDER = {
   '': 'Escríbelo o díctalo como se lo contarías a otro admin.\n\nEj.: «Voy a subir los Power Rankings de la semana 14: 1. 49ers, cuatro triunfos al hilo y una defensa que ahoga…»',
-  power_rankings_nfl: 'Power Rankings NFL · Semana 14\n1. 49ers: cuatro triunfos al hilo y una defensa que ahoga.\n2. Bills: ganan sin brillar…\n3. …',
-  power_rankings_champions: 'Power Rankings Champions · Jornada 6\n1. PSG: …\n2. Real Madrid: …\n3. …',
   noticia: 'Título en la primera línea.\n\nDespués, lo que pasó, con tus palabras. Cada párrafo en su línea.',
   opinion: 'Título de tu opinión en la primera línea.\n\nDespués, lo que piensas y por qué.'
 };
@@ -296,17 +295,26 @@ function showCompose() {
   text.value = state.texto;
   const chips = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': 'Tipo de publicación'},
     TYPES.map(([value, label]) => h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String(state.tipo === value),
-      onclick: ev => {
+      onclick: async ev => {
+        // Los rankings tienen su mesa (23 dic): va con lo que ya estuviera escrito.
+        if (value.startsWith('power_rankings')) {
+          state.section = 'ranking'; state.rankSport = value.endsWith('champions') ? 'champions' : 'nfl';
+          try { localStorage.setItem('cam_redaccion_seccion', 'ranking'); } catch {}
+          showCompose();
+          const written = clean(state.texto, NO_MAX);
+          // Si lo escrito era otra cosa (una opinión a medias), se queda en Notas.
+          if (readCount(guided(written, value).teams) < 3 && !/power ?rank/i.test(written)) return;
+          try { if (await readRanking(written)) state.texto = ''; } catch (e) { rankTextDialog('pegar', written, friendly(e)); }
+          return;
+        }
         state.tipo = value; text.placeholder = PLACEHOLDER[value];
         chips.querySelectorAll('.rd-chip').forEach(c => c.setAttribute('aria-checked', String(c === ev.currentTarget)));
-        photoRow.hidden = value.startsWith('power_rankings');
       }}, label)));
   const mic = micButton(text);
   const author = h('input', {id: 'rdAuthor', value: state.author, maxlength: 80, autocomplete: 'name',
     oninput: () => { state.author = author.value; try { localStorage.setItem('cam_redaccion_author', author.value); } catch {} }});
   const photoInput = h('input', {type: 'file', accept: 'image/*', id: 'rdPhoto', class: 'rd-visually-hidden', onchange: () => pickPhoto(photoInput.files?.[0], photoRow)});
   const photoRow = h('div', {class: 'rd-photo-row'});
-  photoRow.hidden = state.tipo.startsWith('power_rankings');
   paintPhotoRow(photoRow, photoInput);
   const status = h('div', {class: 'rd-form-status', role: 'status'});
   const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: () => prepare(status, go)}, 'Preparar publicación');
@@ -524,128 +532,474 @@ function improveBox(get, set, para) {
   return box;
 }
 
-/* ---------- Sección Power Rankings (12 dic) ----------
- * Los diez equipos se eligen tocando (empieza con el ranking vigente), con una
- * explicación por equipo; luego, la misma vista previa y publicación.
- * 17 dic: también se pega o dicta el ranking entero y se llenan solos los diez con
- * su explicación (el 1, el 2 y el 3 la llevan en su foto del carrusel). */
-function nextEdition(current, sport) {
-  const m = String(current || '').match(/(\d+)/);
-  return m ? (sport === 'champions' ? 'Jornada ' : 'Semana ') + (Number(m[1]) + 1) : '';
+/* ---------- Sección Power Rankings (12 dic; la mesa, 23 dic) ----------
+ * Eduard (23 dic): «haz que sea más fácil para los admins subirlos». Una sola lista con
+ * los diez, empezando por el ranking vigente:
+ *   · «Pegar mi texto» lee lo copiado y acomoda equipos y explicaciones de una vez
+ *     (con números, sin números o solo el orden; del 10 al 1 también);
+ *   · se arrastra un equipo para moverlo y los demás se recorren solos: nunca hay repetidos;
+ *   · se toca un equipo para escribir o dictar lo suyo; el texto va con el equipo, no con
+ *     el puesto;
+ *   · en NFL, cada equipo enseña cómo le fue esa semana y contra quién sigue;
+ *   · el borrador se guarda en el teléfono hasta publicar. */
+const RANK_DRAFT = 'cam_redaccion_ranking_borrador';
+const RANK_LABEL_SPORT = {nfl: 'NFL', champions: 'Champions'};
+const RANK_QUESTION = '¿Los quieres conocer de lleno?';
+const PHOTO_COMFY = 900; // con más letras, en la foto salen pequeñas
+const rankCurrent = sport => (sport === 'champions' ? state.estado?.champions : state.estado?.nfl) || null;
+const rankPrevious = sport => (rankCurrent(sport)?.team_ids || []).map(String);
+const rankBase = sport => { const c = rankCurrent(sport); return String((sport === 'champions' ? c?.id : c?.updated_at) || ''); };
+const rankTeam = (sport, id) => state.teams[sport].find(t => String(t.id) === String(id)) || null;
+const nickname = team => team ? team.name.split(' ').at(-1) : '';
+const listOf = items => items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' y ' + items.at(-1);
+const editionNumber = text => Number((String(text || '').match(/(\d+)/) || [])[1]) || 0;
+
+/* Los partidos de la NFL alrededor de hoy: cómo le fue a cada equipo y con quién sigue. */
+async function loadRankGames() {
+  if (state.rankGames) return state.rankGames;
+  const day = 86400000, iso = d => new Date(Date.now() + d * day).toISOString();
+  try {
+    const {data, error} = await sb.from('cam_nfl_games').select('week,home_id,away_id,home_score,away_score,status,kickoff')
+      .gte('kickoff', iso(-16)).lte('kickoff', iso(9)).order('kickoff');
+    if (error) throw error;
+    state.rankGames = data || [];
+  } catch { state.rankGames = []; }
+  return state.rankGames;
 }
+const isPlayed = g => g.status === 'final' || g.status === 'tie';
+function lastPlayedWeek() {
+  const weeks = new Map();
+  for (const g of state.rankGames || []) weeks.set(g.week, (weeks.get(g.week) ?? true) && !/^(?:scheduled|live|in_progress|halftime)$/.test(g.status));
+  return Math.max(0, ...[...weeks].filter(([, done]) => done).map(([w]) => w));
+}
+function teamWeek(sport, id, week) {
+  const games = sport === 'nfl' && week ? state.rankGames || [] : [];
+  const of = g => g.home_id === id || g.away_id === id;
+  const rival = g => nickname(rankTeam('nfl', g.home_id === id ? g.away_id : g.home_id));
+  const game = games.find(g => g.week === week && of(g)), next = games.find(g => g.week === week + 1 && of(g));
+  let result = '';
+  if (game && isPlayed(game)) {
+    const mine = game.home_id === id ? game.home_score : game.away_score, theirs = game.home_id === id ? game.away_score : game.home_score;
+    result = (mine > theirs ? 'Ganó ' : mine < theirs ? 'Perdió ' : 'Empató ') + mine + '-' + theirs + (mine > theirs ? ' a ' : ' con ') + rival(game);
+  } else if (!game && games.some(g => g.week === week && isPlayed(g))) result = 'Descansó';
+  return {result, next: next ? 'Sigue: ' + rival(next) + (next.home_id === id ? ' en casa' : ' de visita') : ''};
+}
+// La semana que toca: la siguiente a la del ranking vigente o, si se saltó alguna, la última jugada.
+function nextEdition(sport) {
+  const n = editionNumber(rankCurrent(sport)?.edition);
+  if (!n) return '';
+  return sport === 'champions' ? 'Jornada ' + (n + 1) : 'Semana ' + Math.max(n + 1, lastPlayedWeek());
+}
+
+function freshRank(sport) {
+  const order = rankPrevious(sport).filter(id => rankTeam(sport, id)).slice(0, 10);
+  while (order.length < 10) order.push('');
+  return {base: rankBase(sport), edition: nextEdition(sport), editionTouched: false, order, texts: {}, intro: '',
+    title: '', summary: '', pregunta: '', nets: {}, open: -1, note: null};
+}
+const rankTouched = d => d.editionTouched || d.order.join() !== freshRank(d.sport).order.join() || Object.values(d.texts).some(t => oneLine(t)) || Boolean(d.title || d.summary);
 function rankDraft(sport) {
   if (!state.rankDraft[sport]) {
-    const current = sport === 'champions' ? state.estado?.champions : state.estado?.nfl;
-    state.rankDraft[sport] = {
-      edition: nextEdition(current?.edition, sport), text: '',
-      teams: Array.from({length: 10}, (_, i) => ({id: String((current?.team_ids || [])[i] || ''), frase: '', texto: ''}))
-    };
+    const d = {sport, ...freshRank(sport)}, saved = readLocal(RANK_DRAFT)?.[sport];
+    // Un borrador de hace más de dos semanas ya no es de este ranking.
+    if (saved?.v === 1 && Array.isArray(saved.order) && saved.order.length === 10 && Date.now() - saved.at < 14 * 86400000) {
+      Object.assign(d, {order: saved.order.map(id => rankTeam(sport, id) ? String(id) : ''), texts: saved.texts || {}, edition: saved.edition || d.edition,
+        editionTouched: Boolean(saved.editionTouched), intro: saved.intro || '', title: saved.title || '', summary: saved.summary || '', pregunta: saved.pregunta || '', nets: saved.nets || {}});
+      d.note = saved.base === d.base
+        ? {text: 'Seguimos donde lo dejaste.', kind: 'info', reset: true}
+        : {text: 'Mientras tenías este borrador se publicó «' + oneLine(rankCurrent(sport)?.edition, 60) + '». Tus textos siguen aquí; revisa el orden y la semana.', kind: 'warn', reset: true};
+    }
+    state.rankDraft[sport] = d;
   }
   return state.rankDraft[sport];
 }
+let rankTimer = 0;
+function keepRank(now) {
+  clearTimeout(rankTimer);
+  const save = () => {
+    const all = {};
+    for (const [sport, d] of Object.entries(state.rankDraft)) {
+      if (!d || !rankTouched(d)) continue;
+      const {base, edition, editionTouched, order, texts, intro, title, summary, pregunta, nets} = d;
+      all[sport] = {v: 1, at: Date.now(), base, edition, editionTouched, order, texts, intro, title, summary, pregunta, nets};
+    }
+    // El del otro deporte puede seguir guardado sin haberse abierto hoy.
+    for (const [sport, d] of Object.entries(readLocal(RANK_DRAFT) || {})) if (!(sport in state.rankDraft)) all[sport] = d;
+    writeLocal(RANK_DRAFT, Object.keys(all).length ? all : null);
+  };
+  if (now === true) save(); else rankTimer = setTimeout(save, 300);
+}
+window.addEventListener('pagehide', () => { if (Object.keys(state.rankDraft).length) keepRank(true); });
+function dropRank(sport) { state.rankDraft[sport] = null; keepRank(true); delete state.rankDraft[sport]; }
+
 // La primera frase de una explicación: la que se guarda como frase del equipo.
 const firstSentence = text => oneLine(sentences(clean(text, NO_MAX))[0] || text, NO_MAX);
 // Del texto pegado o dictado a los diez: primero el lector propio («10. Steelers: …»,
-// «número uno, los 49ers…»); si no salen los diez y la escritura gratis está
-// conectada, el modelo en modo literal (con las palabras del admin).
+// «número uno, los 49ers…», los nombres sin número); si no salen los diez y la escritura
+// gratis está conectada, el modelo en modo literal (con las palabras del admin).
+const readCount = list => (list || []).filter(t => t && t.id).length;
+const rankTipo = sport => sport === 'champions' ? 'power_rankings_champions' : 'power_rankings_nfl';
 async function rankingFromText(text, sport) {
-  const tipo = sport === 'champions' ? 'power_rankings_champions' : 'power_rankings_nfl';
-  const mine = guided(text, tipo);
+  const tipo = rankTipo(sport), mine = guided(text, tipo);
   let teams = mine.teams, edition = mine.edition, note = '';
-  const count = list => (list || []).filter(t => t && t.id).length;
-  if (count(teams) < 10 && writer()) {
+  if (readCount(teams) < 10 && !mine.order && writer()) {
     try {
       const raw = (await callFunction({accion: 'preparar', texto: text, tipo, autor: state.author, modo: 'literal'}, 120000)).paquete;
       if (raw?.kind === 'power_rankings' && Array.isArray(raw.teams)) {
         const kept = keepWords(raw, text);
-        if (count(kept.teams) > count(teams)) { teams = kept.teams; edition = edition || oneLine(raw.edition, 60); }
+        if (readCount(kept.teams) > readCount(teams)) { teams = kept.teams; edition = edition || oneLine(raw.edition, 60); }
       }
     } catch (e) {
       if (e.status === 401 || e.status === 403) throw e;
-      note = 'La lectura automática no respondió; llené lo que entendí.';
+      note = 'La lectura automática no respondió; acomodé lo que entendí. ';
     }
   }
-  return {teams, edition, intro: mine.intro, note};
+  return {teams, edition, intro: mine.intro, note, order: Boolean(mine.order), reversed: Boolean(mine.reversed)};
+}
+/* Pone en la mesa lo leído. Lo que falte lo ocupan, en su orden, los equipos que ya
+ * estaban: siempre quedan diez distintos. Devuelve false si no había ningún equipo. */
+async function readRanking(text) {
+  let sport = state.rankSport === 'champions' ? 'champions' : 'nfl';
+  // Pegó el de Champions estando en NFL (o al revés): se cambia solo.
+  const other = sport === 'champions' ? 'nfl' : 'champions';
+  if (readCount(guided(text, rankTipo(sport)).teams) < 3 && readCount(guided(text, rankTipo(other)).teams) >= 5) sport = other;
+  const out = await rankingFromText(text, sport);
+  if (!readCount(out.teams)) return false;
+  const d = rankDraft(sport);
+  const before = JSON.stringify({order: d.order, texts: d.texts, edition: d.edition, editionTouched: d.editionTouched, intro: d.intro});
+  const used = new Set(), order = Array(10).fill('');
+  out.teams.slice(0, 10).forEach((t, i) => {
+    const id = t && rankTeam(sport, t.id) ? String(t.id) : '';
+    if (!id || used.has(id)) return;
+    used.add(id); order[i] = id;
+    const texto = clean(t.texto || t.frase || '', NO_MAX);
+    if (texto) d.texts[id] = texto;
+  });
+  const rest = [...d.order, ...rankPrevious(sport)].filter(id => id && rankTeam(sport, id) && !used.has(id));
+  const gaps = [];
+  order.forEach((id, i) => {
+    if (id) return;
+    const fill = rest.find(x => !used.has(x)) || '';
+    if (fill) used.add(fill);
+    order[i] = fill;
+    const raw = oneLine(out.teams[i]?.raw, 28);
+    gaps.push({n: i + 1, raw, name: fill ? rankTeam(sport, fill).name : ''});
+  });
+  d.order = order; d.open = -1;
+  if (out.edition) { d.edition = out.edition; d.editionTouched = true; }
+  if (out.intro) d.intro = out.intro; // la entrada de la nota: se cambia en la vista previa
+  const texts = order.filter(id => oneLine(d.texts[id])).length;
+  let said;
+  if (gaps.length) {
+    const kept = gaps.map(g => g.name).filter(Boolean), one = gaps.length === 1;
+    said = (one && gaps[0].raw ? 'En el ' + gaps[0].n + ' no reconocí «' + gaps[0].raw + '»' : 'No encontré ' + (one ? 'el puesto ' : 'los puestos ') + listOf(gaps.map(g => String(g.n))))
+      + (kept.length ? ': dejé a ' + listOf(kept) + '. Revísalo.' : '. Tócalo' + (one ? '' : 's') + ' para elegir equipo.');
+  } else if (out.order) said = 'Listo: el orden quedó como lo pusiste.' + (texts ? '' : ' Toca cada equipo para escribir lo suyo.');
+  else said = 'Listo: los diez en su lugar' + (texts === 10 ? ' y con su texto.' : '.');
+  d.note = {kind: gaps.length ? 'warn' : 'info', reset: false, before, text: out.note + said + (out.reversed ? ' Lo leí del 10 al 1.' : '')};
+  state.section = 'ranking'; state.rankSport = sport;
+  keepRank(); showRankingSection();
+  return true;
+}
+function rankTextDialog(kind, preset = '', problem = '') {
+  const area = h('textarea', {id: 'rdRankText', rows: 7, 'aria-label': 'Texto del ranking',
+    placeholder: kind === 'dictar' ? 'Número uno, los 49ers: siguen invictos en su división…\nNúmero dos, los Bears…' : '1. 49ers: …\n2. Bears: …\n3. Broncos: …'});
+  area.value = preset;
+  const status = h('div', {class: 'rd-form-status', role: 'status'});
+  if (problem) status.append(notice(problem, 'error'));
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async () => {
+    const text = area.value.trim();
+    if (text.length < 8) { status.replaceChildren(notice('Pon aquí el ranking: los equipos con su texto, o solo el orden.', 'error')); area.focus(); return; }
+    stop(); go.disabled = true; status.replaceChildren(notice('Leyendo el ranking…'));
+    try {
+      if (await readRanking(text)) closeDialog();
+      else status.replaceChildren(notice('No encontré equipos en ese texto. Escribe cada uno con su nombre o su ciudad.', 'error'));
+    } catch (e) { status.replaceChildren(notice(friendly(e, 'No pude leer el ranking.'), 'error')); }
+    finally { go.disabled = false; }
+  }}, 'Acomodar los diez');
+  const mic = micButton(area, () => {}), live = mic.tagName === 'BUTTON';
+  const stop = () => { if (live && mic.getAttribute('aria-pressed') === 'true') mic.click(); };
+  openDialog(kind === 'dictar' ? 'Dictar el ranking' : 'Pegar mi texto', h('div', {class: 'rd-hear'},
+    h('p', {class: 'rd-help'}, kind === 'dictar'
+      ? 'Di el puesto, el equipo y lo que piensas. También vale solo el orden: «49ers, Bears, Broncos…».'
+      : 'Tal cual lo tengas: con números o sin ellos, del 1 al 10 o del 10 al 1. También vale solo el orden.'),
+    h('div', {class: 'rd-input'}, area, mic), go, status));
+  $('#rdDialog').addEventListener('close', stop, {once: true});
+  if (kind === 'dictar' && live) mic.click(); else area.focus(); // como en Partido: ya está escuchando
+}
+// Un toque: lee lo copiado y lo acomoda. Si el teléfono no deja leerlo, se abre el cuadro.
+async function pasteRanking(ev) {
+  const button = ev.currentTarget, label = button.lastChild;
+  let text = '';
+  try { text = clean(await navigator.clipboard.readText(), NO_MAX); } catch { return rankTextDialog('pegar'); }
+  if (text.length < 8) return rankTextDialog('pegar', text);
+  const before = label.textContent;
+  button.disabled = true; label.textContent = 'Leyendo…';
+  try { if (!(await readRanking(text))) rankTextDialog('pegar', text, 'Lo que tienes copiado no trae equipos. Copia tu ranking y pégalo aquí.'); }
+  catch (e) { rankTextDialog('pegar', text, friendly(e, 'No pude leer el ranking.')); }
+  finally { button.disabled = false; label.textContent = before; }
+}
+
+function crestOf(team, cls = 'rd-pr-crest') {
+  const initials = () => h('b', {class: 'rd-pr-initials'}, String(team?.id && /\D/.test(team.id) ? team.id : (team?.name || '?').slice(0, 3)).toUpperCase());
+  const box = h('span', {class: cls, 'aria-hidden': 'true'});
+  if (!team?.logo) box.append(team ? initials() : h('b', {class: 'rd-pr-initials'}, '+'));
+  else box.append(h('img', {src: team.logo, alt: '', width: '34', height: '34', draggable: 'false', onerror: ev => ev.target.replaceWith(initials())}));
+  return box;
+}
+function moveText(previous, id, i) {
+  if (!id || !previous.length) return ['', ''];
+  const at = previous.indexOf(String(id));
+  if (at < 0) return ['Nuevo', 'up'];
+  const by = at - i;
+  return by > 0 ? ['+' + by, 'up'] : by < 0 ? ['−' + -by, 'down'] : ['=', 'same'];
 }
 function showRankingSection() {
   const sport = state.rankSport === 'champions' ? 'champions' : 'nfl';
-  const draft = rankDraft(sport);
-  const label = sport === 'champions' ? 'Champions' : 'NFL';
+  const d = rankDraft(sport), previous = rankPrevious(sport);
+  const week = () => editionNumber(d.edition);
+  const nameOf = id => rankTeam(sport, id)?.name || 'Elige equipo';
+
   const sports = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': 'Deporte del ranking'},
     [['nfl', 'NFL'], ['champions', 'Fútbol · Champions']].map(([value, text]) => h('button', {type: 'button', class: 'rd-chip', role: 'radio',
       'aria-checked': String(sport === value), onclick: () => { state.rankSport = value; showRankingSection(); }}, text)));
-  const edition = h('input', {id: 'rdRankEdition', value: draft.edition, maxlength: 60, placeholder: sport === 'champions' ? 'Jornada 6' : 'Semana 15',
-    oninput: () => { draft.edition = edition.value; }});
-  const rows = draft.teams.map((t, i) => {
-    const select = h('select', {'aria-label': 'Equipo del puesto ' + (i + 1), onchange: () => { draft.teams[i].id = select.value; }}, teamOptions(sport, t.id));
-    const why = h('textarea', {rows: i < 3 ? 3 : 2, class: 'rd-rank-why', 'aria-label': 'Explicación del puesto ' + (i + 1),
-      placeholder: i < 3 ? 'Explicación (sale en su foto y en la nota)' : 'Explicación (sale en la nota)',
-      oninput: () => { draft.teams[i].texto = why.value; draft.teams[i].frase = ''; }});
-    why.value = t.texto || t.frase || '';
-    return h('li', {class: 'rd-rank-row'}, h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)), h('div', null, select, why));
-  });
-  // Pegar o dictar el ranking entero.
-  const fillStatus = h('div', {class: 'rd-form-status', role: 'status'});
-  const area = h('textarea', {id: 'rdRankText', rows: 5, 'aria-label': 'Texto del ranking',
-    placeholder: sport === 'champions'
-      ? '1. PSG: …\n2. Barcelona: …\n3. Real Madrid: …'
-      : '10. Steelers: …\n9. Vikings: …\n…\n1. 49ers: …'});
-  area.value = draft.text || '';
-  area.addEventListener('input', () => { draft.text = area.value; });
-  const fill = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
-    const text = area.value.trim();
-    if (text.length < 8) { fillStatus.replaceChildren(notice('Pega o dicta el ranking: los diez equipos con su explicación.', 'error')); area.focus(); return; }
-    fill.disabled = true;
-    fillStatus.replaceChildren(notice('Leyendo el ranking…'));
-    try {
-      const out = await rankingFromText(text, sport);
-      const missing = [];
-      out.teams.forEach((t, i) => {
-        if (t && t.id) draft.teams[i] = {id: String(t.id), frase: oneLine(t.frase, NO_MAX), texto: clean(t.texto || t.frase || '', NO_MAX)};
-        else missing.push(i + 1);
-      });
-      if (out.edition) draft.edition = out.edition;
-      // Lo que va antes del 1 (o del 10) es la entrada de la nota; se puede cambiar en la vista previa.
-      draft.intro = out.intro || '';
-      draft.text = text;
-      draft.filled = missing.length
-        ? (out.note ? out.note + ' ' : '') + 'No encontré los puestos ' + missing.join(', ') + ': elígelos abajo.'
-        : 'Listo: los diez llenos con su explicación. Revísalos abajo.';
-      draft.filledOk = !missing.length;
-      showRankingSection();
-    } catch (e) {
-      fill.disabled = false;
-      fillStatus.replaceChildren(notice(friendly(e, 'No pude leer el ranking.'), 'error'));
+  const edition = h('input', {id: 'rdRankEdition', value: d.edition, maxlength: 60, placeholder: sport === 'champions' ? 'Jornada 7' : 'Semana 15',
+    oninput: () => { d.edition = edition.value; d.editionTouched = true; keepRank(); subtitles(); }});
+  const quick = h('div', {class: 'rd-dictate'},
+    h('button', {type: 'button', id: 'rdRankPaste', class: 'rd-button', onclick: pasteRanking}, h('span', null, 'Pegar mi texto')),
+    h('button', {type: 'button', id: 'rdRankDictate', class: 'rd-button', onclick: () => rankTextDialog('dictar')}, h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), 'Dictarlo'));
+
+  const noteBox = h('div', {class: 'rd-pr-note'});
+  const paintNote = () => {
+    const n = d.note;
+    noteBox.replaceChildren(...(n ? [h('p', {class: 'rd-notice rd-notice-' + n.kind, role: 'status'}, n.text, ' ',
+      n.before ? h('button', {type: 'button', class: 'rd-link', onclick: () => { Object.assign(d, JSON.parse(n.before), {note: null, open: -1}); keepRank(); showRankingSection(); }}, 'Deshacer') : null,
+      n.reset ? h('button', {type: 'button', class: 'rd-link', onclick: restart}, 'Empezar de nuevo') : null)] : []));
+  };
+  const restart = () => {
+    if (rankTouched(d) && !confirm('¿Empezar de nuevo? Se borran el orden y los textos que llevas.')) return;
+    dropRank(sport); showRankingSection();
+  };
+
+  const live = h('p', {class: 'rd-visually-hidden', role: 'status', id: 'rdRankLive'});
+  const list = h('ol', {class: 'rd-pr', id: 'rdRankList'});
+  const leaving = h('p', {class: 'rd-help rd-pr-leaving'});
+  const progress = h('span', {class: 'rd-pr-progress', id: 'rdRankProgress'});
+  const hasText = id => Boolean(oneLine(d.texts[id]));
+
+  function paintMark(row, id, i) {
+    row.querySelector('.rd-pr-n b').textContent = String(i + 1);
+    const [text, tone] = moveText(previous, id, i), mark = row.querySelector('.rd-pr-n small');
+    mark.textContent = text; mark.dataset.tone = tone;
+  }
+  function paintDone() {
+    [...list.children].forEach((row, i) => {
+      const id = d.order[i], done = hasText(id);
+      row.classList.toggle('rd-pr-done', done);
+      row.querySelector('.rd-pr-state').textContent = done ? 'Con texto' : 'Sin texto';
+    });
+    const without = d.order.map((id, i) => hasText(id) ? 0 : i + 1).filter(Boolean);
+    progress.textContent = !without.length ? 'Los diez con su texto' : without.length === 10 ? 'Todavía sin textos'
+      : without.length > 5 ? (10 - without.length) + ' de 10 con texto' : 'Sin texto: ' + listOf(without.map(String));
+    const out = previous.filter(id => rankTeam(sport, id) && !d.order.includes(id)).map(nameOf);
+    leaving.textContent = out.length ? (out.length > 1 ? 'Salen: ' : 'Sale: ') + listOf(out) + '.' : '';
+  }
+  function subtitles() {
+    [...list.children].forEach((row, i) => {
+      row.querySelector('.rd-pr-sub').textContent = teamWeek(sport, d.order[i], week()).result;
+      const info = row.querySelector('.rd-pr-info');
+      if (info) info.textContent = teamWeek(sport, d.order[i], week()).next;
+    });
+  }
+
+  function move(from, to, focus) {
+    if (to < 0 || to > 9 || from === to) return;
+    const openId = d.open >= 0 ? d.order[d.open] : null;
+    const [id] = d.order.splice(from, 1); d.order.splice(to, 0, id);
+    if (openId != null) d.open = d.order.indexOf(openId);
+    keepRank(); paintRows();
+    live.textContent = nameOf(id) + ', puesto ' + (to + 1);
+    if (focus) list.children[to].querySelector(focus)?.focus({preventScroll: true});
+  }
+  // Quita el panel abierto sin rehacer la fila (así no se corta un arrastre).
+  function closePanel() {
+    const row = list.children[d.open];
+    d.open = -1;
+    if (!row) return;
+    row.querySelector('.rd-mic[aria-pressed="true"]')?.click();
+    row.querySelector('.rd-pr-panel')?.remove();
+    row.classList.remove('rd-pr-on');
+    row.querySelector('.rd-pr-open').setAttribute('aria-expanded', 'false');
+  }
+  function openPanel(i, write) {
+    closePanel();
+    if (!d.order[i]) return chooseTeam(i);
+    const row = list.children[i];
+    d.open = i;
+    row.classList.add('rd-pr-on');
+    row.querySelector('.rd-pr-open').setAttribute('aria-expanded', 'true');
+    row.append(panel(i));
+    fitWhy(row.querySelector('.rd-pr-why'));
+    if (write) { row.scrollIntoView({block: 'start'}); row.querySelector('.rd-pr-why').focus({preventScroll: true}); }
+  }
+  function fitWhy(box) { if (box?.isConnected) { box.style.height = 'auto'; box.style.height = Math.max(132, box.scrollHeight + 2) + 'px'; } }
+  function panel(i) {
+    const id = d.order[i];
+    const hint = h('p', {class: 'rd-help'});
+    const paintHint = () => {
+      hint.textContent = i > 2 ? 'Sale en la nota.' : (d.texts[id] || '').length > PHOTO_COMFY
+        ? 'Sale en la nota y en su foto. Es largo: en la foto la letra sale pequeña.' : 'Sale en la nota y en su foto del carrusel.';
+    };
+    const change = v => { d.texts[id] = v; keepRank(); paintDone(); paintHint(); fitWhy(why); };
+    const why = h('textarea', {rows: 4, class: 'rd-pr-why', 'aria-label': 'Texto de ' + nameOf(id), placeholder: '¿Por qué va en el ' + (i + 1) + '?', oninput: () => change(why.value)});
+    why.value = d.texts[id] || '';
+    paintHint();
+    const nextUp = d.order.findIndex((x, k) => k > i && x);
+    return h('div', {class: 'rd-pr-panel'},
+      h('p', {class: 'rd-pr-info'}, teamWeek(sport, id, week()).next),
+      h('div', {class: 'rd-input'}, why, micButton(why, change)), hint,
+      writer() ? improveBox(() => why.value, v => { why.value = v; change(v); }, 'nota') : null,
+      h('div', {class: 'rd-pr-tools'},
+        h('button', {type: 'button', class: 'rd-button rd-pr-up', disabled: i === 0, onclick: () => move(i, i - 1, '.rd-pr-up')}, 'Subir'),
+        h('button', {type: 'button', class: 'rd-button rd-pr-down', disabled: i === 9, onclick: () => move(i, i + 1, '.rd-pr-down')}, 'Bajar'),
+        h('button', {type: 'button', class: 'rd-button', onclick: () => chooseTeam(i)}, 'Cambiar equipo')),
+      nextUp > 0
+        ? h('button', {type: 'button', class: 'rd-button rd-pr-next', onclick: () => openPanel(nextUp, true)}, 'Siguiente: ' + (nextUp + 1) + '. ' + (sport === 'nfl' ? nickname(rankTeam(sport, d.order[nextUp])) : nameOf(d.order[nextUp])))
+        : h('button', {type: 'button', class: 'rd-button rd-pr-next', onclick: () => { closePanel(); go.focus(); }}, 'Listo'));
+  }
+  function chooseTeam(i) {
+    const out = d.order[i];
+    const free = state.teams[sport].filter(t => !d.order.includes(String(t.id)));
+    // Primero los que estaban en el ranking vigente.
+    free.sort((a, b) => previous.includes(String(b.id)) - previous.includes(String(a.id)));
+    openDialog(out ? '¿Quién entra por ' + nameOf(out) + '?' : '¿Quién va en el ' + (i + 1) + '?', h('div', {class: 'rd-pr-pick'},
+      free.map(t => h('button', {type: 'button', class: 'rd-pr-choice', onclick: () => {
+        const open = d.open;
+        d.order[i] = String(t.id); closeDialog(); keepRank(); paintRows();
+        if (open === i || !out) openPanel(i);
+        live.textContent = t.name + ', puesto ' + (i + 1);
+      }}, crestOf(t), h('span', null, t.name, h('small', null, teamWeek(sport, String(t.id), week()).result))))));
+  }
+
+  /* Arrastrar por el asa: la fila sigue al dedo, las demás se recorren y el número y la
+   * flecha se ven al momento. Con teclado, flechas arriba y abajo. */
+  function drag(ev) {
+    if (ev.button || !ev.isPrimary) return;
+    ev.preventDefault();
+    const grip = ev.currentTarget, row = grip.closest('li'), rows = [...list.children], from = rows.indexOf(row);
+    if (d.open >= 0) { // el panel abierto se cierra sin que la fila se mueva del dedo
+      const top = row.getBoundingClientRect().top;
+      closePanel(); window.scrollBy(0, row.getBoundingClientRect().top - top);
     }
-  }}, 'Llenar los 10');
-  if (draft.filled) fillStatus.replaceChildren(notice(draft.filled, draft.filledOk ? 'info' : 'warn'));
-  const paste = h('details', {class: 'rd-q-details', open: Boolean(draft.text || draft.pasteOpen), ontoggle: () => { draft.pasteOpen = paste.open; }},
-    h('summary', null, 'Pegar o dictar el ranking'),
-    h('div', {class: 'rd-input'}, area, micButton(area, v => { draft.text = v; })),
-    h('p', {class: 'rd-help'}, 'Pega el texto tal cual: cada equipo con su número y su explicación, en el mismo renglón o debajo, en el orden que quieras (del 10 al 1 también). El título, la entrada y «Fuera del top 10» no se mezclan con los equipos, y los movimientos («(+1)», «Sube dos puestos») se quitan: se calculan solos.'),
-    h('div', {class: 'rd-actions'}, fill), fillStatus);
+    try { grip.setPointerCapture(ev.pointerId); } catch {}
+    const pitch = rows[1].offsetTop - rows[0].offsetTop, start = ev.clientY + window.scrollY;
+    let y = ev.clientY, to = from, frame = 0;
+    row.classList.add('rd-pr-drag'); list.classList.add('rd-pr-dragging');
+    const place = () => {
+      const by = Math.max(-from * pitch, Math.min((9 - from) * pitch, y + window.scrollY - start));
+      row.style.transform = 'translateY(' + by + 'px)';
+      const at = Math.max(0, Math.min(9, Math.round(from + by / pitch)));
+      if (at === to) return;
+      to = at;
+      const order = [...d.order]; order.splice(to, 0, order.splice(from, 1)[0]);
+      rows.forEach((r, k) => {
+        const shift = k > from && k <= to ? -1 : k < from && k >= to ? 1 : 0;
+        if (r !== row) r.style.transform = shift ? 'translateY(' + shift * pitch + 'px)' : '';
+        paintMark(r, d.order[k], order.indexOf(d.order[k]));
+      });
+    };
+    const edge = () => {
+      const by = y < 120 ? -9 : y > window.innerHeight - 130 ? 9 : 0;
+      if (by) { window.scrollBy(0, by); place(); }
+      frame = requestAnimationFrame(edge);
+    };
+    const onMove = e => { if (e.pointerId === ev.pointerId) { y = e.clientY; place(); } };
+    const end = e => {
+      if (e.pointerId !== ev.pointerId) return;
+      cancelAnimationFrame(frame);
+      grip.removeEventListener('pointermove', onMove);
+      grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
+      list.classList.remove('rd-pr-dragging'); row.classList.remove('rd-pr-drag');
+      rows.forEach(r => { r.style.transform = ''; });
+      if (e.type === 'pointerup' && to !== from) move(from, to); else paintRows();
+    };
+    grip.addEventListener('pointermove', onMove);
+    grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+    frame = requestAnimationFrame(edge);
+  }
+  function paintRows() {
+    const open = d.open;
+    d.open = -1;
+    list.replaceChildren(...d.order.map((id, i) => {
+      const team = rankTeam(sport, id);
+      const row = h('li', {class: 'rd-pr-row', 'data-id': id},
+        h('span', {class: 'rd-pr-n'}, h('b'), h('small')),
+        h('button', {type: 'button', class: 'rd-pr-open', 'aria-expanded': 'false', onclick: () => { if (d.open === i) closePanel(); else openPanel(i); }},
+          crestOf(team), h('span', {class: 'rd-pr-name'}, nameOf(id), h('small', {class: 'rd-pr-sub'})), h('span', {class: 'rd-visually-hidden rd-pr-state'})),
+        h('button', {type: 'button', class: 'rd-pr-grip', 'aria-label': 'Mover ' + nameOf(id) + ': arrastra, o usa las flechas arriba y abajo', onpointerdown: drag,
+          onkeydown: ev => { const by = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0; if (by) { ev.preventDefault(); move(i, i + by, '.rd-pr-grip'); } }},
+          h('span', {'aria-hidden': 'true'})));
+      paintMark(row, id, i);
+      return row;
+    }));
+    subtitles(); paintDone();
+    if (open >= 0 && d.order[open]) openPanel(open);
+  }
+
   const status = h('div', {class: 'rd-form-status', role: 'status'});
-  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async () => {
-    const ids = draft.teams.map(t => t.id);
-    if (ids.some(id => !id)) { status.replaceChildren(notice('Elige los diez equipos.', 'error')); return; }
-    if (new Set(ids).size !== 10) { status.replaceChildren(notice('Hay un equipo repetido.', 'error')); return; }
-    if (!oneLine(draft.edition)) { status.replaceChildren(notice('Escribe la semana o jornada.', 'error')); edition.focus(); return; }
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
+    const empty = d.order.map((id, i) => id ? 0 : i + 1).filter(Boolean);
+    if (empty.length) { status.replaceChildren(notice('Falta el equipo del ' + listOf(empty.map(String)) + '.', 'error')); return; }
+    if (!oneLine(d.edition)) { status.replaceChildren(notice('Escribe la semana o jornada.', 'error')); edition.focus(); return; }
+    closePanel(); keepRank(true);
     state.texto = '';
-    const pkg = normalize({kind: 'power_rankings', sport, edition: draft.edition, intro: draft.intro || '',
-      title: 'Power Rankings ' + label + ' · ' + oneLine(draft.edition, 60),
-      teams: draft.teams.map(t => ({id: t.id, frase: firstSentence(t.texto || t.frase), texto: clean(t.texto || t.frase || '', NO_MAX)}))});
+    const pkg = rankPkg(d);
     if (pkg.missing.length) { status.replaceChildren(notice(pkg.missing.join(' '), 'error')); return; }
+    d.note = null;
     state.pkg = pkg;
     await showPreview();
-  }}, 'Preparar publicación');
+  }}, 'Ver cómo queda');
+
   show(sectionTabs(), h('section', {class: 'rd-card rd-compose'},
     h('h1', null, 'Power Rankings'),
     sports,
-    paste,
-    field('Semana o jornada', edition),
-    h('p', {class: 'rd-help'}, 'Empieza con el ranking vigente: cambia los equipos que se movieron. Las flechas se calculan solas. En el carrusel: del 10 al 4 en una foto y el 3, el 2 y el 1 con su explicación.'),
-    h('ol', {class: 'rd-rank-list'}, rows),
-    go, status));
+    h('div', {class: 'rd-pr-week'}, h('label', {for: 'rdRankEdition'}, sport === 'champions' ? 'Jornada' : 'Semana'), edition),
+    quick, noteBox,
+    h('p', {class: 'rd-help'}, 'O hazlo aquí: arrastra para mover y toca un equipo para escribir.'),
+    list, leaving, live, status),
+  h('div', {class: 'rd-bar rd-pr-bar'}, progress, go));
+  paintNote(); paintRows();
+  if (sport === 'nfl' && !state.rankGames) loadRankGames().then(() => {
+    if (!list.isConnected) return;
+    if (!d.editionTouched && !rankTouched(d)) { d.edition = nextEdition(sport) || d.edition; edition.value = d.edition; }
+    subtitles();
+  });
+}
+// De la mesa a la publicación, con lo que ya se hubiera cambiado en la vista previa.
+function rankPkg(d) {
+  const pkg = normalize({kind: 'power_rankings', sport: d.sport, edition: d.edition, intro: d.intro,
+    title: d.title || rankTitle(d.sport, d.edition), summary: d.summary,
+    teams: d.order.map(id => ({id, frase: firstSentence(d.texts[id] || ''), texto: clean(d.texts[id] || '', NO_MAX)}))});
+  if (d.pregunta) { pkg.pregunta = d.pregunta; pkg.texts = socialTexts(pkg, null); }
+  for (const [net, text] of Object.entries(d.nets || {})) { pkg.texts[net] = text; (pkg.touched = pkg.touched || {})[net] = true; }
+  return pkg;
+}
+const rankTitle = (sport, edition) => 'Power Rankings ' + RANK_LABEL_SPORT[sport] + (oneLine(edition, 60) ? ' · ' + oneLine(edition, 60) : '');
+// Y de vuelta a la mesa: nada de lo cambiado en la vista previa se pierde.
+function rankFromPkg(pkg) {
+  const d = rankDraft(pkg.sport);
+  d.order = pkg.teams.map(t => String(t.id || ''));
+  pkg.teams.forEach(t => { if (t.id && oneLine(t.texto)) d.texts[t.id] = t.texto; });
+  if (pkg.edition !== d.edition) { d.edition = pkg.edition; d.editionTouched = true; }
+  d.intro = pkg.intro || '';
+  d.title = pkg.title !== rankTitle(pkg.sport, pkg.edition) ? pkg.title : '';
+  d.summary = pkg.summary !== pkg.autoSummary ? pkg.summary : '';
+  d.pregunta = pkg.pregunta !== RANK_QUESTION ? pkg.pregunta : '';
+  d.nets = Object.fromEntries(Object.keys(pkg.touched || {}).map(net => [net, pkg.texts[net]]));
+  d.note = null; d.open = -1;
+  state.section = 'ranking'; state.rankSport = pkg.sport; state.pkg = null;
+  try { localStorage.setItem('cam_redaccion_seccion', 'ranking'); } catch {}
+  keepRank(); showRankingSection();
 }
 
 /* ---------- Sección Partido: las notas de los jugadores (21 dic) ----------
@@ -1712,12 +2066,84 @@ function afterTeam(rest, key) {
   }
   return rest;
 }
+/* 23 dic · tres maneras más de traer el ranking:
+ *   · todo en un renglón, como sale al dictar («número uno los 49ers… número dos los Bears…»);
+ *   · los equipos como título y sin número (así escribe Adrián), con su texto debajo;
+ *   · solo el orden: «49ers, Bears, Broncos…».
+ * Sin números valen del 1 al 10, salvo que vayan claramente al revés que el vigente. */
+const RANK_WORD = 'uno|primer[oa]?|dos|segund[oa]|tres|tercer[oa]?|cuatro|cuart[oa]|cinco|quint[oa]|seis|sext[oa]|siete|s[eé]ptim[oa]|ocho|octav[oa]|nueve|noven[oa]|diez|d[eé]cim[oa]';
+const rankWord = w => Number(w) || SPANISH_NUMBERS[norm(w).replace(/^(primer|tercer)$/, '$1o').replace(/a$/, 'o')] || 0;
+function splitInline(text, index) {
+  const mark = new RegExp('(^|[\\s,.;:])((?:(?:en\\s+)?el\\s+(?:puesto\\s+|lugar\\s+|n[uú]mero\\s+)?|n[uú]mero\\s+|puesto\\s+|lugar\\s+|#)?(\\d{1,2}|' + RANK_WORD + ')\\s*[.):º°,–—-]*\\s+)(?=\\S)', 'gi');
+  return text.split('\n').map(line => {
+    const cuts = [], ranks = new Set();
+    for (const m of line.matchAll(mark)) {
+      const from = m.index + m[1].length, at = from + m[2].length, rank = rankWord(m[3]);
+      const team = rank >= 1 && rank <= 10 && !ranks.has(rank) ? findTeam(line.slice(at, at + 60), index) : null;
+      if (team && team.at <= 6) { cuts.push({from, at, rank}); ranks.add(rank); }
+    }
+    if (cuts.length < 3) return line;
+    return [line.slice(0, cuts[0].from), ...cuts.map((c, i) => c.rank + '. ' + line.slice(c.at, cuts[i + 1]?.from).replace(/[\s,;]+(?:y|luego|despu[eé]s)?[\s,;]*$/i, ''))].filter(x => x.trim()).join('\n');
+  }).join('\n');
+}
+const ORDER_FILLER = new Set(('los las el la y e luego despues de del a al en que es esta van va con por mi sigue siguen cierra cierran ultimo final power rankings ranking nfl champions league semana jornada orden top numero puesto lugar '
+  + Object.keys(SPANISH_NUMBERS).join(' ')).split(' '));
+function unnumbered(text, index, previous) {
+  // Las siglas que también son palabras («no», «sea», «den») no cuentan como equipo.
+  const keys = new Map(index.filter(([k]) => k.length > 3 || /^(?:psg|psv|aek|sf|kc|gb)$/.test(k)));
+  const keyOf = s => keys.get(norm(s)) || keys.get(norm(s).replace(/^(?:los|las|el|la) /, '')) || '';
+  const found = [], intro = [];
+  for (const raw of text.split(/\n+/)) {
+    const {line, heading} = plainRankLine(raw);
+    if (!line) continue;
+    const bare = line.replace(/\([^)]*\)/g, ' ').replace(/[\s.:–—-]+$/, '');
+    let id = keyOf(bare), rest = '';
+    if (!id) {
+      const m = line.match(/^([^:–—]{2,44}?)\s*(?::|\s[–—-])\s*(\S.*)$/);
+      if (m) { id = keyOf(m[1].replace(/\([^)]*\)/g, ' ')); rest = m[2]; }
+    }
+    if (id && !found.some(f => f.id === id)) found.push({id, raw: line, lines: rest ? [rankTail(rest).replace(/^./, c => c.toUpperCase())] : []});
+    else if (found.length && RANK_OUTRO.test(line)) break;
+    else if (found.length) found.at(-1).lines.push(line);
+    else if (!heading && !/power ?rank/i.test(line) && !RANK_LABEL.test(line)) intro.push(line);
+  }
+  let order = false;
+  if (found.length < 3 || !found.some(f => f.lines.length)) {
+    // ¿Solo nombres, uno detrás de otro?
+    const words = norm(text).split(' '), ids = [];
+    let odd = 0;
+    for (let i = 0; i < words.length;) {
+      let n = Math.min(4, words.length - i);
+      while (n && !keys.has(words.slice(i, i + n).join(' '))) n--;
+      if (n) { const id = keys.get(words.slice(i, i + n).join(' ')); if (!ids.includes(id)) ids.push(id); i += n; }
+      else { if (!ORDER_FILLER.has(words[i]) && !/^\d+$/.test(words[i])) odd++; i++; }
+    }
+    if (ids.length < 5 || odd > 2) { if (found.length < 3) return null; }
+    else { found.length = 0; intro.length = 0; order = true; ids.forEach(id => found.push({id, raw: '', lines: []})); }
+  }
+  const ten = found.slice(0, 10);
+  let reversed = false;
+  if (ten.length === 10) {
+    let same = 0, upside = 0;
+    const at = ten.map(f => previous.indexOf(String(f.id)));
+    at.forEach((x, i) => at.slice(i + 1).forEach(y => { if (x >= 0 && y >= 0) { if (x < y) same++; else upside++; } }));
+    reversed = /\bdel\s+(?:10|diez)\s+al\s+(?:1|uno)\b/i.test(text) || upside > same * 2 && upside > 9;
+    if (reversed) ten.reverse();
+  }
+  return {intro: intro.join('\n\n'), order, reversed, teams: Array.from({length: 10}, (_, i) => {
+    const f = ten[i];
+    if (!f) return null;
+    const texto = withoutMoveSentences(f.lines.join('\n\n'));
+    return {id: f.id, frase: firstSentence(texto), texto, raw: f.raw};
+  })};
+}
 function guided(text, tipo) {
   const {kind, sport} = guidedKind(text, tipo);
   if (kind === 'power_rankings') {
     const list = sport === 'champions' ? state.teams.champions : state.teams.nfl;
     const index = teamIndex(list);
     const slots = [];
+    text = splitInline(text, index);
     let current = null, intro = [], outro = false;
     for (const raw of text.split(/\n+/)) {
       const {line, heading} = plainRankLine(raw);
@@ -1749,6 +2175,10 @@ function guided(text, tipo) {
       else if (current && (heading || RANK_OUTRO.test(line))) { current = null; outro = true; }
       else if (current) current.texto.push(line);
       else if (!heading && !/power ?rank/i.test(line) && !RANK_LABEL.test(line)) intro.push(line);
+    }
+    if (!slots.some(s => s?.id)) {
+      const plain = unnumbered(text, index, rankPrevious(sport));
+      if (plain) return {kind, sport, edition: edition(text), ...plain, guided: true};
     }
     const teams = Array.from({length: 10}, (_, i) => {
       const s = slots[i];
@@ -1831,9 +2261,10 @@ function normalize(raw) {
     pkg.kicker = oneLine(raw.kicker, 40) || 'Power Rankings ' + label;
     pkg.intro = clean(raw.intro, NO_MAX);
     const top3 = pkg.teams.slice(0, 3).map(t => t.name).filter(Boolean);
-    pkg.summary = oneLine(raw.summary, NO_MAX) || (top3.length === 3 ? `${top3[0]} manda; ${top3[1]} y ${top3[2]} completan el podio.` : 'Los diez mejores de la semana, según CAM Sports.');
+    pkg.autoSummary = top3.length === 3 ? `${top3[0]} manda; ${top3[1]} y ${top3[2]} completan el podio.` : 'Los diez mejores de la semana, según CAM Sports.';
+    pkg.summary = oneLine(raw.summary, NO_MAX) || pkg.autoSummary;
     // El cierre del carrusel, como en las publicaciones de los admins (17 dic).
-    pkg.pregunta = '¿Los quieres conocer de lleno?';
+    pkg.pregunta = RANK_QUESTION;
     pkg.category = pkg.sport === 'champions' ? 'Fútbol' : 'NFL';
   } else {
     pkg.title = oneLine(raw.title, NO_MAX);
@@ -1868,6 +2299,11 @@ function normalize(raw) {
   }
   pkg.escena = oneLine(raw.escena, 400);
   pkg.texts = socialTexts(pkg, raw);
+  if (kind === 'power_rankings') {
+    // Lo que ya venga escrito (por el modelo o por el admin) no se rehace solo.
+    pkg.titleTouched = pkg.title !== rankTitle(pkg.sport, pkg.edition);
+    for (const [net, key] of [['twitter', 'x'], ['instagram', 'instagram'], ['tiktok', 'tiktok']]) if (oneLine(raw[key])) (pkg.touched = pkg.touched || {})[net] = true;
+  }
   return pkg;
 }
 function hashtags(pkg) {
@@ -1929,30 +2365,18 @@ function bind(input, apply, rerender = true) {
   input.addEventListener('input', () => { apply(input.value); if (rerender) scheduleRender(); });
   return input;
 }
-function teamOptions(sport, selected) {
-  return [h('option', {value: ''}, 'Elige equipo'), ...state.teams[sport].map(t => h('option', {value: t.id, selected: String(t.id) === String(selected)}, t.name))];
+// El título y los textos de las redes siguen a la semana mientras el admin no los toque.
+function syncRank(pkg) {
+  if (!pkg.titleTouched) { pkg.title = rankTitle(pkg.sport, pkg.edition); const t = $('#rdTitle'); if (t) t.value = pkg.title; }
+  const fresh = socialTexts(pkg, null);
+  for (const net of Object.keys(fresh)) if (!pkg.touched?.[net]) pkg.texts[net] = fresh[net];
+  pkg.paintTexts?.();
 }
-function rankingEditor(pkg) {
-  const rows = pkg.teams.map((t, i) => {
-    const select = h('select', {'aria-label': 'Equipo del puesto ' + (i + 1), onchange: () => {
-      const team = state.teams[pkg.sport].find(x => String(x.id) === select.value);
-      Object.assign(pkg.teams[i], {id: team?.id || '', name: team?.name || '', logo: team?.logo || ''});
-      recomputeMoves(pkg); scheduleRender();
-    }}, teamOptions(pkg.sport, t.id));
-    const texto = bind(h('textarea', {rows: i < 3 ? 4 : 3, class: 'rd-rank-why', 'aria-label': 'Explicación del puesto ' + (i + 1),
-      placeholder: i < 3 ? 'Sale en su foto y en la nota' : 'Sale en la nota'}),
-      v => { pkg.teams[i].texto = v; pkg.teams[i].frase = firstSentence(v); }, i < 3);
-    texto.value = t.texto || t.frase || '';
-    return h('li', {class: 'rd-rank-row'},
-      h('span', {class: 'rd-rank-n', 'aria-hidden': 'true'}, String(i + 1)),
-      h('div', null, select, texto));
-  });
-  return h('ol', {class: 'rd-rank-list'}, rows);
-}
-function recomputeMoves(pkg) {
-  const current = pkg.sport === 'champions' ? state.estado?.champions : state.estado?.nfl;
-  const previous = (current?.team_ids || []).map(String);
-  pkg.teams.forEach((t, i) => { const prev = previous.indexOf(String(t.id)); t.move = !t.id || !previous.length ? 0 : prev < 0 ? 'new' : prev - i; });
+// La nota entera, como saldrá en la web.
+function rankReader(pkg) {
+  const paras = text => clean(text, NO_MAX).split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => h('p', null, p));
+  return h('div', {class: 'rd-pr-read'}, pkg.intro ? paras(pkg.intro) : null, pkg.teams.map((t, i) => [h('h3', null, (i + 1) + '. ' + t.name),
+    ...(oneLine(t.texto || t.frase) ? paras(t.texto || t.frase) : [h('p', {class: 'rd-muted'}, 'Sin texto.')])]).flat());
 }
 // Cada idea en un cuadro que crece con el texto (en el teléfono se lee entera); una
 // idea es una sola frase, así que Intro no salta de línea.
@@ -1984,14 +2408,20 @@ async function showPreview() {
   const socialOn = Boolean(redes.activas && redes.clave_buffer);
   const connected = new Set((redes.canales || []).filter(c => c.conectado).map(c => c.network));
 
-  const web = h('section', {class: 'rd-card'},
-    h('h2', null, 'La nota en la web'),
+  // Power Rankings (23 dic): primero las fotos y dónde sale; lo demás ya está listo y se
+  // guarda en desplegables. Los diez se cambian en su mesa, no aquí otra vez.
+  const ranking = pkg.kind === 'power_rankings';
+  const card = (title, detail, attrs, ...kids) => ranking
+    ? h('details', {class: 'rd-card rd-fold', ...attrs}, h('summary', null, h('span', null, h('strong', null, title), h('small', null, detail))), ...kids)
+    : h('section', {class: 'rd-card'}, h('h2', null, title), ...kids);
+
+  const web = card(ranking ? 'Título y portada' : 'La nota en la web', 'La semana, el título y la entradilla de la nota', {id: 'rdFoldWeb', open: !oneLine(pkg.edition)},
     h('img', {id: 'rdCoverImg', class: 'rd-cover', alt: 'Portada de la nota', src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}),
     h('div', {id: 'rdArtBar', class: 'rd-art-bar', role: 'status'}),
-    field('Título', bind(h('input', {id: 'rdTitle', value: pkg.title}), v => { pkg.title = v; pkg.titleTouched = true; })),
+    field('Título', bind(h('input', {id: 'rdTitle', value: pkg.title}), v => { pkg.title = v; pkg.titleTouched = true; if (ranking) syncRank(pkg); })),
     ...(pkg.kind === 'partido' ? [
       field('Frase del título (opcional)', bind(h('input', {value: pkg.headline, placeholder: 'Con diez, y ni lo notó'}), v => { pkg.headline = v; syncPartido(pkg); }))] : []),
-    pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; }), 'Así sale en la portada del carrusel y en el ranking de la web.') : null,
+    pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; syncRank(pkg); }), 'Así sale en la portada del carrusel y en el ranking de la web.') : null,
     field('Entradilla', bind(h('textarea', {rows: 2}), v => { pkg.summary = v; }), null),
     pkg.kind === 'noticia' ? field('Sección', h('select', {onchange: ev => { pkg.category = ev.target.value; sportChanged(pkg); }}, CATEGORIES.map(c => h('option', {value: c, selected: c === pkg.category}, c)))) : null,
     pkg.kind === 'opinion' ? field('Deporte', h('select', {onchange: ev => { pkg.sport = ev.target.value; sportChanged(pkg); }}, OPINION_SPORTS.map(([v, l]) => h('option', {value: v, selected: v === pkg.sport}, l)))) : null,
@@ -2005,15 +2435,13 @@ async function showPreview() {
   if (pkg.kind === 'power_rankings' || pkg.kind === 'partido') web.querySelectorAll('textarea')[1].value = pkg.intro || '';
   else web.querySelector('.rd-body-details textarea').value = bodyText(pkg);
 
-  const content = pkg.kind === 'partido' ? partidoEditor(pkg) : pkg.kind === 'power_rankings'
-    ? h('section', {class: 'rd-card'}, h('h2', null, 'Los diez del ranking'),
-        h('p', {class: 'rd-help'}, 'La explicación del 1, el 2 y el 3 sale en su foto; la de los diez, en la nota. Las flechas se calculan con el ranking vigente.'),
-        rankingEditor(pkg))
+  const content = pkg.kind === 'partido' ? partidoEditor(pkg) : ranking
+    ? card('Leer la nota completa', 'Los diez, como saldrán en la web', {id: 'rdFoldNote'}, rankReader(pkg))
     : h('section', {class: 'rd-card'}, h('h2', null, 'Ideas del carrusel'),
         h('p', {class: 'rd-help'}, 'Salen solas de tu texto: una por foto, de 2 a 6. Cámbialas si quieres; la que dejes vacía no sale.'),
         ...Array.from({length: MAX_IDEAS}, (_, i) => field('Idea ' + (i + 1), ideaBox(pkg, i))));
-  const question = field(pkg.kind === 'partido' ? 'Pregunta del final (sale en la pizarra)' : 'Pregunta del cierre', bind(h('input', {value: pkg.pregunta}), v => { pkg.pregunta = v; }));
-  content.append(question);
+  const question = field(pkg.kind === 'partido' ? 'Pregunta del final (sale en la pizarra)' : 'Pregunta del cierre', bind(h('input', {value: pkg.pregunta}), v => { pkg.pregunta = v; if (ranking) syncRank(pkg); }));
+  (ranking ? web : content).append(question);
 
   const tabs = h('div', {class: 'rd-tabs', role: 'tablist'},
     [['post', 'Instagram 4:5'], ['tiktok', 'TikTok 9:16']].map(([f, label]) => h('button', {type: 'button', role: 'tab', 'aria-selected': String(state.format === f), class: 'rd-tab',
@@ -2043,8 +2471,7 @@ async function showPreview() {
   const ig = netArea('instagram', 7), tt = netArea('tiktok', 5);
   const igArea = ig.area, ttArea = tt.area;
   const better = (area, net, after) => writer() ? improveBox(() => area.value, v => { area.value = v; pkg.texts[net] = v; touched(net); if (after) after(); }, net) : null;
-  const texts = h('section', {class: 'rd-card'},
-    h('h2', null, 'Textos para cada red'),
+  const texts = card('Textos para cada red', 'Ya están escritos; cámbialos si quieres', {id: 'rdFoldTexts'},
     h('div', {class: 'rd-field'}, h('div', {class: 'rd-row-between'}, h('label', {for: 'rdTextX'}, 'X'), xCounter), Object.assign(xArea, {id: 'rdTextX'}),
       h('p', {class: 'rd-help'}, '«{enlace}» se cambia solo por el enlace de la nota.'), better(xArea, 'twitter', updateX)),
     h('div', {class: 'rd-field'}, h('div', {class: 'rd-row-between'}, h('label', {for: 'rdTextIg'}, 'Instagram'), ig.counter), Object.assign(igArea, {id: 'rdTextIg'})), better(igArea, 'instagram', ig.update),
@@ -2076,12 +2503,12 @@ async function showPreview() {
   const status = h('div', {class: 'rd-form-status', role: 'status'});
   const publishButton = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: () => publish(status, publishButton)}, 'Publicar');
   const bar = h('div', {class: 'rd-bar'},
-    h('button', {type: 'button', class: 'rd-button', onclick: () => { state.pkg = null; showCompose(); }}, 'Volver'),
+    h('button', {type: 'button', class: 'rd-button', onclick: () => { if (ranking) return rankFromPkg(pkg); state.pkg = null; showCompose(); }}, ranking ? 'Cambiar los diez' : 'Volver'),
     publishButton);
 
-  show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
-    pkg.respaldo ? notice(pkg.respaldo, 'info') : pkg.guided ? notice('Preparado en modo guiado. Revisa los textos: con Cloudflare (gratis) conectado salen redactados.', 'info') : null,
-    web, carousel, content, texts, where, status, bar);
+  show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, ranking ? '1 · Los diez' : '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
+    pkg.respaldo ? notice(pkg.respaldo, 'info') : pkg.guided && !ranking ? notice('Preparado en modo guiado. Revisa los textos: con Cloudflare (gratis) conectado salen redactados.', 'info') : null,
+    ...(ranking ? [carousel, where, content, web, texts] : [web, carousel, content, texts, where]), status, bar);
   paintArtBar();
   if (!state.photo && !state.art && state.artStatus !== 'loading') generateArt();
   renderSlides();
@@ -2332,7 +2759,7 @@ async function publish(status, button) {
   pkg.puntos = (pkg.puntos || []).map(p => oneLine(p, NO_MAX)).filter(Boolean);
   pkg.author = oneLine(state.author || pkg.author, 80);
   const problem = validate(pkg);
-  if (problem) { status.replaceChildren(notice(problem, 'error')); return; }
+  if (problem) { document.querySelectorAll('#rdView .rd-fold').forEach(d => { d.open = true; }); status.replaceChildren(notice(problem, 'error')); return; }
   const networks = Object.entries(state.networks).filter(([, on]) => on).map(([k]) => k);
   state.busy = true; button.disabled = true;
   const step = text => status.replaceChildren(notice(text));
@@ -2375,6 +2802,7 @@ async function publish(status, button) {
     const {data, error} = await sb.rpc('cam_redaccion_publicar', {p: payload});
     if (error) throw error;
     state.result = {...data, title: payload.title, kind: pkg.kind, aviso: payload.aviso};
+    if (pkg.kind === 'power_rankings') dropRank(pkg.sport);
     if (pkg.kind === 'partido') { clearTimeout(partidoTimer); state.partido = null; writeLocal(PARTIDO_DRAFT, null); }
     state.texto = ''; state.photo = null; state.photoUrl = ''; state.art = null; state.artStatus = 'idle'; state.useArt = true;
     await refreshEstado().catch(() => {});

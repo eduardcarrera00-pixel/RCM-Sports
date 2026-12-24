@@ -64,9 +64,7 @@ Prueba: `python3 -B tests/opinion-como-noticia.py`. Desde el 17 dic 2026 ya no h
 ## Secciones (12 dic): Notas · Power Rankings · Quiniela · Partido (21 dic)
 Pestañas arriba (se recuerdan en el teléfono: `cam_redaccion_seccion`).
 - **Notas**: lo de siempre (escribir o dictar; noticia, opinión o ranking dictado).
-- **Power Rankings**: NFL o Fútbol (Champions). Empieza con el ranking vigente y la
-  semana siguiente («Semana 12» si el vigente es la 11); se eligen los diez tocando y
-  una frase opcional por equipo → la misma vista previa y publicación.
+- **Power Rankings**: NFL o Fútbol (Champions). Desde el 23 dic es «la mesa de los diez» (ver abajo).
 - **Quiniela** (NFL, de los admins): migración `20261212203239_cam_redaccion_quiniela.sql`.
   - `cam_redaccion_quiniela(p_week)`: la jornada (por defecto la primera sin terminar),
     sus partidos (`open` = se puede elegir), y por admin sus elecciones, el récord de la
@@ -169,12 +167,39 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
 - Pruebas: `test_partido`, `test_partido_intriga`, `test_partido_otros`, `test_partido_cancha`, `test_partido_dictado`,
   `test_partido_pegar_en_once`.
 
+## La mesa de los diez (23 dic)
+Pedido de Eduard: «Mejora la zona de power rankings de publicaciones, haz que sea más fácil
+para los admins subirlos». Antes eran diez desplegables y diez cuadros: mover un equipo
+obligaba a cambiar varios, salían repetidos y, si el teléfono recargaba, se perdía todo.
+
+- **Una lista** con los diez del ranking vigente. Se arrastra por el asa (o flechas del
+  teclado, o «Subir» / «Bajar») y los demás se recorren: nunca hay repetidos ni huecos. El
+  número y el movimiento cambian mientras se arrastra. Debajo dice quién sale.
+- **Tocar un equipo** abre su cuadro: escribir, «Dictar», «Mejorar texto», «Cambiar equipo»
+  (solo los que no están) y «Siguiente». El texto es del equipo, no del puesto: se mueve con él.
+- **«Pegar mi texto»** lee lo copiado de un toque (si el teléfono no deja, abre un cuadro) y
+  **«Dictarlo»** abre el mismo cuadro con micrófono. `guided()` entiende además: equipos como
+  título y sin número (`unnumbered`), todo en un renglón (`splitInline`), solo el orden («49ers,
+  Bears, Broncos…», sin tocar los textos) y del 10 al 1 sin números (se nota por el vigente).
+  Si el texto es del otro deporte, cambia solo. Lo que falte lo ocupan los que ya estaban, con
+  aviso; «Deshacer» vuelve a lo de antes.
+- **NFL**: cada equipo enseña su resultado de esa semana y, al abrirlo, su siguiente partido
+  (`cam_nfl_games`, lectura pública). La semana propuesta es la siguiente a la vigente o, si se
+  saltó alguna, la última ya jugada.
+- **Borrador** en el teléfono (`cam_redaccion_ranking_borrador`, por deporte) hasta publicar;
+  avisa si otro admin publicó mientras tanto. Al publicar se borra.
+- **Vista previa del ranking**: primero las fotos y dónde sale; la nota completa, el título y
+  los textos de redes van plegados. «Cambiar los diez» vuelve a la mesa sin perder nada. Si
+  falta algo al publicar, lo plegado se abre.
+- En **Notas**, los botones de Power Rankings llevan a la mesa con lo ya escrito.
+- Pruebas: `test_ranking_*` en `tests/redaccion.py`.
+
 ## Power Rankings como las publicaciones de los admins (17 dic)
 Pedido de Eduard (con capturas de su publicación «Power Rankings (Semana 13)» y de la de
 Cruz Azul): pegar o dictar el texto y que se llenen los diez; en el carrusel, del 10 al 4
 en una foto y el 3, el 2 y el 1 con su explicación; el azul de las publicaciones nuevas;
 y las fotos del carrusel a mano.
-- **Pestaña Power Rankings**: «Pegar o dictar el ranking» (con «Dictar») → «Llenar los 10».
+- **Pestaña Power Rankings** (el cuadro, hoy en «Pegar mi texto» / «Dictarlo»): se pega o dicta el ranking y se llenan los diez.
   Primero el lector propio (`guided`: «10. Steelers (Nuevo): …», en cualquier orden, con
   renglones de explicación debajo); si no salen los diez y hay escritura gratis, la función
   `preparar` en modo literal. Los movimientos escritos («(+1)», «(=)», «(Nuevo)») se quitan:
