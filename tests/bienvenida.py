@@ -148,7 +148,7 @@ def check_home(page):
     welcome.wait_for(state='visible', timeout=4000)
     assert welcome.locator('h2').text_content() == '¿Cuántas veces has dicho «yo lo dije»?'
     # 15 dic 2026 (diseño D): sin rótulo de bienvenida y con una sola línea.
-    assert welcome.locator('p').all_text_contents() == ['Escríbelo aquí. Queda guardado con tu nombre y la fecha.']
+    assert welcome.locator('p').all_text_contents() == ['Eso es un Take: decir lo que va a pasar antes de que pase.']
     box = welcome.bounding_box()
     assert box['y'] + box['height'] <= page.locator('.cam-ag-intro').bounding_box()['y']
     assert page.locator('.cam-ag-publish').inner_text().strip() == '¿Qué crees que va a pasar?'

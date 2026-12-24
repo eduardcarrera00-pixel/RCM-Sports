@@ -45,7 +45,7 @@
   const question = node('h2', 'question');
   question.id = 'camAgoraQuestion';
   question.append('¿Cuántas veces has dicho ', node('em', 'emphasis', '«yo lo dije»?'));
-  welcome.append(question, node('p', 'welcome-text', 'Escríbelo aquí. Queda guardado con tu nombre y la fecha.'));
+  welcome.append(question, node('p', 'welcome-text', 'Eso es un Take: decir lo que va a pasar antes de que pase.'));
 
   const intro = node('section', 'intro');
   intro.setAttribute('aria-label', 'Publica tu Take');
