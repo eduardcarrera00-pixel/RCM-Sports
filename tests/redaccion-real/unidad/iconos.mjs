@@ -1,6 +1,6 @@
 // El balón del icono es el del deporte de la publicación (21 dic 2026).
 globalThis.Deno = { env: { get: () => '' } };
-const { sportScene, iconSport, iconPrompt, freePrompt, inventos, quitarInventos } = await import(process.env.CAM_FN);
+const { sportScene, iconSport, iconPrompt, freePrompt, inventos, quitarInventos, tidyPackage } = await import(process.env.CAM_FN);
 const eq = (name, a, b) => console.log(a === b ? `ok ${name}` : `FALLA ${name}: ${a} ≠ ${b}`);
 eq('fútbol: football suelto', sportScene('a calendar with a football and a broken heart', 'futbol'), 'a calendar with a soccer ball and a broken heart');
 eq('fútbol: american football', sportScene('an American football on a podium', 'futbol'), 'a soccer ball on a podium');
@@ -16,7 +16,14 @@ eq('prompt de fútbol', /round soccer ball/.test(iconPrompt('a football', true, 
 eq('nfl: soccer ball', sportScene('a soccer ball beside a trophy', 'nfl'), 'an American football beside a trophy');
 eq('fútbol: casco', sportScene('a football helmet and a football', 'futbol'), 'a soccer boot and a soccer ball');
 const prompt = freePrompt({ texto: 'El United es último', nfl_teams: '', champions_clubs: '' }, false, false);
-eq('guía de escenas en el prompt', prompt.includes('descending steps') && prompt.includes('no crosses'), true);
+// 24 dic: la portada sale del título; el modelo propone la escena y los nombres.
+eq('guía de la portada en el prompt', /caida \(crisis, derrota o descenso\)/.test(prompt) && prompt.includes('"portada":{"escena"'), true);
+eq('el ranking no lleva dibujo', freePrompt({ texto: 'x', nfl_teams: '', champions_clubs: '' }, true, false).includes('portada'), false);
+const nota = portada => JSON.stringify(tidyPackage({ kind: 'opinion', title: 'El United cae', body: [{ tipo: 'parrafo', texto: 'Texto.' }], portada }, false).portada);
+eq('portada bien', nota({ escena: 'Caída', heroe: 'United', otros: ['Chelsea', '', 'City', 'Leeds'] }), '{"escena":"caida","heroe":"United","otros":["Chelsea","City","Leeds"]}');
+eq('portada con otra escena', nota({ escena: 'dragón', heroe: 'United' }), undefined);
+eq('portada mal hecha', nota('trono'), undefined);
+eq('portada sin otros', nota({ escena: 'trono (alguien domina)', heroe: 'QB' }), '{"escena":"trono","heroe":"QB","otros":[]}');
 const dicho = 'El United lleva una victoria, dos empates y cinco derrotas. Son 11 puntos en 16 partidos.';
 const paquete = { title: 'x', summary: 'Pochettino ganó una vez en siete partidos. El United tiene 11 puntos.', body: [{ texto: 'Son cinco derrotas.' }], puntos: ['Solo una victoria en siete partidos', 'Cinco derrotas con el equipo'] };
 const mal = inventos(paquete, dicho, ['Pochettino'], false);

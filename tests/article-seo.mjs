@@ -18,6 +18,11 @@ assert.match(community,/camArticleSeo\?\.unavailable/);
 assert.equal(seo.imageURL('data:image/png;base64,x'),seo.defaults.image);
 assert.equal(seo.imageURL('https://user:password@example.org/a.png'),seo.defaults.image);
 assert.equal(seo.imageURL('assets/test.png'),'https://camsports.github.io/assets/test.png');
+// 24 dic: al compartir una nota de la Redacción sale la foto con el logo y el título.
+const stored='https://zahuhmvmqvxaunqebqaa.supabase.co/storage/v1/object/public/article-images/redaccion/'+id+'/';
+assert.equal(seo.describe({...article,image:stored+'nota.jpg'}).image,stored+'compartir.jpg');
+assert.equal(seo.describe({...article,image:stored+'web.jpg'}).image,stored+'web.jpg');
+assert.equal(seo.shareImage('https://example.org/redaccion/'+id+'/nota.jpg'),'https://example.org/redaccion/'+id+'/nota.jpg');
 assert.equal(seo.describe({...article,summary:'',body:'<p>Texto del artículo.</p>'}).description,'Texto del artículo.');
 assert.equal(seo.previewPath('../oops'),null);
 assert.equal(seo.describe(article).published,'2026-10-25T12:00:00.000Z');

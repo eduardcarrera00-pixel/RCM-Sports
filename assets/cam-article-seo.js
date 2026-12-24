@@ -27,6 +27,11 @@
       return u.protocol === 'https:' && !u.username && !u.password ? u.href : defaults.image;
     } catch { return defaults.image; }
   }
+  // Las notas de la Redacción (24 dic) guardan dos fotos juntas: nota.jpg, la de la web, y
+  // compartir.jpg, con el logo y el título, que es la que se ve al compartir el enlace.
+  function shareImage(value) {
+    return imageURL(value).replace(/^(https:\/\/zahuhmvmqvxaunqebqaa\.supabase\.co\/storage\/v1\/object\/public\/article-images\/redaccion\/[0-9a-f-]{36}|https:\/\/camsports\.github\.io\/assets\/notas\/[a-z0-9-]+)\/nota\.jpg$/, '$1/compartir.jpg');
+  }
   function articleURL(id) {
     const u = new URL(ORIGIN);
     u.searchParams.set('article', String(id));
@@ -40,7 +45,7 @@
       title: title + ' | CAM SPORTS',
       description: text(article.summary || article.body, 200) || defaults.description,
       url: articleURL(article.id),
-      image: imageURL(article.image),
+      image: shareImage(article.image),
       type: 'article',
       author: text(article.author || 'CAM SPORTS', 100),
       published
@@ -49,7 +54,7 @@
   function previewPath(id) {
     return UUID.test(String(id)) ? 'compartir/noticias/' + String(id).toLowerCase() + '/' : null;
   }
-  const api = {defaults, text, imageURL, articleURL, describe, previewPath};
+  const api = {defaults, text, imageURL, shareImage, articleURL, describe, previewPath};
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (!root.document) return;
   const document = root.document;

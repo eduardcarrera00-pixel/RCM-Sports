@@ -157,8 +157,15 @@ async function conectar(args: Json) {
 }
 
 // ── Preparar el paquete con Claude ────────────────────────────────────────
-// Qué objeto va con cada idea: sin esto el modelo dibuja calendarios con una cruz.
-const SCENE_GUIDE = "«escena» is the ball of the sport plus ONE symbol (only one, never several) for the main idea: winning or a favorite = a trophy, a laurel wreath, a crown or a podium; crisis or losing = a big downward zigzag arrow; relegation = descending steps; improving = an upward arrow; tough schedule = a calendar page (no crosses or plus signs); transfer = a suitcase; injury = a bandage; refereeing = a whistle; debate = two speech bubbles; rivalry = two crossed swords; record = a stopwatch. Say how they are placed, e.g. «a soccer ball rolling down descending steps», «an American football on top of a trophy»";
+// La portada (24 dic): la página dibuja una escena del mundo de CAM Sports con los nombres de
+// la nota. El título manda; esto ayuda cuando el título no dice claro de qué va.
+const SCENES_COVER: Record<string, string> = {
+  trono: "alguien domina o manda", campeon: "ganó un título", caida: "crisis, derrota o descenso", ascenso: "mejora, remonta o ilusiona",
+  balanza: "debate o comparación: quién merece más", duelo: "dos frente a frente", viaje: "fichaje, llegada o cambio de equipo", herida: "lesión",
+  juicio: "arbitraje, VAR o sanción", record: "una cifra o marca histórica", estadio: "el estadio, la afición o la ciudad", oraculo: "pregunta o pronóstico",
+  cuesta: "un reto o una racha difícil", despedida: "adiós o retiro", dinero: "contratos o dinero", calendario: "los partidos que vienen", anfora: "un perfil, o nada de lo anterior",
+};
+const COVER_GUIDE = `«portada» es el dibujo que acompaña al título. «escena» es UNA de estas palabras: ${Object.entries(SCENES_COVER).map(([k, v]) => `${k} (${v})`).join("; ")}. «heroe» es de quién habla el título (equipo, jugador o posición), en 1 o 2 palabras. «otros» son hasta 3 rivales o compañeros que la nota nombra, o vacío. Usa solo nombres que dijo el administrador`;
 const PACKAGE_TOOL = {
   name: "paquete",
   description: "Devuelve la publicación lista para revisar: nota de la web, frases del carrusel y textos de redes.",
@@ -196,7 +203,11 @@ const PACKAGE_TOOL = {
       },
       puntos: { type: "array", items: { type: "string" }, description: "Solo noticia/opinion: las ideas clave del texto del administrador para el carrusel, una por foto, en el orden de la nota (cuántas: lo dicen las reglas; nunca más de 6). Máx. 120 caracteres cada una." },
       pregunta: { type: "string", description: "Pregunta de cierre para la última foto, máx. 80 caracteres." },
-      escena: { type: "string", description: "En inglés, una frase: la idea de un icono plano y simbólico que resuma la publicación, hecho con objetos o figuras simples (p. ej. «an American football on a winners' podium with light rays», «a soccer ball rolling down descending steps», «a whistle and a referee card»). En fútbol escribe siempre «soccer ball», nunca «football»; en NFL y colegial, «American football». Una sola idea, 2 o 3 objetos como máximo (" + SCENE_GUIDE + "). Sin corazones, personas reconocibles, nombres, logos ni texto." },
+      portada: {
+        type: "object", description: "Solo noticia/opinion. " + COVER_GUIDE + ".",
+        properties: { escena: { type: "string", enum: Object.keys(SCENES_COVER) }, heroe: { type: "string" }, otros: { type: "array", items: { type: "string" } } },
+        required: ["escena", "heroe"],
+      },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
       instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 3–6 hashtags. Máx. 1200 caracteres." },
       tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 3–5 hashtags. Máx. 600 caracteres." },
@@ -506,12 +517,21 @@ function tidyTags(text: string, max: number): string {
   const keep = tags.filter((t) => t.toLowerCase() !== "#camsports").slice(0, max - 1);
   return `${body}\n\n${[...keep, "#CAMSports"].join(" ")}`.trim();
 }
+// El dibujo que propone el modelo: una escena de la lista y nombres cortos. Que los nombres
+// estén en la nota lo comprueba la página (cam-redaccion-portadas.js).
+function tidyCover(v: any): Json | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const escena = norm(v.escena).split(/[^a-z]+/)[0];
+  if (!SCENES_COVER[escena]) return null;
+  const name = (x: unknown) => str(x, 28).replace(/\n+/g, " ");
+  return { escena, heroe: name(v.heroe), otros: (Array.isArray(v.otros) ? v.otros : []).map(name).filter(Boolean).slice(0, 3) };
+}
 // Deja el paquete como lo espera la página, venga del modelo que venga.
 function tidyPackage(o: any, ranking: boolean): any {
   if (!o || typeof o !== "object" || Array.isArray(o)) return null;
   const out: Json = {};
   out.kind = ranking ? "power_rankings" : (o.kind === "noticia" || o.kind === "opinion" ? o.kind : "opinion");
-  for (const [k, max] of [["sport", 20], ["category", 40], ["edition", 40], ["kicker", 60], ["title", LONG], ["summary", LONG], ["pregunta", LONG], ["escena", 400]] as const) {
+  for (const [k, max] of [["sport", 20], ["category", 40], ["edition", 40], ["kicker", 60], ["title", LONG], ["summary", LONG], ["pregunta", LONG]] as const) {
     const v = str(o[k], max).replace(/\n+/g, " ");
     if (v) out[k] = v;
   }
@@ -543,6 +563,8 @@ function tidyPackage(o: any, ranking: boolean): any {
     if (!body.length) return null;
     out.body = body;
     out.puntos = tidyIdeas(Array.isArray(o.puntos) ? o.puntos : [], MAX_IDEAS);
+    const cover = tidyCover(o.portada);
+    if (cover) out.portada = cover;
   }
   return out;
 }
@@ -797,7 +819,7 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
         : `Equipos de la NFL (id = nombre): ${ctx.nfl_teams}\nRanking vigente (${ctx.nfl_edition}): ${ctx.nfl_ranking}`,
       "",
       "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
-      `{"kind":"power_rankings","sport":"${champions ? "champions" : "nfl"}","edition":"${champions ? "Jornada 6" : "Semana 14"}, o vacío","kicker":"Power Rankings ${champions ? "Champions" : "NFL"}","title":"titular","summary":"1 o 2 frases, máximo 220 caracteres","intro":"párrafo breve de entrada, o vacío","teams":[{"id":"id exacto","nombre":"nombre exacto de la lista","frase":"una frase para la foto, máximo 110 caracteres","texto":"párrafo de la nota sobre ese equipo, con lo que dijo el administrador"}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: one single idea for a flat symbolic icon, 2 or 3 simple objects at most (soccer: write «soccer ball», never «football»; NFL: «American football»), no hearts, people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+      `{"kind":"power_rankings","sport":"${champions ? "champions" : "nfl"}","edition":"${champions ? "Jornada 6" : "Semana 14"}, o vacío","kicker":"Power Rankings ${champions ? "Champions" : "NFL"}","title":"titular","summary":"1 o 2 frases, máximo 220 caracteres","intro":"párrafo breve de entrada, o vacío","teams":[{"id":"id exacto","nombre":"nombre exacto de la lista","frase":"una frase para la foto, máximo 110 caracteres","texto":"párrafo de la nota sobre ese equipo, con lo que dijo el administrador"}],"pregunta":"pregunta de cierre, máximo 80 caracteres","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
     );
   } else {
     lines.push(
@@ -806,10 +828,10 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
       ideasRule(String(ctx.texto ?? "")),
       "",
       "Responde SOLO con un objeto JSON válido (nada antes ni después, sin ```), con esta forma:",
-      `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":[${Array.from({ length: ideasFor(String(ctx.texto ?? "")) }, (_, i) => `"idea ${i + 1}"`).join(",")}],"pregunta":"pregunta de cierre, máximo 80 caracteres","escena":"in English, one short sentence: one single idea for a flat symbolic icon, 2 or 3 simple objects at most (soccer: write «soccer ball», never «football»; NFL: «American football»), no hearts, people, names, logos or text","x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
+      `{"kind":"opinion o noticia","sport":"nfl, futbol, colegial, ciclismo o tenis","category":"NFL, Fútbol, Fútbol Americano Colegial, Básquetbol, Tenis, Ciclismo o Picks","kicker":"antetítulo de 2 a 4 palabras","title":"titular de 5 a 110 caracteres","summary":"entradilla de 1 o 2 frases, máximo 220 caracteres","body":[{"tipo":"parrafo","texto":"…"},{"tipo":"parrafo","texto":"…"}],"puntos":[${Array.from({ length: ideasFor(String(ctx.texto ?? "")) }, (_, i) => `"idea ${i + 1}"`).join(",")}],"pregunta":"pregunta de cierre, máximo 80 caracteres","portada":{"escena":"una palabra de la lista","heroe":"1 o 2 palabras","otros":["nombre"]},"x":"post para X: una o dos frases, sin enlace, máximo 200 caracteres","instagram":"pie de Instagram: gancho, 2 a 4 frases cortas, invitación a entrar a CAM Sports y hashtags","tiktok":"texto corto de TikTok con gancho y hashtags","falta":""}`,
     );
   }
-  lines.push(`Para el icono, ${SCENE_GUIDE}`);
+  if (!ranking) lines.push(`Para la portada: ${COVER_GUIDE}.`);
   lines.push("«falta» va vacío salvo que falte algo imprescindible. Dentro de los textos escribe los saltos de línea como \\n.");
   // 13 dic, prueba real: con el estilo arriba, Mistral lo seguía en la nota y a medias en
   // las redes (el cierre fijo salía en Instagram y no en TikTok). Al final pesa más.

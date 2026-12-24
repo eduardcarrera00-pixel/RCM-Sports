@@ -17,8 +17,9 @@ la función cam-redaccion se responde aquí. Cubre:
     aunque Claude la reescriba; por defecto se pide el modo «nota»;
   · (12 dic) Cloudflare gratis: con solo Cloudflare conectado se escribe con la función;
     Conexiones guarda Account ID + token;
-  · icono dorado (como los de Instagram): lo dibuja la página al llegar a la vista previa
-    (21 dic), «Otro icono» (la IA, al final), «Quitarlo», y publicar espera;
+  · (24 dic) la portada sale del título: la escena, los nombres y las cifras; cambia al
+    cambiar el título, «Otro dibujo», «Quitarlo» y los nombres a mano; X y los enlaces
+    llevan la foto con el logo y el título;
   · (12 dic, tarde) quiniela rápida (favoritos, «igual que», texto «Marco: igual que
     Eduard pero Bears»), redes solas sin canción y «Mejorar texto»;
   · (23 dic) la mesa de los Power Rankings: arrastrar, escribir por equipo, pegar o dictar
@@ -29,8 +30,7 @@ la función cam-redaccion se responde aquí. Cubre:
   · (13 dic) estilo de escritura: el de CAM Sports (quién lo cambió) y el propio; se
     guarda solo lo que cambió, vaciar lo quita, un error no cierra la ventana y, si no
     se pudo leer, no deja escribir encima;
-  · (21 dic) el deporte lo dice el texto, el icono es de su nota y de su deporte y, si la
-    IA no dibuja nada bueno, va uno de la casa;
+  · (21 dic) el deporte lo dice el texto, y el balón de la portada es el suyo;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -262,7 +262,7 @@ def test_news_with_photo_and_networks():
         assert sorted(p['networks']) == ['instagram', 'twitter'] and len(p['images']['instagram']) == 5 and 'tiktok' not in p['images']
         assert p['aviso'] == []
         assert p['body'].startswith('<p>La franquicia aseguró') and p['summary'].startswith('La franquicia aseguró')
-        assert len(page.evaluate('window.__fake.uploads')) == 6
+        assert len(page.evaluate('window.__fake.uploads')) == 7
         assert not page.errors, page.errors
 
 
@@ -349,13 +349,12 @@ def test_connections_dialog():
         page.wait_for_selector('text=Conectado ✓')
         assert page.calls[-1] == {'accion': 'conectar', 'servicio': 'cloudflare', 'cuenta': '0123456789abcdef0123456789abcdef', 'clave': 'cf-token-' + 'x' * 30}
         page.wait_for_selector('text=Escritura: conectada (gratis)')
-        assert page.is_visible('text=Ilustraciones: conectadas (gratis)')
         assert page.is_visible('text=La Redacción escribe la nota')
         assert not page.errors, page.errors
 
 
 def test_free_writer_only():
-    with page_for(setup(cloudflare=True), function=art_function()) as page:
+    with page_for(setup(cloudflare=True), function=claude_function) as page:
         page.wait_for_selector('#rdText')
         page.fill('#rdText', 'mahomes está solo, la línea es el problema')
         page.click('text=Preparar publicación')
@@ -375,7 +374,7 @@ def test_free_writer_fallback():
         def fn(body, status=status, out=out):
             if body.get('accion') == 'preparar':
                 return status, out
-            return art_function()(body)
+            return claude_function(body)
         with page_for(setup(cloudflare=True), function=fn) as page:
             page.wait_for_selector('#rdText')
             page.fill('#rdText', 'Los Chiefs ya no son los de antes\nMahomes está solo y la línea no lo protege.\n\nLa directiva no fichó receptores.\n\nCon Mahomes nunca hay que darlos por muertos.')
@@ -424,75 +423,54 @@ def test_literal_mode_keeps_words():
         assert not page.errors, page.errors
 
 
-ART = 'data:image/jpeg;base64,' + base64.b64encode((ROOT / 'assets/redaccion-base/icono-podio.jpg').read_bytes()).decode()
+def ready(page, fotos=5):
+    page.wait_for_function(f"document.querySelector('#rdCoverImg')?.src.startsWith('blob:') && document.querySelectorAll('#rdStrip img').length === {fotos}", timeout=20000)
 
 
-def art_function(fail_first=False):
-    state = {'n': 0}
-    def fn(body):
-        if body.get('accion') == 'ilustrar':
-            state['n'] += 1
-            if fail_first and state['n'] == 1:
-                return 429, {'ok': False, 'error': 'Se acabó el cupo gratis de hoy en Cloudflare.'}
-            return 200, {'ok': True, 'modelo': '@cf/black-forest-labs/flux-2-klein-4b', 'escena': body.get('escena') or 'podium',
-                         'estilo': 'icono', 'fondo': '#021B43', 'icono': ART, 'wide': ART, 'tall': ART}
-        return claude_function(body)
-    return fn
+def scene(page):
+    return page.evaluate('window.camRedaccion._artSource().escena')
 
 
-def ilustrar_calls(page):
-    return [c for c in page.calls if c.get('accion') == 'ilustrar']
-
-
-def test_illustration():
-    """El icono lo dibuja la página (21 dic); la IA es el último de «Otro icono»."""
-    state = "window.camRedaccion._state()"
-    with page_for(setup(claude=True, imagenes=True), function=art_function()) as page:
+def test_portada():
+    """24 dic: «que el título cree la imagen» y «que se note que son de nosotros»."""
+    with page_for(setup(claude=True), function=claude_function) as page:
         page.wait_for_selector('#rdText')
-        assert page.is_visible('text=Ilustraciones: conectadas')
         page.fill('#rdText', 'mahomes está solo, la línea es el problema')
         page.click('text=Preparar publicación')
-        page.wait_for_selector('#rdArtBar >> text=Icono de CAM Sports en la portada', timeout=15000)
-        assert ilustrar_calls(page) == []
-        assert page.evaluate(state + '.art.bg').replace(' ', '') == 'rgb(2,27,67)'
-        box = page.evaluate("""() => { const cv = window.camRedaccion._state().art.icon, d = cv.getContext('2d').getImageData(0, 0, 1024, 1024).data;
-          let l = 1024, r = 0, t = 1024, b = 0;
-          for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) if (d[(y * 1024 + x) * 4] > 130) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
-          return [l, r, t, b]; }""")
-        assert abs(max(box[1] - box[0], box[3] - box[2]) - 1024 * .78) < 8, box  # 78 % del cuadro
-        assert abs(box[0] + box[1] - 1023) < 8 and abs(box[2] + box[3] - 1023) < 8, box  # centrado
-        page.wait_for_function("document.querySelector('#rdCoverImg').src.startsWith('blob:') && document.querySelectorAll('#rdStrip img').length === 5")
-        page.wait_for_timeout(1200)
-        no_overflow(page, 'icono 390')
-        shot(page, 'redaccion-icono-390')
-        # «Otro icono» pasa por los de esa idea sin repetir, luego la IA y vuelta a empezar.
-        names = [page.evaluate(state + '.art.name')]
-        for _ in range(4):
-            page.click('#rdArtBar >> text=Otro icono')
-            page.wait_for_function(f"{state}.artTurn === {len(names) + 1} && {state}.artStatus === 'ready'")
-            names.append(page.evaluate(state + '.art.name'))
-        assert 'ia' in names, names
-        k = names.index('ia')
-        assert len(set(names[:k])) == k and names[k + 1] == names[0] and len(ilustrar_calls(page)) == 1, names
-        page.click('#rdArtBar >> text=Quitarlo')
-        page.wait_for_selector('#rdArtBar >> text=Ponerlo')
-        page.click('#rdArtBar >> text=Ponerlo')
+        ready(page)
+        page.wait_for_selector('#rdArtBar >> text=hecho con el título')
+        first = scene(page)
+        assert first['heroe'] == 'Mahomes' and first['deporte'] == 'nfl', first
+        no_overflow(page, 'portada 390')
+        shot(page, 'redaccion-portada-390')
+        # Cambiar el título cambia el dibujo, los nombres y la cifra.
+        src = page.get_attribute('#rdCoverImg', 'src')
+        page.fill('#rdTitle', 'Los Jets siguen sin ganar: 0-14 y contando')
+        page.wait_for_function("s => document.querySelector('#rdCoverImg').src !== s", arg=src)
+        d = scene(page)
+        assert (d['escena'], d['heroe'], d['cifra']) == ('cuesta', 'Jets', '0-14'), d
+        # Los nombres a mano mandan; el hueco enseña lo que salió solo.
+        page.click('#rdArtEdits summary')
+        assert page.get_attribute('#rdArt-heroe', 'placeholder') == 'Jets'
+        page.fill('#rdArt-heroe', 'Nueva York'); page.fill('#rdArt-otros', 'Bills, Dolphins')
+        d = scene(page)
+        assert d['heroe'] == 'Nueva York' and d['otros'] == ['Bills', 'Dolphins'] and d['escena'] == 'cuesta', d
+        page.fill('#rdArt-heroe', ''); page.fill('#rdArt-otros', '')
+        # «Otro dibujo» pasa por los que van con el título, sin repetir, y vuelve al primero.
+        seen, total = [scene(page)['escena']], len(scene(page)['escenas'])
+        for _ in range(total):
+            page.click('#rdArtBar >> text=Otro dibujo'); seen.append(scene(page)['escena'])
+        assert total >= 3 and len(set(seen[:-1])) == total and seen[-1] == seen[0], seen
+        page.click('#rdArtBar >> text=Quitarlo'); page.wait_for_selector('#rdArtBar >> text=Poner el dibujo')
+        assert page.evaluate('window.camRedaccion._artSource()') == {}
+        page.click('#rdArtBar >> text=Poner el dibujo'); page.wait_for_selector('#rdArtBar >> text=Quitarlo')
         page.click('.rd-bar >> text=Publicar')
         page.wait_for_selector('.rd-done', timeout=20000)
-        assert len(page.evaluate('window.__fake.uploads')) == 11
-        assert not page.errors, page.errors
-    # Sin Cloudflare también hay icono; el ranking no usa.
-    with page_for(setup()) as page:
-        page.wait_for_selector('#rdText')
-        page.click('.rd-chip >> text=Opinión')
-        page.fill('#rdText', UNITED); page.click('text=Preparar publicación')
-        page.wait_for_selector('#rdArtBar >> text=Icono de CAM Sports en la portada', timeout=15000)
-        assert page.evaluate(state + '.art.name') == 'baja' and page.evaluate(state + '.artSport') == 'futbol'
-        page.click('.rd-bar >> text=Volver'); page.wait_for_selector('#rdText')
-        page.fill('#rdText', PR_TEXT); page.click('.rd-chip >> text=Power Rankings NFL')
-        page.wait_for_selector('.rd-pr-note >> text=Listo'); page.click('text=Ver cómo queda')
-        page.click('#rdFoldWeb summary')
-        page.wait_for_selector('#rdArtBar >> text=no usa icono')
+        p = page.evaluate('window.__fake.published')
+        # La web lleva la escena sola; X (y el enlace), la foto con el logo y el título.
+        assert p['cover_url'].endswith('/nota.jpg') and [u.rsplit('/', 1)[1] for u in p['images']['twitter']] == ['compartir.jpg'], p['images']['twitter']
+        assert p['cover_url'].rsplit('/', 1)[0] == p['images']['twitter'][0].rsplit('/', 1)[0]
+        assert len(page.evaluate('window.__fake.uploads')) == 12
         assert not page.errors, page.errors
 
 
@@ -501,63 +479,67 @@ UNITED = ('El inicio de la era de Pochettino en el Manchester United ha sido agr
           'El equipo comete errores graves en defensa y no tiene gol. El descenso sí es una posibilidad real para el United.')
 
 
+TITULOS = [  # título, entradilla, escena, escudo
+    ('El monopolio del QB en el MVP: temporadas históricas recientes que merecieron más peso', '', 'trono', 'QB'),
+    ('El descenso sí es una posibilidad real para el United', 'Último con 11 puntos y 12 partidos en 45 días.', 'caida', 'United'),
+    ('Cruz Azul, merecido bicampeón del fútbol mexicano', '', 'campeon', 'Cruz Azul'),
+    ('Soldier Field, enero y una ciudad encendida: por qué para Chicago significa más el #1 de la NFC', 'Los Chicago Bears quieren cerrar en casa.', 'estadio', 'Chicago'),
+    ('Lamine Yamal se lesiona y el Barça tiembla', '', 'herida', 'Lamine'),
+    ('¿Llegará el Arsenal a la final de la Champions?', 'El PSG espera.', 'oraculo', 'Arsenal'),
+    ('Rashford llega al Barcelona para quedarse', '', 'viaje', 'Rashford'),
+    ('Josh Allen vs. Lamar Jackson: quién es mejor en enero', '', 'duelo', 'Allen'),
+    ('Modric dice adiós', '', 'despedida', 'Modric'),
+    ('Saquon Barkley y las 2,005 yardas que nadie vio venir', '', 'record', 'Barkley'),
+    ('El VAR volvió a decidir el Clásico', '', 'juicio', ''),
+    ('12 partidos en 45 días: el calendario que puede hundir al City', '', 'calendario', 'City'),
+    ('Por qué el Balón de Oro debería ser de Pedri', 'Raphinha y Lamine tienen argumentos.', 'balanza', 'Pedri'),
+    ('Liverpool se salva del descenso en el último minuto', '', 'ascenso', 'Liverpool'),
+    ('El Inter no está en crisis', '', 'anfora', 'Inter'),
+    ('Tres cosas que aprendimos de la semana 15', 'Rams, Bills y Packers mandaron un mensaje.', 'anfora', 'semana 15'),
+    ('Pogacar gana otra vez el Tour de Francia', '', 'campeon', 'Pogacar'),
+    ('Una nota cualquiera', '', 'anfora', '')]
+
+
 def test_art_sport():
     """21 dic: una nota del Manchester United salió con un balón de americano. El deporte lo
-    decide el texto si no deja dudas; el icono es de su nota, de su deporte y de su idea."""
-    state = "window.camRedaccion._state()"
-    said, bad = {'sport': 'nfl', 'title': 'El descenso sí es una posibilidad real para el United'}, {'icon': None, 'fail': False}
+    decide el texto si no deja dudas. 24 dic: la escena y los nombres, el título."""
+    said = {'sport': 'nfl', 'title': 'El descenso sí es una posibilidad real para el United'}
     def fn(body):
         if body.get('accion') == 'preparar':
-            return 200, {'ok': True, 'modelo': 'x', 'paquete': {'kind': 'opinion', 'summary': 'Resumen.', 'escena': 'a football with an upward arrow',
+            return 200, {'ok': True, 'modelo': 'x', 'paquete': {'kind': 'opinion', 'summary': 'Resumen.', 'portada': {'escena': 'campeon', 'heroe': 'Arsenal', 'otros': []},
                 'body': [{'tipo': 'parrafo', 'texto': 'Uno de los párrafos de la nota.'}], 'puntos': ['Primera idea de la nota.', 'Segunda idea de la nota.'], **said}}
-        if body.get('accion') == 'ilustrar' and bad['fail']:
-            return 429, {'ok': False, 'error': 'Se acabó el cupo gratis de hoy en Cloudflare.'}
-        if body.get('accion') == 'ilustrar' and bad['icon']:
-            return 200, {'ok': True, 'icono': bad['icon'], 'escena': 'x'}
-        return art_function()(body)
-    with page_for(setup(claude=True, imagenes=True), function=fn) as page:
+        return claude_function(body)
+    with page_for(setup(claude=True), function=fn) as page:
         page.wait_for_selector('#rdText')
-        now = lambda: page.evaluate(f"[{state}.artSport, {state}.art.name]")
         def prepare(text):
-            page.fill('#rdText', text); page.click('text=Preparar publicación'); page.wait_for_selector('#rdArtBar >> text=Otro icono', timeout=15000)
-        def other():
-            turn = page.evaluate(state + '.artTurn')
-            page.click('#rdArtBar >> text=Otro icono'); page.wait_for_function(f"{state}.artTurn === {turn + 1} && {state}.artStatus === 'ready'")
-        # El modelo dice NFL y «flecha hacia arriba»; el texto es del descenso del United.
+            page.fill('#rdText', text); page.click('text=Preparar publicación'); page.wait_for_selector('#rdArtBar >> text=Otro dibujo', timeout=15000)
+        now = lambda: [scene(page)[k] for k in ('deporte', 'escena', 'heroe')]
+        # El modelo dice NFL, un título y otro equipo; el texto es del descenso del United.
         prepare(UNITED)
-        assert page.evaluate(state + '.pkg.sport') == 'futbol' and now() == ['futbol', 'baja'], now()
-        # Volver y preparar otra nota: su propio icono, no el anterior.
+        assert page.evaluate('window.camRedaccion._state().pkg.sport') == 'futbol' and now() == ['futbol', 'caida', 'United'], now()
+        page.click('#rdArtBar >> text=Otro dibujo')
+        assert now()[1] != 'caida'
+        # Volver y preparar otra nota: su propio dibujo, desde el primero.
         page.click('.rd-bar >> text=Volver'); page.wait_for_selector('#rdText')
         said.update(sport='futbol', title='Los Bears, campeones otra vez')
         prepare(BEARS)
-        assert page.evaluate(state + '.pkg.sport') == 'nfl' and now() == ['nfl', 'trofeo'], now()
+        assert page.evaluate('window.camRedaccion._state().pkg.sport') == 'nfl' and now() == ['nfl', 'campeon', 'Bears'], now()
         # El admin cambia el deporte: el mismo dibujo con otro balón.
         page.select_option('.rd-field:has(label:text-is("Deporte")) select', 'futbol')
-        page.wait_for_function(f"{state}.artSport === 'futbol' && {state}.artStatus === 'ready'")
-        assert now() == ['futbol', 'trofeo'] and ilustrar_calls(page) == [], now()
-        # La IA dibuja letras y líneas finas (pasó de verdad): se descarta y va uno de CAM Sports.
-        bad['icon'] = 'data:image/png;base64,' + page.evaluate("""(() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
-          x.fillStyle = '#021B43'; x.fillRect(0, 0, 1024, 1024); x.fillStyle = x.strokeStyle = '#FABC55'; x.font = '700 96px Arial'; x.fillText('AMERICAN FOOBAL', 80, 260); x.lineWidth = 5;
-          for (let i = 0; i <= 10; i++) { x.beginPath(); x.moveTo(200 + i * 60, 330); x.lineTo(200 + i * 60, 850); x.stroke(); } x.strokeRect(200, 330, 600, 520); x.beginPath(); x.ellipse(500, 800, 80, 50, 0, 0, 7); x.fill();
-          return c.toDataURL().split(',')[1]; })()""")
-        for _ in range(4): other()
-        assert len(ilustrar_calls(page)) == 1 and now() == ['futbol', 'trofeo'] and page.is_visible('#rdArtBar >> text=no dibujó nada que sirva'), now()
-        # Vuelta completa y sin cupo: se avisa y también va uno de CAM Sports.
-        bad['fail'] = True
-        for _ in range(5): other()
-        assert len(ilustrar_calls(page)) == 2 and now() == ['futbol', 'trofeo'] and page.is_visible('#rdArtBar >> text=Se acabó el cupo gratis'), now()
+        assert now() == ['futbol', 'campeon', 'Bears'], now()
         page.click('.rd-bar >> text=Publicar'); page.wait_for_selector('.rd-done', timeout=20000)
         p = page.evaluate('window.__fake.published')
-        assert p['sport'] == 'futbol' and len(p['images']['twitter']) == 1 and p['cover_url'].endswith('/web.jpg'), p
-        # La idea, por el título y la entradilla antes que por la escena del modelo.
-        for title, scene, family in [('El descenso sí es una posibilidad real para el United', 'a soccer ball with an upward arrow', 'baja'),
-                                     ('El United, último en la Premier League', '', 'baja'), ('El United se salva del descenso', '', 'general'),
-                                     ('Mahomes no está en declive: está solo', 'an American football beside a downward arrow', 'general'),
-                                     ('Chicago, a un paso del Super Bowl', '', 'ganar'), ('Cruz Azul, merecido bicampeón', 'a soccer ball beside a calendar', 'ganar'),
-                                     ('La remontada de Chivas', '', 'sube'), ('Los Jets mejoran', 'an upward arrow', 'sube'), ('Burrow, fuera por lesión', '', 'lesion'),
-                                     ('Rashford se va', 'a soccer ball on a suitcase', 'fichaje'), ('El arbitraje arruinó la final', '', 'arbitro'), ('Una nota cualquiera', '', 'general')]:
-            got = page.evaluate("([t, e]) => window.CamRedaccionIconos.idea({kind: 'opinion', title: t, summary: '', escena: e}).familia", [title, scene])
-            assert got == family, (title, got)
+        assert p['sport'] == 'futbol' and len(p['images']['twitter']) == 1 and p['cover_url'].endswith('/nota.jpg'), p
+        teams = [{'id': i, 'name': n} for i, n in NFL + CLUBS]
+        read = lambda pkg: page.evaluate("([p, t]) => window.CamRedaccionPortadas.leer(p, t)", [pkg, teams])
+        for title, summary, want, hero in TITULOS:
+            got = read({'title': title, 'summary': summary})
+            assert (got['escena'], got['heroe']) == (want, hero), (title, got)
+        assert read({'title': 'Cruz Azul, merecido bicampeón'})['veces'] == 2
+        # Un equipo no es rival de sí mismo, y lo que propone el modelo tiene que estar en la nota.
+        assert read({'title': 'Chicago merece más respeto', 'summary': 'Los Chicago Bears ganaron otra vez.'})['otros'] == []
+        got = read({'title': 'Esto no lo vio nadie', 'summary': 'La noche de Toluca.', 'portada': {'escena': 'trono', 'heroe': 'Tigres', 'otros': ['Pumas']}})
+        assert (got['escena'], got['heroe'], got['otros']) == ('trono', 'Toluca', []), got
         # El lector de deportes, con textos de los de verdad.
         for text, sport in [('Cruz Azul ha sido el equipo más constante de los últimos años en la Liga MX', 'futbol'),
                             ('Al equipo de la NFL que mejor le puede caer el primer sembrado es a los Chicago Bears', 'nfl'),
@@ -566,10 +548,18 @@ def test_art_sport():
                             ('Los Lakers de Doncic mandan en la NBA', 'basquet'), ('Como equipo, nadie los gana', '')]:
             got = page.evaluate('t => window.camRedaccion._readSport(t)', text)
             assert got['sport'] == sport and got['sure'] == bool(sport), (text, got)
-        # Todos los dibujos con todos los balones: dos colores y bien centrados.
-        icons = page.evaluate("""async () => { const I = window.CamRedaccionIconos, out = []; for (const n of I.nombres) for (const d of I.deportes) {
-          const a = window.camRedaccion._normalizeIcon(await I.dibujar(n, d)); out.push([n + '-' + d, Boolean(a && a.good), a ? Math.round(a.thick * 100) : 0]); } return out; }""")
-        assert len(icons) == 18 * 6 and all(ok for _, ok, _ in icons), [i for i in icons if not i[1]]
+        # Todas las escenas con todos los balones, sin nada, con nombres largos y en los tres tamaños:
+        # no fallan, usan solo los tres colores planos (y su borde) y no se salen de la foto.
+        bad = page.evaluate("""async () => { const P = window.CamRedaccionPortadas, F = window.CamRedaccionSlides.FORMATS, out = [];
+          await window.CamRedaccionSlides.prepare({});
+          const datos = [{heroe: '', otros: [], cifra: '', palabra: '', premio: '', veces: 0}, {heroe: 'Borussia Mönchengladbach', otros: ['Wolverhampton Wanderers', 'Real Sociedad', 'Real Betis'], cifra: '1,234 puntos', palabra: 'hundimiento', premio: 'Premier League', veces: 5}];
+          for (const deporte of ['futbol', 'nfl', 'tenis', 'basquet', 'ciclismo', 'general']) { await P.cargar(deporte);
+            for (const escena of P.escenas) for (const d of datos) { const art = {escena: {...d, escena, deporte}}, pkg = {kind: 'opinion', title: 'Un título de prueba para la portada', author: 'Eduard Carrera'};
+              const cv = P.portada(F.post, pkg, art, 1, 5), c = cv.getContext('2d');
+              if (deporte === 'futbol') { P.portada(F.tiktok, pkg, art, 1, 5); P.nota(pkg, art); P.compartir(pkg, art); }
+              for (const x of [6, 1073]) { const px = c.getImageData(x, 0, 1, 1350).data; for (let i = 0; i < px.length; i += 4) if (px[i] !== 2 || px[i + 1] !== 27 || px[i + 2] !== 67) { out.push([escena, deporte, d.heroe, x, i / 4]); break; } } } }
+          return out; }""")
+        assert bad == [], bad[:8]
         assert not page.errors, page.errors
 
 
@@ -1434,7 +1424,7 @@ def test_six_ideas():
                            'Para Eduard, los Bears ya son candidatos al Super Bowl.'],
                 'pregunta': '¿Podrán los Bears sostener el ritmo?', 'x': 'Los Bears llegan con todo en sus manos.',
                 'instagram': 'Los Bears llegan con todo.\n\n#CAMSports #NFL', 'tiktok': 'Los Bears llegan con todo #CAMSports'}}
-        return art_function()(body)
+        return claude_function(body)
     with page_for(setup(cloudflare=True), function=fn) as page:
         page.wait_for_selector('#rdText')
         page.fill('#rdText', BEARS)
@@ -1464,7 +1454,7 @@ def test_six_ideas():
                 'kind': 'opinion', 'sport': 'nfl', 'title': 'Chicago, líder de la NFC', 'summary': 'Los Bears tienen todo en sus manos.',
                 'body': [{'tipo': 'parrafo', 'texto': t} for t in real_body], 'puntos': real_ideas,
                 'pregunta': '¿Podrán los Bears sostener el ritmo ante San Francisco?'}}
-        return art_function()(body)
+        return claude_function(body)
     with page_for(setup(cloudflare=True), function=real) as page:
         page.wait_for_selector('#rdText')
         page.fill('#rdText', BEARS)
@@ -1539,7 +1529,7 @@ def test_sin_limite():
     calls = []
     def fn(body):
         calls.append(body.get('accion'))
-        return art_function()(body)
+        return claude_function(body)
     with page_for(setup(cloudflare=True), function=fn) as page:
         page.wait_for_selector('#rdText')
         page.click('.rd-chip >> text=Opinión')
@@ -1658,7 +1648,7 @@ def test_partido():
         assert len(p['images']['instagram']) == 8 and len(p['images']['tiktok']) == 8 and len(p['images']['twitter']) == 2, p['images']
         assert 'Raphina' in p['body'] and 'Gerard Martín' in p['body'] and 'no le entra nada' in p['body']
         # La web abre con la cancha y las notas; X, con el resultado y después la pizarra (22 dic).
-        assert p['cover_url'].endswith('/web.jpg') and [u.rsplit('/', 1)[1] for u in p['images']['twitter']] == ['x-1.jpg', 'x-2.jpg'], p['images']['twitter']
+        assert p['cover_url'].endswith('/nota.jpg') and [u.rsplit('/', 1)[1] for u in p['images']['twitter']] == ['compartir.jpg', 'x-2.jpg'], p['images']['twitter']
         assert p['texts']['twitter'].endswith('{enlace}') and len(page.evaluate('window.__fake.uploads')) == 19
         assert not page.errors, page.errors
 
