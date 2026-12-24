@@ -433,3 +433,14 @@ colores de equipos (regla del 3 dic). Las de noticia y opinión las dibuja
 
 ## Pruebas
 `python3 -B tests/redaccion.py [--shots DIR]` (Chromium, Supabase falso, sin red).
+
+## La quiniela de los jueves (24 dic)
+Sale sola los jueves a las 18:00 de Toronto y la del grupo a las 18:05 (X, Instagram y TikTok).
+`.github/workflows/cam-quiniela-jueves.yml` corre `scripts/quiniela-jueves.py`: dibuja con
+`cam-standings-share.js` y deja las fotos en la cola por la función Edge `cam-quiniela-jueves`,
+que solo acepta el pase OIDC de ese workflow en `main`. La base decide
+(`cam_redaccion.quiniela_jueves_datos()` → `estado`): espera si faltan elecciones, cambia las
+fotos si alguien cambia una, y no sale si un admin ya la publicó a mano o la deshizo.
+Si cambias los textos de `quinielaTexts` o `groupTexts`, cámbialos también en el script:
+`python3 -B tests/quiniela-jueves.py` lo comprueba. Para ver las fotos sin programar nada:
+el workflow a mano, con «solo_dibujar».
