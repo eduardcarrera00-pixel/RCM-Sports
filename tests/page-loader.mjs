@@ -11,7 +11,7 @@ const deferred = () => {
 };
 const classes = () => {
   const values = new Set();
-  return {add: value => values.add(value), remove: value => values.delete(value), contains: value => values.has(value)};
+  return {add: value => values.add(value), remove: (...list) => list.forEach(value => values.delete(value)), contains: value => values.has(value)};
 };
 
 function fixture() {
@@ -59,7 +59,7 @@ function fixture() {
   }
   return {context, root, main, alreadyInert, body, screen, fonts, image, visible, below,
     advance, observer: () => observer, boot: () => {docEvents.get('DOMContentLoaded')(); winEvents.get('load')();},
-    restore: () => winEvents.get('pageshow')({persisted:true})};
+    restore: () => winEvents.get('pageshow')?.({persisted:true})};
 }
 
 // DOM ready and window.load are insufficient while application data is pending.
@@ -88,7 +88,7 @@ await f.advance(250);
 assert.equal(f.screen.classList.contains('is-leaving'), false, 'The cached screen becomes hidden without being removed');
 f.context.camPageLoader.begin()();
 f.restore();
-assert.equal(f.root.classList.contains('cam-booting'), true, 'Back cache also uses the navigation screen');
+assert.equal(f.root.classList.contains('cam-booting'), false, 'Coming back to a cached page shows it as it was');
 await f.advance(850);
 assert.equal(f.root.classList.contains('cam-booting'), false);
 
@@ -164,5 +164,38 @@ assert.equal(offline.root.classList.contains('cam-booting'), false, 'A stalled o
 
 assert.ok(html.indexOf('id="cam-page-loader"') < html.indexOf('src="assets/cam-pick-share.js'), 'Entrance starts before blocking app downloads');
 assert.match(html, /@media\(prefers-reduced-motion:reduce\)/);
-assert.match(html, /cam-loading-logo[\s\S]*?src="assets\/cam-sports-logo-completo.webp\?v=20261024-lossless-1"/);
+assert.match(html, /cam-loading-logo[\s\S]*?src="assets\/cam-sports-logo-carga.webp\?v=20261224-1"/);
 console.log('PASS: 750 ms on initial and cached views, repeated navigation, in-flight reuse, background refresh, overlapping image decodes, input locks, back cache and offline recovery.');
+
+// 24 dic 2026: entre secciones no hay pantalla. Lo ya abierto sale en el acto; lo nuevo espera 300 ms como mucho.
+const nav = fixture(), has = name => nav.root.classList.contains(name);
+nav.boot(); nav.fonts.resolve(); nav.image.resolve();
+await nav.advance(1100);
+assert.equal(has('cam-booting'), false);
+nav.context.camPageLoader.enter('NFL', 'Todos');
+assert.ok(has('cam-switching') && !has('cam-booting'), 'A section change never opens the full screen');
+assert.equal(nav.main.inert, false, 'Header and dock stay usable');
+await nav.advance(70);
+assert.ok(!has('cam-switching') && has('cam-entering'), 'With nothing pending the section fades in at once');
+await nav.advance(250);
+assert.equal(has('cam-entering'), false);
+const slow = nav.context.camPageLoader.begin();
+nav.context.camPageLoader.enter('Fútbol', 'NFL');
+await nav.advance(200);
+assert.ok(has('cam-switching'), 'A first visit waits briefly for its data');
+await nav.advance(150);
+assert.equal(has('cam-switching'), false, 'Slow data never holds the section for more than 300 ms');
+await nav.advance(250);
+nav.context.camPageLoader.enter('Todos', 'Fútbol');
+await nav.advance(40);
+assert.equal(has('cam-switching'), false, 'A visited section does not wait, even with a refresh in flight');
+nav.context.camPageLoader.enter('Picks', 'Todos');
+nav.context.camPageLoader.enter('Takes', 'Picks');
+await nav.advance(400);
+assert.equal(has('cam-switching'), false, 'Quick taps in a row end on the last section');
+slow();
+// Un enlace directo (?s=nfl) sigue dentro de la entrada con el logo.
+const direct = fixture();
+direct.context.camPageLoader.enter('NFL', 'Todos');
+assert.ok(direct.root.classList.contains('cam-booting') && !direct.root.classList.contains('cam-switching'));
+console.log('page-loader: OK');

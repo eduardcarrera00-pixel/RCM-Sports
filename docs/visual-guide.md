@@ -688,7 +688,8 @@ estilos en `assets/cam-nfl-semana.css` (sección 3). Prueba: `tests/marcador-men
 
 ### Entrada con marca · 10 nov 2026
 
-La entrada y los cambios entre Inicio, NFL, Fútbol, Picks y Actualidad muestran el
+(Desde el 24 dic 2026, solo al abrir o recargar la web: ver «Cambiar de sección sin
+pantalla de carga».) La entrada muestra el
 logo oficial sobre azul con una barra bronce en CSS. La pantalla se mantiene al
 menos 750 ms desde su primer fotograma visible y espera los datos de la sección,
 los módulos públicos,
@@ -699,8 +700,7 @@ una salida a los 15 segundos evita bloqueos ante conexiones interrumpidas.
 La semana, Takes y Noticias cambian directamente dentro de NFL y Fútbol. Picks,
 Chefs e Historial también; los filtros de Actualidad (Todas, NFL, Fútbol, Colegial…)
 no abren el cargador. Sus datos se preparan al entrar a la sección. Los detalles,
-perfiles y competiciones tampoco repiten la pantalla. Atrás/Adelante la muestran
-solo al cambiar de sección principal. Las actualizaciones en segundo plano no la
+perfiles y competiciones tampoco repiten la pantalla, ni Atrás/Adelante. Las actualizaciones en segundo plano no la
 abren, y una petición existente se espera sin duplicarla.
 Se conserva el foco y los bloqueos anteriores, y se respeta movimiento reducido.
 Verificación: `npm run test:loading`, `test:desktop` y revisión de navegación.
@@ -1337,7 +1337,7 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 
 - Sin «El Oráculo · Takes». Título: «¿Qué crees que solo tú crees?»; debajo: «Crea tu Take. Una vez publicado, quedará para la historia.» (luego «Publicar mi Take» y las fichas Todo · NFL · Fútbol · Otros).
 - Sobre el mazo solo los puntos, centrados; «Te faltan N por decidir» queda solo para lectores de pantalla.
-- Al tocar Takes sale la pantalla de carga de CAM SPORTS, como en Inicio, NFL, Fútbol y Picks (`cam-mobile-sections.js`), y espera a que lleguen los Takes (`camPageLoader.begin` en `cam-takes-oraculo.js`).
+- Al abrir la web directamente en Takes, la pantalla de carga de CAM SPORTS espera a que lleguen los Takes (`camPageLoader.begin` en `cam-takes-oraculo.js`). Al llegar desde otra sección no sale (24 dic 2026).
 
 ## Takes · la parte de abajo, más tranquila · 21 dic 2026
 
@@ -1359,3 +1359,12 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 - **La conversación**: una lista, de lo nuevo a lo antiguo. «Recientes / Más apoyados» aparece desde diez comentarios. No hay bloque de «Más cuestionados».
 - El lector usa los colores planos de Inicio (`--cam-marble-*` en `ae-chronicle-marble.css`). En el teléfono no salen la ficha de sección y tiempo de lectura ni «Copiar enlace» (lo trae Compartir); en ordenador siguen.
 - Pruebas: `python3 -B tests/nota-cierre.py`, `sigue-leyendo.py`, `chronicle-reader.py`.
+
+## Cambiar de sección sin pantalla de carga · 24 dic 2026
+
+- La pantalla con el logo sale solo al abrir o recargar la web. Entre Inicio, NFL, Fútbol, Picks, Takes y Actualidad no se tapa nada: la cabecera, la barra de abajo y las pestañas se quedan quietas y se pueden usar.
+- `camPageLoader.enter(sección, anterior)` (`index.html`), llamado desde `cam-mobile-sections.js`: una sección ya abierta en la visita sale al momento; la primera vez espera sus datos 300 ms como mucho. El contenido entra con un fundido de 180 ms, sin desplazarse; sin fundido con movimiento reducido.
+- Volver a la web desde otra página (atrás del navegador) la enseña tal como estaba, sin pantalla.
+- En el teléfono, NFL y Fútbol › Hoy guardan el sitio de «¿Quién gana?» con el boleto vacío (`camDueloBoleto.wait(n)`: cinta, dos discos y los botones), del mismo alto que el de verdad, para que lo de abajo no salte.
+- Una sección nueva que tarde en cargar enseña su propio hueco; no se vuelve a usar la pantalla completa para esperar datos.
+- Pruebas: `node tests/page-loader.mjs` y `python3 -B tests/cambio-seccion.py`.

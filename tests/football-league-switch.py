@@ -50,12 +50,12 @@ WATCH = """() => {
 SWITCH = """async league => {
   const root=document.querySelector('#camFootballSemana');
   const hoy=document.body.dataset.camTab==='hoy';
-  const duel=hoy?'.cam-dl-sides':'.cam-tp-side';
+  const duel=hoy?'.cam-dl:not(.is-wait) .cam-dl-sides':'.cam-tp-side';
   const errors=[];
   root.querySelector('[data-competition="'+league+'"]').click();
   for(let i=0; i<5; i++){
     await new Promise(requestAnimationFrame);
-    if(!root.querySelector(duel)?.getClientRects().length || root.querySelector('.cam-ns-loading'))errors.push('sin partido');
+    if(!root.querySelector(duel)?.getClientRects().length || root.querySelector('.cam-ns-loading,.is-wait'))errors.push('sin partido');
     if(!hoy && document.querySelector('#camHoy').getClientRects().length)errors.push('Take en Quiniela');
     if(!root.querySelector('[aria-pressed="true"][data-competition="'+league+'"]'))errors.push('liga anterior');
     if(document.querySelector('#camFootballGames .cam-nfl-game:not([hidden])'))errors.push('partido duplicado');
@@ -67,11 +67,11 @@ with fp.full_page(DATA, width=390, height=844, touch=True) as page:
     page.evaluate(WATCH)
     page.tap('body > nav.cam-mobile-bottom-nav > button[data-category="Fútbol"]')
     page.wait_for_selector('#camHoy .cam-boleto:not([hidden]) .cam-boleto-card')
-    page.wait_for_selector('#camFootballSemana .cam-dl-sides')
+    page.wait_for_selector('#camFootballSemana .cam-dl:not(.is-wait) .cam-dl-sides')
     assert page.evaluate('window.__fake.reads') == 1
     for tab in ('hoy', 'semana'):
         page.tap(f'#camSectionTabs [data-tab="{tab}"]')
-        page.wait_for_selector('#camFootballSemana ' + ('.cam-dl-sides' if tab == 'hoy' else '.cam-tp-side'))
+        page.wait_for_selector('#camFootballSemana ' + ('.cam-dl:not(.is-wait) .cam-dl-sides' if tab == 'hoy' else '.cam-tp-side'))
         for i, league in enumerate(('laliga', 'champions', 'ligamx', 'premier')):
             errors = page.evaluate(SWITCH, league)
             assert not errors, (tab, league, errors)

@@ -98,5 +98,26 @@
     box.append(head, ticket);
     return box;
   }
-  window.camDueloBoleto = Object.freeze({ on, clock, moment, build });
+  /* Mientras llega el partido: el mismo boleto, vacío. Mide lo que medirá, así lo de abajo no salta. */
+  function wait(options = 2) {
+    const box = el('section', 'cam-dl is-wait', null, { role: 'status', 'aria-label': 'Cargando el partido' });
+    const head = el('div', 'cam-ag-head', null, { 'aria-hidden': 'true' });
+    head.append(el('span', 'cam-ag-heading', '¿Quién gana?'));
+    const ticket = el('article', 'cam-ag-ticket', null, { 'aria-hidden': 'true' });
+    const top = el('div', 'cam-ag-band'), body = el('div', 'cam-dl-body'), row = el('div', 'cam-dl-sides');
+    top.append(el('span', null, '\u00a0'));
+    for (let i = 0; i < 2; i++) {
+      const side = el('div', 'cam-dl-side');
+      side.append(el('span', 'cam-dl-blank is-crest'), el('span', 'cam-dl-sub', '\u00a0'));
+      row.append(side);
+    }
+    body.append(row);
+    const group = el('div', 'cam-dl-options is-' + options), stub = el('div', 'cam-dl-stub');
+    for (let i = 0; i < options; i++) group.append(el('span', 'cam-dl-blank is-pick'));
+    stub.append(group);
+    ticket.append(top, body, el('div', 'cam-ag-cut'), stub);
+    box.append(head, ticket);
+    return box;
+  }
+  window.camDueloBoleto = Object.freeze({ on, clock, moment, build, wait });
 })();

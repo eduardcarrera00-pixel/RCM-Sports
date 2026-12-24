@@ -105,6 +105,12 @@ html body #mainContent .cam-dl button.cam-dl-pick {
   background: var(--ag-band) !important; color: var(--ag-band-ink) !important; font: 700 15px/1.2 Inter, system-ui, sans-serif !important; letter-spacing: normal !important; text-align: center !important; text-transform: none !important;
   overflow-wrap: anywhere !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
+/* El boleto vacío mientras llega el partido (24 dic 2026): mide lo mismo que el de verdad. */
+html body #mainContent .cam-dl .cam-dl-blank { display: block !important; background: var(--ag-stair) !important; animation: cam-dl-wait 1.4s ease-in-out infinite !important; }
+html body #mainContent .cam-dl .cam-dl-blank.is-crest { width: 92px !important; height: 92px !important; border-radius: 50% !important; }
+html body #mainContent .cam-dl .cam-dl-blank.is-pick { height: 48px !important; border-radius: 14px !important; background: #e2d7c2 !important; }
+html body #mainContent .cam-dl.is-wait .cam-dl-side::before { content: none !important; }
+@media (prefers-reduced-motion: reduce) { html body #mainContent .cam-dl .cam-dl-blank { animation: none !important; } }
 html body #mainContent .cam-dl button.cam-dl-pick.is-other { background: #e2d7c2 !important; color: var(--ag-navy) !important; }
 html body #mainContent .cam-dl button.cam-dl-pick.is-selected { background: var(--ag-gold) !important; color: var(--ag-navy) !important; }
 html body #mainContent .cam-dl button.cam-dl-pick:disabled { cursor: progress !important; }
@@ -214,3 +220,4 @@ html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-open { font: 70
 html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-news-interactions { margin: -4px 0 -8px !important; }
 html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-news-interaction { --cam-news-action-muted: var(--ag-muted); --cam-news-action-accent: var(--ag-action); }
 }
+@keyframes cam-dl-wait { 50% { opacity: .5; } }

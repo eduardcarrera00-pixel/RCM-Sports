@@ -24,6 +24,9 @@
       @layer cam-display-clarity{
         html body > #camPageLoader{border-radius:0!important}
         html.cam-booting,html.cam-booting body{background:var(--cam-load-edge)!important}
+        /* Cambiar de sección (24 dic 2026): cabecera, barra y pestañas no se mueven; solo se funde el contenido. */
+        html.cam-switching body > #mainContent > :not(#camSectionTabs):not(#camDeskRail),html.cam-switching body > footer{opacity:0!important;pointer-events:none!important}
+        @media(prefers-reduced-motion:no-preference){html.cam-entering body > #mainContent > :not(#camSectionTabs):not(#camDeskRail),html.cam-entering body > footer{transition:opacity .18s ease-out!important}}
       }
       html.cam-booting{overflow:hidden!important}
       html.cam-booting body > :not(#camPageLoader):not(script):not(style){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
@@ -51,6 +54,11 @@
       let active = false, domReady = false, assetsReady = false;
       let cycle = 0, revision = 0, preparingFor = 0, shownAt = null;
       let settleTimer = 0, deadline = 0, leaveTimer = 0, lockObserver, returnFocus;
+      // 24 dic 2026: la pantalla completa es solo la entrada a la web. Entre secciones (enter) se
+      // enseña al momento lo que ya se abrió antes; la primera vez se espera como mucho HOLD_MS.
+      const HOLD_MS = 300, FADE_MS = 200;
+      const seen = new Set();
+      let turn = 0, turnTimer = 0;
 
       function restoreFocus() {
         const visible = node => node?.isConnected && !node.inert && node.getClientRects().length;
@@ -113,6 +121,9 @@
         clearTimeout(deadline);
         clearTimeout(leaveTimer);
         document.getElementById('camPageLoader')?.classList.remove('is-leaving');
+        turn++;
+        clearTimeout(turnTimer);
+        root.classList.remove('cam-switching', 'cam-entering');
         root.classList.add('cam-booting');
         lockPage();
         if (document.body && !lockObserver) {
@@ -123,6 +134,32 @@
         // A failed request must not strand this or future navigation.
         deadline = setTimeout(() => {pending.clear(); reveal();}, 15000);
         schedule();
+      }
+      function enter(section, from) {
+        if (from) seen.add(from);
+        const known = seen.has(section);
+        seen.add(section);
+        if (active) { revision++; schedule(); return; }   // enlace directo: la entrada espera también a esta sección
+        const ticket = ++turn, until = performance.now() + (known ? 0 : HOLD_MS);
+        clearTimeout(turnTimer);
+        root.classList.remove('cam-entering');
+        root.classList.add('cam-switching');
+        let quiet = 0;
+        const show = () => {
+          if (ticket !== turn || !root.classList.contains('cam-switching')) return;
+          clearTimeout(turnTimer);
+          root.classList.remove('cam-switching');
+          root.classList.add('cam-entering');
+          turnTimer = setTimeout(() => { if (ticket === turn) root.classList.remove('cam-entering'); }, FADE_MS);
+        };
+        const look = () => {
+          if (ticket !== turn) return;
+          quiet = pending.size ? 0 : quiet + 1;
+          if (quiet < 3 && performance.now() < until) requestAnimationFrame(look);
+          else show();
+        };
+        requestAnimationFrame(look);
+        turnTimer = setTimeout(show, HOLD_MS + 150);   // con la pestaña en segundo plano no hay fotogramas
       }
       function begin() {
         // Keep existing in-flight data attached when a route reuses its request.
@@ -168,7 +205,7 @@
           if (active && ticket === cycle) schedule(nextDelay);
         }
       }
-      window.camPageLoader = Object.freeze({start, begin});
+      window.camPageLoader = Object.freeze({start, enter, begin});
       document.addEventListener('DOMContentLoaded', () => {
         domReady = true;
         lockPage();
@@ -180,7 +217,6 @@
         schedule();
       }, {once:true});
       window.addEventListener('load', () => {assetsReady = true; schedule();}, {once:true});
-      window.addEventListener('pageshow', event => {if (event.persisted) start();});
       start();
     })();
     </script>
@@ -6871,7 +6907,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261224-reglas-dibujadas-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261224-sin-pantalla-3">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6906,7 +6942,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/ae-notifications.js?v=20261223-avisos-take-1"></script>
 <script src="assets/cam-analytics.js?v=20261223-panel-admin-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->
-<script src="assets/cam-mobile-sections.js?v=20261223-campeon-hoy-1"></script>
+<script src="assets/cam-mobile-sections.js?v=20261224-sin-pantalla-1"></script>
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->
 <script src="assets/cam-section-swipe.js?v=20261222-hoy-1"></script>
 <!-- Guías opcionales de Inicio, NFL y Fútbol, y tarjeta de primera visita para Actualidad. -->
@@ -6922,10 +6958,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- 13 nov: El marcador como menú vertical (El marcador · Clasificación · Mejores anotadores / Goleadores) en NFL y las 4 ligas. -->
 <script src="assets/cam-sport-tables.js?v=20261222-quiniela-takes-1"></script>
 <!-- 22 dic 2026: «¿Quién gana?» es un boleto en Hoy (cam-duelo-boleto.js) y un templo en Quiniela (cam-templo.js). -->
-<script src="assets/cam-duelo-boleto.js?v=20261222-hoy-unificado-1"></script>
+<script src="assets/cam-duelo-boleto.js?v=20261224-sin-pantalla-1"></script>
 <script src="assets/cam-templo.js?v=20261222-templo-1"></script>
-<script src="assets/cam-nfl-semana.js?v=20261223-sin-cuenta-1"></script>
-<script src="assets/cam-football-semana.js?v=20261223-sin-cuenta-1"></script>
+<script src="assets/cam-nfl-semana.js?v=20261224-sin-pantalla-1"></script>
+<script src="assets/cam-football-semana.js?v=20261224-sin-pantalla-1"></script>
 <!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings → Últimas noticias. -->
 <script src="assets/cam-sport-hoy.js?v=20261222-hoy-unificado-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->

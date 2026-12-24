@@ -463,7 +463,7 @@
       message(el('p',snap.error,'cam-ns-text'),button('Reintentar',()=>void api.refresh()));scores.replaceChildren();
     }else if(!snap?.loaded){
       paintPrompt(snap,null);
-      message(el('p','Cargando la semana…','cam-ns-loading'));scores.replaceChildren();
+      message(hoy?window.camDueloBoleto.wait(3):el('p','Cargando la semana…','cam-ns-loading'));scores.replaceChildren();
     }else{
       const liveKey=snap.competition+'|'+snap.season;
       if(ui.liveKey!==liveKey){ui.liveKey=liveKey;ui.liveOpen=false;}

@@ -494,7 +494,7 @@
     if (!snap || !snap.loaded) {
       paintPrompt(null, null, rankIds[0]);
       const loading = el('p', 'Cargando la semana…', 'cam-ns-loading');
-      fragment.append(ticketOn() ? loading : notice(null, loading));
+      fragment.append(ticketOn() ? window.camDueloBoleto.wait(2) : notice(null, loading));
       body.replaceChildren(fragment);
       scoreRoot?.replaceChildren();
       root.dataset.phase = 'cargando';

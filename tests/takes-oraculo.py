@@ -83,8 +83,9 @@ def phone(dark):
         print(f'[390 {tag}] barra:', s['dock'])
         check(s['dock'] == ['Todos', 'NFL', 'Fútbol', 'Picks', 'Takes'], f'barra del teléfono {tag}: {s["dock"]}')
         page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Takes"]')
-        check(page.evaluate("document.documentElement.classList.contains('cam-booting') && getComputedStyle(document.getElementById('camPageLoader')).display !== 'none'"), f'al tocar Takes sale la pantalla de carga de CAM SPORTS ({tag})')
-        page.wait_for_function("!document.documentElement.classList.contains('cam-booting')", timeout=8000)
+        # 24 dic 2026: la pantalla con el logo es solo la entrada a la web; entre secciones no tapa nada.
+        check(page.evaluate("!document.documentElement.classList.contains('cam-booting')"), f'al tocar Takes no sale la pantalla de carga ({tag})')
+        page.wait_for_function("!document.documentElement.classList.contains('cam-switching')", timeout=1500)
         page.wait_for_timeout(200)
         s = page.evaluate(STATE)
         check(s['cat'] == 'Takes' and 's=takes' in s['url'], f'Takes abre ?s=takes ({s["url"]})')

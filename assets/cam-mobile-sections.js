@@ -225,8 +225,8 @@
   const originalFilter = window.filterByCategory;
   window.filterByCategory = function camSectionAwareFilter() {
     const before = category();
-    // The section entrance prepares all its tabs. Internal navigation stays instant.
-    if (['Todos', 'NFL', 'Fútbol', 'Picks', 'Opiniones', 'Takes'].includes(arguments[0]) && arguments[0] !== before) window.camPageLoader?.start?.();
+    // Entre secciones no hay pantalla de carga: el contenido se funde (camPageLoader.enter, index.html).
+    if (['Todos', 'NFL', 'Fútbol', 'Picks', 'Opiniones', 'Takes'].includes(arguments[0]) && arguments[0] !== before) window.camPageLoader?.enter?.(arguments[0], before);
     const result = originalFilter.apply(this, arguments);
     const after = category();
     if (pendingTab && SECTIONS[after] && validTab(SECTIONS[after], pendingTab)) chosen.set(after, aliasOf(SECTIONS[after], pendingTab));
