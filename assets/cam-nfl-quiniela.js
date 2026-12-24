@@ -61,11 +61,7 @@
     if(tone)e.dataset.tone=tone;else delete e.dataset.tone;
   };
   let games=[],teams=new Map(),user=null,mine=new Map(),draft=new Map(),season=seasonGuess(),week=1,dayKey=null,featured=null,loading=false,loaded=false,saving=false,request=0;
-  /* «La semana» (4 nov 2026): el laurel (x2), las elecciones del editor y lo que
-     eligió la comunidad. Cada parte depende de la migración 20261104090000; si la
-     base de datos aún no la tiene, esa parte simplemente no aparece. */
-  const laurels=new Map();           // 'temporada|semana' → id del partido con el laurel
-  let laurelReady=false,laurelBusy=false;
+  // Elecciones del editor y reparto de la comunidad por jornada.
   const expert={key:null,ready:false,name:'',picks:new Map()};
   const split={key:null,ready:false,rows:new Map()};
   const weekKey=(s,w)=>s+'|'+w;
@@ -178,17 +174,12 @@
     }finally{loading=false;finishEntrance?.();}
   }
   async function loadMine(){
-    mine.clear();laurels.clear();laurelReady=false;
+    mine.clear();
     if(!user)return;
     const ids=games.filter(g=>g.season===season).map(g=>g.id);
     if(!ids.length)return;
     const rows=await run(client().from('cam_nfl_picks').select('game_id,team_id,awarded_points,settled_at').eq('user_id',user.id).in('game_id',ids).limit(500));
     for(const row of rows||[])mine.set(row.game_id,row);
-    // Sin la tabla del laurel (migración pendiente) la quiniela sigue igual que antes.
-    try{
-      const own=await client().from('cam_nfl_laurels').select('season,week,game_id').eq('user_id',user.id).eq('season',season).limit(40);
-      if(!own.error){laurelReady=true;for(const row of own.data||[])laurels.set(weekKey(row.season,row.week),row.game_id);}
-    }catch{}
   }
   // Actualizar solo los marcadores visibles, sin recargar sesión ni borrar borradores.
   let refreshingLive=false;
@@ -240,67 +231,27 @@
     }
     if(!jobs.length)return;
     await Promise.all(jobs);
-    if(loaded){paintGames();paintRules();}
+    if(loaded)paintGames();
     announce();
     }finally{finishEntrance?.();}
   }
-  function laurelOf(g){return laurels.get(weekKey(g.season,g.week))||null;}
-  function laurelLocked(g){
-    const id=laurelOf(g);if(!id||id===g.id)return false;
-    const other=games.find(x=>x.id===id);
-    return !!other&&!isOpen(other);
-  }
-  async function toggleLaurel(g){
-    if(laurelBusy||!user||!laurelReady)return;
-    const key=weekKey(g.season,g.week),here=laurelOf(g)===g.id;
-    laurelBusy=true;
-    try{
-      if(here){
-        await run(client().rpc('cam_nfl_clear_laurel',{p_season:g.season,p_week:g.week}));
-        laurels.delete(key);
-        st('camNflStatus','Quitaste el laurel. Puedes ponérselo a otro partido hasta que empiece.','ok');
-      }else{
-        await run(client().rpc('cam_nfl_set_laurel',{p_game_id:g.id}));
-        laurels.set(key,g.id);
-        st('camNflStatus','Laurel en '+nickname(g.away_id)+' @ '+nickname(g.home_id)+': si aciertas, ese partido vale el doble.','ok');
-      }
-      document.dispatchEvent(new CustomEvent('cam:nfl-picks-updated'));
-    }catch(error){st('camNflStatus',error.message,'error');}
-    finally{laurelBusy=false;paintGames();announce();}
-  }
-  // El botón del laurel, o su marca si el partido ya empezó. Va bajo cada fila elegida y bajo el templo.
-  function laurelNode(g){
-    if(!g||!user||!laurelReady)return null;
-    const here=laurelOf(g)===g.id;
-    if(isOpen(g)&&mine.has(g.id)&&!laurelLocked(g)){
-      const b=el('button',null,'cam-nfl-laurel'+(here?' is-on':''));
-      b.type='button';b.setAttribute('aria-pressed',String(here));b.disabled=laurelBusy;
-      b.append(el('span',here?'Laurel · x2':'Poner el laurel','cam-nfl-laurel-text'));
-      b.title=here?'Quitar el laurel de este partido':'Suma el doble si aciertas (4 puntos); si fallas, 0. Uno por jornada.';
-      b.addEventListener('click',()=>toggleLaurel(g));
-      return b;
-    }
-    return here?el('span','Laurel · x2','cam-nfl-chip cam-nfl-chip-laurel'):null;
-  }
   function extras(g){
-    const row=el('div',null,'cam-nfl-extras');
-    const laurel=laurelNode(g);if(laurel)row.append(laurel);
     const share=split.ready?split.rows.get(g.id):null;
-    if(share){
-      const total=Number(share.total)||0,away=Number(share.away_picks)||0;
-      const awayPct=total?Math.round(100*away/total):0,homePct=100-awayPct;
-      const bar=el('div',null,'cam-nfl-split');
-      bar.setAttribute('role','img');
-      bar.setAttribute('aria-label','La comunidad eligió '+nickname(g.away_id)+' '+awayPct+' %, '+nickname(g.home_id)+' '+homePct+' %, sobre '+total+' elecciones');
-      const track=el('span',null,'cam-nfl-split-track');
-      const fill=el('span',null,'cam-nfl-split-fill');fill.style.width=awayPct+'%';
-      track.append(fill);
-      bar.append(el('span','Comunidad','cam-nfl-split-label'),
-        el('span',nickname(g.away_id)+' '+awayPct+' %','cam-nfl-split-side'),track,
-        el('span',homePct+' % '+nickname(g.home_id),'cam-nfl-split-side'));
-      row.append(bar);
-    }
-    return row.childElementCount?row:null;
+    if(!share)return null;
+    const row=el('div',null,'cam-nfl-extras');
+    const total=Number(share.total)||0,away=Number(share.away_picks)||0;
+    const awayPct=total?Math.round(100*away/total):0,homePct=100-awayPct;
+    const bar=el('div',null,'cam-nfl-split');
+    bar.setAttribute('role','img');
+    bar.setAttribute('aria-label','La comunidad eligió '+nickname(g.away_id)+' '+awayPct+' %, '+nickname(g.home_id)+' '+homePct+' %, sobre '+total+' elecciones');
+    const track=el('span',null,'cam-nfl-split-track');
+    const fill=el('span',null,'cam-nfl-split-fill');fill.style.width=awayPct+'%';
+    track.append(fill);
+    bar.append(el('span','Comunidad','cam-nfl-split-label'),
+      el('span',nickname(g.away_id)+' '+awayPct+' %','cam-nfl-split-side'),track,
+      el('span',homePct+' % '+nickname(g.home_id),'cam-nfl-split-side'));
+    row.append(bar);
+    return row;
   }
   // «La semana» lee lo mismo que la quiniela: ni una consulta más.
   function announce(){
@@ -321,7 +272,7 @@
       }
       justSaved=g.id;clearTimeout(justSavedTimer);
       justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
-      st('camNflStatus','Pronóstico guardado: '+nickname(teamId)+'.','ok');
+      st('camNflStatus','Guardado','ok');
       document.dispatchEvent(new CustomEvent('cam:nfl-picks-updated'));
       return true;
     }catch(error){st('camNflStatus',error.message,'error');return false;}
@@ -430,7 +381,7 @@
     if(!g.odds_locked_at)return 'Pendiente de cuotas';
     if(!g.picks_open)return 'Cerrada';
     if(busy(g.id))return 'Guardando…';
-    return unsaved(g)?'Sin guardar':mine.has(g.id)?'Pronóstico guardado':'Abierto';
+    return unsaved(g)?'Sin guardar':mine.has(g.id)?'Guardado':'Abierto';
   }
   // Los partidos van por horas: la hora se dice una vez, encima de los suyos.
   const hour=g=>window.CamTemplo?.hour(g.kickoff)||'';
@@ -499,7 +450,6 @@
       box.dataset.state=gameState(g);
       box.dataset.gameId=g.id;
       if(justSaved===g.id&&box.dataset.state==='guardado')box.classList.add('is-just-saved');
-      if(laurelOf(g)===g.id)box.classList.add('has-laurel');
       const top=el('div',null,'cam-nfl-game-meta');
       // 12 nov 2026: la línea solo lleva el estado («Abierto»…); sin hora ni «Bonus +5».
       top.append(el('span',gameStatus(g),'cam-nfl-badge'));box.append(top);
@@ -560,13 +510,9 @@
     if(successes)document.dispatchEvent(new CustomEvent('cam:nfl-picks-updated'));
   }
   function paint(){
-    paintNav();paintGames();renderAdmin();paintRanking();paintRules();
+    paintNav();paintGames();renderAdmin();paintRanking();
     announce();
     void loadExtras();
-  }
-  // Las reglas del laurel y del editor solo se cuentan cuando existen.
-  function paintRules(){
-    const laurelRule=$('camNflLaurelRule');if(laurelRule)laurelRule.hidden=!laurelReady;
   }
   // 22 dic 2026: la clasificación y El Olimpo los pinta cam-quiniela-standings.js.
   function paintRanking(){return window.CamQuinielaStandings?.refresh('nfl',{userId:user?.id});}
@@ -680,7 +626,6 @@
       games:games.slice(),
       liveGames:liveGames().map(g=>({...g})),
       mine:new Map([...mine].map(([id,row])=>[id,row.team_id])),
-      laurel:laurelReady?laurels.get(weekKey(season,week))||null:undefined,
       expert:expert.ready&&expert.key===weekKey(season,week)?{name:expert.name,picks:new Map([...expert.picks].map(([id,row])=>[id,row.team_id]))}:null,
       split:split.ready&&split.key===weekKey(season,week)?new Map(split.rows):null
     }),
@@ -690,7 +635,6 @@
     save:saveOne,
     selectDay,
     feature,
-    laurel:id=>laurelNode(games.find(g=>g.id===id)),
     focus:focusGame
   });
   // Loaded on demand: initialize immediately when DOMContentLoaded has already fired.

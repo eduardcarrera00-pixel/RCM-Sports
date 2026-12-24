@@ -4,12 +4,12 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
   · El templo sale en Quiniela y en escritorio, en los dos deportes: título en el frontón, ligas
     (Fútbol) o días (NFL) en el friso, dos columnas y, en Fútbol, el pedestal del empate. En Hoy
     del teléfono sigue el boleto (tests/nfl-futbol-unificado.py), con el mismo pick.
-  · Un toque en una columna guarda, la deja dorada, atenúa las demás y dice hasta cuándo
-    se puede cambiar. Si falla, lo dice y no se marca nada. El foco no se pierde.
+  · Un toque en una columna guarda, la deja dorada, atenúa las demás y dice «Guardado».
+    Si falla, lo dice y no se marca nada. El foco no se pierde.
   · NFL: tocar un día cambia el partido y la lista.
   · El partido del templo no se repite en la lista; un día sin más partidos no deja caja.
   · En juego, los tantos en las columnas; terminado, «¿Quién ganó?» y oro solo si acertaste.
-  · NFL: el laurel (x2) también se pone en el partido del templo.
+  · NFL: la elección se confirma sin ofrecer el laurel, tanto en el templo como en la lista.
   · Cerrado, sin cuotas y sin partidos. Los admins conservan los controles del destacado.
 Sin desbordes, textos cortados ni botones pequeños a 320 y 390 px, de día y de noche, y a 1366.
 
@@ -36,7 +36,6 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
     points_home: 2, points_away: 2, probability_home: .5, probability_away: .5, home_score: null, away_score: null, winner_id: null}, X.nfl?.[id] || X.nflAll || {});
   F.tables.cam_nfl_games = [n('n1', 'HOU', 'PHI', 2, 14), n('n2', 'GB', 'CHI', 3, 13), n('n3', 'BUF', 'DEN', 3, 16), n('n4', 'SF', 'KC', 4, 13), n('n5', 'ARI', 'NO', 4, 13), n('n6', 'TB', 'ATL', 4, 16)];
   F.tables.cam_nfl_picks = (X.nflPicks || []).map(([g, t]) => ({game_id: g, user_id: 'u1', team_id: t, awarded_points: 0, settled_at: null}));
-  F.tables.cam_nfl_laurels = [];
   F.tables.cam_football_teams = [['86', 'Real Madrid', 'RMA'], ['83', 'Barcelona', 'BAR'], ['94', 'Valencia', 'VAL'], ['1068', 'Atlético Madrid', 'ATM'], ['244', 'Real Betis', 'BET'], ['243', 'Sevilla', 'SEV']]
     .map(([id, name, abbreviation]) => ({id, name, short_name: name, abbreviation, logo: null}));
   const f = (id, home, away, day, hour) => Object.assign({id, competition: 'laliga', season: year, matchday: 20, home_id: home, away_id: away, kickoff: at(day, hour), status: 'scheduled', home_score: null, away_score: null, outcome: null,
@@ -47,7 +46,6 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
     F.tables[table] = F.tables[table].filter(p => p.game_id !== row.game_id).concat({user_id: 'u1', awarded_points: 0, settled_at: null, ...row}); return {data: true, error: null}; };
   F.rpc.cam_nfl_save_pick = a => save('cam_nfl_picks', {game_id: a.p_game_id, team_id: a.p_team_id});
   F.rpc.cam_football_save_pick = a => save('cam_football_picks', {game_id: a.p_game_id, pick: a.p_pick});
-  F.rpc.cam_nfl_set_laurel = a => { F.tables.cam_nfl_laurels = [{user_id: 'u1', season: year, week: 16, game_id: a.p_game_id}]; return {data: true, error: null}; };
   F.rpc.cam_liguilla_state = () => ({data: null, error: null});
   F.rpc.cam_nfl_pick_split = () => ({data: [{game_id: 'n4', total: 10, away_picks: 7, home_picks: 3}], error: null});
   for (const name of ['cam_nfl_expert_picks', 'cam_nfl_expert_duel']) F.rpc[name] = () => ({data: [], error: null});
@@ -106,13 +104,14 @@ for width, dark in ((320, False), (390, True), (390, False)):
         page.click('#camFootballSemana .cam-tp-side[data-side="away"]'); page.wait_for_timeout(500)
         st = page.evaluate(STATE); tidy(st, where)
         assert [(o['on'], o['dim'], o['tick']) for o in st['options']] == [(False, True, False), (False, True, False), (True, False, True)], f'{where}: {st["options"]}'
-        assert st['hint'].startswith('Guardado. Puedes cambiarlo hasta el ') and 'cam-tp-side' in st['status'], f'{where}: {st["hint"]} {st["status"]}'
+        assert st['hint'] == 'Guardado' and 'cam-tp-side' in st['status'], f'{where}: {st["hint"]} {st["status"]}'
         page.click('#camFootballSemana .cam-tp-draw'); page.wait_for_timeout(500)
         assert page.evaluate("() => window.__fake.tables.cam_football_picks.find(p => p.game_id === '9001').pick") == 'draw' and page.evaluate(STATE)['options'][1]['on'], f'{where}: el empate no se guarda'
         # El del templo no se repite y la fila guarda con un toque.
         st = page.evaluate(STATE); tidy(st, where)
         assert st['rows'] == ['9002'], f'{where}: {st["rows"]}'
         page.click('#camFootballGames .cam-nfl-game[data-game-id="9002"] .cam-nfl-team[data-side="home"]'); page.wait_for_timeout(500)
+        assert page.locator('#camFootballGames [data-game-id="9002"] .cam-nfl-badge').inner_text() == 'Guardado'
         assert page.evaluate("() => window.__fake.tables.cam_football_picks.length") == 2, f'{where}: la fila no guarda'
         page.click('#camFootballDayNav .cam-nfl-day:not(.is-active)'); page.wait_for_timeout(300)
         assert page.evaluate(STATE)['rows'] == ['9003'], f'{where}: el otro día'
@@ -133,14 +132,16 @@ for width, dark in ((320, False), (390, True), (390, False)):
         first = st['options'][0]['name']
         page.click('#camNflSemana .cam-tp-side >> nth=0'); page.wait_for_timeout(500)
         st = page.evaluate(STATE)
-        assert st['options'][0]['on'] and st['options'][1]['dim'] and st['counts'][2] == '1 de 3' and st['hint'].startswith('Guardado.'), f'{where}: {st}'
+        assert st['options'][0]['on'] and st['options'][1]['dim'] and st['counts'][2] == '1 de 3' and st['hint'] == 'Guardado', f'{where}: {st}'
         assert first == '49ers' and st['note'] == 'La comunidad: 70 % 49ers · 30 % Chiefs', f'{where}: {first} {st["note"]}'
-        # El laurel del partido del templo se pone debajo: no sale en la lista.
-        laurel = page.locator('#camNflSemana .cam-tp-laurel button')
-        assert laurel.inner_text().strip() == 'Poner el laurel' and laurel.bounding_box()['height'] >= 44, f'{where}: falta el laurel'
-        laurel.click(); page.wait_for_timeout(600)
-        assert laurel.inner_text().strip() == 'Laurel · x2' and page.evaluate("() => window.__fake.tables.cam_nfl_laurels[0].game_id") == 'n4', f'{where}: el laurel no se guarda'
-        assert page.evaluate("() => document.activeElement?.classList.contains('cam-nfl-laurel')"), f'{where}: el foco se pierde al poner el laurel'
+        assert 'cam-tp-side' in st['status'], f'{where}: foco al guardar'
+        assert page.evaluate("() => window.__fake.tables.cam_nfl_picks.find(p => p.game_id === 'n4').team_id") == 'SF'
+        row = page.locator('#camNflGames [data-game-id="n5"]')
+        row.locator('.cam-nfl-team[data-side="home"]').click()
+        row.locator('.cam-nfl-badge', has_text='Guardado').wait_for(state='visible')
+        assert row.locator('.cam-nfl-badge').inner_text() == 'Guardado'
+        assert not page.locator('#camNflLaurelRule, .cam-tp-laurel, .cam-nfl-laurel, .cam-nfl-chip-laurel, .has-laurel').count()
+        assert not page.evaluate("() => window.__fake.calls.some(c => c.rpc?.includes('laurel'))")
         # Hoy conserva su boleto y, al volver, el día sigue elegido.
         page.evaluate("() => camSectionTabs.select('hoy')"); page.wait_for_timeout(500)
         assert page.locator('#camNflSemana .cam-dl').is_visible() and page.locator('.cam-templo:visible').count() == 0, f'{where}: Hoy NFL'
@@ -158,7 +159,7 @@ for width, dark in ((320, False), (390, True), (390, False)):
         # Si falla al guardar, lo dice y no se marca nada.
         page.evaluate("() => { window.__fake.failNext = true; }"); page.click('#camNflSemana .cam-tp-side >> nth=1'); page.wait_for_timeout(500)
         st = page.evaluate(STATE)
-        assert not any(o['on'] for o in st['options']) and st['hint'] and 'Guardado.' not in st['hint'], f'{where}: fallo {st["hint"]}'
+        assert not any(o['on'] for o in st['options']) and 'Sin conexión' in st['hint'] and 'Guardado' not in st['hint'], f'{where}: fallo {st["hint"]}'
         assert not page.errors, f'{where}: {page.errors}'
 
 PAST = '2020-01-01T18:00:00Z'

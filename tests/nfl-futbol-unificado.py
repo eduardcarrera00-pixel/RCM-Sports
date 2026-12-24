@@ -2,7 +2,7 @@
 
   · ¿Quién gana?, el Take y Power Rankings son el mismo boleto: banda, filete, línea de corte, ancho y esquinas;
   · la página es lisa, las muescas son de su color y solo hay Playfair Display e Inter;
-  · abierto: botones con el nombre del equipo; un toque guarda, marca el elegido y dice hasta cuándo se cambia;
+  · abierto: botones con el nombre del equipo; un toque guarda, marca el elegido y dice «Guardado»;
   · si no se guarda, lo dice en el papel y se puede repetir;
   · en juego, terminado o sin abrir: sin papel ni botones, con el nombre y los puntos bajo cada escudo;
   · «¿Cambiarías algo?» abre la nota de ese ranking, y sin nota no sale;
@@ -77,6 +77,8 @@ SPORTS = {
 def go(page, category):
     page.evaluate('c => { filterByCategory(c); camSectionTabs.select("hoy"); }', category); page.wait_for_timeout(1200)
     if category == 'Fútbol': page.click('#camFootballSemana [data-competition="premier"]'); page.wait_for_timeout(600)
+    root = '#camNflSemana' if category == 'NFL' else '#camFootballSemana'
+    page.locator(root + ' .cam-dl').wait_for(state='visible')
 
 def same(s, where):
     for key in ('size', 'band', 'cut', 'more'):
@@ -109,7 +111,7 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False)):
                 saved = page.evaluate("r => window.__fake.calls.filter(c => c.rpc === r).pop().args", w['rpc'])
                 assert saved[w['arg']] == w['values'][i], f'{where}: guardó {saved}'
                 assert [k for k, p in enumerate(s['picks']) if '*' in p] == [i] and s['pickBg'][i] == 'rgb(250, 188, 85)', f'{where}: elegido {s["picks"]} {s["pickBg"]}'
-                assert re.search(r'^Guardado\. Puedes cambiarlo hasta .+ a las \d+:\d\d [ap]\.m\.$', s['hint']), f'{where}: {s["hint"]}'
+                assert s['hint'] == 'Guardado', f'{where}: {s["hint"]}'
                 assert page.evaluate('() => document.activeElement?.classList.contains("cam-dl-pick") && document.activeElement.getAttribute("aria-pressed")') == 'true', f'{where}: foco'
             same(s, where + ' guardado')
             # Las pestañas y las barras son iguales en las tres.

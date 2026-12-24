@@ -143,17 +143,7 @@
   html body #mainContent .cam-templo .cam-tp-hint .cam-tp-check { color:var(--tp-text-gold)!important; }
   html body #mainContent .cam-templo .cam-tp-hint.is-error { color:var(--tp-no)!important; }
   html body #mainContent .cam-templo .cam-tp-note { margin:8px 0 0!important; color:var(--tp-muted)!important; font:500 13px/18px Inter,system-ui,sans-serif!important; }
-  /* El laurel (NFL): un pick de la jornada vale el doble. Bajo el templo y bajo cada fila elegida. */
-  html body #mainContent .cam-templo .cam-tp-laurel { margin:4px 0 0!important; }
-  html body #mainContent :is(.cam-tp-laurel,#camNflGames .cam-nfl-extras) > :is(button.cam-nfl-laurel,.cam-nfl-chip-laurel) {
-    display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:6px!important; width:auto!important; min-height:44px!important; margin:0!important; padding:0 10px!important;
-    border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--tp-text-gold)!important; font:600 13.5px/18px Inter,system-ui,sans-serif!important; white-space:nowrap!important;
-  }
-  html body #mainContent :is(.cam-tp-laurel,#camNflGames .cam-nfl-extras) > :is(button.cam-nfl-laurel,.cam-nfl-chip-laurel)::before {
-    content:''!important; display:block!important; width:24px!important; height:14px!important; background:currentColor!important;
-    -webkit-mask:url("cam-laurel-mark.svg") center / contain no-repeat!important; mask:url("cam-laurel-mark.svg") center / contain no-repeat!important;
-  }
-  html body #mainContent :is(.cam-tp-laurel,#camNflGames .cam-nfl-extras) > :is(button.cam-nfl-laurel.is-on,.cam-nfl-chip-laurel) { padding:0 14px!important; border:7px solid transparent!important; border-radius:22px!important; background:#fabc55 padding-box!important; color:#021b43!important; font-weight:700!important; } /* 44 px para el dedo, 30 a la vista */
+  /* Reparto de los pronósticos de la comunidad. */
   html body #mainContent #camNflGames .cam-nfl-game > .cam-nfl-extras { justify-content:center!important; gap:0!important; margin:0!important; padding:0!important; border:0!important; }
   @media (prefers-reduced-motion:reduce) { html body #mainContent .cam-templo * { transition:none!important; } }
 

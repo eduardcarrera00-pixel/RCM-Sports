@@ -167,7 +167,7 @@ const HOW=[
     'Quinielas: '+MINIMUM.quinielas+' partidos en el mes. Los primeros días, mientras se han jugado menos de '+MINIMUM.quinielas*2+', basta con la mitad.',
     'Solo quien clasifica entra en la lucha por subir. La clasificación del mes se actualiza cada 15 minutos.']],
   ['¿Cómo se sube y se baja?',[
-    'Picks: cada Pick vale 1; acertar suma lo que paga el momio (+213 suma 2.13 y −150 suma 0.67) y fallar resta 1. Quinielas: cada acierto suma 2 y fallar vale 0; el partido bonus de cada semana suma 5 más si aciertas lo que menos gente eligió, y el laurel NFL duplica el acierto. Anulados y empates NFL: 0.',
+    'Picks: cada Pick vale 1; acertar suma lo que paga el momio (+213 suma 2.13 y −150 suma 0.67) y fallar resta 1. Quinielas: cada acierto suma 2 y fallar vale 0; el partido bonus de cada semana suma 5 más si aciertas lo que menos gente eligió. Anulados y empates NFL: 0.',
     'El mes cierra el día 1 a las 12:00 (hora de Toronto). Entre los clasificados, el 20 % mejor sube un rango y el 20 % de abajo baja uno; el resto se queda igual. Las plazas para subir se redondean hacia arriba y las de bajar, hacia abajo.',
     'En empate a puntos deciden los aciertos, el porcentaje de acierto y quién tuvo antes su primer resultado.',
     'Dos meses seguidos sin clasificar bajan un rango. Los meses sin partidos (en pausa) no cuentan. Nadie baja de Cobre.',

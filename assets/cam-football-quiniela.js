@@ -425,7 +425,7 @@
     if(!g.odds_locked_at)return 'Preparando puntos';
     if(!g.picks_open)return 'Cerrada';
     if(busy(g.id))return 'Guardando…';
-    return unsaved(g)?'Sin guardar':mine.has(g.id)?'Pronóstico guardado':'Abierto';
+    return unsaved(g)?'Sin guardar':mine.has(g.id)?'Guardado':'Abierto';
   }
   // Los partidos van por horas: la hora se dice una vez, encima de los suyos.
   const hour=g=>window.CamTemplo?.hour(g.kickoff)||'';
@@ -576,7 +576,7 @@
       justSaved=g.id;clearTimeout(justSavedTimer);
       justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
       if(g.competition===competition&&Number(g.season)===season)
-        st('camFootballStatus','Pronóstico guardado: '+pickLabel(g,pick)+'.','ok');
+        st('camFootballStatus','Guardado','ok');
       document.dispatchEvent(new CustomEvent('cam:football-picks-updated'));
       return true;
     }catch(error){st('camFootballStatus',error.message,'error');return false;}
@@ -601,10 +601,6 @@
     if(featured===id)return;
     featured=id;
     if(loaded)paintGames();
-  }
-  function pickLabel(g,pick){
-    if(pick==='draw')return 'Empate';
-    return teamName(pick==='home'?g.home_id:g.away_id);
   }
   // 22 dic 2026: la clasificación y El Olimpo los pinta cam-quiniela-standings.js.
   function paintRanking(){return window.CamQuinielaStandings?.refresh('football',{userId:user?.id,competition});}

@@ -4,7 +4,7 @@ Pedido de Eduard: «En la parte de quinielas, cuando eligen, que se guarde al el
 salga guardado». Página completa en Chromium con tests/full-page.py y el Supabase falso.
 
   · NFL: tocar un equipo guarda (cam_nfl_save_pick) sin pulsar «Guardar picks del día»;
-    la tarjeta dice «Guardando…» y después «✓ Pronóstico guardado». Dos toques seguidos
+    la tarjeta dice «Guardando…» y después «✓ Guardado». Dos toques seguidos
     guardan el último. Si falla, «Sin guardar» y vuelve el botón para reintentar. Un
     borrador viejo (de cuando hacía falta el botón) se guarda solo al entrar.
   · Fútbol: lo mismo, y el botón de guardar no aparece mientras se guarda un toque.
@@ -42,7 +42,6 @@ NFL = COMMON + r"""
     probability_home: .5, probability_away: .5, home_score: null, away_score: null, winner_id: null});
   T.cam_nfl_games = [g('w9-1', 'JAX', 'BAL', 30), g('w9-2', 'CIN', 'ATL', 31), g('w9-3', 'ARI', 'SEA', 32), g('w9-4', 'LV', 'SF', 33)];
   T.cam_nfl_picks = [];
-  T.cam_nfl_laurels = [];
   // Un pronóstico que alguien eligió antes y nunca llegó a guardar (cuando hacía falta el botón).
   try { localStorage.setItem('cam:nfl-quiniela:u1:w9-4', 'SF'); } catch (e) {}
   F.rpc.cam_nfl_save_pick = a => F.later(() => {
@@ -157,7 +156,7 @@ def nfl(dark):
         assert c['state'] == 'abierto' and c['badge'] == 'Abierto', f'{where}: antes de elegir {c}'
         assert not page.evaluate(SHOWN, 'camNflSaveDay'), f'{where}: sin nada pendiente no hay botón de guardar'
 
-        # Un toque: «Guardando…» y luego «Pronóstico guardado», sin botón.
+        # Un toque: «Guardando…» y luego «Guardado», sin botón.
         page.locator('#camNflGames .cam-nfl-game[data-game-id="w9-2"] .cam-nfl-team[data-side="home"]').click()
         page.wait_for_timeout(60)
         c = card(page, '#camNflGames', 'w9-2')
@@ -166,9 +165,9 @@ def nfl(dark):
         shot(page, '#camNflGames .cam-nfl-game[data-game-id="w9-2"]', f'nfl-{"noche" if dark else "dia"}-1-guardando')
         page.wait_for_timeout(600)
         c = card(page, '#camNflGames', 'w9-2')
-        assert c['state'] == 'guardado' and c['badge'] == 'Pronóstico guardado' and c['sel'] == ['home'], f'{where}: tras guardar {c}'
+        assert c['state'] == 'guardado' and c['badge'] == 'Guardado' and c['sel'] == ['home'], f'{where}: tras guardar {c}'
         assert page.evaluate(SAVES, 'cam_nfl_save_pick')[-1] == {'p_game_id': 'w9-2', 'p_team_id': 'ATL'}
-        assert 'guardado' in page.locator('#camNflStatus').inner_text(), f'{where}: aviso {page.locator("#camNflStatus").inner_text()}'
+        assert page.locator('#camNflStatus').inner_text() == 'Guardado', f'{where}: aviso {page.locator("#camNflStatus").inner_text()}'
         assert not page.evaluate(SHOWN, 'camNflSaveDay'), f'{where}: tras guardar no queda botón'
         assert page.evaluate("getComputedStyle(document.querySelector('#camNflGames .cam-nfl-game[data-game-id=\"w9-2\"] .cam-nfl-badge'),'::before').content") == '"✓"'
         shot(page, '#camNflGames .cam-nfl-game[data-game-id="w9-2"]', f'nfl-{"noche" if dark else "dia"}-2-guardado')
@@ -218,7 +217,7 @@ def football(dark):
         assert not page.evaluate(SHOWN, 'camFootballSaveDay'), f'{where}: el botón no debe asomar mientras guarda un toque'
         page.wait_for_timeout(600)
         c = card(page, '#camFootballGames', '9000002')
-        assert c['state'] == 'guardado' and c['badge'] == 'Pronóstico guardado' and c['sel'] == ['draw'], f'{where}: tras guardar {c}'
+        assert c['state'] == 'guardado' and c['badge'] == 'Guardado' and c['sel'] == ['draw'], f'{where}: tras guardar {c}'
         assert page.evaluate(SAVES, 'cam_football_save_pick')[-1] == {'p_game_id': '9000002', 'p_pick': 'draw'}
         assert not page.evaluate(SHOWN, 'camFootballSaveDay')
         shot(page, sel, f'futbol-{"noche" if dark else "dia"}-guardado')

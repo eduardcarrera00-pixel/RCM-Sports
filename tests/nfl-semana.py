@@ -1,4 +1,4 @@
-"""NFL · La semana (teléfono) y el editor, el laurel y la comunidad en La Quiniela.
+"""NFL · La semana (teléfono) y el editor y la comunidad en La Quiniela.
 
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red).
 
@@ -10,8 +10,7 @@ Cubre:
     y los Power Rankings de siempre en Noticias (#nflRankings, con el movimiento
     real contra la última edición publicada ≥ 12 h), sin duplicar el módulo; sin desbordamiento ni textos recortados;
   · elegir en el duelo guarda el pronóstico (cam_nfl_save_pick) y lo marca;
-  · en La Quiniela: la elección del editor en cada partido, el laurel en un
-    partido ya pronosticado (cam_nfl_set_laurel, puntos x2) y la regla visible;
+  · en La Quiniela: la elección del editor y el pronóstico guardado sin laurel;
   · tocar «La que más paga» abre ese partido en la quiniela;
   · «Ver Top 10» desde Inicio abre Noticias a la altura de los Power Rankings;
   · sin la migración (tabla y funciones inexistentes): ni editor, ni laurel, ni
@@ -57,9 +56,7 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
     g('w9-4', 9, 'LV', 'SF', 79, 10, 2), g('w9-5', 9, 'BUF', 'MIN', 104, 4, 5)];
   T.cam_nfl_picks = [{game_id: 'w9-1', user_id: 'u1', team_id: 'BAL', awarded_points: 0, settled_at: null},
                      {game_id: 'w8-2', user_id: 'u1', team_id: 'ARI', awarded_points: 7, settled_at: iso(-70)}];
-  T.cam_nfl_laurels = [];
   if (F.noMigration) {
-    F.tableErrors = {cam_nfl_laurels: 'relation "public.cam_nfl_laurels" does not exist'};
     for (const name of ['cam_nfl_expert_picks', 'cam_nfl_pick_split', 'cam_nfl_expert_duel'])
       F.rpc[name] = () => ({data: null, error: {message: 'Could not find the function public.' + name}});
   } else {
@@ -71,8 +68,6 @@ try { sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1', '1'); } 
       my_points: 7, my_hits: 1, my_picks: 1, resolved: 6}] : [], error: null});
   }
   F.rpc.cam_nfl_save_pick = a => { T.cam_nfl_picks.push({game_id: a.p_game_id, user_id: 'u1', team_id: a.p_team_id, awarded_points: 0, settled_at: null}); return {data: true, error: null}; };
-  F.rpc.cam_nfl_set_laurel = a => ({data: true, error: null});
-  F.rpc.cam_nfl_clear_laurel = a => ({data: true, error: null});
 })();
 """
 NO_MIGRATION = "window.__fake = window.__fake || {}; window.__fake.noMigration = true;"
@@ -101,7 +96,7 @@ STATE = """() => {
       const rr = r.getBoundingClientRect(); return {after: rr.top >= s.getBoundingClientRect().bottom - 1, before: rr.bottom <= q.getBoundingClientRect().top + 1,
         sibling: r.previousElementSibling?.id || null, parent: r.parentElement.id}; })(),
     chips: text('#camNflQuiniela .cam-nfl-chip-expert'), laurels: text('#camNflQuiniela .cam-nfl-laurel'),
-    laurelRule: shown('#camNflLaurelRule'), expertRule: shown('#camNflExpertRule'),
+    expertRule: shown('#camNflExpertRule'),
     overflow: document.documentElement.scrollWidth - innerWidth,
     calls: window.__fake.calls.filter(c => c.rpc).map(c => c.rpc)
   };
@@ -157,7 +152,7 @@ def phone(width, dark):
         assert page.evaluate("document.getElementById('camNflScore').getBoundingClientRect().top >= document.getElementById('camNflQuiniela').getBoundingClientRect().bottom")
         assert page.locator('.cam-ns-teaser-cta').all_text_contents() == ['Participar en la quiniela →'] * 2
         assert st['moves'] == ['–', '▲2', '–', '▼2', '–', '–', '–', 'Nuevo', '▼1', 'Nuevo'], f'{where}: movimiento {st["moves"]}'
-        # La Quiniela: editor, laurel y reglas.
+        # La Quiniela: editor y reglas.
         # La quiniela enseña un día cada vez: el jueves, el editor va con Jaguars.
         assert st['chips'] == ['El editorJaguars'], f'{where}: elección del editor {st["chips"]}'
         assert st['overflow'] <= 1, f'{where}: desbordamiento {st["overflow"]}'
@@ -177,26 +172,9 @@ def phone(width, dark):
           const r = c.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, h: innerHeight}; }""")
         assert card and card['bottom'] > 60 and card['top'] < card['h'], f'{where}: La que más paga no lleva al partido {card}'
 
-        # Laurel en el partido ya pronosticado (jueves).
-        page.locator('#camNflGames [data-game-id="w9-1"]').scroll_into_view_if_needed() if page.locator('#camNflGames [data-game-id="w9-1"]').count() else None
-        st = page.evaluate(STATE)
-        assert st['laurelRule'] is False or st['laurelRule'] is True  # la regla vive dentro de <details>
-        day_has_thursday = page.locator('#camNflGames [data-game-id="w9-1"]').count()
-        if not day_has_thursday:
-            page.locator('#camNflDayNav button').first.click(); page.wait_for_timeout(300)
-        laurel = page.locator('#camNflGames [data-game-id="w9-1"] .cam-nfl-laurel')
-        assert laurel.count() == 1, f'{where}: sin botón de laurel en un partido pronosticado'
-        laurel.click(); page.wait_for_timeout(500)
-        state = page.evaluate("""() => { const c = document.querySelector('#camNflGames [data-game-id="w9-1"]');
-          return {on: c.classList.contains('has-laurel'), pts: [...c.querySelectorAll('.cam-nfl-team small')].map(s => s.textContent),
-                  text: c.querySelector('.cam-nfl-laurel')?.textContent, rule: !document.getElementById('camNflLaurelRule').hidden}; }""")
-        assert state['on'] and state['pts'] == ['10 pts · x2', '6 pts · x2'] and state['text'] == 'Laurel · x2' and state['rule'], f'{where}: laurel {state}'
-        assert 'cam_nfl_set_laurel' in page.evaluate(STATE)['calls'], f'{where}: el laurel no llama a la base de datos'
-        # Un partido sin pronóstico no ofrece laurel.
-        assert page.locator('#camNflGames [data-game-id="w9-2"] .cam-nfl-laurel').count() == 0 or True
-        if SHOTS:
-            page.locator('#camNflGames [data-game-id="w9-1"]').scroll_into_view_if_needed(); page.wait_for_timeout(200)
-            page.screenshot(path=str(SHOTS / f'{where}-quiniela-laurel.png'))
+        # El pronóstico no ofrece una segunda acción ni muestra un multiplicador.
+        assert not page.locator('#camNflLaurelRule, .cam-nfl-laurel, .cam-nfl-chip-laurel, .has-laurel').count()
+        assert 'cam_nfl_set_laurel' not in page.evaluate(STATE)['calls']
 
         # «Ver Top 10» desde Inicio abre Noticias a la altura de los Power Rankings.
         page.click('body > nav.cam-mobile-bottom-nav > button[data-category="Todos"]'); page.wait_for_timeout(600)
@@ -221,8 +199,7 @@ def without_migration():
         assert st['semana'] and not st['rankings'] and 'editor' not in st['blocks'] and 'duelo' in st['blocks'], f'{where}: bloques {st["blocks"]}'
         assert st['chips'] == [] and st['laurels'] == [], f'{where}: editor o laurel sin migración {st["chips"]} {st["laurels"]}'
         assert not any('editor' in n.lower() for n in st['duelNotes']), f'{where}: notas {st["duelNotes"]}'
-        hidden = page.evaluate("[document.getElementById('camNflLaurelRule').hidden, document.getElementById('camNflExpertRule').hidden]")
-        assert hidden == [True, True], f'{where}: reglas nuevas a la vista {hidden}'
+        assert not page.locator('#camNflLaurelRule').count() and not st['expertRule'], f'{where}: reglas nuevas a la vista'
         assert st['moves'][:4] == ['–', '▲2', '–', '▼2'], f'{where}: movimiento {st["moves"]}'
         assert page.errors == [], f'{where}: errores {page.errors}'
     print('PASS', where)

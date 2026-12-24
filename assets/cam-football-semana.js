@@ -127,7 +127,7 @@
     if(started(g))return T.hint(mine?'Tu pick: '+label(snap,g,mine)+' · pronósticos cerrados':'Pronósticos cerrados');
     if(!open)return T.hint('Se abre cuando lleguen las cuotas.');
     if(draft&&draft!==mine)return T.hint('Tu elección sin guardar: '+label(snap,g,draft));
-    return mine?T.hint('Guardado. Puedes cambiarlo '+T.until(g.kickoff)+'.','saved'):null;
+    return mine?T.hint('Guardado','saved'):null;
   }
   const TITLE='camFootballSemanaTitle';
   function temple(snap,g,frieze){
@@ -162,8 +162,7 @@
     else if(draft&&draft!==mine)hint.textContent='Tu elección sin guardar: '+label(snap,g,draft);
     else if(mine){
       hint.classList.add('is-saved');
-      const day=new Intl.DateTimeFormat('es',{timeZone:'America/Toronto',weekday:'long'}).format(new Date(g.kickoff));
-      hint.append(nsIcon('check'),el('span','Guardado. Puedes cambiarlo hasta '+(T.relativeDay(g.kickoff)||'el '+day)+' a las '+window.camDueloBoleto.clock(g.kickoff)));
+      hint.append(nsIcon('check'),el('span','Guardado'));
     }
     return hint;
   }

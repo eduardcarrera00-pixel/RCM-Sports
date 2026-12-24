@@ -35,7 +35,7 @@
   const mobile = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
   const TZ = 'America/Toronto';
   const H = 36e5;
-  const ui = { scoreOpen: false, liveOpen: false, liveKey: null, savingGame: null, saveResult: null, focusTeam: null, focusDay: null, focusLaurel: false };
+  const ui = { scoreOpen: false, liveOpen: false, liveKey: null, savingGame: null, saveResult: null, focusTeam: null, focusDay: null };
   const duelCache = new Map();   // 'temporada|semana|usuario' → fila de cam_nfl_expert_duel (o null)
 
   /* ---------- utilidades ---------- */
@@ -196,7 +196,7 @@
     if (g.status === 'live') return mine ? T.hint('Tu pick: ' + nick(mine)) : null;
     if (started(g)) return T.hint(mine ? 'Tu pick: ' + nick(mine) + ' · pronósticos cerrados' : 'Pronósticos cerrados');
     if (!open) return T.hint('Se abre cuando lleguen las cuotas.');
-    return mine ? T.hint('Guardado. Puedes cambiarlo ' + T.until(g.kickoff) + '.', 'saved') : null;
+    return mine ? T.hint('Guardado', 'saved') : null;
   }
 
   /* Los días del friso y el que se está viendo: el siguiente con partidos (el mismo que la lista de la
@@ -225,13 +225,6 @@
     if (share && Number(share.total) >= 5) {
       const pct = Math.round(100 * Number(share.away_picks) / Number(share.total));
       notes.push(el('p', 'La comunidad: ' + pct + ' % ' + nick(g.away_id) + ' · ' + (100 - pct) + ' % ' + nick(g.home_id), 'cam-tp-note'));
-    }
-    // El laurel (x2) también se pone aquí: este partido no sale en la lista.
-    const laurel = quiniela()?.laurel?.(g.id);
-    if (laurel) {
-      const line = el('div', null, 'cam-tp-laurel');
-      laurel.addEventListener('click', () => { ui.focusLaurel = true; });
-      line.append(laurel); notes.push(line);
     }
     return T.build({
       titleId: TITLE, title: over ? '¿Quién ganó?' : '¿Quién gana?', frieze,
@@ -277,8 +270,7 @@
       hint.textContent = 'Se abre cuando lleguen las cuotas.';
     } else if (mine) {
       hint.classList.add('is-saved');
-      const rel = T.relativeDay(duel.kickoff);
-      hint.append(icon('check'), el('span', 'Guardado. Puedes cambiarlo hasta ' + (rel || 'el ' + dayLong(duel.kickoff)) + ' a las ' + window.camDueloBoleto.clock(duel.kickoff)));
+      hint.append(icon('check'), el('span', 'Guardado'));
     }
     return hint;
   }
@@ -548,11 +540,6 @@
     if (ui.focusTeam) {
       body.querySelector('[data-block="duelo"] button[data-team="' + CSS.escape(ui.focusTeam) + '"]')?.focus({ preventScroll: true });
       ui.focusTeam = null;
-    }
-    if (ui.focusLaurel) {
-      const laurel = body.querySelector('.cam-tp-laurel button');
-      laurel?.focus({ preventScroll: true });
-      if (laurel && !laurel.disabled) ui.focusLaurel = false;
     }
     if (ui.focusDay) {
       body.querySelector('.cam-tp-day[data-day="' + ui.focusDay + '"]')?.focus({ preventScroll: true });

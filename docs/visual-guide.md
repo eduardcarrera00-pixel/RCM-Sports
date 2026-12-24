@@ -247,7 +247,7 @@ quinielas»: la pestaña Quiniela del teléfono y la página del ordenador. En H
 - **En juego y final:** los tantos van en el fuste de cada columna; al final, «¿Quién ganó?».
 - **Lista:** un partido por fila, agrupados por hora, sin caja con desplazamiento propio. El
   partido del templo no se repite. El estado solo se escribe si el color no lo dice ya.
-- **El laurel** (NFL, x2) se pone bajo el templo y bajo cada fila elegida.
+- **Guardado:** al confirmar un pronóstico de NFL o fútbol, solo aparece «✓ Guardado» en el partido elegido. En Hoy se muestra la misma confirmación.
 - **Colores lisos de Inicio** también en el fondo de Quiniela. La clasificación del
   teléfono va en boleto (apartado siguiente de Quiniela y Takes); en escritorio, la tabla de Picks.
 - **Ir a la quiniela** desde Inicio o el perfil deja en el templo, donde empieza.

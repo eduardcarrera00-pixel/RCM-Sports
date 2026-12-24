@@ -9,7 +9,8 @@ const {chromium}=require('playwright');
   const code=fs.readFileSync('assets/cam-nfl-quiniela.js','utf8');
   const theme=pageHtml.match(/<style id="cam-nfl-quiniela-theme">([\s\S]*?)<\/style>/)?.[0];
   const section=pageHtml.match(/<!-- Las quinielas van donde antes estaba el pick de campeon[\s\S]*?-->([\s\S]*?)<!-- La Quiniela de Fútbol/)?.[1];
-  assert.ok(theme&&section,'The published page must contain the module + the day/night styling');
+  const actions=pageHtml.match(/<div id="camNflWeekActions"[\s\S]*?(?=<div id="camFootballScore")/)?.[0];
+  assert.ok(theme&&section&&actions,'The published page must contain the module + the day/night styling');
   assert.ok(pageHtml.indexOf('id="camNflQuiniela"')>pageHtml.indexOf('id="freeTakes"'),'NFL must be last');
   // La quiniela sube al hueco del pick de campeón y campeón baja tras las clasificaciones.
   assert.ok(pageHtml.indexOf('id="camNflQuiniela"')<pageHtml.indexOf('id="aeSportTakeRanking"'),'Quiniela before rankings');
@@ -22,7 +23,7 @@ const {chromium}=require('playwright');
     for(const [width,dark] of [[1365,true],[1365,false],[375,true],[375,false]]){
       const page=await browser.newPage({viewport:{width,height:850}});
       await page.clock.install({time:new Date('2026-10-22T12:00:00Z')});
-      const html='<html class="'+(dark?'dark':'')+'"><head><meta name="viewport" content="width=device-width, initial-scale=1">'+theme+'</head><body class="ae-is-nfl">'+section+'<section id="camNflProfile" hidden></section></body></html>';
+      const html='<html class="'+(dark?'dark':'')+'"><head><meta name="viewport" content="width=device-width, initial-scale=1">'+theme+'</head><body class="ae-is-nfl">'+section+actions+'<section id="camNflProfile" hidden></section></body></html>';
       await page.setContent(html);
       // Reuse the real CAM SPORTS catalog, never fabricated logo URLs.
       await page.addScriptTag({content:fs.readFileSync('assets/nfl-teams.js','utf8')});
@@ -103,7 +104,7 @@ const {chromium}=require('playwright');
         assert.match(text,/^\d+ pts$/,'Show only points, never a team win probability');
         assert.doesNotMatch(text,/%/);
       }
-      await page.locator('#camNflNav button').click();
+      await page.locator('#camNflNav').getByRole('button',{name:'Ver mis jornadas'}).click();
       assert.equal(await page.evaluate(()=>window.__historySport),'nfl','History entry opens Mi Quiniela for NFL');
       await page.evaluate(()=>document.body.classList.remove('ae-is-nfl'));
       await page.evaluate(()=>document.body.classList.add('ae-is-nfl'));
@@ -115,9 +116,11 @@ const {chromium}=require('playwright');
       assert.ok((await page.locator('#camNflGames .cam-nfl-team img').first().getAttribute('src')).includes('espncdn.com'));
       await page.locator('.cam-nfl-game').first().locator('.cam-nfl-team').first().click();
       assert.equal(await page.locator('.cam-nfl-team.is-selected').count(),1);
-      await page.locator('#camNflSaveDay').click();
-      await page.waitForFunction(()=>document.querySelector('#camNflStatus')?.textContent.includes('guardado'));
-      assert.match(await page.locator('#camNflGames').innerText(),/Pronóstico guardado/);
+      assert.ok(await page.locator('#camNflSaveDay').isHidden());
+      await page.waitForSelector('#camNflGames .cam-nfl-game[data-state="guardado"]');
+      assert.equal(await page.locator('#camNflStatus').textContent(),'Guardado');
+      assert.equal(await page.locator('.cam-nfl-laurel, .cam-nfl-chip-laurel').count(),0);
+      assert.match(await page.locator('#camNflGames').innerText(),/Guardado/);
 
       await page.locator('#camNflDayNav .cam-nfl-day').nth(1).click();
       assert.equal(await page.locator('.cam-nfl-game').count(),2,'A day with two fixtures shows both');
@@ -125,11 +128,13 @@ const {chromium}=require('playwright');
 
       await page.locator('.cam-nfl-game').first().locator('.cam-nfl-team').first().click();
       assert.equal(await page.locator('.cam-nfl-team.is-selected').count(),1);
-      await page.locator('#camNflSave').click();
-      await page.waitForFunction(()=>document.querySelector('#camNflStatus')?.textContent.includes('guardado'));
+      assert.ok(await page.locator('#camNflSave').isHidden());
+      await page.waitForSelector('#camNflGames .cam-nfl-game[data-state="guardado"]');
+      assert.equal(await page.locator('#camNflStatus').textContent(),'Guardado');
+      assert.equal(await page.locator('.cam-nfl-laurel, .cam-nfl-chip-laurel').count(),0);
       await page.locator('#camNflDayNav .cam-nfl-day').first().click();
       assert.equal(await page.locator('.cam-nfl-game').count(),1,'Switching days keeps the list compact');
-      assert.match(await page.locator('#camNflGames').innerText(),/Pronóstico guardado/,'First-day pick persists');
+      assert.match(await page.locator('#camNflGames').innerText(),/Guardado/,'First-day pick persists');
       assert.equal(await page.locator('.cam-nfl-team.is-selected').count(),1,'Saved winner remains highlighted');
       // Advancing to the next week changes the public display automatically.
       await page.clock.setFixedTime(new Date('2026-10-30T12:00:00Z'));
