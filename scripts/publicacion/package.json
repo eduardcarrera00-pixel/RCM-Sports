@@ -1,0 +1,9 @@
+{
+  "name": "cam-sports-publicacion",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lo único que necesita scripts/build-publicacion.mjs. Versión fija con huella.",
+  "dependencies": {
+    "esbuild": "0.28.2"
+  }
+}

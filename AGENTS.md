@@ -43,6 +43,14 @@ The retired core-extras output is retained for already cached older HTML; do not
 reintroduce it as a link. The five obsolete header stylesheet sources are removed;
 `assets/cam-header-system.css` remains the shared header authority.
 
+## Loading and traffic (2026-12-24)
+
+Read `docs/carga-rapida.md` before touching data requests, polling or publication. All Supabase traffic goes
+through `assets/cam-red.js`; anonymous visitors get one prepared snapshot (`cam_portada`) instead of ~45
+queries. When you change a query listed in `cam_rapida.lecturas`, update that row in a migration; otherwise
+that query silently goes direct again. Never add a timer that queries the database: use the `cam:live-*`
+events. The publisher minifies and prunes a copy of the site; keep editing readable sources here.
+
 ## Public address and publication
 
 The free branded public address is https://camsports.github.io/.

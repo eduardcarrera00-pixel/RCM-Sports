@@ -168,10 +168,15 @@
     wrap.append(card);
     return wrap;
   }
+  const rewind = new Set();
   function fill(r, cards) {
+    const again = r.list.childElementCount > 0;
     r.list.replaceChildren(...cards.map(item));
     r.section.hidden = cards.length === 0;
-    r.list.scrollLeft = 0;
+    if (!again) return;
+    // Todas las listas vuelven al principio juntas, una vez por fotograma.
+    if (!rewind.size) requestAnimationFrame(() => { for (const list of rewind) list.scrollLeft = 0; rewind.clear(); });
+    rewind.add(r.list);
   }
 
   // La bienvenida usa la fase activa de la Liguilla, incluso sin tarjeta en Inicio.

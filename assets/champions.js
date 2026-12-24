@@ -205,7 +205,7 @@
     }
     window.renderChampionsVisibility = function renderChampionsVisibility() {
         const visible = currentCategory === 'Fútbol' && !currentTeam && !currentSearchQuery;
-        byId('championsRankings').classList.toggle('hidden', !visible);
+        byId('championsRankings')?.classList.toggle('hidden', !visible);
         syncEditorButton();
     };
     document.addEventListener('DOMContentLoaded', () => {

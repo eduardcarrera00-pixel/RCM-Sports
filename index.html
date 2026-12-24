@@ -184,7 +184,10 @@
       start();
     })();
     </script>
-    <link rel="preload" as="image" href="assets/cam-sports-logo-completo.webp?v=20261024-lossless-1" fetchpriority="high">
+    <!-- Todas las peticiones de datos pasan por aquí; sin cuenta, la portada se pide ya (docs/carga-rapida.md). -->
+    <link rel="preconnect" href="https://zahuhmvmqvxaunqebqaa.supabase.co" crossorigin>
+    <script src="assets/cam-red.js?v=20261224-1"></script>
+    <link rel="preload" as="image" href="assets/cam-sports-logo-carga.webp?v=20261224-1" fetchpriority="high">
     <script src="assets/cam-pick-share.js?v=20261110-liguilla-1"></script>
     <title>CAM SPORTS | Publica tu Take</title>
     <meta name="description" content="Demuestra tu conocimiento. Publica tu take en CAM SPORTS.">
@@ -480,7 +483,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261223-sin-cuenta-1">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261224-carga-2">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -2726,10 +2729,10 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 }
 </style><link rel="stylesheet" href="assets/cam-perf-picks-mobile.css?v=20261104-css-consolidated-1">
 <script src="assets/cam-global-edit.js?v=20261022-edit-mode-1"></script>
-<script src="assets/cam-logo-sizing.js?v=20261110-branded-loading-1"></script>
+<script src="assets/cam-logo-sizing.js?v=20261224-carga-2"></script>
 <script src="assets/cam-banner-artwork.js?v=20261102-visible-size-1"></script>
-<script src="assets/ae-site-images.js?v=20261215-iconos-picks-1"></script>
-<script src="assets/cam-site-texts.js?v=20261223-campeon-hoy-1"></script>
+<script src="assets/ae-site-images.js?v=20261224-carga-2"></script>
+<script src="assets/cam-site-texts.js?v=20261224-carga-2"></script>
 <script defer src="assets/cam-mobile-bottom-nav.js?v=20261218-takes-oraculo-1"></script>
 <link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261223-campeon-hoy-1">
 
@@ -2771,7 +2774,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 <body class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-900 selection:bg-pitch-600 selection:text-white ae-is-home">
     <div id="camPageLoader" role="status" aria-label="Cargando CAM SPORTS" aria-live="polite">
       <div class="cam-loading-brand" aria-hidden="true">
-        <img class="cam-loading-logo" src="assets/cam-sports-logo-completo.webp?v=20261024-lossless-1" alt="" width="1760" height="894" fetchpriority="high" decoding="async">
+        <img class="cam-loading-logo" src="assets/cam-sports-logo-carga.webp?v=20261224-1" alt="" width="1760" height="894" fetchpriority="high" decoding="async">
         <span class="cam-loading-track"></span>
         <p class="cam-loading-caption">Cargando</p>
       </div>
@@ -2793,7 +2796,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 
                 <!-- Logo CAM SPORTS completo, proporcionado por el usuario. -->
                 <a href="#" onclick="filterByCategory('Todos'); return false;" class="ae-brand ae-brand-gold ae-brand-runner ae-brand-runner-clean cam-brand group" aria-label="CAM SPORTS, ir al inicio">
-                    <span class="cam-brand-crop"><img class="cam-brand-art" src="assets/cam-sports-logo-completo.webp?v=20261024-lossless-1" alt="CAM Sports" width="1760" height="894" decoding="async" fetchpriority="high"></span>
+                    <span class="cam-brand-crop"><img class="cam-brand-art" src="assets/cam-sports-logo-carga.webp?v=20261224-1" alt="CAM Sports" width="1760" height="894" decoding="async" fetchpriority="high"></span>
                 </a>
                 <!-- Este input conserva compatibilidad con los filtros y pruebas, pero no se muestra en la interfaz. -->
                 <input id="searchInput" type="search" hidden aria-hidden="true" tabindex="-1" oninput="handleSearch()">
@@ -3746,7 +3749,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 
     <div class="cam-access-shell">
         <header class="cam-access-header">
-            <div class="cam-access-brand"><img src="assets/cam-sports-logo-completo.webp?v=20261024-lossless-1" alt="CAM SPORTS" width="1760" height="894" decoding="async"></div>
+            <div class="cam-access-brand"><img src="assets/cam-sports-logo-carga.webp?v=20261224-1" alt="CAM SPORTS" width="1760" height="894" decoding="async"></div>
             <button type="button" onclick="closeUserAuthModal()" aria-label="Cerrar ventana de acceso" class="cam-access-close">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
             </button>
@@ -4137,7 +4140,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
       <div class="cam-foot-inner">
         <div class="cam-foot-head">
           <a href="#" onclick="filterByCategory('Todos'); return false;" class="cam-brand" aria-label="CAM SPORTS, ir al inicio">
-            <span class="cam-brand-crop"><img class="cam-brand-art" src="assets/cam-sports-logo-completo.webp?v=20261024-lossless-1" alt="CAM Sports" width="1760" height="894" decoding="async" loading="lazy"></span>
+            <span class="cam-brand-crop"><img class="cam-brand-art" src="assets/cam-sports-logo-carga.webp?v=20261224-1" alt="CAM Sports" width="1760" height="894" decoding="async" loading="lazy"></span>
           </a>
           <button type="button" class="cam-foot-contact" data-foot-page="contacto" aria-haspopup="dialog">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2.1" y="4.55" width="19.8" height="14.9" rx="2.8"/><path d="m3 6 7.68 6a2.16 2.16 0 0 0 2.64 0L21 6"/></svg>
@@ -4322,11 +4325,12 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 
         const db = window.supabase ? window.supabase.createClient(
             'https://zahuhmvmqvxaunqebqaa.supabase.co',
-            'sb_publishable_QK4qV6totowE4KjolNANrQ_O46olHYg'
+            'sb_publishable_QK4qV6totowE4KjolNANrQ_O46olHYg', {...window.camRed?.options}
         ) : null;
         // Public news must remain readable while a saved session is refreshing.
         // Keep the signed-in client for permissions, publishing and interactions.
         const publicArticlesDb = db ? window.supabase.createClient(db.supabaseUrl, db.supabaseKey, {
+            ...window.camRed?.options,
             auth: {storageKey: 'cam-public-articles', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false}
         }) : null;
         let publishDraftId = null;
@@ -5069,7 +5073,8 @@ currentUser = {
             // Conservar la posición si se actualiza una noticia (por ejemplo, al votar).
             // Al cambiar de deporte, empezar siempre por la primera tarjeta.
             const previousSportCategory = articlesGrid.dataset.aeSportCarouselCategory;
-            const previousSportScroll = articlesGrid.scrollLeft;
+            // Sin tarjetas todavía no hay nada que conservar (leer la posición obliga a recalcular la página).
+            const previousSportScroll = articlesGrid.querySelector('article') ? articlesGrid.scrollLeft : 0;
             const laneScrolls = Object.fromEntries(Array.from(articlesGrid.querySelectorAll('.ae-news-sport-track'), lane => [lane.dataset.sport, lane.scrollLeft]));
             const renderNewsCard = art => {
               const homeSport = isHome && ['NFL','Fútbol'].includes(categoryKey(art.category)) ? categoryKey(art.category) : null;
@@ -5130,7 +5135,7 @@ currentUser = {
                       <div id="${trackId}" class="ae-news-sport-track" data-sport="${sport}" role="region" aria-roledescription="carrusel" aria-label="Últimas noticias de ${sport}" tabindex="0">${stories.length ? stories.map(renderNewsCard).join('') : `<p class="ae-news-sport-empty">Todavía no hay noticias de ${sport}.</p>`}</div>
                     </section>`;
                 }).join('');
-                articlesGrid.querySelectorAll('.ae-news-sport-track').forEach(lane => {lane.scrollLeft = laneScrolls[lane.dataset.sport] || 0;});
+                articlesGrid.querySelectorAll('.ae-news-sport-track').forEach(lane => {if (laneScrolls[lane.dataset.sport]) lane.scrollLeft = laneScrolls[lane.dataset.sport];});
                 articlesGrid.querySelectorAll('.ae-home-sport-badge').forEach(badge => badge.addEventListener('click', event => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -5928,7 +5933,7 @@ updateThemeButton();
 <script src="assets/cam-article-seo.js?v=20261105-link-preview-2"></script>
 <script src="assets/community.js?v=20261223-cierre-todas-1"></script>
 <script src="assets/ae-home-community-spotlight.js?v=20261110-community-1"></script>
-<script src="assets/champions.js?v=20261222-hoy-1"></script>
+<script src="assets/champions.js?v=20261224-carga-2"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-escudos-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261223-publicar-pick-1"></script>
 <script src="assets/community-picks.js?v=20261223-publicar-pick-1"></script>
@@ -6866,7 +6871,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261223-inicio-calmado-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261224-carga-2">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6908,7 +6913,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-bienvenida.js?v=20261223-burrada-2"></script>
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
 <script src="assets/cam-take-boleto.js?v=20261224-inicio-calmado-1"></script>
-<script src="assets/cam-home-jornada.js?v=20261223-inicio-calmado-1"></script>
+<script src="assets/cam-home-jornada.js?v=20261224-carga-2"></script>
 <!-- El final de las noticias: la pregunta se contesta en la misma nota -->
 <script src="assets/cam-nota-cierre.js?v=20261223-cierre-todas-1"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
@@ -6985,7 +6990,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
   requestAnimationFrame(frame);
 })();
 </script>
-<script defer src="assets/cam-live-updates.js?v=20261124-live-1"></script>
+<script defer src="assets/cam-live-updates.js?v=20261224-carga-2"></script>
 </body>
 </html>
 

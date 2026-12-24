@@ -14,6 +14,8 @@
     if (document.hidden || editing() || !pending.size) return;
     const changes = new Set(pending);
     pending.clear();
+    window.camRed?.invalidate('live'); // Lo leído antes del cambio ya no vale.
+    if (changes.has('site')) emit('cam:live-site');
     if (changes.has('takes')) emit('ae:takes-updated');
     if (changes.has('picks')) emit('cam:live-picks');
     if (changes.has('community')) emit('cam:live-community');
@@ -36,7 +38,8 @@
   function schedule() {
     clearTimeout(timer);
     if (!stopped && !document.hidden && navigator.onLine !== false) {
-      timer = setTimeout(check, Math.min(MAX_DELAY, BASE_DELAY * 2 ** failures));
+      // Cada teléfono pregunta en un momento distinto: con mucha gente no llegan todos a la vez.
+      timer = setTimeout(check, Math.min(MAX_DELAY, BASE_DELAY * 2 ** failures) * (.85 + Math.random() * .4));
     }
   }
   async function check() {
@@ -54,7 +57,7 @@
       const next = result.data;
       if (!next || Array.isArray(next) || typeof next !== 'object') throw Error('Invalid revisions');
       if (revisions) {
-        for (const key of ['takes', 'picks', 'news', 'community', 'scores']) {
+        for (const key of ['takes', 'picks', 'news', 'community', 'scores', 'site']) {
           if (next[key] != null && next[key] !== revisions[key]) pending.add(key);
         }
       }
@@ -77,7 +80,13 @@
   window.addEventListener('offline', () => clearTimeout(timer));
   window.addEventListener('pagehide', () => { stopped = true; clearTimeout(timer); });
   window.addEventListener('pageshow', () => { if (stopped) { stopped = false; resume(); } });
-  window.camLiveUpdates = Object.freeze({check});
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check, {once: true});
-  else void check();
+  // La portada de un viaje ya dice en qué punto estaba todo: se compara con ella en la primera vuelta.
+  async function start() {
+    const base = await window.camRed?.revisions();
+    if (base && !revisions) { revisions = base; schedule(); } else void check();
+  }
+  // site(): los textos, fotos y tamaños de la web avisan por aquí cuando cambian.
+  window.camLiveUpdates = Object.freeze({check, site: () => revisions?.site != null});
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
+  else void start();
 })();

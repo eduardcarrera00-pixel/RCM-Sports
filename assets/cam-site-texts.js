@@ -432,7 +432,7 @@
     addEventListener('scroll',schedule,{passive:true,capture:true});
     let lastSync=0;
     const syncVisible=(force=false)=>{
-      if (document.hidden || editing || savePending || (!force && Date.now()-lastSync<15000)) return;
+      if (document.hidden || editing || savePending || (!force && (window.camLiveUpdates?.site() || Date.now()-lastSync<15000))) return;
       lastSync=Date.now();
       load();
     };
@@ -441,6 +441,7 @@
     addEventListener('pageshow',()=>syncVisible());
     addEventListener('focus',()=>syncVisible());
     addEventListener('online',()=>syncVisible(true));
+    document.addEventListener('cam:live-site',()=>syncVisible(true));
     window.setInterval?.(syncVisible,60000);
   }
   window.camSiteTexts=Object.freeze({

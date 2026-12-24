@@ -185,7 +185,7 @@
   mark(document.documentElement);
   let lastSync = 0;
   function syncVisible(force = false) {
-    if (document.hidden || (!force && Date.now() - lastSync < 15000)) return;
+    if (document.hidden || (!force && (window.camLiveUpdates?.site() || Date.now() - lastSync < 15000))) return;
     lastSync = Date.now();
     load();
   }
@@ -196,6 +196,7 @@
     addEventListener('pageshow', () => syncVisible());
     addEventListener('focus', () => syncVisible());
     addEventListener('online', () => syncVisible(true));
+    document.addEventListener('cam:live-site', () => syncVisible(true));
     setInterval(syncVisible, 60000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

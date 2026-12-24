@@ -24,7 +24,8 @@ html body.ae-is-home #aeHomeTakeHighlights.ae-community-calm #aeHomeTopTakes .ae
   isolation: isolate;
   overflow: hidden !important;
   background-color: var(--calm-head) !important;
-  background-image: url("ae-community-banner-atlas.webp") !important;
+  /* El mosaico (306 KB) se bajaba en cada visita y el banner unificado lo tapaba antes de verse. */
+  background-image: none !important;
   background-size: 200% 400% !important;
   background-position: var(--ae-banner-column) var(--ae-banner-row) !important;
   background-repeat: no-repeat !important;

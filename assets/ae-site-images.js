@@ -48,7 +48,7 @@
   const embedded = (key, label, section, sheet, extra) => f(key, label, section, [], Object.assign({ embedded: sheet }, extra));
 
   // Marca y cabecera
-  img('marca.logo-completo', 'Logotipo CAM Sports completo', 'Cabecera y pie', ['assets/cam-sports-logo-completo.webp', 'assets/cam-sports-logo-completo.png']);
+  img('marca.logo-completo', 'Logotipo CAM Sports completo', 'Cabecera y pie', ['assets/cam-sports-logo-carga.webp', 'assets/cam-sports-logo-completo.webp', 'assets/cam-sports-logo-completo.png']);
   img('marca.logo', 'Logotipo CAM Sports', 'Cabecera y pie', ['assets/cam-sports-logo.webp', 'assets/cam-sports-logo.jpeg']);
   img('cabecera.tema-noche', 'Botón de tema (luna)', 'Cabecera', 'assets/icons/ae-luna-gold.webp', { group: 'cabecera.tema', variant: 'Luna' });
   img('cabecera.tema-dia', 'Botón de tema (sol)', 'Cabecera', 'assets/icons/ae-sol-gold.webp', { group: 'cabecera.tema', variant: 'Sol' });
@@ -951,7 +951,7 @@
   // ---------------------------------------------------------------------------
   // Observación del DOM (imágenes que se pintan después, día/noche, secciones)
   // ---------------------------------------------------------------------------
-  let slotTimer = 0;
+  let slotTimer = 0, coverTimer = 0, covered = false, placedNow = false, placeAgain = false;
   let lastDark = isDark();
   function onMutations(list) {
     let layout = false;
@@ -964,6 +964,25 @@
       else layout = true;
     }
     if (!layout) return;
+    // Bajo la pantalla de CAM SPORTS no se ve nada y la página se está armando: colocar los
+    // banners en cada cambio obligaba a recalcular la página entera más de 30 veces por visita.
+    // Se juntan; al quitarse la pantalla (cambia la clase de <html>) se colocan en el acto.
+    if (document.documentElement.classList.contains('cam-booting')) {
+      covered = true;
+      coverTimer ||= setTimeout(() => { coverTimer = 0; placeAll(); }, 250);
+      return;
+    }
+    const uncovering = covered && list.every(m => m.target === document.documentElement);
+    covered = false;
+    if (uncovering && !coverTimer && lastDark === isDark()) return; // Ya estaba todo en su sitio.
+    clearTimeout(coverTimer); coverTimer = 0;
+    // Ya a la vista: el primer cambio de cada fotograma se atiende en el acto; los demás, juntos.
+    if (placedNow) { placeAgain = true; return; }
+    placedNow = true;
+    requestAnimationFrame(() => { placedNow = false; if (placeAgain) { placeAgain = false; placeAll(); } });
+    placeAll();
+  }
+  function placeAll() {
     // Al cambiar de día a noche hay fondos cuya clave depende del tema: se vuelven a
     // escribir las declaraciones del CSS, no solo los banners pintados a mano.
     if (lastDark !== isDark()) { lastDark = isDark(); try { applyDecls(); } catch {} }
@@ -1590,7 +1609,7 @@
   const observer = new MutationObserver(onMutations);
   let lastSync = 0;
   function syncVisible(force = false) {
-    if (document.hidden || (!force && Date.now() - lastSync < 15000)) return;
+    if (document.hidden || (!force && (window.camLiveUpdates?.site() || Date.now() - lastSync < 15000))) return;
     lastSync = Date.now();
     load();
   }
@@ -1604,6 +1623,8 @@
     addEventListener('pageshow', () => syncVisible());
     addEventListener('focus', () => syncVisible());
     addEventListener('online', () => syncVisible(true));
+    // Con el aviso de cambios (cam-live-updates) no hace falta preguntar cada minuto.
+    document.addEventListener('cam:live-site', () => syncVisible(true));
     setInterval(syncVisible, 60000);
     setInterval(refresh, 2500); // por si el inicio o cierre de sesión llega por otra vía
   }

@@ -108,8 +108,8 @@ html body dialog#camIntro .cam-intro-logo {
   height: 57px !important;              /* 1760 × 894 */
   margin: 6px 0 6px !important;
   background-color: var(--ci-logo) !important;
-  -webkit-mask: url("cam-sports-logo-completo.webp?v=20261024-lossless-1") left center / contain no-repeat;
-  mask: url("cam-sports-logo-completo.webp?v=20261024-lossless-1") left center / contain no-repeat;
+  -webkit-mask: url("cam-sports-logo-carga.webp?v=20261224-1") left center / contain no-repeat;
+  mask: url("cam-sports-logo-carga.webp?v=20261224-1") left center / contain no-repeat;
 }
 html body dialog#camIntro .cam-intro-logo[hidden],
 html body dialog#camIntro .cam-intro-kicker[hidden] { display: none !important; }
