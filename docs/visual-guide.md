@@ -507,6 +507,10 @@ calmado»). Solo Inicio; manda sobre lo de arriba donde se contradigan:
   ordenador, del ancho de la columna) y termina en el templo de la quiniela con el escudo de Leyenda
   CAM entre las columnas. El título y «Cómo subir ›» ocupan el cielo de la izquierda; al abrir las
   reglas, la escalera baja. Debajo, una barra de papel: la quiniela que cierra antes y cuándo cierra.
+- **Las reglas de «Cómo subir» van dibujadas** (24 dic 2026; Eduard: «haz que la explicación sea más
+  visual»). Marcas para clasificar (5 y 10; acertar o fallar cuenta), diez personas en tres escalones
+  para el cierre del mes (2 bajan, 6 siguen, 2 suben) y hojas de calendario para lo que pide dos meses:
+  quedarse sin clasificar o llegar a Leyenda CAM. Una frase corta por dibujo; el detalle, en el perfil.
 - **La noticia grande se lee sin tarjeta**: imagen con esquinas de 16 px, sección y autor, titular y
   la pregunta en corto con No / Sí pequeños, sin rojo. El comentario sigue empezando por la
   respuesta entera («De acuerdo: …»).

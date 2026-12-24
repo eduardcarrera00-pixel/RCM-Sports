@@ -169,13 +169,70 @@
   html body.cam-agora #camHomeJornada .cam-ag-compete {
     display:block!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:var(--ag-ink)!important;text-align:left!important;
   }
-  html body.cam-agora #camHomeJornada .cam-ag-hint {
-    margin:0 0 12px!important;padding:14px 18px!important;border-radius:14px!important;background:var(--ag-body)!important;
-    font:400 14px/1.45 Inter,system-ui,sans-serif!important;color:var(--ag-body-ink)!important;
+  /* Las reglas de rango, dibujadas (24 dic 2026): marcas para clasificar, tres escalones para el cierre
+     y hojas de calendario para lo que pide dos meses. Mismos colores y filete que la escalera de abajo. */
+  html body.cam-agora #camHomeJornada .cam-ag-hint {margin:0 0 12px!important;padding:2px 18px 14px!important;border-radius:14px!important;background:var(--ag-body)!important;font:400 14px/1.45 Inter,system-ui,sans-serif!important;color:var(--ag-body-ink)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-hint .cam-ag-rule {display:block!important;margin:0!important;padding:15px 0!important;border:0!important;background:none!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-hint .cam-ag-rule + .cam-ag-rule {border-top:1px solid var(--ag-line)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-hint .cam-ag-label {margin:0 0 10px!important;padding:0!important;font:700 15px/1.35 Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;text-align:left!important;color:var(--ag-action)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-hint :is(.cam-ag-note,.cam-ag-hint-end) {margin:10px 0 0!important;font:400 13px/1.45 Inter,system-ui,sans-serif!important;color:var(--ag-muted)!important;text-wrap:balance!important}
+  html body.cam-agora #camHomeJornada .cam-ag-hint .cam-ag-hint-end {margin:0!important;padding:12px 0 0!important;border-top:1px solid var(--ag-line)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-hint svg {display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:2.4!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+  /* Clasifica: 5 y 10 resultados. */
+  html body.cam-agora #camHomeJornada .cam-ag-quotas {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-quota-text {display:flex!important;align-items:center!important;gap:8px!important;min-height:40px!important;margin:0 0 8px!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-number {font:700 36px/1 "Playfair Display",Georgia,serif!important;font-variant-numeric:lining-nums!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-quota-name {font:600 13.5px/1.25 Inter,system-ui,sans-serif!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-marks {display:grid!important;grid-template-columns:repeat(5,minmax(0,22px))!important;gap:5px!important}
+  html body.cam-agora #camHomeJornada .cam-ag-mark {display:grid!important;place-items:center!important;box-sizing:border-box!important;width:100%!important;aspect-ratio:1!important;border:1.5px solid var(--ag-pill)!important;border-radius:50%!important;color:var(--ag-muted)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-mark.is-hit {border-color:var(--ag-gold)!important;background:var(--ag-gold)!important;color:var(--ag-navy)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-mark svg {width:64%!important;height:64%!important}
+  /* Cierra el mes: 2, 6 y 2 personas sobre tres escalones. */
+  html body.cam-agora #camHomeJornada .cam-ag-month {display:grid!important;grid-template-columns:minmax(68px,2fr) minmax(0,6fr) minmax(68px,2fr)!important;align-items:end!important;margin:0!important}
+  html body.cam-agora #camHomeJornada .cam-ag-zone {display:block!important;min-width:0!important}
+  html body.cam-agora #camHomeJornada .cam-ag-crowd {display:flex!important;justify-content:space-evenly!important;padding:0 2px 3px!important;color:var(--ag-muted)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-crowd svg {flex:0 1 20px!important;width:20px!important;min-width:0!important;height:22px!important;fill:currentColor!important;stroke:none!important}
+  html body.cam-agora #camHomeJornada .cam-ag-zone[data-zone="up"] .cam-ag-crowd {color:var(--ag-action)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-zone[data-zone="down"] .cam-ag-crowd {color:var(--ag-error)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-block {display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:2px!important;box-sizing:border-box!important;height:70px!important;margin:0!important;padding:8px 2px 0!important;border-top:2px solid var(--ag-gold)!important;background:var(--ag-stair)!important;color:var(--ag-body-ink)!important;text-align:center!important}
+  html body.cam-agora #camHomeJornada .cam-ag-zone[data-zone="same"] .cam-ag-block {height:82px!important;border-left:2px solid var(--ag-gold)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-zone[data-zone="up"] .cam-ag-block {height:94px!important;border-left:2px solid var(--ag-gold)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-zone-title {font:700 14px/1.25 Inter,system-ui,sans-serif!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-zone-who {font:400 13px/1.25 Inter,system-ui,sans-serif!important;color:inherit!important}
+  /* Dos meses seguidos: del escudo que tienes al que te queda. */
+  html body.cam-agora #camHomeJornada .cam-ag-months {display:grid!important;grid-template-columns:60px minmax(0,1fr) minmax(0,1fr) 16px 60px!important;gap:8px!important;align-items:start!important}
+  html body.cam-agora #camHomeJornada .cam-ag-end {display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;min-width:0!important;text-align:center!important}
+  html body.cam-agora #camHomeJornada .cam-ag-end .cam-rank-emblem {flex:none!important;width:36px!important;height:42px!important;margin:0!important}
+  html body.cam-agora #camHomeJornada .cam-ag-end .cam-rank-emblem svg {width:100%!important;height:100%!important;filter:none!important;stroke-width:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-end-name {font:600 13px/1.2 Inter,system-ui,sans-serif!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-sheet {display:flex!important;flex-direction:column!important;box-sizing:border-box!important;min-width:0!important;min-height:63px!important;border:1.5px solid var(--ag-gold)!important;border-radius:8px!important;overflow:hidden!important;text-align:center!important}
+  html body.cam-agora #camHomeJornada .cam-ag-sheet-top {display:block!important;padding:3px 2px!important;background:var(--ag-band)!important;color:var(--ag-band-ink)!important;font:600 13px/1.3 Inter,system-ui,sans-serif!important;white-space:nowrap!important}
+  html body.cam-agora #camHomeJornada .cam-ag-sheet-text {display:grid!important;place-items:center!important;flex:1 1 auto!important;padding:4px 3px!important;font:700 14px/1.2 Inter,system-ui,sans-serif!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-sheet.is-empty {border:1.5px dashed var(--ag-pill)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-sheet.is-empty .cam-ag-sheet-text {color:var(--ag-muted)!important}
+  html body.cam-agora #camHomeJornada .cam-ag-sheet-text svg {width:20px!important;height:20px!important;stroke-width:2!important}
+  html body.cam-agora #camHomeJornada .cam-ag-arrow {width:16px!important;height:16px!important;margin:24px 0 0!important;color:var(--ag-action)!important}
+  @media(max-width:340px){
+    html body.cam-agora #camHomeJornada .cam-ag-quotas {grid-template-columns:100px minmax(0,1fr)!important;gap:12px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-marks {grid-template-columns:repeat(5,17px)!important;gap:3.5px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-quota-text {gap:6px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-quota-name {font-size:13px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-months {grid-template-columns:60px minmax(0,1fr) minmax(0,1fr) 12px 60px!important;gap:5px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-arrow {width:12px!important;height:12px!important;margin-top:26px!important}
   }
-  html body.cam-agora #camHomeJornada .cam-ag-label {font:700 14px/1.4 Inter,sans-serif!important;color:var(--ag-action)!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rule {margin:0!important;font:inherit!important;color:inherit!important}
-  html body.cam-agora #camHomeJornada .cam-ag-rule + .cam-ag-rule {margin-top:8px!important}
+  @media(min-width:761px){
+    html body.cam-agora #camHomeJornada .cam-ag-hint {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 36px!important;padding:4px 24px 16px!important}
+    html body.cam-agora #camHomeJornada .cam-ag-hint[hidden] {display:none!important}
+    html body.cam-agora #camHomeJornada .cam-ag-hint .cam-ag-rule:nth-child(2) {border-top:0!important}
+    html body.cam-agora #camHomeJornada .cam-ag-hint .cam-ag-hint-end {grid-column:1/-1!important}
+  }
+  /* Al abrir, los diez salen juntos y el cierre del mes los reparte. */
+  @media(prefers-reduced-motion:no-preference){
+    html body.cam-agora #camHomeJornada .cam-ag-zone[data-zone="up"] .cam-ag-crowd {animation:camAgUp .7s .35s cubic-bezier(.3,.7,.3,1) backwards!important}
+    html body.cam-agora #camHomeJornada .cam-ag-zone[data-zone="down"] .cam-ag-crowd {animation:camAgDown .7s .35s cubic-bezier(.3,.7,.3,1) backwards!important}
+  }
+  @keyframes camAgUp {from {transform:translateY(12px)}}
+  @keyframes camAgDown {from {transform:translateY(-12px)}}
   /* La escalera sube hasta el templo, de lado a lado de la pantalla. El título ocupa el cielo que
      queda libre a la izquierda; con las reglas abiertas, la escalera baja y no las pisa. */
   html body.cam-agora #mainContent #camHomeJornada .cam-ag-compete > .cam-ag-head {

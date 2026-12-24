@@ -69,18 +69,72 @@
   const heading = node('h2', 'heading', 'Ahora, demuéstralo');
   heading.id = 'camAgoraCompete';
   compete.setAttribute('aria-labelledby', heading.id);
+  // Las reglas, dibujadas (24 dic 2026): lo que hay que leer va en pocas palabras y el resto se ve.
+  // Son las de cam_league_outcome; el detalle completo está en el perfil, pestaña «Rangos».
+  const leagues = window.CamLeagues;
   const hint = node('div', 'hint');
-  const rules = [
-    ['Clasifica', 'En Picks necesitas 5 aciertos o fallos en el mes. En cada quiniela, 10 partidos. Tu rango más alto aparece en tus takes.'],
-    ['Subes', 'Si terminas el mes en el 20 % superior de tu modalidad, avanzas un rango hasta Diamante.'],
-    ['Bajas', 'Si quedas en el 20 % inferior o pasas dos meses seguidos sin clasificar, bajas un rango. Los meses en pausa no cuentan. Cobre es el mínimo.'],
-    ['Leyenda CAM', 'Desde Diamante, termina dos meses seguidos en el top 5 %. Mantente en el top 10 % cada mes para conservarlo.']
-  ];
-  for (const [label, text] of rules) {
-    const line = node('p', 'rule');
-    line.append(node('strong', 'label', label), ' · ', text);
-    hint.append(line);
+  const CHECK = 'M6.5 12.5l3.6 3.6 7.4-8', CROSS = 'M8 8l8 8M16 8l-8 8';
+  const PERSON = 'M12 3.5a4.3 4.3 0 1 1 0 8.6 4.3 4.3 0 0 1 0-8.6ZM3.5 22c0-5 3.7-8 8.5-8s8.5 3 8.5 8Z';
+  function rule(title, note, ...drawing) {
+    const box = node('section', 'rule');
+    box.append(node('h3', 'label', title), ...drawing, node('p', 'note', note));
+    return box;
   }
+  // Clasifica: una marca por resultado. Acertar o fallar cuenta igual.
+  function quota(count, name, hits) {
+    const box = node('div', 'quota'), marks = node('span', 'marks');
+    marks.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < count; i++) {
+      const mark = node('span', 'mark');
+      if (hits.includes(i)) mark.classList.add('is-hit');
+      mark.append(icon(hits.includes(i) ? CHECK : CROSS));
+      marks.append(mark);
+    }
+    const text = node('p', 'quota-text');
+    text.append(node('strong', 'number', String(count)), ' ', node('span', 'quota-name', name));
+    box.append(text, marks);
+    return box;
+  }
+  const quotas = node('div', 'quotas');
+  quotas.append(quota(5, 'Picks', [0, 1, 3]), quota(10, 'partidos por quiniela', [0, 2, 3, 5, 6, 9]));
+  // Cierra el mes: de cada diez, dos bajan, seis siguen y dos suben.
+  const month = node('div', 'month');
+  for (const [zone, people, title, who] of [['down', 2, 'Bajas', '20\u00a0% inferior'], ['same', 6, 'Sigues igual', 'el resto'], ['up', 2, 'Subes', '20\u00a0% superior']]) {
+    const part = node('div', 'zone'), crowd = node('span', 'crowd'), block = node('p', 'block');
+    part.dataset.zone = zone;
+    crowd.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < people; i++) crowd.append(icon(PERSON));
+    block.append(node('strong', 'zone-title', title), ' ', node('span', 'zone-who', who));
+    part.append(crowd, block);
+    month.append(part);
+  }
+  // Dos meses seguidos que cambian el rango: un escudo, dos hojas de calendario y el escudo que queda.
+  function twoMonths(from, text, to, empty) {
+    const row = node('div', 'months');
+    const shield = index => {
+      const box = node('div', 'end');
+      if (leagues) box.append(leagues.emblem(index), node('span', 'end-name', leagues.levels[index]));
+      return box;
+    };
+    const sheet = number => {
+      const box = node('div', 'sheet' + (empty ? ' is-empty' : ''));
+      const inside = node('span', 'sheet-text', empty ? '' : text);
+      if (empty) inside.append(icon(CROSS), node('span', 'rank-name', text));   // la equis se ve; el texto se lee en voz alta
+      box.append(node('span', 'sheet-top', 'Mes ' + number), ' ', inside);
+      return box;
+    };
+    const arrow = icon('M5 12h13M13 7l5 5-5 5');
+    arrow.classList.add('cam-ag-arrow');
+    row.append(shield(from), sheet(1), sheet(2), arrow, shield(to));
+    return row;
+  }
+  hint.append(
+    rule('Clasifica cada mes', 'Cuentan aciertos y fallos.', quotas),
+    rule('Al cerrar el mes, de cada 10', 'En tu modalidad. Así llegas hasta Diamante.', month),
+    rule('Dos meses sin clasificar, un rango menos', 'Nadie baja de Cobre. Los meses en pausa no cuentan.', twoMonths(3, 'Sin clasificar', 2, true)),
+    rule('Leyenda CAM', 'Para conservarla, top 10\u00a0% cada mes.', twoMonths(5, 'Top 5\u00a0%', 6)),
+    node('p', 'hint-end', 'Tu rango más alto aparece en tus Takes.')
+  );
   hint.id = 'camAgoraInfo';
   hint.hidden = true;
   const info = button('info', 'Cómo subir ›', () => {
@@ -103,7 +157,6 @@
 
   const ranks = node('ol', 'ranks');
   ranks.setAttribute('aria-label', 'Rangos de CAM SPORTS, de menor a mayor');
-  const leagues = window.CamLeagues;
   leagues?.levels.forEach((name, index) => {
     const step = node('li', 'rank');
     const shield = leagues.emblem(index);

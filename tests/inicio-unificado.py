@@ -5,6 +5,8 @@
   · «Burrada» y «Lo firmo» van en contorno, con el mismo peso; en la noticia, No / Sí pequeños y sin rojo;
   · la escalera va de lado a lado (teléfono), sube sin huecos hasta el templo, con Leyenda CAM dentro, y no
     toca el título; el escalón dorado es el propio (Cobre sin rango); «Cómo subir» la baja sin pisarla;
+  · las reglas van dibujadas (24 dic 2026): 5 y 10 marcas, 2 / 6 / 2 personas en tres escalones y dos hojas por mes,
+    con las figuras en su sitio, nada cortado y contraste ≥ 4.5;
   · la noticia grande se lee sin tarjeta, con sección y autor; los Power Rankings y las notas llevan dibujo en la lista;
   · el mismo aire (≥ 56 px) antes de cada sección, y la noticia grande sin «me gusta» ni comentarios (23 dic 2026);
   · cinco noticias en Actualidad;
@@ -56,6 +58,15 @@ LOOK = """() => {
     small: all('button, a').filter(n => shown(n) && !n.closest('.cam-news-interactions') && n.getBoundingClientRect().height < 43.5).map(n => n.textContent), over: document.documentElement.scrollWidth - innerWidth
   };
 }"""
+RULES = """() => {
+  const H = document.querySelector('.cam-ag-hint'), all = s => [...H.querySelectorAll(s)], box = n => n.getBoundingClientRect(), count = (n, s) => n.querySelectorAll(s).length;
+  return {
+    marks: all('.cam-ag-marks').map(n => [count(n, '.cam-ag-mark'), count(n, '.is-hit')]), people: all('.cam-ag-crowd').map(n => count(n, 'svg')),
+    steps: all('.cam-ag-block').map(n => Math.round(box(n).height)), stand: all('.cam-ag-zone').every(z => { const d = box(z.querySelector('.cam-ag-block')).top - box(z.querySelector('.cam-ag-crowd')).bottom; return Math.abs(d) < 1; }),
+    ranks: all('.cam-ag-end-name').map(n => n.textContent), sheets: all('.cam-ag-sheet').length,
+    cut: all('.cam-ag-block, .cam-ag-sheet, .cam-ag-quota, .cam-ag-label, .cam-ag-note').filter(n => n.scrollWidth > n.clientWidth + 1 || (n.matches('.cam-ag-block, .cam-ag-sheet') && n.scrollHeight > n.clientHeight + 1)).map(n => n.className + ' ' + n.textContent)
+  };
+}"""
 CHROME = """() => { const n = document.querySelector('body > nav.cam-mobile-bottom-nav'), b = n?.querySelector('.active') || n?.querySelector('[aria-current="page"]');
   return [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body, '::before').display, n && getComputedStyle(n).backgroundColor, b && getComputedStyle(b).color].join(' '); }"""
 NEWS = """async () => { window.__fake.tables.articles.unshift({...window.__fake.tables.articles[0], id: crypto.randomUUID(), title: 'Con diez, y el Barça ni lo notó: las notas del 3-0 a la Real Sociedad', author: 'Eduard Carrera', category: 'Fútbol', created_at: new Date().toISOString()});
@@ -91,6 +102,13 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
         page.click('.cam-ag-info'); page.wait_for_timeout(150)
         gap = page.evaluate("() => { const b = s => document.querySelector(s).getBoundingClientRect(); return [b('.cam-ag-hint').top - b('.cam-ag-info').bottom, b('.cam-ag-temple').top - b('.cam-ag-hint').bottom, innerWidth - b('.cam-ag-hint').right]; }")
         assert min(gap) >= 0, f'{where}: reglas {gap}'
+        page.wait_for_timeout(1100)
+        r = page.evaluate(RULES)
+        assert r['marks'] == [[5, 3], [10, 6]] and r['people'] == [2, 6, 2] and r['sheets'] == 4, f'{where}: {r}'
+        assert r['steps'] == sorted(set(r['steps'])) and r['stand'] and not r['cut'], f'{where}: {r}'
+        assert r['ranks'] == ['Oro', 'Plata', 'Diamante', 'Leyenda CAM'], f'{where}: {r}'
+        opened = page.evaluate(LOOK)
+        assert not opened['low'] and opened['over'] <= 0 and opened['fonts'] == ['Inter', 'Playfair Display'], f'{where}: reglas {opened["low"]} {opened["over"]} {opened["fonts"]}'
         page.click('.cam-ag-info'); page.wait_for_timeout(100)
         # Con rango, el escalón dorado es el propio.
         page.evaluate("() => { const h = document.getElementById('camHeaderRank'); h.hidden = false; h.dataset.rank = 'oro'; }"); page.wait_for_timeout(100)
