@@ -289,9 +289,12 @@ Migración `20261212211808_cam_redaccion_cancion_y_rapida.sql`.
 ## Portadas que salen del título (24 dic)
 Pedido de Eduard: «que se note que son de nosotros», «que el título más o menos cree la imagen,
 con el contexto de todo», «que no sea tan genérico». Sustituyen a los iconos del 21 dic.
-- **`assets/cam-redaccion-portadas.js`** dibuja una escena del mundo de CAM Sports: guerreros con el
-  nombre del equipo, jugador o posición en el escudo, templos, ánforas (los trofeos), columnas y
-  barcos, con el balón de su deporte. Todo plano: `#021B43`, `#123A73`, `#FABC55` y `#F3EBDD`; sin
+- **Regla del 25 dic (Eduard: «que sea más simple»): un solo dibujo grande, el título corto y el
+  marco.** Sin personajes de relleno, antetítulo ni segunda frase. Si algo no cuenta lo que dice el
+  título, sobra.
+- **`assets/cam-redaccion-portadas.js`** dibuja una escena del mundo de CAM Sports: un guerrero con el
+  nombre del equipo, jugador o posición en el escudo, un ánfora (el trofeo), una columna o un barco,
+  con el balón de su deporte. Todo plano: `#021B43`, `#123A73`, `#FABC55` y `#F3EBDD`; sin
   degradados, brillos ni sombras, y sin escudos ni colores de los equipos.
 - **17 escenas** (`SCENES`, cuadro de 1000 × 760): trono, campeon (un ánfora por título), caida,
   ascenso, balanza, duelo, viaje, herida, juicio, record, estadio, oraculo, cuesta, despedida,
@@ -303,8 +306,9 @@ con el contexto de todo», «que no sea tan genérico». Sustituyen a los iconos
   cuenta si el título no es claro, y sus nombres tienen que estar en la nota.
 - **Cambia sola** al cambiar el título. «Otro dibujo» pasa por las que van con él, «Quitarlo» deja
   el título solo, y «Cambiar los nombres del dibujo» corrige lo que se leyó mal.
-- **Carrusel**: frontón con el logo arriba y greca abajo en todas; en las ideas desfilan los
-  guerreros, uno más por foto; en el cierre, el escudo dice «Tú». La foto propia va dentro del templo.
+- **Carrusel**: frontón con el logo arriba y greca abajo en todas; cada idea, sola con su frase; en
+  el cierre, la pregunta y un guerrero cuyo escudo dice «Tú». En la portada va lo de antes de los dos
+  puntos del título. La foto propia va dentro del templo.
 - **Dos fotos 16:9 por nota**: `nota.jpg` (la escena sola, para la web) y `compartir.jpg` (con logo y
   título, para X y para el enlace). `shareImage()` en `cam-article-seo.js` pone la segunda en
   `og:image` cuando la nota lleva la primera. Las notas anteriores (`web.jpg`) no cambian. En el

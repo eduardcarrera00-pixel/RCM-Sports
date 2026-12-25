@@ -441,7 +441,7 @@ function slide(pkg, kind, format, index, total, art) {
   if (pkg.kind !== 'power_rankings') {
     const P = window.CamRedaccionPortadas, list = ideas(pkg), n = Number(kind.slice(6));
     if (kind === 'cover') return P.portada(F, pkg, art || {}, index, total);
-    return kind === 'closing' ? P.cierre(F, pkg, art || {}, index, total) : P.idea(F, pkg, art || {}, list[n], n, list.length, index, total);
+    return kind === 'closing' ? P.cierre(F, pkg, art || {}, index, total) : P.idea(F, pkg, art || {}, list[n], index, total);
   }
   const {canvas, c} = canvasFor(F), u = (F.r - F.l) / 912;
   // Power Rankings: todas las fotos en el azul de las publicaciones nuevas (17 dic).

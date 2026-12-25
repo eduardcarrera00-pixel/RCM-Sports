@@ -12,7 +12,9 @@
  *  · leer(pkg, equipos)  → {escena, escenas, heroe, otros, cifra, palabra, veces}
  *  · cargar(deporte)     → el balón, listo para dibujar
  *  · escena(c, d, x, y, w, h) → la escena dentro de una caja
- *  · portada / idea / cierre (canvas, formato, pkg, …) → las fotos del carrusel
+ * Y simple (25 dic): un solo dibujo grande, el título corto y el marco. Nada más.
+ *
+ *  · portada / idea / cierre (formato, pkg, …) → las fotos del carrusel
  *  · nota(pkg, d) → 16:9 de la web, sin letras · compartir(pkg, d) → 16:9 para X y enlaces
  */
 (() => {
@@ -21,7 +23,7 @@ if (window.CamRedaccionPortadas) return;
 const HERE = new URL('.', document.currentScript?.src || new URL('assets/', location.href));
 const kit = window.CamRedaccionSlides?.kit;
 if (!kit) return;
-const {wrap, fitWrap, fitLine, drawSpaced, spacedWidth, canvasFor, FONT, FORMATS, SITE} = kit;
+const {wrap, fitWrap, drawSpaced, canvasFor, FONT, FORMATS, SITE} = kit;
 const NAVY = '#021B43', BLUE = '#123A73', GOLD = '#FABC55', INK = '#F3EBDD', MUTED = '#A9B9C6';
 
 /* ---------- el balón de cada deporte (los iconos de la casa) ---------- */
@@ -146,14 +148,6 @@ function pieces(c, sport) {
         k.line('M-33 6 C-20 -4 -8 0 0 10 C8 0 20 -4 33 6', 3.6, mark);
       });
     },
-    // Laurel redondo.
-    wreath(x, y, r, color = GOLD, open = .55, from = .12) {
-      for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
-        const a = Math.PI / 2 + side * (from + i * (Math.PI - open - from) / 8), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
-        for (const lean of [-1, 1]) k.at(px, py, r / 100, a * 180 / Math.PI + (side > 0 ? 90 : -90) + lean * 32, () => { c.fillStyle = color; c.beginPath(); c.ellipse(13, 0, 15, 5.6, 0, 0, TAU); c.fill(); });
-      }
-      return k;
-    },
     // Ánfora: el premio de los juegos griegos.
     amphora(x, base, h, kind = 'oro', mark = 'balon') {
       const body = kind === 'oro' ? GOLD : INK;
@@ -186,25 +180,6 @@ function pieces(c, sport) {
     flame(x, base, h) {
       return k.at(x, base, h / 100, 0, () => k.path('M0 0 C-34 -4 -38 -36 -20 -56 C-18 -44 -12 -40 -8 -42 C-14 -66 2 -84 6 -100 C16 -78 38 -62 32 -30 C30 -12 18 -2 0 0 Z', GOLD).path('M2 -4 C-14 -8 -14 -24 -4 -34 C-2 -28 2 -26 6 -30 C8 -40 10 -44 10 -48 C20 -34 22 -10 2 -4 Z', INK));
     },
-    torch(x, base, h) {
-      const f = h * .42;
-      return k.rect(x - h * .035, base - h + f, h * .07, h - f, INK).path(`M${x - h * .13} ${base - h + f - h * .06} H${x + h * .13} L${x + h * .06} ${base - h + f + h * .08} H${x - h * .06} Z`, GOLD).flame(x, base - h + f - h * .06, f);
-    },
-    steps(x, y, w, n = 3, h = 22, color = GOLD, bg = NAVY) {
-      for (let i = 0; i < n; i++) k.rect(x - i * 26, y + i * h, w + i * 52, h - 5, color);
-      return k;
-    },
-    temple(x, base, w, h, label, o = {}) {
-      const cols = o.cols || 4, ped = w * .17, ent = Math.min(86, w * .1), st = 3 * 20, top = base - h, cw = w * .062;
-      k.poly([[x - 30, top + ped], [x + w / 2, top], [x + w + 30, top + ped]], GOLD).poly([[x + 74, top + ped - 16], [x + w / 2, top + 28], [x + w - 74, top + ped - 16]], NAVY);
-      if (o.mark !== false) k.ball(x + w / 2, top + ped * .66, ped * .22, null);
-      k.rect(x - 14, top + ped + 6, w + 28, ent, GOLD);
-      if (label) k.text(label, x + w / 2, top + ped + 6 + ent / 2 + 1, w * .9, ent * .66, NAVY, ent);
-      const y1 = top + ped + ent + 14, y2 = base - st;
-      for (let i = 0; i < cols; i++) { const cx = x + w * .055 + i * (w * .89) / (cols - 1); if (!(o.skip || []).includes(i)) k.column(cx, y1, y2 - 4, cw * 1.25); }
-      return k.steps(x - 6, y2, w + 12, 3, 20);
-    },
-    bolt(x, y, h, deg = 0, color = GOLD) { return k.at(x, y, h / 100, deg, () => k.path('M12 0 L-22 54 H-4 L-14 100 L24 40 H5 Z', color)); },
     waves(x, y, w, n, color = GOLD) {
       const s = w / n;
       for (let i = 0; i < n; i++) k.at(x + i * s, y, s / 100, 0, () => k.path('M0 60 C10 14 44 -8 74 6 C96 18 92 46 72 46 C60 46 56 34 64 28 C44 24 38 48 60 60 Z M0 60 H100 V74 H0 Z', color));
@@ -214,167 +189,109 @@ function pieces(c, sport) {
   return k;
 }
 
-/* ---------- las escenas (cuadro de 1000 × 760, el suelo en 760) ---------- */
+/* ---------- las escenas (cuadro de 1000 × 760, el suelo en 760) ----------
+ * Una sola cosa por dibujo, grande (Eduard, 25 dic: «que sea más simple»): el que manda, la
+ * columna rota, el barco… Nada alrededor que no cuente lo que dice el título. */
 const FLOOR = 760;
-// Lo que se puede escribir solo en la caída («se hunde» no: se escribe «La caída»).
-const NOUNS = /^(descenso|crisis|abismo|hundimiento|fracaso|derrumbe|desastre|caida|caida libre|decadencia|declive|naufragio|verguenza|peor racha)$/;
-const pad = (list, n, fill) => [...list, ...fill].slice(0, n);
+// El pie de piedra con el nombre.
+const plinth = (k, name, w = 560, y = 650) => { k.rect(500 - w / 2, y, w, FLOOR - y, GOLD); return name ? k.text(name, 500, (y + FLOOR) / 2 + 1, w * .86, 68, NAVY, FLOOR - y) : k.greca(500 - w * .4, (y + FLOOR) / 2 - 17, w * .8, 34, NAVY); };
 const SCENES = {
-  // Uno arriba con todo; los demás miran desde abajo.
+  // Uno arriba, él solo.
   trono(k, d) {
-    const slab = 462, rest = pad(d.otros, 3, ['', '', '']);
-    [[118, 0], [882, 2], [500, 1]].forEach(([x, i]) => k.warrior(x, FLOOR, 218, rest[i], {kind: 'linea', spear: false, cape: false}));
-    k.column(312, slab + 86, FLOOR, 78).column(688, slab + 86, FLOOR, 78);
-    k.rect(214, slab, 572, 16, GOLD).rect(232, slab + 22, 536, 56, GOLD);
-    if (d.premio) k.text(d.premio, 500, slab + 51, 480, 44, NAVY, 50); else k.greca(262, slab + 34, 476, 32, NAVY);
-    k.amphora(300, slab, 176).amphora(700, slab, 176).warrior(500, slab, 430, d.heroe, {kind: 'oro'});
+    plinth(k, d.premio, 440).warrior(500, 640, 610, d.heroe, {kind: 'oro', spear: false});
   },
-  // El templo con su nombre y un ánfora por título.
+  // Un ánfora por título.
   campeon(k, d) {
-    const n = Math.max(1, Math.min(5, d.veces || 1)), w = 700, x = 150;
-    k.temple(x, FLOOR, w, 700, d.heroe, {cols: 4, skip: [1, 2]});
-    const h = n > 3 ? 190 : n > 2 ? 226 : 290, gap = n > 3 ? 104 : n > 2 ? 150 : 200;
-    for (let i = 0; i < n; i++) k.amphora(500 + (i - (n - 1) / 2) * gap, FLOOR - 66, h);
-    k.torch(56, FLOOR, 330).torch(944, FLOOR, 330);
+    const n = Math.max(1, Math.min(5, d.veces || 1)), h = [0, 600, 540, 420, 330, 270][n], gap = h * .66;
+    for (let i = 0; i < n; i++) k.amphora(500 + (i - (n - 1) / 2) * gap, 640, h);
+    plinth(k, d.heroe, Math.min(960, Math.max(560, n * gap + 40)));
   },
-  // La fila de columnas (la tabla) y la última, que se cae con su guerrero.
+  // La columna que se parte.
   caida(k, d) {
-    const line = 470;
-    [92, 236, 380, 524].forEach((x, i) => { k.column(x, 150, line, 84); });
-    k.rect(20, line, 590, 16, GOLD).rect(20, line + 24, 560, 16, GOLD);
-    k.poly([[600, line], [668, line], [640, line + 16], [600, line + 16]], GOLD).poly([[575, line + 24], [626, line + 24], [604, line + 40], [575, line + 40]], GOLD);
-    k.at(716, 338, 1, 17, () => k.column(0, -190, 150, 84));
-    for (const [x, y, r, a] of [[700, 548, 24, 20], [620, 590, 16, 50], [930, 470, 18, 10], [664, 660, 20, 70]]) k.at(x, y, 1, a, () => k.rect(-r, -r * .7, r * 2, r * 1.4, GOLD));
-    k.warrior(842, 742, 330, d.heroe, {kind: 'crema', shield: 'oro', tilt: 24, spear: false});
-    k.c.font = FONT.name(10);
-    k.text(NOUNS.test(flat(d.palabra)) ? d.palabra : 'La caída', 300, line + 108, 520, 78, INK, 90);
-    if (d.cifra) k.text(d.cifra, 300, line + 208, 520, 74, GOLD, 80);
-    else k.greca(70, line + 180, 460, 40, GOLD);
+    const c = k.c, part = (pts, fn) => { c.save(); c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.clip(); fn(); c.restore(); };
+    // La misma rotura en los dos trozos, para que se vea que encajaban.
+    const edge = [[-150, 14], [-92, -26], [-44, 22], [6, -30], [52, 16], [100, -20], [150, 10]];
+    plinth(k, d.heroe, 620);
+    k.at(390, 350, 1, 0, () => part([...edge, [150, 300], [-150, 300]], () => k.column(0, -400, 292, 190)));
+    k.at(596, 300, 1, 40, () => part([[-160, -500], [160, -500], ...[...edge].reverse()], () => k.column(0, -290, 300, 190)));
   },
-  // La subida al Olimpo.
+  // La subida, con el escudo ya casi arriba.
   ascenso(k, d) {
-    const n = 6, w = 150, top = 330;
-    for (let i = 0; i < n; i++) { const y = FLOOR - 62 - i * 66; k.rect(60 + i * w, y, 880 - i * w, 56, i % 2 ? GOLD : BLUE); }
-    k.at(822, FLOOR - 62 - 5 * 66 - 6, .36, 0, () => k.temple(-330, 0, 660, 640, '', {cols: 4}));
-    k.warrior(452, FLOOR - 62 - 2 * 66, 400, d.heroe, {tilt: 6});
-    if (d.cifra) k.text(d.cifra, 190, 330, 300, 120, GOLD, 130); else k.ball(190, 420, 92, null, -20);
+    for (let i = 0; i < 4; i++) { const x = 90 + i * 190, y = FLOOR - 84 - i * 88; k.rect(x, y, i === 3 ? 250 : 182, FLOOR - y, GOLD); }
+    k.warrior(785, FLOOR - 84 - 3 * 88, 410, d.heroe, {spear: false});
   },
   // Dos razones en la balanza: pesa más la del título.
   balanza(k, d) {
-    const [a, b] = [d.heroe, d.otros[0] || '?'], tilt = -7;
-    k.column(500, 214, FLOOR - 42, 96).steps(410, FLOOR - 40, 180, 2, 20);
-    k.dot(500, 168, 46, GOLD).ball(500, 168, 40, NAVY);
-    k.at(500, 232, 1, tilt, () => k.rect(-384, -9, 768, 18, INK));
-    const ends = [[-376, 1], [376, 0]].map(([x]) => [500 + x * Math.cos(tilt * Math.PI / 180), 232 + x * Math.sin(tilt * Math.PI / 180)]);
-    ends.forEach(([x, y], i) => {
-      const drop = i ? 300 : 300;
-      k.dot(x, y, 14, INK).line(`M${x} ${y} L${x - 116} ${y + drop} M${x} ${y} L${x + 116} ${y + drop}`, 5, INK);
-      k.path(`M${x - 142} ${y + drop} H${x + 142} C${x + 122} ${y + drop + 62} ${x - 122} ${y + drop + 62} ${x - 142} ${y + drop} Z`, GOLD);
-      k.dot(x, y + drop - 98, 100, NAVY).shield(x, y + drop - 100, 94, i ? b : a, i ? 'crema' : 'oro');
+    const names = [d.heroe, d.otros[0] || '?'], tilt = -7, a = tilt * Math.PI / 180;
+    k.column(500, 176, FLOOR, 110);
+    k.at(500, 168, 1, tilt, () => k.rect(-360, -11, 720, 22, INK)); k.dot(500, 168, 26, GOLD);
+    [-350, 350].forEach((off, i) => {
+      const x = 500 + off * Math.cos(a), y = 168 + off * Math.sin(a), r = 138;
+      k.line(`M${x} ${y} V${y + 130}`, 7, INK).dot(x, y, 14, INK).shield(x, y + 130 + r, r, names[i], i ? 'crema' : 'oro');
     });
   },
   // Frente a frente.
   duelo(k, d) {
-    k.warrior(238, FLOOR, 640, d.heroe, {kind: 'oro', flip: true}).warrior(762, FLOOR, 640, d.otros[0] || '', {kind: 'crema', shield: 'oro'});
-    k.ball(500, 566, 84, null, 18);
-    k.bolt(500, 220, 220, 0, GOLD);
+    k.warrior(262, FLOOR, 700, d.heroe, {kind: 'oro', spear: false}).warrior(738, FLOOR, 700, d.otros[0] || '', {kind: 'crema', shield: 'oro', spear: false});
   },
   // El barco que lo lleva a su nueva casa.
   viaje(k, d) {
-    k.rect(492, 84, 16, 480, INK).rect(262, 104, 476, 16, INK);
-    k.path('M284 122 H716 C742 250 734 340 706 432 H294 C266 340 258 250 284 122 Z', INK);
-    k.greca(306, 146, 388, 32, NAVY).greca(312, 384, 376, 32, NAVY);
-    k.text(d.heroe, 500, 284, 370, 96, NAVY, 190);
+    k.rect(491, 40, 18, 520, INK);
+    k.path('M264 70 H736 C764 220 756 330 724 440 H276 C244 330 236 220 264 70 Z', INK).text(d.heroe, 500, 256, 410, 120, NAVY, 230);
     k.path('M96 470 C70 500 96 640 220 668 H764 C872 656 924 560 912 402 C954 398 958 350 924 344 C872 340 858 392 860 440 C852 520 806 548 740 548 H232 C178 548 150 520 142 470 C140 446 104 446 96 470 Z', GOLD);
-    k.rect(214, 578, 560, 10, NAVY);
-    k.path('M126 566 C150 540 190 540 212 566 C190 592 150 592 126 566 Z', NAVY).dot(169, 566, 13, INK);
-    for (let i = 0; i < 8; i++) k.at(286 + i * 62, 590, 1, 24, () => k.rect(-5, 0, 10, 130, INK));
-    for (let i = 0; i < 7; i++) k.dot(312 + i * 64, 530, 31, NAVY).shield(312 + i * 64, 530, 27, '', i % 2 ? 'oro' : 'crema');
-    k.rect(0, 676, 1000, 90, NAVY).waves(0, 682, 1000, 10);
-    if (d.otros[0]) k.shield(884, 178, 104, d.otros[0], 'oro'); else k.ball(884, 180, 74, null, 12);
+    k.path('M136 590 C162 562 206 562 230 590 C206 618 162 618 136 590 Z', NAVY).dot(183, 590, 14, INK);
+    k.rect(0, 676, 1000, 90, NAVY).waves(0, 676, 1000, 7);
   },
   // El escudo roto y vendado.
   herida(k, d) {
-    k.shield(590, 430, 318, d.heroe || 'balon', 'oro', 150);
-    k.line('M640 106 L604 188 L658 242 L620 302', 15, NAVY, 'butt').line('M528 752 L550 678 L514 632', 15, NAVY, 'butt');
-    k.at(642, 224, 1, -28, () => { k.rect(-150, -40, 300, 80, NAVY).rect(-142, -32, 284, 64, INK).rect(-46, -32, 92, 64, GOLD); for (const [x, y] of [[-20, -12], [20, -12], [-20, 12], [20, 12], [0, 0]]) k.dot(x, y, 5, NAVY); });
-    k.at(176, 588, 1, -14, () => k.helmet(0, 0, 190, 'crema'));
-    k.at(110, 610, 1.15, -9, () => k.path('M-6 -230 H6 V0 L0 14 L-6 -4 Z', INK).path('M0 -300 L18 -232 L0 -210 L-18 -232 Z', GOLD));
+    k.shield(500, 386, 370, d.heroe || 'balon', 'oro', 170);
+    k.line('M556 8 L512 104 L576 170 L532 236', 18, NAVY, 'butt');
+    k.at(556, 146, 1.3, -28, () => { k.rect(-150, -40, 300, 80, NAVY).rect(-142, -32, 284, 64, INK).rect(-46, -32, 92, 64, GOLD); });
   },
-  // La sentencia: el rayo cae sobre la tabla.
+  // La sentencia cae del cielo.
   juicio(k, d) {
-    k.path('M300 760 V250 C300 130 700 130 700 250 V760 Z', INK).path('M322 740 V256 C322 156 678 156 678 256 V740 Z', NAVY).path('M334 740 V262 C334 172 666 172 666 262 V740 Z', INK);
-    k.greca(364, 300, 272, 28, NAVY).text(d.palabra || 'La sentencia', 500, 392, 270, 60, NAVY, 120);
-    // El nombre, solo si está en el título: si no, parecería que la culpa es suya.
-    if (d.nombre) k.ball(500, 540, 76, NAVY).rect(236, 648, 528, 100, NAVY).rect(244, 656, 512, 84, GOLD).text(d.heroe, 500, 698, 460, 56, NAVY, 70);
-    else k.ball(500, 566, 88, NAVY).greca(364, 690, 272, 28, NAVY);
-    k.bolt(150, 100, 500, 8); k.c.save(); k.c.translate(1000, 0); k.c.scale(-1, 1); k.bolt(150, 100, 500, 8); k.c.restore();
+    k.ball(500, 548, 208, null, 14).at(470, 0, 1, 0, () => k.path('M150 -10 L-120 330 H8 L-70 590 L190 214 H62 Z', NAVY)).at(470, 0, 1, 0, () => k.path('M128 20 L-82 310 H36 L-26 510 L150 234 H28 Z', INK));
   },
-  // La cifra tallada en piedra.
+  // La cifra, tallada en piedra.
   record(k, d) {
-    k.path('M210 760 V214 H790 V760 Z', INK).poly([[180, 214], [500, 70], [820, 214]], GOLD).poly([[288, 196], [500, 102], [712, 196]], NAVY).ball(500, 164, 28, null);
-    k.rect(180, 220, 640, 18, GOLD).greca(240, 264, 520, 34, NAVY);
-    k.text(d.cifra || '1.º', 500, 436, 500, 230, NAVY, 240);
-    k.rect(320, 566, 360, 5, NAVY).text(d.heroe, 500, 636, 490, 72, NAVY, 110).rect(180, 744, 640, 16, GOLD);
-    k.warrior(94, FLOOR, 300, '', {kind: 'linea', cape: false, flip: true}).warrior(906, FLOOR, 300, '', {kind: 'linea', cape: false});
+    k.poly([[60, 230], [500, 40], [940, 230]], GOLD).rect(110, 244, 780, 456, INK).rect(60, 714, 880, 46, GOLD);
+    k.text(d.cifra || '1.º', 500, 474, 690, 300, NAVY, 400);
   },
-  // Su estadio, de noche y con las antorchas encendidas.
+  // Su estadio, encendido.
   estadio(k, d) {
-    const x = 90, w = 820;
-    k.rect(x, 250, w, 76, GOLD).rect(x - 20, 232, w + 40, 14, GOLD).text(d.heroe, 500, 290, 760, 56, NAVY, 60);
-    for (let i = 0; i < 10; i++) if (i < 3 || i > 6) k.column(x + 42 + i * (w - 84) / 9, 338, 690, 52);
-    k.steps(x - 10, 696, w + 20, 3, 22);
-    k.rect(352, 338, 296, 352, NAVY);
-    if (d.cifra) k.text(d.cifra, 500, 520, 300, 230, INK, 240); else k.ball(500, 520, 128, null, 10);
-    for (const tx of [150, 383, 617, 850]) k.flame(tx, 230, tx === 150 || tx === 850 ? 190 : 140);
+    k.rect(70, 268, 860, 104, GOLD).text(d.heroe, 500, 322, 780, 78, NAVY, 84);
+    for (const x of [150, 280, 720, 850]) k.column(x, 384, 704, 84);
+    k.rect(40, 716, 920, 44, GOLD);
+    if (d.cifra) k.text(d.cifra, 500, 548, 320, 250, INK, 260); else k.ball(500, 548, 138, null, 10);
+    k.flame(150, 260, 240).flame(850, 260, 240);
   },
   // El oráculo: todavía nadie lo sabe.
   oraculo(k, d) {
-    k.line('M352 470 L300 760 M648 470 L700 760 M500 500 V760', 20, GOLD, 'butt').rect(330, 640, 340, 12, GOLD);
-    k.path('M276 400 H724 C716 500 620 540 500 540 C380 540 284 500 276 400 Z', GOLD).rect(252, 378, 496, 26, GOLD).greca(336, 424, 328, 30, NAVY);
-    k.c.font = FONT.title(400); k.c.textAlign = 'center'; k.c.fillStyle = INK; k.c.fillText('?', 500, 344);
-    k.flame(330, 376, 150).flame(670, 376, 150);
-    k.warrior(128, FLOOR, 400, d.heroe, {kind: 'oro', flip: true}).warrior(872, FLOOR, 400, d.otros[0] || 'balon', {kind: 'crema', shield: 'oro'});
+    k.path('M180 470 H820 C808 610 660 664 500 664 C340 664 192 610 180 470 Z', GOLD).rect(146, 440, 708, 38, GOLD).rect(420, 650, 160, 60, GOLD).rect(340, 706, 320, 54, GOLD);
+    if (d.heroe) k.text(d.heroe, 500, 556, 470, 84, NAVY, 100);
+    k.c.font = FONT.title(470); k.c.textAlign = 'center'; k.c.fillStyle = INK; k.c.fillText('?', 500, 384);
   },
   // Cuesta arriba, empujando el balón.
   cuesta(k, d) {
-    k.poly([[0, 760], [1000, 760], [1000, 330]], BLUE).line('M0 760 L1000 330', 14, GOLD, 'butt');
-    k.ball(652, 262, 200, null, -20);
-    k.warrior(330, 640, 420, d.heroe, {tilt: 14, spear: false});
-    if (d.cifra) k.text(d.cifra, 180, 200, 330, 130, INK, 200);
-    k.text(d.palabra || '', 790, 640, 330, 60, INK, 120);
+    k.poly([[0, 760], [1000, 760], [1000, 400]], BLUE).ball(694, 254, 232, null, -20).warrior(322, 672, 470, d.heroe, {tilt: 12, spear: false});
   },
   // El casco en la columna: alguien se va.
-  despedida(k, d) {
-    k.wreath(500, 270, 250, INK, .75, .62).column(500, 420, FLOOR, 150).helmet(500, 246, 206, 'oro');
-    k.at(214, 744, 1, 14, () => k.rect(-7, -560, 14, 560, INK).path('M0 -640 L22 -560 L0 -534 L-22 -560 Z', GOLD));
-    k.dot(238, 610, 156, NAVY).shield(238, 610, 146, d.heroe, 'crema').ball(790, 668, 92, null, 16);
-  },
-  // Columnas de dracmas.
+  despedida(k, d) { k.helmet(500, 250, 420, 'oro'); plinth(k, d.heroe, 560); },
+  // Una dracma con su precio.
   dinero(k, d) {
-    const coin = (x, y) => k.rect(x - 84, y, 168, 28, GOLD).rect(x - 84, y + 12, 168, 4, NAVY);
-    [[96, 6], [284, 11], [716, 13], [904, 7]].forEach(([x, n]) => { for (let i = 0; i < n; i++) coin(x + (i % 2 ? 6 : -4), FLOOR - 30 - i * 33); });
-    k.dot(500, 296, 262, NAVY).shield(500, 296, 246, d.cifra || d.heroe || 'balon', 'oro', 130);
-    k.rect(384, 590, 232, 170, NAVY);
-    if (d.cifra && d.heroe) k.rect(262, 606, 476, 130, NAVY).rect(274, 618, 452, 106, INK).text(d.heroe, 500, 672, 410, 66, NAVY, 90); else k.ball(500, 672, 76, null);
+    k.shield(500, 300, 296, d.cifra || d.heroe || 'balon', 'oro', 150);
+    for (let i = 0; i < 4; i++) k.rect(270 + (i % 2 ? 12 : -8), 614 + i * 38, 460, 31, GOLD);
   },
   // Lo que viene, en piedra.
   calendario(k, d) {
-    k.rect(200, 120, 600, 640, INK).rect(170, 96, 660, 60, GOLD).greca(214, 108, 572, 36, NAVY);
-    k.text(d.cifra || (/^(calendario|agenda|recta final)$/.test(flat(d.palabra)) ? d.palabra : 'Lo que viene'), 500, 212, 500, 60, NAVY, 70);
-    for (let r = 0; r < 4; r++) for (let q = 0; q < 5; q++) {
-      const x = 284 + q * 108, y = 322 + r * 108, on = (r * 5 + q * 3) % 4 !== 1;
-      if (on) k.dot(x, y, 42, NAVY).ball(x, y, 37, null, r * 40 + q * 25); else k.ring(x, y, 38, 5, NAVY);
-    }
-    k.warrior(104, FLOOR, 350, d.heroe || 'balon', {kind: 'oro', spear: false}).column(916, 420, FLOOR, 90);
+    k.rect(180, 130, 640, 630, INK).rect(140, 60, 720, 88, GOLD);
+    for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) k.dot(312 + q * 188, 262 + r * 182, 76, NAVY).ball(312 + q * 188, 262 + r * 182, 66, null, r * 40 + q * 25);
   },
-  // Sin una idea clara en el título: el ánfora pintada con su protagonista.
+  // Sin una idea clara en el título: el ánfora con el nombre de su protagonista.
   anfora(k, d) {
     k.line('M394 120 C214 110 206 330 296 372 M606 120 C786 110 794 330 704 372', 40, GOLD);
     k.path('M372 30 H628 V72 H588 V160 C738 206 790 330 762 454 C736 560 640 624 566 676 V716 H640 V760 H360 V716 H434 V676 C360 624 264 560 238 454 C210 330 262 206 412 160 V72 H372 Z', GOLD);
-    k.greca(414, 104, 172, 34, NAVY).rect(300, 226, 400, 6, NAVY).greca(268, 520, 464, 40, NAVY).rect(262, 508, 476, 5, NAVY).rect(282, 566, 436, 5, NAVY);
-    if (d.heroe) k.text(d.heroe, 500, 372, 440, 124, NAVY, 230).ball(120, 640, 96, null, -14).ball(880, 640, 96, null, 20);
-    else k.ball(500, 372, 122, NAVY).warrior(116, FLOOR, 330, 'balon', {kind: 'linea', flip: true}).warrior(884, FLOOR, 330, 'balon', {kind: 'linea'});
+    if (d.heroe) k.text(d.heroe, 500, 380, 440, 130, NAVY, 240); else k.ball(500, 380, 140, NAVY);
   }
 };
 function escena(c, d, x, y, w, h) {
@@ -569,7 +486,6 @@ function leer(pkg, equipos) {
 const LONG = 20000;
 const text = (v, max = LONG) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const scaleOf = F => F.landscape ? 1 : (F.r - F.l) / 912;
-const label = pkg => text(pkg.kicker || (pkg.kind === 'opinion' ? 'Opinión' : 'Noticia'), 40);
 function sheet(F) { const {canvas, c} = canvasFor(F); c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h); return {canvas, c, u: scaleOf(F)}; }
 // El frontón con el logo dentro: el techo del templo, igual en todas las publicaciones.
 function roof(c, x, y, w, u) {
@@ -585,12 +501,6 @@ function base(c, F, index, total, u) {
   c.font = FONT.sans(22 * u); c.fillStyle = MUTED; drawSpaced(c, SITE, F.l, F.foot, 2.4 * u, 'left');
   if (total > 1) { c.fillStyle = GOLD; drawSpaced(c, index + ' / ' + total, F.r, F.foot, 2.4 * u, 'right'); }
   return F.foot - 54 * u;
-}
-function tag(c, value, cx, y, u, width, align = 'center') {
-  let size = 22 * u, gap = 5 * u; const t = value.toUpperCase();
-  c.font = FONT.sans(size);
-  while (size > 12 * u && spacedWidth(c, t, gap) > width) { size -= .5 * u; gap *= .97; c.font = FONT.sans(size); }
-  c.fillStyle = GOLD; drawSpaced(c, t, cx, y, gap, align);
 }
 // Renglones parejos, sin una palabra suelta al final.
 function even(c, value, width) {
@@ -629,20 +539,16 @@ function ink(c, lines, x, y, lh, gold, align = 'center', color = INK) {
     for (const w of l.split(' ')) { c.fillStyle = gold[n++] ? GOLD : color; c.fillText(w, at, y + i * lh); at += c.measureText(w + ' ').width; }
   });
 }
-// El título, medido: lo de antes de los dos puntos en grande y lo demás en cursiva.
+// El título, medido. En la portada va lo de antes de los dos puntos; el resto se lee en la nota.
 function headline(c, pkg, d, width, max, min, rows, u) {
-  const full = text(pkg.title), cut = full.search(/:\s/), long = cut >= 10 && full.length - cut > 14;
-  const main = long ? full.slice(0, cut) : full, rest = long ? full.slice(cut + 1).trim() : '';
+  const full = text(pkg.title), cut = full.search(/:\s/), main = cut >= 10 && full.length - cut > 14 ? full.slice(0, cut) : full;
   const t = fitWrap(c, main, width, FONT.title, max, min, rows);
   c.font = FONT.title(t.size); const lines = t.lines.length <= rows ? even(c, main, width) : t.lines, lh = t.size * 1.12;
-  let s = null, sub = [];
-  if (rest) { s = fitWrap(c, rest[0].toUpperCase() + rest.slice(1), width * .94, FONT.italic, Math.min(44 * u, t.size * .56), 28 * u, 3); c.font = FONT.italic(s.size); sub = even(c, rest[0].toUpperCase() + rest.slice(1), width * .94); if (sub.length > s.lines.length) sub = s.lines; }
   const by = pkg.kind === 'opinion' && pkg.author ? 'Por ' + text(pkg.author, 60) : '';
-  const h = lines.length * lh + (sub.length ? 16 * u + sub.length * s.size * 1.28 : 0) + (by ? 52 * u : 0), gold = goldWords(main, d);
-  return {h, draw(x, y, align = 'center') {
-    c.font = FONT.title(t.size); ink(c, lines, x, y + t.size * .84, lh, gold, align); y += lines.length * lh;
-    if (sub.length) { y += 16 * u; c.font = FONT.italic(s.size); ink(c, sub, x, y + s.size * .84, s.size * 1.28, [], align, '#D5D2CB'); y += sub.length * s.size * 1.28; }
-    if (by) { c.font = FONT.italic(30 * u); c.fillStyle = MUTED; c.textAlign = align; c.fillText(by, x, y + 38 * u); }
+  const h = lines.length * lh + (by ? 52 * u : 0), gold = goldWords(main, d);
+  return {h, draw(x, y) {
+    c.font = FONT.title(t.size); ink(c, lines, x, y + t.size * .84, lh, gold); y += lines.length * lh;
+    if (by) { c.font = FONT.italic(30 * u); c.fillStyle = MUTED; c.textAlign = 'center'; c.fillText(by, x, y + 38 * u); }
   }};
 }
 function framed(c, img, x, y, w, h, fx = 50, fy = 40) {
@@ -659,27 +565,21 @@ function portada(F, pkg, art, index, total) {
   const {canvas, c, u} = sheet(F), cx = (F.l + F.r) / 2, width = F.r - F.l;
   const top = roof(c, F.l, F.t - 30 * u, width, u), foot = base(c, F, index, total, u);
   if (bareArt(art)) {
-    const t = headline(c, pkg, {}, width, 124 * u, 56 * u, 6, u), y = top + 50 * u + Math.max(0, (foot - top - 50 * u - t.h) / 2);
-    tag(c, label(pkg), cx, top + 56 * u, u, width); t.draw(cx, y);
+    const t = headline(c, pkg, {}, width, 124 * u, 56 * u, 6, u);
+    t.draw(cx, top + Math.max(0, (foot - top - t.h) / 2));
     return canvas;
   }
-  const t = headline(c, pkg, dataOf(art), width, 88 * u, 50 * u, 3, u), y = foot - 34 * u - t.h;
-  const a = top + 26 * u, b = y - 74 * u;
-  if (art.foto) framed(c, art.foto, F.l, a, width, b - a + 6 * u, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40);
+  const t = headline(c, pkg, dataOf(art), width, 100 * u, 54 * u, 3, u), y = foot - 40 * u - t.h, a = top + 44 * u, b = y - 50 * u;
+  if (art.foto) framed(c, art.foto, F.l, top + 22 * u, width, b - top - 12 * u, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40);
   else escena(c, art.escena, F.l, a, width, b - a);
-  tag(c, label(pkg), cx, y - 24 * u, u, width);
   t.draw(cx, y);
   return canvas;
 }
-// Una idea por foto; abajo desfilan los guerreros, uno más en cada una.
-function idea(F, pkg, art, value, i, count, index, total) {
+// Una idea por foto: solo la frase.
+function idea(F, pkg, art, value, index, total) {
   const {canvas, c, u} = sheet(F), cx = (F.l + F.r) / 2, width = F.r - F.l;
-  const top = roof(c, F.l, F.t - 30 * u, width, u), foot = base(c, F, index, total, u), k = pieces(c, art.escena?.deporte);
-  tag(c, label(pkg), cx, top + 46 * u, u, width);
-  const h = 150 * u, floor = foot - 16 * u, step = Math.min(150 * u, width / Math.max(1, count));
-  for (let n = 0; n < count; n++) k.warrior(cx + (n - (count - 1) / 2) * step, floor, h, n <= i ? String(n + 1) : '', {kind: n <= i ? 'oro' : 'linea', spear: false, cape: n === i});
-  const a = top + 84 * u, b = floor - h - 46 * u;
-  let p; for (let s = 74 * u; s >= 30 * u; s -= 2 * u) { c.font = FONT.title(s); const lines = wrap(c, text(value), width - 24 * u); p = {s, lines}; if (lines.length * s * 1.24 <= b - a && lines.length <= 11 && lines.every(l => c.measureText(l).width <= width)) break; }
+  const a = roof(c, F.l, F.t - 30 * u, width, u) + 60 * u, b = base(c, F, index, total, u) - 60 * u;
+  let p; for (let s = 76 * u; s >= 30 * u; s -= 2 * u) { c.font = FONT.title(s); const lines = wrap(c, text(value), width - 24 * u); p = {s, lines}; if (lines.length * s * 1.24 <= b - a && lines.length <= 11 && lines.every(l => c.measureText(l).width <= width)) break; }
   if (p.lines.length * p.s * 1.24 > b - a) { const f = fitWrap(c, text(value), width - 24 * u, FONT.title, 30 * u, 20 * u, Math.floor((b - a) / (20 * u * 1.24))); p = {s: f.size, lines: f.lines}; }
   c.font = FONT.title(p.s);
   const lines = even(c, text(value), width - 24 * u), use = lines.length <= p.lines.length ? lines : p.lines, lh = p.s * 1.24;
@@ -691,19 +591,12 @@ function idea(F, pkg, art, value, i, count, index, total) {
 // El cierre: la pregunta y un guerrero con el escudo del que lee.
 function cierre(F, pkg, art, index, total) {
   const {canvas, c, u} = sheet(F), cx = (F.l + F.r) / 2, width = F.r - F.l;
-  const top = roof(c, F.l, F.t - 30 * u, width, u), foot = base(c, F, index, total, u), k = pieces(c, art.escena?.deporte);
-  const ask = text(pkg.pregunta || '¿Tú qué opinas?'), bottom = foot - 36 * u;
-  const q = fitWrap(c, ask, width, FONT.title, 84 * u, 48 * u, 4);
-  c.font = FONT.title(q.size); const lines = q.lines.length <= 4 ? even(c, ask, width) : q.lines, lh = q.size * 1.14, pill = 72 * u;
-  let y = bottom - pill - 84 * u - lines.length * lh;
-  const room = y - top - 60 * u, h = Math.min(room, 560 * u), floor = y - 34 * u;
-  for (const s of [-1, 1]) for (const n of [2, 1]) k.warrior(cx + s * Math.min(n * h * .5, width * (n === 1 ? .27 : .44)), floor, h * (n === 1 ? .62 : .5), '', {kind: 'linea', spear: false, cape: false});
-  k.warrior(cx, floor, h * .9, 'Tú', {kind: 'oro'});
-  c.font = FONT.title(q.size); ink(c, lines, cx, y + q.size * .84, lh, []); y += lines.length * lh;
-  c.font = FONT.italic(34 * u); c.fillStyle = '#D5D2CB'; c.textAlign = 'center'; c.fillText('Lee la nota completa en', cx, y + 44 * u);
-  c.font = FONT.sans(28 * u); const w = spacedWidth(c, SITE.toUpperCase(), 5 * u) + 72 * u;
-  kit.rounded(c, cx - w / 2, bottom - pill, w, pill, pill / 2); c.fillStyle = GOLD; c.fill();
-  c.fillStyle = NAVY; drawSpaced(c, SITE.toUpperCase(), cx, bottom - pill / 2 + 10 * u, 5 * u);
+  const top = roof(c, F.l, F.t - 30 * u, width, u), foot = base(c, F, index, total, u);
+  const ask = text(pkg.pregunta || '¿Tú qué opinas?'), q = fitWrap(c, ask, width, FONT.title, 92 * u, 48 * u, 4);
+  c.font = FONT.title(q.size); const lines = q.lines.length <= 4 ? even(c, ask, width) : q.lines, lh = q.size * 1.14;
+  const y = foot - 46 * u - lines.length * lh, floor = y - 46 * u;
+  pieces(c, art.escena?.deporte).warrior(cx, floor, Math.min((floor - top - 40 * u) * .92, 640 * u), 'Tú', {kind: 'oro', spear: false});
+  c.font = FONT.title(q.size); ink(c, lines, cx, y + q.size * .84, lh, []);
   return canvas;
 }
 // La foto de la nota en la web: la escena sola (el título ya está al lado). Va centrada
@@ -712,8 +605,8 @@ function nota(pkg, art) {
   const F = FORMATS.web, {canvas, c} = sheet(F);
   if (art.foto) { framed(c, art.foto, 0, 0, F.w, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40); return canvas; }
   if (bareArt(art)) {
-    const top = roof(c, 480, 60, 640, .92), t = headline(c, pkg, {}, 1240, 100, 50, 4, 1);
-    tag(c, label(pkg), F.w / 2, top + 58, 1, 1240); t.draw(F.w / 2, top + 80 + Math.max(0, (800 - top - 80 - t.h) / 2));
+    const top = roof(c, 480, 60, 640, .92), t = headline(c, pkg, {}, 1240, 110, 50, 4, 1);
+    t.draw(F.w / 2, top + Math.max(0, (820 - top - t.h) / 2));
   } else escena(c, art.escena, 300, 54, 1000, 740);
   pieces(c).greca(0, 836, F.w, 30);
   return canvas;
@@ -726,10 +619,8 @@ function compartir(pkg, art) {
   if (art.foto) framed(c, art.foto, 0, 0, 810, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40);
   else escena(c, art.escena, 60, 90, 760, 690);
   const top = roof(c, x, 70, w, .92);
-  const t = headline(c, pkg, dataOf(art), w, 74, 40, 5, .92), a = top + 70, b = 760;
-  const y = a + Math.max(0, (b - a - t.h) / 2);
-  tag(c, label(pkg), x + w / 2, y - 16, .92, w);
-  t.draw(x + w / 2, y + 8);
+  const t = headline(c, pkg, dataOf(art), w, 88, 40, 4, .92);
+  t.draw(x + w / 2, top + Math.max(0, (786 - top - t.h) / 2));
   pieces(c).greca(x, 786, w, 20);
   c.font = FONT.sans(20); c.fillStyle = MUTED; drawSpaced(c, SITE, x + w / 2, 838, 2.4);
   return canvas;
