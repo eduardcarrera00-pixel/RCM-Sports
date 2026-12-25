@@ -4,8 +4,8 @@ Supabase es el falso de tests/fake-supabase.js (más subida de fotos y sesión c
 la función cam-redaccion se responde aquí. Cubre:
   · sin sesión → acceso con usuario y contraseña; cuenta sin permiso → aviso;
   · modo guiado (sin Claude): Power Rankings NFL dictados en lista → 10 puestos con
-    flechas frente al ranking vigente, portada y carrusel de 5 fotos (4:5 y 9:16: del 10 al 4, el 3, el 2, el 1
-    y el cierre); publicar sube 11 fotos y manda cam_redaccion_publicar con los 10 ids, la semana,
+    flechas frente al ranking vigente, portada y carrusel de 6 fotos (4:5 y 9:16: la noticia, del 10 al 4, el 3,
+    el 2, el 1 y la polémica); publicar sube 13 fotos y manda cam_redaccion_publicar con los 10 ids, la semana,
     el texto de X con {enlace} y las fotos de cada red; pantalla «Publicado» con la hora
     de las redes y «Deshacer redes» (cam_redaccion_deshacer);
   · ranking incompleto → pregunta por los puestos que faltan;
@@ -172,6 +172,12 @@ Lo hicieron sin Purdy, que es lo que más dice de este equipo.
 10. Rams: vuelven al Top 10."""
 
 
+def no_podium(p):
+    """Regla del 24 dic: ni la entradilla ni los textos dicen quién está en el podio."""
+    words = ' '.join([p['summary'], *p['texts'].values()])
+    return not any(t in words for t in ('49ers', 'Bills', 'Broncos', '1. ', 'Chicago')) and 'Mira el top 10 swipeando' in p['texts']['instagram'] + p['texts']['tiktok']
+
+
 def test_guided_power_rankings():
     with page_for(setup()) as page:
         page.wait_for_selector('#rdText')
@@ -189,14 +195,15 @@ def test_guided_power_rankings():
         moves = [t['move'] for t in state['teams']]
         assert moves == [0, 0, 1, -1, 2, 0, -2, 0, 0, 'new'], moves
         assert 'Purdy' in state['teams'][0]['texto'] and state['teams'][0]['frase'].startswith('Cuatro triunfos')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
-        assert page.inner_text('#rdSlideCount') == '5 fotos'
-        assert state['pregunta'] == '¿Los quieres conocer de lleno?'
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
+        assert page.inner_text('#rdSlideCount') == '6 fotos'
+        assert state['gancho']['titulo'] == 'Los Packers, fuera del top 10' and state['gancho']['linea'] == 'Eran décimos.', state['gancho']
+        assert state['polemica']['texto'] == 'Salen los Packers y entran los Rams.' and state['pregunta'] == '¿Estás de acuerdo?', state['polemica']
         assert page.get_attribute('#rdCoverImg', 'src').startswith('blob:')
         no_overflow(page, 'vista previa 390')
         shot(page, 'redaccion-pr-preview-390-noche')
         page.click('text=TikTok 9:16')
-        page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 5")
+        page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 6")
         page.click('#rdStrip .rd-slide >> nth=1')
         page.wait_for_selector('.rd-viewer-img')
         page.click('.rd-dialog [aria-label=Cerrar]')
@@ -209,14 +216,15 @@ def test_guided_power_rankings():
         assert p['ranking']['expected'] == '2026-12-03T22:35:06.980689+00:00'
         assert sorted(p['networks']) == ['instagram', 'tiktok', 'twitter'], p['networks']
         assert p['aviso'] == []
-        assert len(p['images']['instagram']) == 5 and len(p['images']['tiktok']) == 5 and len(p['images']['twitter']) == 1
+        assert len(p['images']['instagram']) == 6 and len(p['images']['tiktok']) == 6 and len(p['images']['twitter']) == 1
+        assert no_podium(p), p['texts']
         assert all(re.match(r'^https://zahuhmvmqvxaunqebqaa\.supabase\.co/storage/v1/object/public/article-images/redaccion/[0-9a-f-]{36}/(web|ig-\d|tt-\d)\.jpg$', u) for u in p['images']['instagram'] + p['images']['tiktok'] + [p['cover_url']])
         assert p['texts']['twitter'].endswith('{enlace}') and '#CAMSports' in p['texts']['instagram']
         assert '<h3 data-cam-rank-team="SF" data-cam-rank="1">1. San Francisco 49ers</h3>' in p['body']
         assert '<p>Lo hicieron sin Purdy, que es lo que más dice de este equipo.</p>' in p['body']
         assert p['social_at'] is None and p['author'] == 'Eduard Carrera'
         ups = page.evaluate('window.__fake.uploads')
-        assert len(ups) == 11 and all(u['bucket'] == 'article-images' and u['type'] == 'image/jpeg' and u['size'] > 20000 for u in ups), ups[:2]
+        assert len(ups) == 13 and all(u['bucket'] == 'article-images' and u['type'] == 'image/jpeg' and u['size'] > 20000 for u in ups), ups[:2]
         done = page.inner_text('.rd-done')
         assert 'Publicado' in done and 'Subiendo a las redes…' in done and 'Deshacer redes' in done, done
         no_overflow(page, 'publicado 390')
@@ -810,7 +818,7 @@ def test_ranking_section():
         no_overflow(page, 'ranking 390')
         shot(page, 'redaccion-ranking-390')
         page.click('text=Ver cómo queda')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert pkg['title'] == 'Power Rankings NFL · Semana 12' and pkg['teams'][9]['id'] == 'LAR' and pkg['teams'][9]['move'] == 'new'
         assert pkg['teams'][0]['frase'] == 'Cuatro triunfos al hilo.' and pkg['teams'][0]['texto'] == 'Cuatro triunfos al hilo. La defensa ahoga.'
@@ -853,6 +861,76 @@ def test_ranking_results():
         assert not page.errors, page.errors
 
 
+def test_ranking_photos():
+    """24 dic: qué dicen las seis fotos. La noticia, los resultados, el podio sin destripar y la polémica."""
+    photos = """(o) => { const r = window.camRedaccion, s = r._state(), D = 86400000, at = d => new Date(Date.now() + d * D).toISOString();
+      s.rankGames = (o.games || []).map(([week, home_id, away_id, home_score, away_score, d]) => ({week, home_id, away_id, home_score, away_score, status: home_score == null ? 'scheduled' : 'final', kickoff: at(d)}));
+      if (o.previous) s.estado[o.sport || 'nfl'].team_ids = o.previous;
+      const by = Object.fromEntries(s.teams[o.sport || 'nfl'].map(t => [t.id, t]));
+      const p = r._rankPhotos({kind: 'power_rankings', sport: o.sport || 'nfl', edition: o.edition || 'Semana 15', fotos: o.fotos,
+        teams: o.order.map((id, i) => { const was = (o.previous || []).indexOf(id); return {...by[id], frase: '', texto: (o.texts || {})[id] || '', move: was < 0 ? 'new' : was - i}; })});
+      return {titulo: p.gancho.titulo, linea: p.gancho.linea, portada: p.gancho.portada, numero: p.gancho.numero, tops: p.teams.slice(0, 3).map(t => [t.linea, t.resultado, t.proximo]),
+        lista: p.teams.slice(3).map(t => t.resultado), row: p.polemica, ask: p.pregunta, summary: p.summary}; }"""
+    base = ['SF', 'CHI', 'DEN', 'BUF', 'DET', 'JAX', 'CIN', 'KC', 'MIN', 'GB']
+    games = [[15, 'LAC', 'SF', 21, 31, -4], [15, 'BUF', 'CHI', 34, 28, -3], [15, 'LAR', 'CIN', 45, 20, -3], [15, 'KC', 'PHI', 20, 23, -2], [15, 'MIN', 'DET', 24, 27, -3],
+             [16, 'DEN', 'BUF', None, None, 2], [16, 'GB', 'SF', None, None, 3]]
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        run = lambda **o: page.evaluate(photos, o)
+        order = ['SF', 'BUF', 'DEN', 'CHI', 'DET', 'JAX', 'CIN', 'GB', 'MIN', 'LAR']
+        r = run(previous=base, order=order, games=games, texts={'SF': 'Otra semana. Van 5-0 en casa desde octubre (sin Purdy). Más.', 'BUF': 'Cerraron con 25 puntos —casi nada— en la segunda mitad, algo que nadie esperaba después de una primera parte tan floja y tan lenta.'})
+        assert r['titulo'] == 'Los Chiefs, fuera del top 10' and r['linea'] == 'Eran octavos. Perdieron 23-20 con los Eagles.' and r['portada'] == '¿Quién entró en su lugar?', r
+        assert r['tops'][0][0] == 'Van 5-0 en casa desde octubre' and r['tops'][1][0].startswith('Cerraron con 25 puntos en la segunda mitad'), r['tops']
+        assert r['tops'][0][1] == 'Ganó 31-21 a los Chargers' and 'visitan a los Packers' in r['tops'][0][2]
+        # El rival que todavía no ha salido va solo con su número; el que ya salió, con su nombre.
+        assert r['tops'][2][2].endswith('reciben al número 2') and r['tops'][1][2].endswith('visitan a los Broncos'), r['tops']
+        # Los Ángeles tiene dos equipos: van los apodos. El que pierde y no baja es la segunda opción.
+        assert r['row']['texto'] == 'Los Rams les ganaron 45-20 a los Bengals y van tres puestos por debajo.' and r['ask'] == '¿Quién está mal puesto?', r['row']
+        assert [e['puesto'] for e in r['row']['equipos']] == [7, 10] and r['summary'].startswith('Los Chiefs, fuera del top 10. Eran octavos.')
+        r = run(previous=base, order=base, games=[[15, 'MIN', 'DET', 24, 27, -3]])
+        assert r['titulo'] == 'El top 10 de la Semana 15' and r['numero'] == '10' and r['row']['texto'] == 'Los Vikings perdieron 27-24 con los Lions y siguen en el 9.', r
+        r = run(previous=base, order=['CHI', 'SF', *base[2:]])
+        assert r['titulo'] == 'Hay nuevo número uno' and r['numero'] == '1' and r['row']['texto'] == 'El uno y el dos, según CAM Sports.' and r['tops'][0] == ['', '', ''], r
+        r = run(previous=base, order=['SF', 'CHI', 'DEN', 'DET', 'JAX', 'CIN', 'BUF', 'KC', 'MIN', 'GB'])
+        assert r['titulo'] == 'Los Bills caen tres puestos' and r['linea'] == 'Del 4 al 7.', r
+        r = run(previous=base, order=order, games=games, fotos={'titulo': 'Se acabó la dinastía', 'lineas': {'SF': 'Mandan'}, 'polemica': 'Los Rams, décimos.'})
+        assert r['titulo'] == 'Se acabó la dinastía' and r['tops'][0][0] == 'Mandan' and r['row']['texto'] == 'Los Rams, décimos.', r
+        # Champions: sin resultados; el club, por su nombre.
+        r = page.evaluate("""() => { const r = window.camRedaccion, s = r._state(), ids = ['rma', 'bar', 'psg'];
+          s.teams.champions = [['psg', 'Paris Saint-Germain'], ['rma', 'Real Madrid'], ['bar', 'Barcelona'], ['bay', 'Bayern München']].map(([id, name]) => ({id, name, logo: ''}));
+          const p = r._rankPhotos({kind: 'power_rankings', sport: 'champions', edition: 'Jornada 6', teams: Array.from({length: 10}, (_, i) => { const t = s.teams.champions.find(x => x.id === ids[i]); return t ? {...t, frase: '', texto: '', move: i ? 0 : 1} : {id: '', name: '', move: 0}; })});
+          return [p.gancho.titulo, p.gancho.linea, p.teams[0].resultado]; }""")
+        assert r == ['Bayern München, fuera del top 10', 'Estaba en el puesto 4.', ''], r
+        # Las seis fotos y la portada se dibujan en los dos formatos aunque falten textos y escudos.
+        sizes = page.evaluate("""async () => { const S = window.CamRedaccionSlides, s = window.camRedaccion._state(), long = 'Un texto muy largo que el administrador escribió sin mirar el tamaño de la foto. '.repeat(5);
+          const pkg = window.camRedaccion._rankPhotos({kind: 'power_rankings', sport: 'nfl', edition: 'Semana 15', fotos: {titulo: long, lineas: {SF: long}, polemica: long}, teams: s.teams.nfl.slice(0, 10).map(t => ({...t, frase: '', texto: '', move: 0}))});
+          pkg.pregunta = long; await S.prepare(pkg);
+          return [...['post', 'tiktok'].flatMap(f => S.carousel(pkg, f)), S.cover(pkg)].map(c => c.width + 'x' + c.height); }""")
+        assert sizes == ['1080x1350'] * 6 + ['1080x1920'] * 6 + ['1600x900'], sizes
+        assert not page.errors, page.errors
+
+
+def test_ranking_photo_fields():
+    """Cambiar lo que dicen las fotos: llega a los textos, se guarda al volver a los diez y vacío vuelve a lo automático."""
+    with page_for(setup()) as page:
+        open_ranking(page)
+        fill_ranking(page, PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
+        page.click('text=Ver cómo queda')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
+        assert page.input_value('#rdPhotoHook') == 'Los Packers, fuera del top 10' and page.input_value('#rdPhotoTop3') == 'La defensa sostiene todo', page.input_value('#rdPhotoTop3')
+        page.fill('#rdPhotoHook', 'Green Bay se cae'); page.fill('#rdPhotoTop1', 'Nadie les gana'); page.fill('#rdPhotoAsk', '¿Exageramos?')
+        no_overflow(page, 'fotos del ranking 390')
+        page.click('#rdFoldTexts summary')
+        assert page.input_value('#rdTextX').startswith('Green Bay se cae.') and page.input_value('#rdTextTt').startswith('Green Bay se cae. Mira el top 10 swipeando')
+        page.click('.rd-bar >> text=Cambiar los diez'); page.wait_for_selector('#rdRankList')
+        page.click('text=Ver cómo queda')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
+        assert [page.input_value('#rdPhoto' + k) for k in ('Hook', 'Top1', 'Ask')] == ['Green Bay se cae', 'Nadie les gana', '¿Exageramos?']
+        page.fill('#rdPhotoHook', '')
+        assert page.evaluate('window.camRedaccion._state().pkg.gancho.titulo') == 'Los Packers, fuera del top 10'
+        assert not page.errors, page.errors
+
+
 def test_ranking_draft_kept():
     """El borrador sigue ahí al recargar; «Empezar de nuevo» lo borra; avisa si otro publicó antes."""
     with page_for(setup()) as page:
@@ -881,7 +959,7 @@ def test_ranking_preview_back():
         open_ranking(page)
         fill_ranking(page, PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
         page.click('text=Ver cómo queda')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
         assert not page.is_visible('#rdTitle')  # lo que ya está listo va plegado
         shot(page, 'redaccion-ranking-previa-390')
         page.click('#rdFoldNote summary')
@@ -896,11 +974,11 @@ def test_ranking_preview_back():
         page.wait_for_selector('#rdRankList')
         page.focus('[data-id=CHI] .rd-pr-grip'); page.keyboard.press('ArrowUp')
         page.click('text=Ver cómo queda')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert pkg['title'] == 'Los 49ers no sueltan el trono' and pkg['texts']['instagram'] == 'Mi texto de Instagram #CAMSports', pkg['texts']
-        assert pkg['teams'][0]['id'] == 'CHI' and pkg['texts']['twitter'].startswith('Los 49ers no sueltan el trono\n1. Chicago Bears'), pkg['texts']
-        assert pkg['summary'].startswith('Chicago Bears manda'), pkg['summary']
+        assert pkg['teams'][0]['id'] == 'CHI' and pkg['texts']['twitter'].startswith('Los 49ers no sueltan el trono. ¿Quién'), pkg['texts']
+        assert pkg['summary'].startswith('Los Packers, fuera del top 10.'), pkg['summary']
         # Un título muy corto: el aviso abre lo plegado.
         page.click('#rdFoldWeb summary'); page.fill('#rdTitle', 'Top'); page.click('#rdFoldWeb summary')
         page.click('.rd-bar >> text=Publicar')
@@ -1031,17 +1109,17 @@ def test_ranking_paste_carousel():
         fill_ranking(page, PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
         assert 'Listo: los diez en su lugar y con su texto.' in page.inner_text('.rd-pr-note')
         page.click('text=Ver cómo queda')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert [t['id'] for t in pkg['teams']] == ['SF', 'CHI', 'DEN', 'BUF', 'DET', 'KC', 'JAX', 'CIN', 'MIN', 'LAR']
         assert [t['move'] for t in pkg['teams']] == [0, 1, 1, -2, 1, 1, -2, 0, 0, 'new'], [t['move'] for t in pkg['teams']]
         assert pkg['teams'][2]['texto'].startswith('La defensa sostiene todo.') and pkg['teams'][2]['frase'] == 'La defensa sostiene todo.'
-        assert page.evaluate("window.CamRedaccionSlides.plan(window.camRedaccion._state().pkg)") == ['list', 'top:3', 'top:2', 'top:1', 'closing']
+        assert page.evaluate("window.CamRedaccionSlides.plan(window.camRedaccion._state().pkg)") == ['hook', 'list', 'top:3', 'top:2', 'top:1', 'closing']
         if SHOTS:
             for fmt in ('post', 'tiktok'):
                 if fmt == 'tiktok':
                     page.click('text=TikTok 9:16')
-                    page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 5")
+                    page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 6")
                 urls = page.eval_on_selector_all('#rdStrip img', """async els => Promise.all(els.map(async e => {
                     const b = await (await fetch(e.src)).blob();
                     return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
@@ -1056,7 +1134,7 @@ def test_ranking_paste_carousel():
             page.click('#rdSaveSlides')
         assert first.value.suggested_filename.startswith('power-rankings-nfl-semana-14'), first.value.suggested_filename
         page.wait_for_selector('#rdSaveOut >> text=fotos descargadas')
-        assert '5 fotos descargadas' in page.inner_text('#rdSaveOut')
+        assert '6 fotos descargadas' in page.inner_text('#rdSaveOut')
         page.click('.rd-bar >> text=Publicar')
         page.wait_for_selector('.rd-done', timeout=20000)
         assert page.is_visible('text=Fotos 9:16 · TikTok')
@@ -1135,7 +1213,7 @@ def test_ranking_paste_formatted():
         assert why[9] == 'Es tercero en LaLiga. Cayó 5-6 en casa con el Betis. En la Champions es 19.º.', why[9]
         no_overflow(page, 'ranking champions pegado 390')
         page.click('text=Ver cómo queda')
-        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 5")
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
         pkg = page.evaluate('window.camRedaccion._state().pkg')
         assert [t['id'] for t in pkg['teams']] == CHAMPIONS_IDS
         assert [t['move'] for t in pkg['teams']] == [2, 0, -2, 'new', 5, 0, -3, 'new', 'new', 'new'], [t['move'] for t in pkg['teams']]

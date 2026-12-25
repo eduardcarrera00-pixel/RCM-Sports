@@ -194,6 +194,32 @@ obligaba a cambiar varios, salían repetidos y, si el teléfono recargaba, se pe
 - En **Notas**, los botones de Power Rankings llevan a la mesa con lo ya escrito.
 - Pruebas: `test_ranking_*` en `tests/redaccion.py`.
 
+## El top 10 swipeando: formato fijo de los Power Rankings (24 dic)
+Regla de Eduard: «Aplícalo, que sea la regla de las nuevas publicaciones». Vale para NFL y Champions.
+La curiosidad dura hasta la última foto: **el podio no se dice antes de su foto**, ni en la primera,
+ni en la portada de la web y de X, ni en la entradilla, ni en los textos de las redes.
+
+1. **La noticia**, no «Semana 15»: quién sale del top 10 (el que estaba más arriba); si no sale nadie,
+   «Hay nuevo número uno» (sin decir cuál), el que más se movió del 4 al 10 o «El top 10 de la Semana 15».
+   Debajo, las tarjetas 10, 9, 8… con el escudo en silueta, la última cortada en el borde, y el botón
+   dorado **«Mira el top 10 swipeando»**.
+2. **Del 10 al 4**, con el movimiento y el resultado de la semana (NFL).
+3. **El 3.º, el 2.º y el 1.º**, uno por foto: una frase, su resultado y su siguiente partido. Si el
+   rival es del podio y aún no ha salido, solo «reciben al número 2».
+4. **La polémica**: el que ganó y va por debajo del que perdió; si no hay, el que perdió y no bajó; si
+   no, el que sale y el que entra; si no, el uno contra el dos. Con su pregunta y «Dinos a quién moverías».
+
+- El botón de cada foto dice qué viene y su línea dorada sale por un borde y entra en la siguiente.
+  Al pie se van llenando los diez puestos con los escudos.
+- **Todo sale solo** (`rankPhotos` en `cam-redaccion.js`) del ranking vigente y de `cam_nfl_games`. La
+  frase del podio es una corta del texto del admin, mejor si trae un dato. En «Lo que dicen las fotos»,
+  en la vista previa, se cambian el titular, las tres frases, la polémica y la pregunta; un cuadro
+  vacío vuelve a lo automático. Se guardan con el borrador (`fotos`).
+- Los clubes de Champions no llevan resultado: sus ids (UEFA) no coinciden con los de los partidos.
+- El análisis completo de los diez sigue en la nota de la web.
+- Dibujos: `prHook`, `prList`, `prTop`, `prClosing` y `prCover` en `cam-redaccion-slides.js`.
+- Pruebas: `test_ranking_photos` y `test_ranking_photo_fields`.
+
 ## Power Rankings como las publicaciones de los admins (17 dic)
 Pedido de Eduard (con capturas de su publicación «Power Rankings (Semana 13)» y de la de
 Cruz Azul): pegar o dictar el texto y que se llenen los diez; en el carrusel, del 10 al 4
@@ -209,12 +235,8 @@ y las fotos del carrusel a mano.
   equipo nombrado a más de 32 caracteres no cuenta como el del puesto.
 - Cada equipo lleva **una explicación** (el texto de la nota); la frase guardada es su
   primera oración. Igual en la vista previa.
-- **Carrusel (5 fotos)**: la lista del 10 al 4 (ciudad normal + apodo en negrita y
-  «(Nuevo)/(=)/(+1)/(−2)»), el 3, el 2 y el 1 (número, escudo, nombre, movimiento y su
-  explicación: la letra y el escudo se achican si es larga) y el cierre «¿Los quieres
-  conocer de lleno?» / «Conócelos y súmate a la conversación en» / CAMSPORTS.GITHUB.IO.
-  Fondo liso `navyBackground` (#0A2042 → #071B38 → #0A182B), también en la portada 16:9.
-  Sin icono ni foto de fondo en el ranking.
+- **Carrusel**: desde el 24 dic son seis fotos con otro orden (abajo, «El top 10 swipeando»).
+  Se mantiene el fondo liso `navyBackground` (#0A2042 → #071B38 → #0A182B), también en la portada 16:9.
 - **Guardar las fotos**: en la vista previa (formato que se ve) y en «Publicado» (4:5 y
   9:16). En el teléfono abre la hoja de compartir («Guardar imágenes»); si no se puede, las
   descarga una por una.
@@ -343,7 +365,7 @@ Pedido de Eduard: «¿podemos darle un prompt o algo para que siga cierto tipo d
 Plantillas fijas: azul noche, crema y dorado, Playfair Display y Libre Baskerville. Sin
 colores de equipos (regla del 3 dic). Las de noticia y opinión las dibuja
 `cam-redaccion-portadas.js`.
-- Power Rankings (6): portada con podio · n.º 1 · 2–4 · 5–7 · 8–10 · cierre.
+- Power Rankings (6): ver «El top 10 swipeando» (24 dic).
 - Noticia / Opinión (4–8): portada (con la foto, si hay) · una idea por foto · cierre.
 - **Sin límite de texto (14 dic)**: Eduard: «que no haya límite de texto o caracteres».
   Nada de lo que escriben o dictan los admins se corta: cuadro principal, título,

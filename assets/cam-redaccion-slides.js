@@ -9,9 +9,9 @@
  *    de las zonas que TikTok no tapa).
  *  · Portada 16:9 (1600×900) para la nota de la web y para X.
  *
- * Power Rankings (5, 17 dic, como las publicaciones de los admins): la lista del 10
- * al 4 · el 3 · el 2 · el 1 (cada uno con su explicación) · cierre «¿Los quieres
- * conocer de lleno?». Fondo liso azul noche, el de las publicaciones nuevas.
+ * Power Rankings (6, 24 dic): la noticia («Los Chiefs, fuera del top 10») con «Mira el top 10
+ * swipeando» · la lista del 10 al 4 · el 3 · el 2 · el 1 · la polémica. El podio no se dice
+ * antes de su foto. Fondo liso azul noche, el de las publicaciones nuevas.
  * Noticia / Opinión (4–8): portada · una idea clave por foto (de 2 a 6) · cierre. Desde el
  * 24 dic las dibuja cam-redaccion-portadas.js: una escena que sale del título.
  * Notas del partido (21 dic): las dibuja cam-redaccion-partido.js con las piezas de `kit`.
@@ -168,7 +168,7 @@ function loadCrest(url) {
 async function prepare(pkg) {
   await Promise.all([prepareFonts(), prepareLogo(), pkg?.kind === 'partido' ? window.CamRedaccionPartido.prepare() : null]);
   if (pkg?.kind === 'power_rankings') {
-    await Promise.all((pkg.teams || []).map(async t => { t.crest = await loadCrest(t.logo); }));
+    await Promise.all([...(pkg.teams || []), pkg.gancho?.equipo].filter(Boolean).map(async t => { t.crest = trimCrest(await loadCrest(t.logo)); }));
   }
 }
 
@@ -179,51 +179,19 @@ function drawLogo(c, cx, y, width) {
   c.drawImage(logo, cx - width / 2, y, width, h);
   return h;
 }
-function kicker(c, text, cx, y, u) {
-  c.font = FONT.sans(22 * u); c.fillStyle = K.gold;
-  drawSpaced(c, text.toUpperCase(), cx, y, 5 * u);
-}
-function pill(c, text, cx, y, u, size = 24) {
-  c.font = FONT.sans(size * u);
-  const gap = size * .22 * u, w = spacedWidth(c, text, gap) + 56 * u, h = size * 2 * u;
-  rounded(c, cx - w / 2, y, w, h, h / 2);
-  c.fillStyle = K.gold; c.fill();
-  c.fillStyle = K.pill; drawSpaced(c, text, cx, y + h / 2 + size * .36 * u, gap);
-  return h;
-}
-function crest(c, team, cx, cy, size) {
-  if (team?.crest) {
-    const img = team.crest, ratio = img.naturalWidth / img.naturalHeight;
-    const w = ratio >= 1 ? size : size * ratio, h = ratio >= 1 ? size / ratio : size;
-    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(img, cx - w / 2, cy - h / 2, w, h);
-    c.restore();
-    return;
-  }
-  c.save();
-  c.beginPath(); c.arc(cx, cy, size * .46, 0, Math.PI * 2);
-  c.fillStyle = 'rgba(6,18,31,.55)'; c.fill();
-  c.lineWidth = Math.max(2, size * .03); c.strokeStyle = K.goldLine; c.stroke();
-  const abbr = clean(team?.id || '?', 4).toUpperCase();
-  c.font = FONT.sans(size * (abbr.length > 3 ? .22 : .27)); c.fillStyle = K.ink; c.textAlign = 'center';
-  c.fillText(abbr, cx, cy + size * .09);
-  c.restore();
-}
-function footer(c, F, index, total, u) {
-  const width = F.r - F.l;
-  c.fillStyle = K.goldSoft; c.fillRect(F.l, F.foot - 42 * u, width, 2);
-  c.font = FONT.sans(22 * u); c.fillStyle = K.muted;
-  drawSpaced(c, SITE, F.l, F.foot, 2.4 * u, 'left');
-  if (total > 1) { c.fillStyle = K.gold; drawSpaced(c, index + ' / ' + total, F.r, F.foot, 2.4 * u, 'right'); }
-}
-function header(c, F, label, u) {
-  const cx = (F.l + F.r) / 2;
-  const h = drawLogo(c, cx, F.t, 150 * u);
-  kicker(c, label, cx, F.t + h + 44 * u, u);
-  return F.t + h + 70 * u;
-}
-/* ---------- Power Rankings ---------- */
+/* ---------- Power Rankings ----------
+ * 24 dic (Eduard: «que sea la regla de las nuevas publicaciones»): la curiosidad hasta la
+ * última foto, como en las notas del partido. Seis fotos:
+ *   1 la noticia (quién sale del top 10) con las tarjetas del top tapadas y el botón «Mira el
+ *     top 10 swipeando» · 2 del 10 al 4 con su resultado · 3, 4 y 5 el 3.º, el 2.º y el 1.º
+ *     con una frase · 6 la polémica de la semana.
+ * El podio no se dice antes: ni en la primera foto, ni en la portada de la web y de X, ni en
+ * los textos. La línea dorada sale por el borde de una foto y entra en la siguiente, y al pie
+ * se van llenando los diez puestos. Qué dice cada una lo decide rankPhotos (cam-redaccion.js):
+ *   pkg.gancho {titulo, linea, equipo | numero}, pkg.polemica {texto, equipos: [{id, puesto}]},
+ *   pkg.pregunta y, en cada equipo, linea, resultado y proximo. */
 const sportLabel = pkg => pkg.sport === 'champions' ? 'Champions League' : 'NFL';
+const rankLabel = pkg => 'Power Rankings ' + sportLabel(pkg) + (clean(pkg.edition) ? ' · ' + clean(pkg.edition, 60) : '');
 // Azul de las publicaciones nuevas de la Redacción (17 dic: el de la portada de
 // «Cruz Azul, merecido bicampeón»), liso, un poco más oscuro abajo.
 function navyBackground(c, w, h) {
@@ -245,95 +213,210 @@ function nameParts(team, sport) {
   if (sport === 'champions' || words.length < 2) return ['', name];
   return [words.slice(0, -1).join(' ') + ' ', words.at(-1)];
 }
-// El tamaño más grande con el que el texto cabe en el alto que hay.
-function fitBox(c, text, width, font, max, min, height, lh) {
-  for (let s = max; s >= min * .7; s -= 1) {
+// El tamaño más grande con el que el texto cabe en el alto que hay, con las líneas
+// parejas: ninguna palabra se queda sola al final.
+function fitBox(c, text, width, font, max, min, height, lh, maxLines = 9) {
+  let f = null;
+  for (let s = max; s >= min * .6; s -= 1) {
     c.font = font(s);
     const lines = wrap(c, text, width);
-    if (lines.length * s * lh <= height && lines.every(l => c.measureText(l).width <= width)) return {size: s, lines, ok: s >= min};
+    if (lines.length <= maxLines && lines.length * s * lh <= height && lines.every(l => c.measureText(l).width <= width)) { f = {size: s, lines}; break; }
   }
-  const f = fitWrap(c, text, width, font, min * .7, min * .7, Math.max(1, Math.floor(height / (min * .7 * lh))));
-  return {...f, ok: false};
+  if (!f) f = fitWrap(c, text, width, font, min * .6, min * .6, Math.max(1, Math.floor(height / (min * .6 * lh))));
+  if (f.lines.length < 2) return f;
+  c.font = font(f.size);
+  for (let w = width; w > width * .45; w -= 8) {
+    const lines = wrap(c, text, w);
+    if (lines.length !== f.lines.length || lines.some(l => c.measureText(l).width > w)) break;
+    f = {size: f.size, lines};
+  }
+  return f;
+}
+function drawLines(c, f, font, x, y, lh, color, align = 'center') {
+  c.font = font(f.size); c.textAlign = align; c.fillStyle = color;
+  f.lines.forEach((l, i) => c.fillText(l, x, y + f.size * (.85 + i * lh)));
+  return y + f.lines.length * f.size * lh;
+}
+// Los escudos traen márgenes distintos: se recortan una vez para que todos pesen lo mismo.
+const trimmed = new Map();
+function trimCrest(img) {
+  if (img && !trimmed.has(img)) trimmed.set(img, trimImage(img));
+  return img ? trimmed.get(img) : null;
+}
+function trimImage(img) {
+  const w = img.naturalWidth, h = img.naturalHeight, a = document.createElement('canvas');
+  a.width = w; a.height = h;
+  const c = a.getContext('2d', {willReadFrequently: true});
+  c.drawImage(img, 0, 0);
+  let d; try { d = c.getImageData(0, 0, w, h).data; } catch { return a; }
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < x0) return a;
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext('2d').drawImage(a, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return o;
+}
+function crest(c, team, cx, cy, size) {
+  const img = team?.crest;
+  if (img) {
+    const k = Math.min(size * 1.12 / img.width, size * .92 / img.height), w = img.width * k, h = img.height * k;
+    c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+    c.restore();
+    return;
+  }
+  c.save();
+  c.beginPath(); c.arc(cx, cy, size * .42, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(6,18,31,.55)'; c.fill();
+  c.lineWidth = Math.max(2, size * .03); c.strokeStyle = K.goldLine; c.stroke();
+  const abbr = clean(team?.id || '?', 4).toUpperCase();
+  c.font = FONT.sans(size * (abbr.length > 3 ? .22 : .27)); c.fillStyle = K.ink; c.textAlign = 'center';
+  c.fillText(abbr, cx, cy + size * .09);
+  c.restore();
+}
+function rankHead(c, F, pkg, u, width) {
+  const cx = (F.l + F.r) / 2, y = F.t + drawLogo(c, cx, F.t, width * u) + 42 * u;
+  c.font = FONT.sans(24 * u); c.fillStyle = K.gold;
+  drawSpaced(c, rankLabel(pkg), cx, y, 1.2 * u);
+  return y;
+}
+const swipeY = (F, u) => F.foot - 160 * u;
+// El botón dorado: qué viene si se desliza. Su línea sigue de una foto a otra.
+function swipe(c, F, u, text, {first, last} = {}) {
+  const cx = (F.l + F.r) / 2, y = swipeY(F, u), arrow = last ? 0 : 74 * u, max = F.r - F.l - 84 * u - arrow;
+  const {size} = fitLine(c, text, max, FONT.name, (first ? 42 : 36) * u, 22 * u), h = (first ? 92 : 78) * u;
+  c.font = FONT.name(size);
+  const w = c.measureText(text).width + arrow + 84 * u;
+  c.fillStyle = K.gold;
+  if (!first) c.fillRect(0, y - 2 * u, cx - w / 2 + 4, 4 * u);
+  if (!last) c.fillRect(cx + w / 2 - 4, y - 2 * u, F.w - cx - w / 2 + 4, 4 * u);
+  rounded(c, cx - w / 2, y - h / 2, w, h, h / 2); c.fill();
+  c.fillStyle = K.pill; c.textAlign = 'left'; c.fillText(text, cx - w / 2 + 42 * u, y + size * .35);
+  if (last) return;
+  const x1 = cx + w / 2 - 40 * u, a = 15 * u;
+  c.strokeStyle = K.pill; c.lineWidth = 5 * u; c.lineCap = c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(x1 - 52 * u, y); c.lineTo(x1, y);
+  c.moveTo(x1 - a, y - a); c.lineTo(x1, y); c.lineTo(x1 - a, y + a); c.stroke();
+}
+// Al pie, los diez puestos: los que ya salieron con su escudo, los que faltan con su número.
+function rankFooter(c, F, u, pkg, known) {
+  c.font = FONT.sans(22 * u); c.fillStyle = K.muted;
+  drawSpaced(c, SITE, F.l, F.foot - 12 * u, u, 'left');
+  if (known > 10) return;
+  for (let i = 0; i < 10; i++) {
+    const x = F.r - 23 * u - i * 56 * u, y = F.foot - 20 * u;
+    if (i + 1 >= known) { crest(c, pkg.teams[i], x, y, 42 * u); continue; }
+    c.beginPath(); c.arc(x, y, 21 * u, 0, Math.PI * 2); c.strokeStyle = K.goldLine; c.lineWidth = 2 * u; c.stroke();
+    c.font = FONT.sans(20 * u); c.fillStyle = K.gold; c.textAlign = 'center'; c.fillText(String(i + 1), x, y + 7 * u);
+  }
+}
+// Las tarjetas del top, con el escudo en silueta: la última se corta en el borde.
+function hiddenCards(c, F, u, pkg, y, h) {
+  const w = 196 * u;
+  for (let n = 10, x = F.l; x < F.w && n > 3; n--, x += w + 20 * u) {
+    rounded(c, x, y, w, h, 26 * u); c.fillStyle = '#0E2B55'; c.fill();
+    c.strokeStyle = K.goldLine; c.lineWidth = 2.5 * u; c.stroke();
+    c.font = FONT.italic(76 * u); c.fillStyle = goldFill(c, y + 80 * u, 76 * u); c.textAlign = 'center'; c.fillText(String(n), x + w / 2, y + 80 * u);
+    const img = pkg.teams[n - 1]?.crest, cy = y + h - 70 * u;
+    if (!img) { c.font = FONT.title(76 * u); c.fillStyle = '#48678F'; c.fillText('?', x + w / 2, cy + 26 * u); continue; }
+    const o = document.createElement('canvas'); o.width = img.width; o.height = img.height;
+    const s = o.getContext('2d'); s.drawImage(img, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = '#48678F'; s.fillRect(0, 0, o.width, o.height);
+    const k = Math.min(134 * u / o.width, 92 * u / o.height);
+    c.drawImage(o, x + w / 2 - o.width * k / 2, cy - o.height * k / 2, o.width * k, o.height * k);
+  }
+}
+const hookOf = pkg => pkg.gancho || {titulo: 'El top 10' + (clean(pkg.edition) ? ' de la ' + clean(pkg.edition, 60) : ''), linea: '', numero: '10'};
+// El escudo de la noticia; si la noticia no es de un equipo, su número en grande.
+function hookArt(c, hook, cx, cy, size) {
+  if (hook.equipo) return crest(c, hook.equipo, cx, cy, size);
+  const s = size * .86; c.font = FONT.italic(s); c.fillStyle = goldFill(c, cy + s * .3, s); c.textAlign = 'center'; c.fillText(hook.numero || '10', cx, cy + s * .3);
+}
+function prHook(c, F, pkg, u) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l, hook = hookOf(pkg);
+  let y = rankHead(c, F, pkg, u, 150) + 40 * u;
+  hookArt(c, hook, cx, y + 110 * u, 250 * u); y += 246 * u;
+  y = drawLines(c, fitBox(c, hook.titulo, width - 20 * u, FONT.title, 108 * u, 56 * u, 244 * u, 1.1, 3), FONT.title, cx, y, 1.1, K.ink) + 22 * u;
+  if (clean(hook.linea)) y = drawLines(c, fitBox(c, clean(hook.linea), width, FONT.serif, 35 * u, 26 * u, 84 * u, 1.35, 2), FONT.serif, cx, y, 1.35, K.soft) + 30 * u;
+  const h = Math.min(230 * u, swipeY(F, u) - 82 * u - y);
+  hiddenCards(c, F, u, pkg, swipeY(F, u) - 82 * u - h, h);
+  swipe(c, F, u, 'Mira el top 10 swipeando', {first: true});
 }
 function prList(c, F, pkg, u) {
-  const cx = (F.l + F.r) / 2, width = F.r - F.l, teams = pkg.teams || [];
-  let y = F.t;
-  y += drawLogo(c, cx, y, 130 * u) + 40 * u;
-  kicker(c, 'Power Rankings · ' + sportLabel(pkg), cx, y + 22 * u, u); y += 56 * u;
-  const t = fitLine(c, clean(pkg.edition || 'Esta semana', 60), width, FONT.title, 96 * u, 56 * u);
-  c.font = FONT.title(t.size); c.fillStyle = goldFill(c, y + t.size * .82, t.size); c.textAlign = 'center';
-  c.fillText(t.text, cx, y + t.size * .82); y += t.size + 30 * u;
-  const order = [9, 8, 7, 6, 5, 4, 3], bottom = F.b - 70 * u, rowH = (bottom - y) / order.length;
-  order.forEach((idx, k) => {
-    const team = teams[idx] || {}, top = y + k * rowH, mid = top + rowH / 2;
-    if (k) { c.fillStyle = K.goldSoft; c.fillRect(F.l + 8 * u, top, width - 16 * u, 2); }
-    c.font = FONT.italic(58 * u); c.fillStyle = goldFill(c, mid + 20 * u, 58 * u); c.textAlign = 'right';
-    c.fillText(String(idx + 1), F.l + 78 * u, mid + 20 * u);
-    const cs = Math.min(rowH * .68, 86 * u);
-    crest(c, team, F.l + 102 * u + cs / 2, mid, cs);
-    const nx = F.l + 122 * u + cs;
-    const mv = moveLabel(team.move);
-    c.font = FONT.sans(26 * u);
-    const mw = c.measureText(mv.text).width;
-    c.fillStyle = mv.color; c.textAlign = 'right'; c.fillText(mv.text, F.r, mid + 9 * u);
-    const room = F.r - mw - 22 * u - nx;
-    let [city, nick] = nameParts(team, pkg.sport), size = 40 * u;
+  let y = rankHead(c, F, pkg, u, 120) + 30 * u;
+  const rowH = (swipeY(F, u) - 58 * u - y) / 7;
+  [10, 9, 8, 7, 6, 5, 4].forEach((n, k) => {
+    const team = pkg.teams[n - 1] || {}, top = y + k * rowH, mid = top + rowH / 2, result = clean(team.resultado, 80);
+    if (k) { c.fillStyle = K.goldSoft; c.fillRect(F.l, top, F.r - F.l, 2); }
+    c.font = FONT.italic(62 * u); c.fillStyle = goldFill(c, mid + 20 * u, 62 * u); c.textAlign = 'right'; c.fillText(String(n), F.l + 82 * u, mid + 20 * u);
+    crest(c, team, F.l + 160 * u, mid, 100 * u);
+    const mv = moveLabel(team.move), nx = F.l + 238 * u;
+    c.font = FONT.sans(30 * u); const room = F.r - c.measureText(mv.text).width - 22 * u - nx;
+    c.fillStyle = mv.color; c.textAlign = 'right'; c.fillText(mv.text, F.r, mid + 10 * u);
+    // Los nombres largos se achican; si ni así caben, va solo el apodo.
+    let [city, nick] = nameParts(team, pkg.sport), size = 38 * u;
     const measure = s => { c.font = FONT.serif(s); const a = c.measureText(city).width; c.font = FONT.name(s); return a + c.measureText(nick).width; };
     while (size > 24 * u && measure(size) > room) size -= 1;
-    if (measure(size) > room) { city = ''; size = 40 * u; while (size > 22 * u && measure(size) > room) size -= 1; }
-    c.textAlign = 'left';
-    c.font = FONT.serif(size); c.fillStyle = K.soft; c.fillText(city, nx, mid + size * .34);
-    const cw = c.measureText(city).width;
-    const n = fitLine(c, nick, room - cw, FONT.name, size, size * .6);
-    c.font = FONT.name(n.size); c.fillStyle = K.ink; c.fillText(n.text, nx + cw, mid + size * .34);
+    if (measure(size) > room) { city = ''; size = 38 * u; while (size > 22 * u && measure(size) > room) size -= 1; }
+    const base = result ? mid - 6 * u : mid + size * .34;
+    c.textAlign = 'left'; c.font = FONT.serif(size); c.fillStyle = K.soft; c.fillText(city, nx, base);
+    const cw = c.measureText(city).width; c.font = FONT.name(size); c.fillStyle = K.ink; c.fillText(nick, nx + cw, base);
+    if (result) { const r = fitLine(c, result, room, FONT.serif, 28 * u, 20 * u); c.font = FONT.serif(r.size); c.fillStyle = K.muted; c.fillText(r.text, nx, mid + 38 * u); }
   });
-  c.font = FONT.sans(21 * u); c.fillStyle = K.muted;
-  drawSpaced(c, 'DESLIZA PARA EL TOP 3', cx, F.b - 8 * u, 4 * u);
+  swipe(c, F, u, 'Swipe para ver el 3.º');
 }
-// El 3, el 2 y el 1: el puesto, el escudo, el nombre, cómo se movió y su explicación.
+// El 3, el 2 y el 1: el puesto, el escudo, el nombre, cómo se movió, su frase y su partido.
 function prTop(c, F, pkg, u, rank) {
-  const cx = (F.l + F.r) / 2, width = F.r - F.l, team = (pkg.teams || [])[rank - 1] || {};
-  const top = header(c, F, 'Power Rankings · ' + sportLabel(pkg), u);
-  const text = clean(team.texto || team.frase, LONG);
-  const avail = F.b - 20 * u - top;
-  let crestS = 0, fit = {size: 0, lines: []}, fixed = 0;
-  // El número va solo en su renglón: los números de Playfair bajan de la línea.
-  for (const s of [280, 240, 200, 160, 120]) {
-    crestS = s * u;
-    fixed = 168 * u + crestS + 34 * u + 60 * u + 58 * u + (text ? 40 * u : 0);
-    if (!text) break;
-    fit = fitBox(c, text, width - 16 * u, FONT.serif, 42 * u, 25 * u, avail - fixed, 1.45);
-    if (fit.ok) break;
-  }
-  const textH = fit.lines.length * fit.size * 1.45;
-  let y = top + Math.max(8 * u, (avail - fixed - textH) / 2);
-  c.font = FONT.italic(140 * u); c.fillStyle = goldFill(c, y + 108 * u, 140 * u); c.textAlign = 'center';
-  c.fillText(String(rank), cx, y + 108 * u); y += 168 * u;
-  crest(c, team, cx, y + crestS / 2, crestS); y += crestS + 34 * u;
-  const n = fitLine(c, clean(team.name || team.id, 60), width, FONT.name, 56 * u, 32 * u);
-  c.font = FONT.name(n.size); c.fillStyle = K.ink; c.textAlign = 'center';
-  c.fillText(n.text, cx, y + n.size * .8); y += 60 * u;
-  const mv = moveLabel(team.move);
-  c.font = FONT.sans(30 * u); c.fillStyle = mv.color; c.fillText(mv.text, cx, y + 30 * u); y += 58 * u;
-  if (!text) return;
-  c.fillStyle = K.goldLine; c.fillRect(cx - 40 * u, y + 10 * u, 80 * u, 2); y += 40 * u;
-  c.font = FONT.serif(fit.size); c.fillStyle = K.soft;
-  const short = fit.lines.length <= 2, x = short ? cx : F.l + 8 * u;
-  c.textAlign = short ? 'center' : 'left';
-  fit.lines.forEach((l, i) => c.fillText(l, x, y + fit.size * (1 + i * 1.45)));
+  const cx = (F.l + F.r) / 2, width = F.r - F.l, team = pkg.teams[rank - 1] || {};
+  let y = rankHead(c, F, pkg, u, 120) + 20 * u;
+  c.font = FONT.italic(170 * u); c.fillStyle = goldFill(c, y + 140 * u, 170 * u); c.textAlign = 'center'; c.fillText(String(rank), cx, y + 140 * u); y += 190 * u;
+  crest(c, team, cx, y + 118 * u, 250 * u); y += 262 * u;
+  const mv = moveLabel(team.move), gap = 18 * u;
+  c.font = FONT.sans(30 * u); const mw = c.measureText(mv.text).width;
+  const n = fitLine(c, clean(team.name || team.id, 60), width - mw - gap, FONT.name, 44 * u, 26 * u);
+  c.font = FONT.name(n.size); const nw = c.measureText(n.text).width, x = cx - (nw + gap + mw) / 2;
+  c.textAlign = 'left'; c.fillStyle = K.ink; c.fillText(n.text, x, y + 34 * u);
+  c.font = FONT.sans(30 * u); c.fillStyle = mv.color; c.fillText(mv.text, x + nw + gap, y + 32 * u); y += 84 * u;
+  const facts = [[clean(team.resultado, 90), FONT.serif, K.muted], [clean(team.proximo, 90), FONT.italic, K.gold]].filter(f => f[0]);
+  const text = clean(team.linea, LONG), end = swipeY(F, u) - 62 * u - facts.length * 54 * u;
+  if (text) y = drawLines(c, fitBox(c, text, width - 20 * u, FONT.title, 80 * u, 44 * u, end - y - 14 * u, 1.16, 5), FONT.title, cx, y, 1.16, K.ink) + 26 * u;
+  c.textAlign = 'center';
+  for (const [line, font, color] of facts) { const f = fitLine(c, line, width, font, 35 * u, 24 * u); c.font = font(f.size); c.fillStyle = color; c.fillText(f.text, cx, y + 36 * u); y += 54 * u; }
+  swipe(c, F, u, rank > 1 ? 'Swipe para ver el ' + (rank - 1) + '.º' : 'Falta la polémica');
 }
-function closing(c, F, pkg, u, line2) {
-  const cx = (F.l + F.r) / 2, width = F.r - F.l;
-  let y = F.t + 40 * u;
-  y += drawLogo(c, cx, y, 300 * u) + 110 * u;
-  const q = fitWrap(c, clean(pkg.pregunta || '¿Tú qué opinas?', LONG), width - 40 * u, FONT.title, 92 * u, 54 * u, 4);
-  c.font = FONT.title(q.size); c.fillStyle = K.ink; c.textAlign = 'center';
-  q.lines.forEach((l, i) => c.fillText(l, cx, y + q.size * (.85 + i * 1.18)));
-  y += q.lines.length * q.size * 1.18 + 50 * u;
-  c.font = FONT.italic(38 * u); c.fillStyle = K.soft;
-  wrap(c, line2, width - 60 * u).forEach((l, i) => c.fillText(l, cx, y + 38 * u * (1 + i * 1.3)));
-  y += 140 * u;
-  pill(c, SITE.toUpperCase(), cx, y, u, 26);
+// La polémica: el dato, uno o dos escudos con su puesto y la pregunta.
+function prClosing(c, F, pkg, u) {
+  const cx = (F.l + F.r) / 2, width = F.r - F.l, p = pkg.polemica || {};
+  const find = id => pkg.teams.find(t => t.id === id) || (pkg.gancho?.equipo?.id === id ? pkg.gancho.equipo : null);
+  const teams = (p.equipos || []).map(e => ({team: find(e.id), label: clean(e.puesto, 12)})).filter(e => e.team).slice(0, 2);
+  let y = F.t + drawLogo(c, cx, F.t, 150 * u) + 66 * u;
+  if (clean(p.texto)) y = drawLines(c, fitBox(c, clean(p.texto), width - 30 * u, FONT.serif, 42 * u, 28 * u, 190 * u, 1.45, 4), FONT.serif, cx, y, 1.45, K.soft) + 36 * u;
+  const end = swipeY(F, u) - 70 * u, ask = Math.min(250 * u, end - y);
+  const size = teams.length ? Math.min(240 * u, end - ask - y - 160 * u) : 0;
+  if (size > 90 * u) {
+    teams.forEach(({team, label}, i) => {
+      const x = teams.length > 1 ? cx + (i ? 1 : -1) * width * .247 : cx;
+      crest(c, team, x, y + size / 2, size);
+      const s = (label.length > 2 ? 60 : 104) * u; c.font = FONT.italic(s); c.fillStyle = goldFill(c, y + size + 104 * u, s); c.textAlign = 'center'; c.fillText(label, x, y + size + 104 * u);
+    });
+    y += size + 156 * u;
+  }
+  const f = fitBox(c, clean(pkg.pregunta || '¿A quién moverías?', LONG), width - 10 * u, FONT.title, 104 * u, 52 * u, Math.max(ask, end - y), 1.14, 4);
+  drawLines(c, f, FONT.title, cx, y + Math.max(0, (end - y - f.lines.length * f.size * 1.14) / 2), 1.14, K.ink);
+  swipe(c, F, u, 'Dinos a quién moverías', {last: true});
+}
+// La portada de la web y de X (16:9): la noticia, sin decir el podio.
+function prCover(c, F, pkg) {
+  const l = 110, hook = hookOf(pkg);
+  let y = 96 + drawLogo(c, l + 100, 96, 200) + 66;
+  c.font = FONT.sans(28); c.fillStyle = K.gold; drawSpaced(c, rankLabel(pkg), l, y, 1.2, 'left'); y += 38;
+  y = drawLines(c, fitBox(c, hook.titulo, 800, FONT.title, 124, 60, 330, 1.1, 3), FONT.title, l, y, 1.1, K.ink, 'left') + 24;
+  const line = fitLine(c, clean(hook.portada) || 'Mira los diez, uno por uno', 800, FONT.italic, 44, 30);
+  c.font = FONT.italic(line.size); c.fillStyle = K.gold; c.textAlign = 'left'; c.fillText(line.text, l, y + 44);
+  hookArt(c, hook, 1230, 420, 440);
+  c.fillStyle = K.goldSoft; c.fillRect(l, 780, F.w - 2 * l, 2);
+  c.font = FONT.sans(26); c.fillStyle = K.muted; drawSpaced(c, SITE, l, 838, 1, 'left');
 }
 
 /* ---------- composición ---------- */
@@ -342,7 +425,7 @@ function closing(c, F, pkg, u, line2) {
 const ideas = pkg => (pkg.puntos || []).filter(p => clean(p)).slice(0, 6);
 function plan(pkg) {
   if (pkg.kind === 'partido') return window.CamRedaccionPartido.plan(pkg);
-  if (pkg.kind === 'power_rankings') return ['list', 'top:3', 'top:2', 'top:1', 'closing'];
+  if (pkg.kind === 'power_rankings') return ['hook', 'list', 'top:3', 'top:2', 'top:1', 'closing'];
   return ['cover', ...ideas(pkg).map((_, i) => 'point:' + i), 'closing'];
 }
 function canvasFor(F) {
@@ -361,13 +444,14 @@ function slide(pkg, kind, format, index, total, art) {
     return kind === 'closing' ? P.cierre(F, pkg, art || {}, index, total) : P.idea(F, pkg, art || {}, list[n], n, list.length, index, total);
   }
   const {canvas, c} = canvasFor(F), u = (F.r - F.l) / 912;
-  // Power Rankings (17 dic): todas las fotos en el azul de las publicaciones nuevas,
-  // sin icono ni foto de fondo; el cierre lleva el logo.
+  // Power Rankings: todas las fotos en el azul de las publicaciones nuevas (17 dic).
   navyBackground(c, F.w, F.h);
-  if (kind === 'list') prList(c, F, pkg, u);
-  else if (kind.startsWith('top:')) prTop(c, F, pkg, u, Number(kind.slice(4)));
-  else closing(c, F, pkg, u, 'Conócelos y súmate a la conversación en');
-  footer(c, F, index, total, u);
+  const rank = Number(kind.slice(4));
+  if (kind === 'hook') prHook(c, F, pkg, u);
+  else if (kind === 'list') prList(c, F, pkg, u);
+  else if (kind.startsWith('top:')) prTop(c, F, pkg, u, rank);
+  else prClosing(c, F, pkg, u);
+  rankFooter(c, F, u, pkg, kind === 'hook' ? 11 : kind === 'list' ? 4 : kind === 'closing' ? 1 : rank);
   return canvas;
 }
 function carousel(pkg, format = 'post', art = null) {
@@ -381,24 +465,7 @@ function cover(pkg, art = null) {
   if (pkg.kind !== 'power_rankings') return window.CamRedaccionPortadas.nota(pkg, art || {});
   const F = FORMATS.web, {canvas, c} = canvasFor(F);
   navyBackground(c, F.w, F.h);
-  const left = 110, colW = 720, cx = left + colW / 2;
-  let y = 150;
-  y += drawLogo(c, cx, y - 40, 230) + 10;
-  y += pill(c, 'POWER RANKINGS · ' + sportLabel(pkg).toUpperCase(), cx, y + 10, 1, 22) + 60;
-  const t = fitWrap(c, clean(pkg.edition || 'Esta semana', 60), colW, FONT.title, 110, 48, 2);
-  c.font = FONT.title(t.size); c.fillStyle = K.ink; c.textAlign = 'center';
-  t.lines.forEach((l, i) => c.fillText(l, cx, y + t.size * (.85 + i * 1.14)));
-  y += t.lines.length * t.size * 1.14 + 24;
-  c.font = FONT.italic(34); c.fillStyle = K.soft; c.fillText('Los diez mejores, según CAM Sports', cx, y + 28);
-  const teams = pkg.teams || [], base = 1190;
-  [[1, base - 230, 170, 470], [0, base, 230, 430], [2, base + 230, 170, 470]].forEach(([i, x, size, cy]) => {
-    if (!teams[i]) return;
-    crest(c, teams[i], x, cy - size / 2 + 20, size);
-    c.font = FONT.italic(i ? 58 : 74); c.fillStyle = goldFill(c, cy + 120, 74); c.textAlign = 'center';
-    c.fillText(String(i + 1), x, cy + 116);
-  });
-  c.fillStyle = K.goldSoft; c.fillRect(F.w / 2 - 160, 822, 320, 2);
-  c.font = FONT.sans(20); c.fillStyle = K.muted; drawSpaced(c, SITE, F.w / 2, 858, 2.4);
+  prCover(c, F, pkg);
   return canvas;
 }
 // Lo que se ve al compartir el enlace de la nota y en la publicación de X: con el logo y el
