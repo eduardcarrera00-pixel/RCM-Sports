@@ -75,8 +75,18 @@
     display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:2px!important; width:100%!important; min-width:0!important; min-height:62px!important; height:auto!important;
     margin:0!important; padding:8px 4px!important; border:2px solid transparent!important; border-radius:16px!important; color:var(--cu-on)!important; opacity:1!important; text-align:center!important;
   }
-  html body #mainContent #camLaCuerda button.cam-cu-choice.is-no { border-color:var(--cu-no-button)!important; background:var(--cu-no-button)!important; }
-  html body #mainContent #camLaCuerda button.cam-cu-choice.is-yes { border-color:var(--cu-yes-button)!important; background:var(--cu-yes-button)!important; }
+  /* En contorno, como en Inicio: se llenan al tocarlos. */
+  html body #mainContent #camLaCuerda button.cam-cu-choice { background:none!important; transition:background-color .15s ease,color .15s ease!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice.is-no { border-color:var(--cu-no-text)!important; color:var(--cu-no-text)!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice.is-yes { border-color:var(--cu-yes-text)!important; color:var(--cu-yes-text)!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice:not(.is-plain,[aria-pressed="true"]):active { color:var(--cu-on)!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice.is-no:not(.is-plain,[aria-pressed="true"]):active { border-color:var(--cu-no-button)!important; background:var(--cu-no-button)!important; }
+  html body #mainContent #camLaCuerda button.cam-cu-choice.is-yes:not(.is-plain,[aria-pressed="true"]):active { border-color:var(--cu-yes-button)!important; background:var(--cu-yes-button)!important; }
+  @media (hover:hover) and (pointer:fine) {
+    html body #mainContent #camLaCuerda button.cam-cu-choice:not(.is-plain,[aria-pressed="true"]):hover:enabled { color:var(--cu-on)!important; }
+    html body #mainContent #camLaCuerda button.cam-cu-choice.is-no:not(.is-plain,[aria-pressed="true"]):hover:enabled { border-color:var(--cu-no-button)!important; background:var(--cu-no-button)!important; }
+    html body #mainContent #camLaCuerda button.cam-cu-choice.is-yes:not(.is-plain,[aria-pressed="true"]):hover:enabled { border-color:var(--cu-yes-button)!important; background:var(--cu-yes-button)!important; }
+  }
   html body #mainContent #camLaCuerda button.cam-cu-choice.is-plain { border-color:var(--cu-plain)!important; background:none!important; color:var(--cu-ink)!important; }
   html body #mainContent #camLaCuerda button.cam-cu-choice[aria-pressed="true"] { border-color:var(--cu-you)!important; background:var(--cu-you)!important; color:#021b43!important; }
   html body #mainContent #camLaCuerda .cam-cu-choice > span { color:inherit!important; }
@@ -90,6 +100,8 @@
     display:block!important; width:100%!important; min-height:46px!important; height:auto!important; margin:10px 0 0!important; padding:10px 16px!important; border:2px solid var(--cu-plain)!important; border-radius:16px!important;
     background:none!important; color:var(--cu-ink)!important; font:600 15px/20px Inter,system-ui,sans-serif!important; text-align:center!important;
   }
+  /* Antes de votar, solo las palabras: los dos botones con borde son los de votar. */
+  html body #mainContent #camLaCuerda .cam-cu-choices:not(:has([aria-pressed="true"])) ~ button.cam-cu-next { border-color:transparent!important; color:var(--cu-action)!important; }
 
   /* ---------- Lo que explica quien escribió el Take, en corto ---------- */
   html body #mainContent #camLaCuerda .cam-cu-sum { margin:16px 0 0!important; padding:14px 16px 4px!important; border-radius:16px!important; background:var(--cu-card)!important; cursor:pointer!important; }

@@ -12,7 +12,7 @@ html body #mainContent #camTakesPage {
   --tk-paper-action: #7a5229; --tk-paper-up: #2f6f45; --tk-field: #fffbf4; --tk-field-line: #c4ad7c;
   --tk-rule: #e6dac2; --tk-up: #2f6f45; --tk-down: #a8432f; --tk-pip: #d9cbae; --tk-pip-done: #b59f73; --tk-bar-yes: #2f6f45;
   --tk-tile: #f3ebdd; --tk-shade: #c4ad7c; --tk-shade-1: .38; --tk-shade-2: .61;
-  display: flex !important; flex-direction: column !important; gap: 26px !important; box-sizing: border-box !important;
+  display: flex !important; flex-direction: column !important; gap: var(--ag-aire) !important; box-sizing: border-box !important;
   width: 100% !important; max-width: 720px !important; margin: 0 auto !important; padding: 12px 0 32px !important;
   color: var(--ag-ink) !important; font-family: Inter, system-ui, sans-serif !important; text-align: left !important;
 }
@@ -62,7 +62,7 @@ html body #mainContent #camTakesPage .cam-tk-chip { height: 44px !important; pad
 html body #mainContent #camTakesPage .cam-tk-chip[aria-pressed="true"] { border-color: var(--ag-gold) !important; background: var(--ag-band) !important; color: var(--ag-band-ink) !important; }
 
 /* El mazo */
-html body #mainContent #camTakesPage .cam-tk-deck { display: flex !important; flex-direction: column !important; gap: 12px !important; margin: -14px 0 0 !important; }
+html body #mainContent #camTakesPage .cam-tk-deck { display: flex !important; flex-direction: column !important; gap: 12px !important; margin: calc(12px - var(--ag-aire)) 0 0 !important; }
 html body #mainContent #camTakesPage .cam-tk-progress { display: flex !important; justify-content: center !important; }
 html body #mainContent #camTakesPage .cam-tk-dots { display: flex !important; justify-content: center !important; gap: 6px !important; height: 7px !important; }
 html body #mainContent #camTakesPage .cam-tk-dot { width: 7px !important; height: 7px !important; border-radius: 4px !important; background: var(--tk-pip) !important; }
@@ -105,9 +105,18 @@ html body #mainContent #camTakesPage .cam-tk-opinion-note { margin: 0 0 8px !imp
 /* No va a pasar / Va a pasar */
 html body #mainContent #camTakesPage .cam-tk-choices { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
 html body #mainContent #camTakesPage .cam-tk-choice { min-height: 50px !important; padding: 6px !important; border: 2px solid transparent !important; border-radius: 14px !important; color: var(--ag-band-ink) !important; font: 700 15px/19px Inter, system-ui, sans-serif !important; text-align: center !important; }
-html body #mainContent #camTakesPage .cam-tk-choice.is-no { background: var(--ag-no) !important; }
-html body #mainContent #camTakesPage .cam-tk-choice.is-yes { background: var(--ag-band) !important; }
-html body #mainContent #camTakesPage .cam-tk-choice:active { filter: brightness(.88) !important; }
+/* En contorno, como en Inicio: se llenan al tocarlos. */
+html body #mainContent #camTakesPage .cam-tk-choice:is(.is-no, .is-yes) { border-width: 1.5px !important; background: none !important; transition: background-color .15s ease, color .15s ease !important; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-no { border-color: var(--ag-no) !important; color: var(--ag-no) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-yes { border-color: var(--ag-band) !important; color: var(--ag-band) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice:active { color: var(--ag-band-ink) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-no:active { background: var(--ag-no) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-yes:active { background: var(--ag-band) !important; }
+@media (hover: hover) {
+html body #mainContent #camTakesPage .cam-tk-choice:hover:enabled { color: var(--ag-band-ink) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-no:hover:enabled { background: var(--ag-no) !important; }
+html body #mainContent #camTakesPage .cam-tk-choice.is-yes:hover:enabled { background: var(--ag-band) !important; }
+}
 html body #mainContent #camTakesPage .cam-tk-card-foot { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; min-height: 52px !important; }
 html body #mainContent #camTakesPage .cam-tk-swipe-tip { color: var(--ag-paper-muted) !important; font: 400 13.5px/18px Inter, system-ui, sans-serif !important; }
 html body #mainContent #camTakesPage .cam-tk-skip { min-height: 44px !important; margin-left: auto !important; padding: 0 !important; border-radius: 0 !important; background: none !important; color: var(--tk-paper-action) !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; }

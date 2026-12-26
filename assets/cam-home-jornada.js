@@ -372,7 +372,8 @@
     return box;
   }
   /* En la lista, la imagen de los Power Rankings y la cancha de las notas se cortaban en la
-     miniatura («mana 14»): llevan un dibujo (23 dic 2026). Las demás, su imagen. */
+     miniatura («mana 14»): llevan un dibujo (23 dic 2026). Las demás, su imagen.
+     También en «Últimas noticias» de NFL y Fútbol (cam-sport-hoy.js, 26 dic 2026). */
   const BALLS = {
     nfl: '<g transform="translate(32 20) rotate(-22)"><path d="M-12 0C-7-9 7-9 12 0 7 9-7 9-12 0Z"/><path class="is-line" d="M-5 0H5M-2-2v4M2-2v4"/></g>',
     ball: '<circle cx="32" cy="20" r="9"/><path class="is-hole" d="m32 15.5 4.3 3.1-1.6 5h-5.4l-1.6-5Z"/>'
@@ -386,6 +387,7 @@
     box.innerHTML = '<svg viewBox="0 0 64 64" focusable="false">' + art + '</svg>';
     return box;
   }
+  window.camNewsArt = newsArt;
   function newsCard(a, index) {
     const lead = index === 0;
     const card = el('article', null, 'cam-hj-card cam-hj-news' + (lead ? ' is-lead' : ''));

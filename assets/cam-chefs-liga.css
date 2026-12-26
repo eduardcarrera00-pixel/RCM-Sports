@@ -49,7 +49,7 @@ html body #mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga) {
   --cl-paper:#fffbf4!important; --cl-hole:#c4ad7c!important;
   --ol-mount:#ebddbe!important; --ol-col:#fabc55!important; --ol-col-off:#0f3566!important; --ol-flute:#fffbf4!important; --ol-flute-on:#021b43!important;
   --ol-cap:#fabc55!important; --ol-cap-2:#0f3566!important; --ol-leaf:#c08a34!important; --ol-col-ink:#f3ebdd!important; --ol-col-ink-on:#021b43!important;
-  gap:26px!important;
+  gap:var(--ag-aire,26px)!important;
 }
 html.dark body #mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga) {
   --cl-ink:#f3ebdd!important; --cl-muted:#b9c6d6!important; --cl-gold:#fabc55!important; --cl-line:#1d3557!important;

@@ -10,7 +10,9 @@
    sin degradados, brillos ni sombras. Solo Playfair Display e Inter.
    23 dic 2026 · «Inicio más calmado»: en Inicio el boleto queda solo para el Take que se
    vota, con los botones en contorno; la escalera de rangos sube al templo de la quiniela y
-   la noticia grande se lee sin tarjeta. En NFL y Fútbol el boleto sigue igual. */
+   la noticia grande se lee sin tarjeta.
+   26 dic 2026 · la misma calma en NFL, Fútbol, Picks y Takes: votos en contorno, más aire
+   (--ag-aire), miniaturas con dibujo y noticias sin contadores en cero. */
 @layer cam-display-clarity {
   /* La barra de apoyo de las tarjetas solo existe dentro del Ágora. */
   html body .cam-hj-support,html body .cam-hj-news-kicker {display:none!important}
@@ -22,7 +24,10 @@
     --ag-body:#fffbf4; --ag-body-ink:#021b43; --ag-stair:#ebddbe;
     --ag-dock:#fffbf4; --ag-dock-ink:#465f73; --ag-dock-on:#7a5229;
     --ag-stone:#fffbf4; --ag-stone-line:#a98f58; --ag-flute:#bfa56c; --ag-rule:#d9cbae; --ag-pill:#6b7f92; --ag-error:#9e2a1c;
+    /* El aire entre una sección y la siguiente en NFL, Fútbol, Picks y Takes (26 dic 2026): 48 px hasta la letra del título. */
+    --ag-aire:41px;
   }
+  @media(min-width:1024px){html body:is(.cam-agora,.cam-is-takes,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) {--ag-aire:26px}}
   html.dark body:is(.cam-agora,.cam-is-takes,[data-cam-tabs="sport"],[data-cam-tabs="picks"]) {
     --ag-page:#061426; --ag-paper:#f3ebdd; --ag-hole:#061426;
     --ag-ink:#f3ebdd; --ag-action:#fabc55; --ag-muted:#b9c6d6; --ag-line:#1d3557;
@@ -87,17 +92,19 @@
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice.is-no {background:var(--ag-no)!important}
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice.is-yes {background:var(--ag-band)!important}
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice.is-plain {background:none!important;border-color:var(--ag-band)!important;color:var(--ag-paper-ink)!important}
-  /* En Inicio, «Burrada» y «Lo firmo» van en contorno y pesan lo mismo; se llenan al tocarlos. */
-  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice {background:none!important;transition:background-color .15s ease,color .15s ease!important}
-  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no {border-color:var(--ag-no)!important;color:var(--ag-no)!important}
-  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes {border-color:var(--ag-band)!important;color:var(--ag-band)!important}
-  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice:is(:active,.is-picked) {color:var(--ag-band-ink)!important;opacity:1!important}
-  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no:is(:active,.is-picked) {background:var(--ag-no)!important}
-  html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes:is(:active,.is-picked) {background:var(--ag-band)!important}
+  /* «Burrada» y «Lo firmo» van en contorno y pesan lo mismo; se llenan al tocarlos y el tuyo se queda lleno.
+     Igual en toda la web (26 dic 2026): cam-cuerda, cam-takes-oraculo, cam-take-conversacion, cam-takes-perfil,
+     cam-grupo-takes y cam-nota-cierre llevan la misma regla con sus colores. */
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice:is(.is-no,.is-yes) {background:none!important;transition:background-color .15s ease,color .15s ease!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no {border-color:var(--ag-no)!important;color:var(--ag-no)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes {border-color:var(--ag-band)!important;color:var(--ag-band)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice:is(.is-no,.is-yes):is(:active,.is-picked,[aria-pressed="true"]) {color:var(--ag-band-ink)!important;opacity:1!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no:is(:active,.is-picked,[aria-pressed="true"]) {background:var(--ag-no)!important}
+  html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes:is(:active,.is-picked,[aria-pressed="true"]) {background:var(--ag-band)!important}
   @media(hover:hover){
-    html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice:hover:enabled {color:var(--ag-band-ink)!important}
-    html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no:hover:enabled {background:var(--ag-no)!important}
-    html body.cam-agora #mainContent #camHomeJornada .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes:hover:enabled {background:var(--ag-band)!important}
+    html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice:is(.is-no,.is-yes):hover:enabled {color:var(--ag-band-ink)!important}
+    html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-no:hover:enabled {background:var(--ag-no)!important}
+    html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes) .cam-boleto-choices[role="group"] > .cam-boleto-choice.is-yes:hover:enabled {background:var(--ag-band)!important}
   }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-said,.cam-boleto-title) {color:var(--ag-paper-ink)!important}
 
@@ -414,11 +421,11 @@
   html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-kicker {display:block!important;color:var(--ag-action)!important;font:600 13px/18px Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
   html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-news-by {color:var(--ag-muted)!important;font:inherit!important;font-weight:500!important}
   /* El dibujo de la miniatura (Power Rankings y notas): dorado sobre marino en los dos temas. */
-  html body.cam-agora #camHomeJornada .cam-hj-art {display:grid!important;place-items:center!important;width:100%!important;height:100%!important;background:var(--ag-navy)!important}
-  html body.cam-agora #camHomeJornada .cam-hj-art svg {display:block!important;width:64px!important;height:64px!important;fill:var(--ag-gold)!important}
-  html body.cam-agora #camHomeJornada .cam-hj-art .is-line {fill:none!important;stroke:var(--ag-navy)!important;stroke-width:1.5!important}
-  html body.cam-agora #camHomeJornada .cam-hj-art .is-hole {fill:var(--ag-navy)!important}
-  html body.cam-agora #camHomeJornada .cam-hj-art text {fill:var(--ag-navy)!important;font:700 14px Inter,system-ui,sans-serif!important}
+  html body #mainContent :is(#camHomeJornada,#camSportNews) .cam-hj-art {display:grid!important;place-items:center!important;width:100%!important;height:100%!important;background:var(--ag-navy)!important}
+  html body #mainContent :is(#camHomeJornada,#camSportNews) .cam-hj-art svg {display:block!important;width:64px!important;height:64px!important;fill:var(--ag-gold)!important}
+  html body #mainContent :is(#camHomeJornada,#camSportNews) .cam-hj-art .is-line {fill:none!important;stroke:var(--ag-navy)!important;stroke-width:1.5!important}
+  html body #mainContent :is(#camHomeJornada,#camSportNews) .cam-hj-art .is-hole {fill:var(--ag-navy)!important}
+  html body #mainContent :is(#camHomeJornada,#camSportNews) .cam-hj-art text {fill:var(--ag-navy)!important;font:700 14px Inter,system-ui,sans-serif!important}
   /* Los números de la tipografía de titulares, a la altura de las letras («3-0» se leía «3-o»). */
   html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-card-title {font-variant-numeric:lining-nums!important;color:var(--ag-ink)!important}
   html body.cam-agora #mainContent #camHomeJornada .cam-hj-news:not(.is-lead) .cam-hj-card-title {text-wrap:balance}

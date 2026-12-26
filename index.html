@@ -520,7 +520,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261224-ventanas-2">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261226-calma-1">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -4871,12 +4871,19 @@ currentUser = {
         function renderArticleInteractions(article) {
             return `<div class="cam-news-interactions" role="group" aria-label="Interacciones de la publicación">
                 <button type="button" class="cam-news-interaction" data-cam-news-like="${escapeHTML(article.id)}" aria-pressed="${Boolean(article.userLiked)}" aria-label="${article.userLiked ? 'Quitar me gusta' : 'Me gusta'}" title="${article.userLiked ? 'Quitar me gusta' : 'Me gusta'}" onclick="toggleLike(${articleIdArgument(article.id)}, event)">
-                    <i class="${article.userLiked ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i><span>${article.likes ?? '—'}</span>
+                    <i class="${article.userLiked ? 'fa-solid' : 'fa-regular'} fa-heart" aria-hidden="true"></i><span>${interactionCount(article.likes)}</span>
                 </button>
                 <button type="button" class="cam-news-interaction" data-cam-news-comments="${escapeHTML(article.id)}" aria-label="Comentar" title="Comentar" onclick="openArticleComments(${articleIdArgument(article.id)}, event)">
-                    <i class="fa-regular fa-comment" aria-hidden="true"></i><span>${article.commentCount ?? '—'}</span>
+                    <i class="fa-regular fa-comment" aria-hidden="true"></i><span>${interactionCount(article.commentCount) || FIRST_COMMENT}</span>
                 </button>
             </div>`;
+        }
+
+        // Un cero no se enseña (26 dic 2026): sin «me gusta», solo el corazón; sin comentarios, la invitación.
+        // Mientras no se sabe el número, la raya de siempre.
+        var FIRST_COMMENT = 'Opina tú primero';
+        function interactionCount(count) {
+            return count == null ? '—' : Number(count) > 0 ? String(count) : '';
         }
 
         function syncArticleInteractions() {
@@ -4884,7 +4891,7 @@ currentUser = {
             for (const button of document.querySelectorAll('[data-cam-news-like]')) {
                 const article = byId.get(button.dataset.camNewsLike);
                 if (!article) continue;
-                button.querySelector('span').textContent = article.likes ?? '—';
+                button.querySelector('span').textContent = interactionCount(article.likes);
                 button.querySelector('i').className = `${article.userLiked ? 'fa-solid' : 'fa-regular'} fa-heart`;
                 button.setAttribute('aria-pressed', String(Boolean(article.userLiked)));
                 const action = article.userLiked ? 'Quitar me gusta' : 'Me gusta';
@@ -4897,8 +4904,8 @@ currentUser = {
             for (const button of document.querySelectorAll('[data-cam-news-comments]')) {
                 const article = byId.get(button.dataset.camNewsComments);
                 if (!article) continue;
-                button.querySelector('span').textContent = article.commentCount ?? '—';
-                button.setAttribute('aria-label', `Comentar · ${article.commentCount ?? 'Cargando'} comentarios`);
+                button.querySelector('span').textContent = interactionCount(article.commentCount) || FIRST_COMMENT;
+                button.setAttribute('aria-label', article.commentCount === 0 ? 'Comentar · ' + FIRST_COMMENT : `Comentar · ${article.commentCount ?? 'Cargando'} comentarios`);
             }
             for (const text of document.querySelectorAll('[data-cam-news-top-comment]')) {
                 const article = byId.get(text.dataset.camNewsTopComment);
@@ -5710,7 +5717,7 @@ loadCommentsFromSupabase(article.id);
             const likeIcon = document.getElementById('modalLikeIcon');
             const likeCount = document.getElementById('modalLikeCount');
 
-            likeCount.innerText = article.likes ?? '—';
+            likeCount.innerText = interactionCount(article.likes);
             if (article.userLiked) {
                 likeIcon.className = 'fa-solid fa-heart text-red-500 text-base';
                 likeBtn.classList.add('border-red-200', 'bg-red-50');
@@ -6899,7 +6906,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261225-tu-jornada-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261226-calma-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6941,7 +6948,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-bienvenida.js?v=20261223-burrada-2"></script>
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
 <script src="assets/cam-take-boleto.js?v=20261224-inicio-calmado-1"></script>
-<script src="assets/cam-home-jornada.js?v=20261224-carga-2"></script>
+<script src="assets/cam-home-jornada.js?v=20261226-calma-1"></script>
 <!-- El final de las noticias: la pregunta se contesta en la misma nota -->
 <script src="assets/cam-nota-cierre.js?v=20261223-cierre-todas-1"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
@@ -6957,7 +6964,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script defer src="assets/cam-playoffs-carga.js?v=20261224-1"></script>
 <script src="assets/cam-football-semana.js?v=20261224-ordenador-1"></script>
 <!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings → Últimas noticias. -->
-<script src="assets/cam-sport-hoy.js?v=20261224-ordenador-1"></script>
+<script src="assets/cam-sport-hoy.js?v=20261226-calma-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->
 <script defer src="assets/cam-escritorio.js?v=20261224-ordenador-1"></script>
 <script defer src="assets/cam-sport-news-community.js?v=20261223-sin-cuenta-1"></script>

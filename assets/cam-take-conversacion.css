@@ -146,8 +146,17 @@
     border:1.5px solid transparent!important; border-radius:14px!important; background-image:none!important; box-shadow:none!important; color:var(--tv-band-ink)!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; opacity:1!important; cursor:pointer!important;
     transition:background-color .15s ease,color .15s ease,border-color .15s ease!important;
   }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"] { background:var(--tv-no)!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"] { background:var(--tv-band)!important; }
+  /* En contorno, como en Inicio: se llenan al tocarlos y el tuyo se queda lleno. */
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"] { border-color:var(--tv-no)!important; background:none!important; color:var(--tv-no)!important; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"] { border-color:var(--tv-band)!important; background:none!important; color:var(--tv-band)!important; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:is([data-vote="down"],[data-vote="up"]):is(:active,[aria-pressed="true"]) { color:var(--tv-band-ink)!important; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"]:is(:active,[aria-pressed="true"]) { background:var(--tv-no)!important; }
+  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"]:is(:active,[aria-pressed="true"]) { background:var(--tv-band)!important; }
+  @media (hover:hover) {
+    html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:is([data-vote="down"],[data-vote="up"]):hover:enabled { color:var(--tv-band-ink)!important; }
+    html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"]:hover:enabled { background:var(--tv-no)!important; }
+    html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"]:hover:enabled { background:var(--tv-band)!important; }
+  }
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes:has(button[aria-pressed="true"]) button[aria-pressed="false"] { border-color:var(--tv-hole)!important; background:none!important; color:var(--tv-paper-ink)!important; }
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:disabled { cursor:default!important; }
   html body #aeTakeDiscussion .cam-tv-meter { display:block!important; position:static!important; height:auto!important; margin:14px 0 0!important; padding:0!important; overflow:visible!important; background:none!important; }

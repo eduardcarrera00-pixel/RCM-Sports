@@ -67,8 +67,17 @@
   html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-paper { gap:0!important; padding:8px 18px 8px!important; }
   html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choices { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; margin:2px 0 12px!important; }
   html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice { min-height:48px!important; margin:0!important; padding:8px 4px!important; border:1.5px solid transparent!important; border-radius:14px!important; background-image:none!important; box-shadow:none!important; color:#fff6ea!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; }
-  html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-no { background:var(--tp-no)!important; }
-  html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-yes { background:var(--rg-band)!important; }
+  /* En contorno, como en Inicio: se llenan al tocarlos y el tuyo se queda lleno. */
+  html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-no { border-color:var(--tp-no)!important; background:none!important; color:var(--tp-no)!important; }
+  html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-yes { border-color:var(--rg-band)!important; background:none!important; color:var(--rg-band)!important; }
+  html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice:is(.is-no,.is-yes):is(:active,[aria-pressed="true"]) { color:#fff6ea!important; }
+  html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-no:is(:active,[aria-pressed="true"]) { background:var(--tp-no)!important; }
+  html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-yes:is(:active,[aria-pressed="true"]) { background:var(--rg-band)!important; }
+  @media (hover:hover) {
+    html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice:is(.is-no,.is-yes):hover:enabled { color:#fff6ea!important; }
+    html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-no:hover:enabled { background:var(--tp-no)!important; }
+    html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-yes:hover:enabled { background:var(--rg-band)!important; }
+  }
   html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-choice.is-plain { border-color:var(--rg-hole)!important; background:none!important; color:var(--rg-navy)!important; }
   html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-meter { display:block!important; margin:4px 0 0!important; }
   html body :is(#aeProfileTakes,#aeProfilePicks) .cam-tp-legend { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:10px!important; margin:0 0 7px!important; }

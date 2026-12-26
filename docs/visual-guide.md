@@ -1,5 +1,22 @@
 # AE SPORTS · Guía visual v1
 
+### La calma de Inicio, en toda la web · 26 dic 2026
+
+Pedido de Eduard («Hazlo», tras el audit de diseño del 25 dic): los cuatro primeros arreglos. Es «Inicio más calmado» llevado
+a NFL, Fútbol, Picks y Takes.
+
+- **«Burrada» y «Lo firmo», en contorno**, con el mismo peso, donde se vote un Take: Inicio, Hoy, la cuerda, el carrusel, el mazo,
+  un Take abierto, el perfil, los grupos y las dos respuestas del final de una nota. Se llenan al tocarlos y el elegido se queda
+  lleno (en la cuerda, dorado). Elegir equipo en «¿Quién gana?» sigue lleno: es otra acción. En la cuerda, «No opino, ver el
+  siguiente» va sin borde hasta que se vota.
+- **El aire entre secciones** es una sola variable, `--ag-aire` (`cam-home-olimpo.css`): 48 px hasta la letra del título en el
+  teléfono. Una sección nueva la usa como `gap`; lo que va pegado a su título resta (`calc(4px - var(--ag-aire))`). Inicio
+  conserva sus 63 px (23 dic). El ordenador no cambia: sus huecos están en `cam-ordenador.css`.
+- **Sin ceros en las noticias:** sin «me gusta», solo el corazón; sin comentarios, «Opina tú primero». Mientras no se sabe el
+  número, «—» (`interactionCount` en `index.html`).
+- **Miniaturas de NFL y Fútbol › Hoy** con los dibujos de Inicio para Power Rankings y notas de partido (`window.camNewsArt`).
+- Sin cambios en la base de datos. Prueba: `python3 -B tests/calma.py`.
+
 ### El cuadro de playoffs de la NFL · 24 dic 2026
 
 Pedido de Eduard: que los admins puedan abrir el cuadro cuando llegue la fecha, «tipo CAM Sports», con el campeón al final como

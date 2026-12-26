@@ -82,8 +82,17 @@
   html body #articleModal .cam-nc button.cam-nc-side {
     min-height:48px!important;padding:8px 6px!important;border:1.5px solid transparent!important;border-radius:14px!important;color:var(--nc-cream)!important;font-size:15px!important;font-weight:700!important;line-height:1.2!important;text-align:center!important;
   }
-  html body #articleModal .cam-nc button.cam-nc-side:first-child {background:var(--nc-no)!important}
-  html body #articleModal .cam-nc button.cam-nc-side:last-child {background:var(--nc-band)!important}
+  /* En contorno, como en Inicio: se llenan al tocarlos y el tuyo se queda lleno. */
+  html body #articleModal .cam-nc button.cam-nc-side:first-child { border-color:var(--nc-no)!important; background:none!important; color:var(--nc-no)!important; }
+  html body #articleModal .cam-nc button.cam-nc-side:last-child { border-color:var(--nc-band)!important; background:none!important; color:var(--nc-band)!important; }
+  html body #articleModal .cam-nc button.cam-nc-side:is(:first-child,:last-child):is(:active,[aria-pressed="true"]) { color:var(--nc-cream)!important; }
+  html body #articleModal .cam-nc button.cam-nc-side:first-child:is(:active,[aria-pressed="true"]) { background:var(--nc-no)!important; }
+  html body #articleModal .cam-nc button.cam-nc-side:last-child:is(:active,[aria-pressed="true"]) { background:var(--nc-band)!important; }
+  @media (hover:hover) {
+    html body #articleModal .cam-nc button.cam-nc-side:is(:first-child,:last-child):hover:enabled { color:var(--nc-cream)!important; }
+    html body #articleModal .cam-nc button.cam-nc-side:first-child:hover:enabled { background:var(--nc-no)!important; }
+    html body #articleModal .cam-nc button.cam-nc-side:last-child:hover:enabled { background:var(--nc-band)!important; }
+  }
   html body #articleModal .cam-nc-sides:has([aria-pressed="true"]) button.cam-nc-side[aria-pressed="false"] {background:none!important;border-color:var(--nc-band)!important;color:var(--nc-ink)!important}
 
   html body #articleModal .cam-nc-label {display:block!important;margin:0 0 -6px!important;color:var(--nc-ink)!important;font:600 15px/1.35 Inter,system-ui,sans-serif!important}

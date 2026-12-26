@@ -140,7 +140,10 @@
       const item = el('li', 'cam-sn-item');
       const open = () => window.openArticleModal?.(a.id);
       const media = el('span', 'cam-sn-media', null, { 'aria-hidden': 'true' });
-      if (/^https?:\/\//i.test(String(a.image || ''))) {
+      // Power Rankings y notas de un partido: el mismo dibujo que en Inicio, no la foto recortada.
+      const art = window.camNewsArt?.(a);
+      if (art) media.append(art);
+      else if (/^https?:\/\//i.test(String(a.image || ''))) {
         const img = el('img', null, null, { alt: '', loading: 'lazy', decoding: 'async' });
         window.setImageFocus?.(img, a);
         img.addEventListener('error', () => img.remove());

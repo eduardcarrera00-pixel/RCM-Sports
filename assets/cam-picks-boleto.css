@@ -59,9 +59,9 @@ html body #mainContent #footballTakes :is(.cam-pick-sample-cta,.cam-pk > .cam-pk
 /* ---------- Picks: orden y aire ---------- */
 html body[data-cam-tabs="picks"]:not([data-cam-tab="picks"]) #mainContent #footballTakes #communityPicks > .cam-pick-sample-block { display:none!important; }
 html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > .cam-pick-sample-block { order:0!important; min-width:0!important; }
-@media (max-width:1023px) { html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes:not([hidden]) { gap:26px!important; } }
-html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > :is(#cpFeed,.ae-picks-community-main) { margin-top:-12px!important; }
-html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > #cpFeedFooter { margin-top:-14px!important; }
+@media (max-width:1023px) { html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes:not([hidden]) { gap:var(--ag-aire)!important; } }
+html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > :is(#cpFeed,.ae-picks-community-main) { margin-top:calc(14px - var(--ag-aire))!important; }
+html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > #cpFeedFooter { margin-top:calc(12px - var(--ag-aire))!important; }
 @media (min-width:1201px) {
   html body[data-cam-tabs="picks"][data-cam-tab="picks"] #mainContent #footballTakes #communityPicks > .ae-picks-community-main { margin-top:-6px!important; }
   /* Mis grupos y la tabla de Chefs, seguidos en la columna derecha: no esperan a que acabe «Cocina tu Pick». */
@@ -236,7 +236,7 @@ html body #mainContent #footballTakes #communityPicks > #camPartyEntryPicks .cam
 /* Historial: assets/cam-picks-historial.css. */
 
 /* ---------- Pick histórico ---------- */
-html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric { display:block!important; margin:26px auto 0!important; padding:0!important; overflow:visible!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
+html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric { display:block!important; margin:var(--ag-aire) auto 0!important; padding:0!important; overflow:visible!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
 html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric::before, html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric::after { content:none!important; display:none!important; background:none!important; }
 html body #mainContent #footballTakes #aeHomePickHistoricPick { margin:0!important; padding:0!important; border:0!important; background:none!important; }
 html body #mainContent #footballTakes #aeHomePickHistoricPick > .ae-discovery-empty { margin:0!important; padding:0!important; color:var(--pb-muted)!important; font:400 15px/1.5 Inter,system-ui,sans-serif!important; text-align:left!important; }

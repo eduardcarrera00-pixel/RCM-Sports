@@ -194,6 +194,8 @@ html body #mainContent :is(#articlesGrid,#aeSportLatestNews,#camHomeJornada,#aeO
 html body #mainContent :is(#articlesGrid,#aeSportLatestNews,#camHomeJornada,#aeOpinions,#heroSection) .cam-news-interaction span {
   font-variant-numeric:tabular-nums;
 }
+/* Sin «me gusta» no se enseña un 0: queda el corazón solo. */
+html body :is(#mainContent .cam-news-interaction span,#modalLikeCount):empty { display:none!important; }
 html body #mainContent :is(#articlesGrid,#aeSportLatestNews,#camHomeJornada,#aeOpinions,#heroSection) .cam-news-interaction:is(:hover,[aria-pressed="true"]) {
   color:var(--cam-news-action-accent)!important;
 }

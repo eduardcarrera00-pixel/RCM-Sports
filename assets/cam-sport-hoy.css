@@ -16,7 +16,7 @@ html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent {
 }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > * { order: 9 !important; min-width: 0 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > nav#camSectionTabs { order: 0 !important; flex: none !important; }
-html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #freeTakes { order: 1 !important; min-height: 0 !important; margin: 0 0 26px !important; padding: 0 !important; }
+html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #freeTakes { order: 1 !important; min-height: 0 !important; margin: 0 0 var(--ag-aire) !important; padding: 0 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy { order: 2 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camSportNews { order: 3 !important; }
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #aeFootballMobileStage { display: contents !important; }
@@ -35,8 +35,8 @@ html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy {
   --hoy-line: #e6dac2; --hoy-up: #2f6f45; --hoy-down: #a8432f;
   display: flex !important;
   flex-direction: column !important;
-  gap: 26px !important;
-  margin: 0 0 26px !important;
+  gap: var(--ag-aire) !important;
+  margin: 0 0 var(--ag-aire) !important;
   color: var(--ag-ink) !important;
   font-family: Inter, system-ui, sans-serif !important;
 }
