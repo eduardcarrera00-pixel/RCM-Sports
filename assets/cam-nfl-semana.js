@@ -241,9 +241,6 @@
   /* ---------- Hoy (teléfono) · el boleto ----------
      Eduard, 22 dic 2026: el templo, solo en las quinielas; en Hoy sigue el boleto del Inicio. */
   const ticketOn = () => !!window.camDueloBoleto?.on();
-  const dayLong = iso => parts(iso, { weekday: 'long' });
-  const dayMonth = iso => parts(iso, { day: 'numeric', month: 'short' });
-  const byKickoff = (a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff);
   function focusGame(id) {
     release();
     window.camSectionTabs?.select?.('quiniela', { scroll: false });
@@ -274,50 +271,11 @@
     return hint;
   }
 
-  /* «Tu jornada» (25 dic 2026, pedido de Eduard): cerrada, una barra con los partidos que te faltan por
-     elegir y lo que ya llevas; al tocarla salen los días pendientes con su contador. */
-  function journeyBlock(snap, weekGames) {
-    const q = quiniela();
-    const today = T.dayKey(Date.now());
-    const games = weekGames.filter(g => g.status !== 'cancelled' && g.status !== 'postponed');
-    const has = g => snap.mine.has(g.id);
-    const days = [];
-    for (const g of games.slice().sort(byKickoff)) {
-      const key = T.dayKey(g.kickoff);
-      if (key < today) continue;
-      let day = days.find(d => d.key === key);
-      if (!day) days.push(day = { key, games: [] });
-      day.games.push(g);
-    }
-    const remaining = days.filter(day => day.games.some(g => !finished(g)));
-    if (!remaining.length) return null;
-
-    // Lo que falta: lo que aún se puede elegir. Un partido que empezó sin tu elección ya no cuenta.
-    const all = remaining.flatMap(day => day.games), picked = all.filter(has).length;
-    const left = all.filter(g => !has(g) && !started(g)).length;
-    const box = el('details', null, 'cam-ns-next');
-    box.open = ui.journeyOpen;
-    const bar = el('summary', null, 'cam-ns-next-bar');
-    bar.style.setProperty('--done', Math.round(100 * picked / (picked + left || 1)) + '%');
-    bar.append(el('span', 'Tu jornada: ', 'cam-ns-sr'),
-      el('span', left ? (left === 1 ? 'Te falta 1 partido' : 'Te faltan ' + left + ' partidos') : picked === all.length ? 'Jornada completa ✓' : 'No quedan partidos por elegir', 'cam-ns-next-left'));
-    box.addEventListener('toggle', () => { if (box.isConnected) ui.journeyOpen = box.open; });
-    const row = el('div', null, 'cam-ns-days');
-    for (const day of remaining) {
-      const first = day.games[0];
-      const done = day.games.filter(has).length;
-      const open = day.games.filter(g => !!q?.isOpen?.(g) && !has(g));
-      const state = done === day.games.length ? 'done' : open.length ? 'open' : 'later';
-      const target = open[0] || day.games.find(g => !finished(g) && !has(g)) || first;
-      const count = done + ' de ' + day.games.length;
-      const label = cap(dayLong(first.kickoff)) + ' ' + dayMonth(first.kickoff) + ': ' + count + ' elegidos';
-      const chip = action(null, () => focusGame(target.id), 'cam-ns-day is-' + state, { 'aria-label': label });
-      chip.append(el('strong', cap(dayLong(first.kickoff))), el('span', count, 'cam-ns-day-status', { 'aria-hidden': 'true' }));
-      row.append(chip);
-    }
-    box.append(bar, row);
-    return box;
-  }
+  // «Tu jornada»: la barra que falta por elegir, igual en NFL y Fútbol (cam-duelo-boleto.js).
+  const journeyBlock = (snap, weekGames) => window.camDueloBoleto.journey({
+    games: weekGames, mine: snap.mine, isOpen: g => !!quiniela()?.isOpen?.(g),
+    open: ui.journeyOpen, toggle: on => { ui.journeyOpen = on; }, go: focusGame
+  });
 
   function splitLine(snap, duel) {
     const share = snap.split?.get(duel.id);

@@ -8,7 +8,7 @@
     nfl:{className:'ae-is-nfl',root:'camNflQuiniela',status:'camNflStatus',
       src:'cam-nfl-quiniela.js?v=20261226-telefono-3'},
     football:{className:'ae-is-football',root:'camFootballQuiniela',status:'camFootballStatus',
-      src:'cam-football-quiniela.js?v=20261226-telefono-3',
+      src:'cam-football-quiniela.js?v=20261226-futbol-nfl-1',
       // La liguilla de la Liga MX vive dentro de la quiniela de fútbol y se carga después.
       extra:['cam-liguilla.js?v=20261225-telefono-1']}
   };

@@ -10,7 +10,9 @@
    22 dic 2026: en Quiniela y en escritorio, «¿Quién gana?» es un templo (cam-templo.js) en las cuatro ligas: las ligas
    van en el friso y, con el partido en juego o terminado, los goles en cada columna. Sin
    el título «La semana». La Liguilla, cuando está en juego, sigue arriba.
-   En Hoy (teléfono), el boleto de cam-duelo-boleto.js. */
+   En Hoy (teléfono), el boleto de cam-duelo-boleto.js. Desde el 26 dic 2026 (pedido de Eduard), con el
+   mismo formato que NFL: ✓ en lo elegido, «Tu jornada» debajo y, mientras quede algo por elegir, un partido
+   abierto. Si en la liga no queda nada, el papel lleva a la que sí tiene partidos. */
 (() => {
   'use strict';
   const root=document.getElementById('camFootballSemana');
@@ -19,7 +21,7 @@
   const promptRoot=document.getElementById('camFootballTakePrompt');
   if(!root||!body||!scores||!window.matchMedia)return;
   const mobile=window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
-  const ui={scoreOpen:false,liveOpen:false,liveKey:null,saving:false,result:null,focusPick:null};
+  const ui={scoreOpen:false,liveOpen:false,liveKey:null,journeyOpen:false,saving:false,result:null,focusPick:null};
   // Antes de que cargue la quiniela, window.camFootballQuiniela es la <section> con ese id.
   const q=()=>{const api=window.camFootballQuiniela;return api&&typeof api.snapshot==='function'?api:null;};
   // 8 nov 2026: también en escritorio (cam-escritorio.css la compone en columnas).
@@ -282,6 +284,23 @@
     box.innerHTML='<svg viewBox="0 0 24 24" focusable="false">'+NS_ICONS[kind]+'</svg>';
     return box;
   }
+  function focusGame(id){
+    release();
+    window.camSectionTabs?.select?.('quiniela',{scroll:false});
+    void q()?.focus(id);
+  }
+  // «Tu jornada», como en NFL. Una liga en pausa no tiene lista en Quiniela adonde ir.
+  const journeyBlock=snap=>snap.paused?null:window.camDueloBoleto.journey({
+    games:snap.games,mine:snap.mine,isOpen:g=>!!q()?.isOpen(g),
+    open:ui.journeyOpen,toggle:on=>{ui.journeyOpen=on;},go:focusGame
+  });
+  // Aquí ya no se puede elegir nada: el papel lleva a la liga del próximo partido por elegir.
+  function nextLeague(snap){
+    const id=snap.elsewhere;
+    if(!id)return null;
+    const where=(id==='laliga'?'en ':'en la ')+LEAGUE_SHORT[id];
+    return {label:'Elige '+where,name:'Elegir partidos '+where,go:()=>{ui.focusLeague=true;void q().selectCompetition(id);}};
+  }
   // En Hoy (teléfono) el partido es un boleto: cam-duelo-boleto.js. En Quiniela y en escritorio, el templo.
   function duelTicket(snap,g){
     const scored=hasScore(g),open=!started(g)&&!!q()?.isOpen(g),over=g.status==='final';
@@ -295,9 +314,10 @@
       sides:['home','away'].map(pick=>({key:pick,team:id(pick),name:name(snap,id(pick)),sub:pick==='home'?'Local':'Visitante',
         color:clubColor(snap,id(pick)),crest:crest(snap,id(pick),92),score:scored?g[pick+'_score']:null,
         result:over&&g.outcome?(g.outcome===pick?'winner':'loser'):''})),
-      options:open?['home','draw','away'].map(pick=>({key:pick,label:label(snap,g,pick),name:pick==='draw'?'empate':'a '+fullName(snap,id(pick)),chosen:current===pick,saved:current===pick&&snap.mine.get(g.id)===pick})):null,
+      options:open?['home','draw','away'].map(pick=>({key:pick,label:label(snap,g,pick),name:pick==='draw'?'empate':'a '+fullName(snap,id(pick)),chosen:current===pick,saved:current===pick&&snap.mine.get(g.id)===pick,check:true})):null,
       saving:ui.saving,pick:pick=>void choosePick(snap,g,pick),hint:ticketHint(snap,g,open),
-      extras:[open&&snap.guest&&snap.mine.has(g.id)?window.camSinCuenta.offer('partido'):null]
+      extras:[open&&snap.guest&&snap.mine.has(g.id)?window.camSinCuenta.offer('partido'):null,snap.mine.has(g.id)?journeyBlock(snap):null],
+      next:snap.games.some(x=>q()?.isOpen(x))?null:nextLeague(snap)
     });
   }
 
@@ -466,8 +486,9 @@
       message(hoy?window.camDueloBoleto.wait(3):el('p','Cargando la semana…','cam-ns-loading'));scores.replaceChildren();
     }else{
       const liveKey=snap.competition+'|'+snap.season;
-      if(ui.liveKey!==liveKey){ui.liveKey=liveKey;ui.liveOpen=false;}
-      const duel=chooseDuel(snap.games,snap.teams);
+      if(ui.liveKey!==liveKey){ui.liveKey=liveKey;ui.liveOpen=ui.journeyOpen=false;}
+      // Como en NFL: mientras quede algún partido por elegir, el duelo es uno de esos (no uno ya en juego).
+      const free=snap.games.filter(g=>api.isOpen(g)),duel=chooseDuel(free.length?free:snap.games,snap.teams);
       paintPrompt(snap,duel);
       featured=duel?.id||null;
       const live=liveBlock(snap,featured);
@@ -478,11 +499,12 @@
       if(live&&!hoy)fragment.append(live);
       const score=scoreBlock(snap);scores.replaceChildren(...(score?[score]:[]));
     }
-    const liveFocused=body.querySelector('.cam-ns-live-toggle')===document.activeElement;
+    const folded=['.cam-ns-live-toggle','.cam-ns-next-bar'].find(s=>body.querySelector(s)===document.activeElement);
     T.swap(body,fragment);
     // El partido del templo no se repite en la lista de la quiniela.
     api?.feature?.(featured);
-    if(liveFocused)body.querySelector('.cam-ns-live-toggle')?.focus({preventScroll:true});
+    if(folded)body.querySelector(folded)?.focus({preventScroll:true});
+    if(ui.focusLeague){body.querySelector('.cam-football-league.is-active')?.focus({preventScroll:true});ui.focusLeague=false;}
     // Tras guardar, el foco vuelve a la opción elegida (el templo se repinta entero).
     if(ui.focusPick){body.querySelector('[data-block="duelo"] [data-pick="'+ui.focusPick+'"]')?.focus({preventScroll:true});ui.focusPick=null;}
     keepAnchor();

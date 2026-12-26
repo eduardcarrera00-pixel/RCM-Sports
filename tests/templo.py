@@ -119,7 +119,7 @@ for width, dark in ((320, False), (390, True), (390, False)):
 
         # En Hoy, el boleto, con lo elegido en la quiniela.
         page.evaluate("() => camSectionTabs.select('hoy')"); page.wait_for_timeout(500)
-        assert page.locator('.cam-templo:visible').count() == 0 and page.inner_text('#camFootballSemana .cam-dl-pick[aria-pressed="true"]').strip() == 'Empate', f'{where}: Hoy'
+        assert page.locator('.cam-templo:visible').count() == 0 and page.inner_text('#camFootballSemana .cam-dl-pick[aria-pressed="true"]').strip() == 'Empate ✓', f'{where}: Hoy'
         assert page.locator('#camFootballSemana .cam-football-league').count() == 4, f'{where}: las ligas de Hoy'
 
         # NFL: los días en el friso; abre en el siguiente con partidos.
@@ -176,6 +176,9 @@ def one(data, sport, tab='semana'):
 
 # En juego: los goles en las columnas y el pick en dorado; ya no se puede tocar.
 st = one({'ft': {'9001': F_LIVE}, 'ftPicks': [['9001', 'away']]}, 'Fútbol')
+# 26 dic 2026: como en NFL, el que está en juego no tapa a los que aún se pueden elegir.
+assert st['state'] == 'open' and [o['name'] for o in st['options']][::2] == ['Valencia', 'Atlético Madrid'], st
+st = one({'ftAll': F_LIVE, 'ftPicks': [['9001', 'away']]}, 'Fútbol')
 assert st['state'] == 'live' and [o['score'] for o in st['options']] == ['1', None, '2'] and st['when'] == 'En juego' and st['options'][2]['on'] and st['options'][0]['tag'] == 'DIV' and st['title'] == '¿Quién gana?', st
 # Terminado y acertado; terminado y fallado: el oro es solo para el acierto.
 st = one({'ftAll': F_FINAL, 'ftPicks': [['9001', 'away']]}, 'Fútbol')

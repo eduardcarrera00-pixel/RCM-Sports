@@ -1,5 +1,20 @@
 # AE SPORTS · Guía visual v1
 
+### Fútbol › Hoy, con el formato de NFL · 26 dic 2026
+
+Pedido de Eduard, con capturas de los dos deportes. El boleto de «¿Quién gana?» ya era el mismo; ahora también lo que va en el papel.
+
+- **✓ en lo elegido** y, debajo de «Guardado», **«Tu jornada»**: la barra plegada de NFL, hecha una sola vez (`journey` en
+  `cam-duelo-boleto.js`). Cuenta los partidos de la jornada de esa liga; tocar un día lleva a la quiniela. Cambiar de liga la cierra.
+- **Las tres respuestas:** 14 px y el empate más estrecho, para que el nombre del club quepa con su ✓.
+- **Primero lo que se puede elegir:** mientras quede un partido abierto en la jornada, el destacado es uno de esos, en el boleto y en
+  el templo. Los que están en juego salen en «En juego».
+- **Una liga sin nada por elegir** (terminada, en juego o en pausa) lleva papel con una barra dorada, «Elige en la Premier ›», que
+  cambia ahí mismo a la liga del próximo partido que te falta. Si no falta ninguno en ninguna, sin papel, como siempre.
+- **Liga MX en pausa:** sin «Tu jornada», porque su lista no sale en Quiniela (`paused` en `cam-football-quiniela.js`).
+
+Prueba: `python3 -B tests/futbol-como-nfl.py`.
+
 ### Takes y Picks: que se fluya de uno a otro · 26 dic 2026
 
 Los cuatro cambios del análisis de flujo, pedidos por Eduard. No hay colores nuevos ni piezas nuevas: son el boleto, el papel y los
@@ -677,7 +692,7 @@ apartado siguiente.
 - **¿Quién gana?** (`cam-duelo-boleto.js`): banda con la semana o la liga y la fecha
   («vie 25 · 4:30 p.m.», en la hora de quien mira; «hoy» y «mañana» si toca), escudos de 92 px,
   franja del color de cada club y los botones con el nombre en el papel. Elegido en
-  dorado; los demás en `#e2d7c2`. En la NFL, «Tu jornada» sale debajo al elegir.
+  dorado; los demás en `#e2d7c2`. Al elegir, «Tu jornada» sale debajo.
 - **Tu jornada, plegada** (25 dic 2026, pedido de Eduard): una barra de 48 px con lo que falta por
   elegir («Te faltan 4 partidos», «Jornada completa ✓»); el dorado es la parte ya elegida. Al tocarla
   salen los días con su contador. Sin título a la vista. Un partido que empezó sin elección no cuenta.

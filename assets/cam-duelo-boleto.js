@@ -5,7 +5,9 @@
    cam-nfl-semana.js y cam-football-semana.js, que en escritorio siguen con sus dos tarjetas.
      · Abierto: los botones llevan el nombre del equipo; debajo del escudo, Local o Visitante.
      · En juego, terminado o sin abrir: no hay papel ni botones (el papel crema es «te toca a ti»);
-       el nombre y los puntos van debajo de cada escudo. */
+       el nombre y los puntos van debajo de cada escudo.
+     · 26 dic 2026 (pedido de Eduard: Fútbol, con el formato de NFL): «Tu jornada» sale en los dos
+       deportes, y una liga de Fútbol sin nada por elegir lleva papel con el paso a la que sí tiene. */
 (() => {
   'use strict';
   if (window.camDueloBoleto) return;
@@ -45,15 +47,16 @@
   /* ---------- El boleto ----------
      sides:   [{ key, team, name, sub, color, crest, score, result }] en el orden en que se leen.
      options: [{ key, team, label, name, chosen, saved, check }] o null si ya no se puede elegir.
-     hint:    la línea de estado de cada deporte; extras: lo que va debajo (NFL: la comunidad y Tu jornada). */
-  function build({ title, titleId, summary, band, sides, options, saving, pick, hint, extras }) {
+     hint:    la línea de estado de cada deporte; extras: lo que va debajo (NFL: la comunidad; los dos: Tu jornada).
+     next:    { label, name, go }: sin nada por elegir aquí, dónde sí (Fútbol). */
+  function build({ title, titleId, summary, band, sides, options, saving, pick, hint, extras, next }) {
     const box = el('section', 'cam-dl', null, { 'data-block': 'duelo', 'aria-labelledby': titleId });
     const head = el('div', 'cam-ag-head');
     const all = el('button', 'cam-hoy-more', 'Ver todos ›', { type: 'button', 'aria-label': 'Ver todos los partidos' });
     all.addEventListener('click', () => window.camSectionTabs?.select('semana'));
     head.append(el('h2', 'cam-ag-heading', title, { id: titleId }), all);
 
-    const ticket = el('article', 'cam-ag-ticket' + (options ? '' : ' is-closed'));
+    const ticket = el('article', 'cam-ag-ticket' + (options || next ? '' : ' is-closed'));
     const top = el('div', 'cam-ag-band');
     top.append(...band.map(text => el('span', null, text)));
     const body = el('div', 'cam-dl-body');
@@ -77,7 +80,7 @@
       const group = el('div', 'cam-dl-options is-' + options.length, null, { role: 'group', 'aria-labelledby': titleId });
       const chosen = options.some(o => o.chosen);
       for (const o of options) {
-        const b = el('button', 'cam-dl-pick' + (o.chosen ? ' is-selected' : chosen ? ' is-other' : ''), o.label + (o.chosen && o.check ? ' ✓' : ''),
+        const b = el('button', 'cam-dl-pick' + (o.chosen ? ' is-selected' : chosen ? ' is-other' : ''), o.label + (o.chosen && o.check ? (/ /.test(o.label) ? '\u00a0✓' : ' ✓') : ''),
           { type: 'button', 'data-pick': o.key, 'data-team': o.team, 'aria-pressed': String(!!o.chosen), 'aria-label': (o.chosen ? 'Tu pick: ' : 'Elegir ') + o.name });
         b.disabled = !!saving;
         b.addEventListener('click', () => {
@@ -90,12 +93,61 @@
       const stub = el('div', 'cam-dl-stub');
       stub.append(group, ...below);
       ticket.append(el('div', 'cam-ag-cut', null, { 'aria-hidden': 'true' }), stub);
+    } else if (next) {
+      const stub = el('div', 'cam-dl-stub is-next'), go = el('button', 'cam-dl-next', next.label, { type: 'button', 'aria-label': next.name });
+      go.addEventListener('click', next.go);
+      stub.append(...below, go);
+      ticket.append(el('div', 'cam-ag-cut', null, { 'aria-hidden': 'true' }), stub);
     } else if (below.length) {
       const foot = el('div', 'cam-dl-foot');
       foot.append(...below);
       body.append(foot);
     }
     box.append(head, ticket);
+    return box;
+  }
+  /* «Tu jornada» (25 dic 2026, pedido de Eduard; desde el 26, también en Fútbol): cerrada, una barra con los
+     partidos que te faltan por elegir y lo que ya llevas; al tocarla salen los días pendientes con su contador.
+     games: los de la jornada; mine: Map de tus elecciones; isOpen y go(id), los de cada quiniela. */
+  const long = value => { const s = part(value, { weekday: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+  function journey({ games, mine, isOpen, open, toggle, go }) {
+    const today = dayKey(Date.now()), has = g => mine.has(g.id);
+    const over = g => g.status === 'final' || g.status === 'tie';
+    const begun = g => g.status !== 'scheduled' || Date.parse(g.kickoff) <= Date.now();
+    const days = [];
+    for (const g of games.filter(g => g.status !== 'cancelled' && g.status !== 'postponed').sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff))) {
+      const key = dayKey(g.kickoff);
+      if (key < today) continue;
+      let entry = days.find(d => d.key === key);
+      if (!entry) days.push(entry = { key, games: [] });
+      entry.games.push(g);
+    }
+    const remaining = days.filter(d => d.games.some(g => !over(g)));
+    if (!remaining.length) return null;
+
+    // Lo que falta: lo que aún se puede elegir. Un partido que empezó sin tu elección ya no cuenta.
+    const all = remaining.flatMap(d => d.games), picked = all.filter(has).length;
+    const left = all.filter(g => !has(g) && !begun(g)).length;
+    const box = el('details', 'cam-ns-next');
+    box.open = !!open;
+    const bar = el('summary', 'cam-ns-next-bar');
+    bar.style.setProperty('--done', Math.round(100 * picked / (picked + left || 1)) + '%');
+    bar.append(el('span', 'cam-ns-sr', 'Tu jornada: '),
+      el('span', 'cam-ns-next-left', left ? (left === 1 ? 'Te falta 1 partido' : 'Te faltan ' + left + ' partidos') : picked === all.length ? 'Jornada completa ✓' : 'No quedan partidos por elegir'));
+    box.addEventListener('toggle', () => { if (box.isConnected) toggle(box.open); });
+    const row = el('div', 'cam-ns-days');
+    for (const d of remaining) {
+      const first = d.games[0], done = d.games.filter(has).length;
+      const free = d.games.filter(g => isOpen(g) && !has(g));
+      const state = done === d.games.length ? 'done' : free.length ? 'open' : 'later';
+      const target = free[0] || d.games.find(g => !over(g) && !has(g)) || first;
+      const count = done + ' de ' + d.games.length, name = long(first.kickoff);
+      const chip = el('button', 'cam-ns-day is-' + state, null, { type: 'button', 'aria-label': name + ' ' + part(first.kickoff, { day: 'numeric', month: 'short' }).replace(/\./g, '') + ': ' + count + ' elegidos' });
+      chip.append(el('strong', null, name), el('span', 'cam-ns-day-status', count, { 'aria-hidden': 'true' }));
+      chip.addEventListener('click', () => go(target.id));
+      row.append(chip);
+    }
+    box.append(bar, row);
     return box;
   }
   /* Mientras llega el partido: el mismo boleto, vacío. Mide lo que medirá, así lo de abajo no salta. */
@@ -119,5 +171,5 @@
     box.append(head, ticket);
     return box;
   }
-  window.camDueloBoleto = Object.freeze({ on, clock, moment, build, wait });
+  window.camDueloBoleto = Object.freeze({ on, clock, moment, build, journey, wait });
 })();

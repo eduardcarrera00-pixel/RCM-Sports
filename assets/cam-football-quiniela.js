@@ -122,6 +122,9 @@
       ||rounds.find(r=>list.some(g=>Number(g.matchday)===r&&Date.parse(g.kickoff)+gameWindow>=currentTime))
       ||rounds[rounds.length-1];
   }
+  // El próximo partido que aún puedes elegir en otra liga: adónde ir cuando en esta no queda nada (cam-football-semana.js).
+  const nextElsewhere=()=>games.filter(g=>g.competition!==competition&&isOpen(g)&&!mine.has(g.id)&&COMPETITIONS.some(c=>c.id===g.competition))
+    .sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff))[0]?.competition||null;
   const button=(text,action,cls='cam-nfl-action')=>{
     const b=el('button',text,cls);b.type='button';b.addEventListener('click',action);return b;
   };
@@ -312,9 +315,10 @@
     }
     return leagues;
   }
+  const paused=()=>competition==='ligamx';
   function paintNav(){
     // Pausa manual durante la Liguilla de Liga MX. Reactivar solo cuando lo pida el club.
-    root.classList.toggle('cam-ligamx-regular-paused',competition==='ligamx');
+    root.classList.toggle('cam-ligamx-regular-paused',paused());
     // El botón de acceso ahora está al pie de La semana, tras «Mis grupos».
     // Mantenerlo oculto cuando la quiniela regular de Liga MX está en pausa.
     const weekSaveRow=$('camFootballSaveDay')?.closest('.cam-nfl-save-row');
@@ -673,7 +677,7 @@
       results:inScope().filter(g=>g.status==='final').map(g=>({...g})),
       teams:new Map([...teams].map(([id,t])=>[id,{...t}])),
       mine:new Map(inScope().filter(g=>mine.has(g.id)).map(g=>[g.id,mine.get(g.id).pick])),draft:new Map(draft),
-      user:user?{id:user.id}:null,guest:guest(),competitionName:competitionName(competition)}),
+      user:user?{id:user.id}:null,guest:guest(),competitionName:competitionName(competition),paused:paused(),elsewhere:nextElsewhere()}),
     isOpen,save:saveOne,focus:focusGame,feature,selectCompetition,competitionNav,refresh:hydrate,refreshLive,
     refreshStandings:paintRanking
   });
