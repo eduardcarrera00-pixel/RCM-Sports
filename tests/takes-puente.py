@@ -107,6 +107,17 @@ with fp.full_page(CLOCK + BASE + SIN + TAKES + f"window.__fake.user = {json.dump
     assert page.evaluate("() => /ae-is-(nfl|football)/.test(document.body.className)"), 'no abre la quiniela'
     assert not page.errors, page.errors
 
+# De noche, el escudo sobre el papel es el de siempre: el claro (Liverpool, blanco) no se vería (cam-escudos.js).
+PIXEL = __import__('base64').b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+LOGO = "window.__fake.tables.cam_football_teams.forEach(t => { t.logo = 'https://a.espncdn.com/i/teamlogos/soccer/500/' + t.id + '.png'; }); window.__fake.tables.cam_nfl_games = [];"
+with fp.full_page(CLOCK + BASE + SIN + TAKES + LOGO, dark=True, width=390, touch=True) as page:
+    page.route('https://a.espncdn.com/**', lambda r: r.fulfill(status=200, content_type='image/png', body=PIXEL))
+    enter(page)
+    for _ in range(5): say(page)
+    page.wait_for_selector('.is-match .cam-pt-crest.is-loaded')
+    src = page.evaluate("() => [...document.querySelectorAll('.is-match .cam-pt-crest img')].map(i => i.src)")
+    assert len(src) == 2 and all('/500/' in s for s in src), src
+
 # Sin partidos abiertos no hay puente.
 with fp.full_page(CLOCK + BASE + SIN + TAKES + "window.__fake.tables.cam_nfl_games = []; window.__fake.tables.cam_football_games = [];", width=390, touch=True) as page:
     enter(page)
