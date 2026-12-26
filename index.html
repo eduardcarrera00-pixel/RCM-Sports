@@ -2968,10 +2968,10 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
           </div>
           <div class="ae-picks-layout">
             <section class="ae-picks-feed" id="communityPicks" hidden aria-label="Picks de la comunidad">
-                 <!-- 26 dic 2026: el partido de hoy con su momio; se firma sin captura (cam-pick-partido.js). -->
+                 <!-- 26 dic 2026: primero, subir la captura; debajo, el Pick rápido con el partido de hoy (cam-pick-partido.js). -->
                  <section class="cam-pick-sample-block" aria-labelledby="camPickSampleTitle">
                  <header class="cam-bt-head"><h3 id="camPickSampleTitle">Cocina tu Pick</h3></header>
-                 <div id="camPickEntrada" aria-busy="true"></div>
+                 <div id="camPickEntrada"></div>
                  </section>
 
               <!-- Mejores y Peores Platos preceden a las clasificaciones de Chefs. -->
@@ -2990,7 +2990,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
               <div class="ae-picks-feed-heading">
                  <div class="ae-picks-heading-cta-row ae-chef-marble">
                    <span class="ae-picks-nudge">¿Eres Chef?</span>
-                   <button id="cpPublishCta" type="button" class="ae-participate-cta ae-picks-publish-cta ae-chef-marble-button" aria-label="Publicar Pick: elige un partido y firma tu pronóstico" aria-haspopup="dialog">Publicar Pick</button>
+                   <button id="cpPublishCta" type="button" class="ae-participate-cta ae-picks-publish-cta ae-chef-marble-button" aria-label="Publicar Pick: sube tu captura o haz un Pick rápido" aria-haspopup="dialog">Publicar Pick</button>
                  </div>
                </div>
 
@@ -4236,7 +4236,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
         <h3>Takes</h3>
         <p>Publica una predicción con tus palabras o vota si crees que se cumplirá la de otro aficionado.</p>
         <h3>Picks</h3>
-        <p>Elige un partido, di quién gana y por qué. El momio queda guardado y, al terminar, ves el resultado en tu historial. Si es una combinada u otra apuesta, sube la captura.</p>
+        <p>Sube la captura de tu apuesta antes del partido: leemos el momio y tú solo lo revisas. ¿Sin captura? Haz un Pick rápido: elige un partido y di quién gana. Al terminar, ves el resultado en tu historial.</p>
         <button type="button" data-foot-page="preguntas">Preguntas frecuentes</button>
       </section>
       <section id="camFoot-preguntas" hidden>
@@ -5959,7 +5959,7 @@ updateThemeButton();
 <script src="assets/cam-sin-cuenta.js?v=20261226-picks-1"></script>
 <!-- Los partidos abiertos con su momio, para los Takes («¿Quién gana?») y los Picks (firmar sin captura). -->
 <script src="assets/cam-partidos.js?v=20261226-1"></script>
-<script src="assets/cam-pick-partido.js?v=20261226-1"></script>
+<script src="assets/cam-pick-partido.js?v=20261226-captura-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
 <script src="assets/free-takes.js?v=20261225-frase-1"></script>
@@ -6091,7 +6091,7 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 @media(max-width:480px){.cam-weekly-quick-result .cam-weekly-review-actions{display:flex}.cam-weekly-quick-result .cam-weekly-review-actions button{width:auto}}
 </style>
 <script src="assets/cam-weekly-results.js?v=20261025-admin-resolved-pick-1"></script>
-<script src="assets/cam-profile-overview.js?v=20261226-sin-captura-1"></script>
+<script src="assets/cam-profile-overview.js?v=20261226-captura-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261225-telefono-1"></script>
 <script src="assets/ae-profile.js?v=20261226-sin-captura-1"></script>
 <script src="assets/cam-rangos-perfil.js?v=20261225-telefono-1"></script>
@@ -6892,7 +6892,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261226-sin-captura-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261226-captura-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6931,7 +6931,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->
 <script src="assets/cam-section-swipe.js?v=20261222-hoy-1"></script>
 <!-- Guías opcionales de Inicio, NFL y Fútbol, y tarjeta de primera visita para Actualidad. -->
-<script src="assets/cam-bienvenida.js?v=20261226-sin-captura-1"></script>
+<script src="assets/cam-bienvenida.js?v=20261226-captura-1"></script>
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
 <script src="assets/cam-take-boleto.js?v=20261224-inicio-calmado-1"></script>
 <script src="assets/cam-home-jornada.js?v=20261226-sin-captura-1"></script>

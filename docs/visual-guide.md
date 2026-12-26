@@ -14,10 +14,12 @@ botones de siempre.
   mazo es lo primero que se ofrece. Apartarla sin elegir dobla la espera. Los partidos los trae `cam-partidos.js`.
 - **Votar un Pick sin cuenta** se queda en el teléfono, como en los Takes, con la misma oferta debajo de los votos (`votePick` y
   `mergePicks` en `cam-sin-cuenta.js`).
-- **Pick sin captura** (`cam-pick-partido.js/.css`): «Cocina tu Pick» es el partido de hoy con su momio. Tocar un lado abre el boleto;
-  se firma con una razón opcional y la cuenta se pide al publicar. `aeOpenPickComposer` abre esto desde toda la web;
-  `aeOpenPickCapture`, el formulario con captura, para lo que no está en la quiniela. La base pone el partido y el momio
-  (`cam_publish_game_pick`): cualquier momio, uno por partido y cinco al día.
+- **Publicar un Pick: primero la captura** (`cam-pick-partido.js/.css`). Decisión de Eduard: la idea es que la gente suba la captura de su
+  apuesta, y el Pick rápido es la alternativa. En «Cocina tu Pick», el boleto grande es la captura; debajo, sin boleto, «¿Sin captura?
+  Pick rápido» con el partido de hoy. En la ventana (`aeOpenPickComposer`, desde toda la web), igual: la captura arriba y la lista
+  debajo. `aeOpenPickCapture` abre directo el formulario con captura. Los textos nombran siempre la captura antes que el Pick rápido.
+- **Pick rápido:** tocar un lado abre el boleto; se firma con una razón opcional y la cuenta se pide al publicar. La base pone el partido
+  y el momio (`cam_publish_game_pick`): cualquier momio, uno por partido y cinco al día.
 
 Pruebas: `tests/takes-puente.py` y `tests/pick-partido.py`.
 

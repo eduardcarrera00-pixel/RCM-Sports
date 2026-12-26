@@ -294,7 +294,7 @@
           () => close('boton', () => window.aeOpenTakeComposer?.()), true),
         choice('quiniela', 'Juega la quiniela', 'Elige quién gana cada partido',
           () => { mark('nfl'); close('boton', () => window.camGoQuiniela?.('nfl')); }),
-        choice('picks', 'Prepara tu primer Pick', 'Di quién gana antes del partido',
+        choice('picks', 'Prepara tu primer Pick', 'Sube tu captura o haz un Pick rápido',
           () => close('boton', () => window.aeOpenPickComposer?.()))
       );
       return { kicker: 'Por dónde empiezas', title: 'Elige cómo empezar', body: choices,

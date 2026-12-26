@@ -267,7 +267,7 @@ function liguillaCard(data, ctx) {
 const STEPS = [
   ['take', 'Publica tu primer Take', 'Di qué va a pasar', 'Escribir', ctx => ctx.newTake()],
   ['quiniela', 'Juega la quiniela', 'Elige quién gana en la NFL o el fútbol', 'Jugar', ctx => ctx.play('nfl')],
-  ['pick', 'Prepara tu primer Pick', 'Elige un partido y di quién gana', 'Elegir', ctx => ctx.newPick()],
+  ['pick', 'Prepara tu primer Pick', 'Sube tu captura o haz un Pick rápido', 'Publicar', ctx => ctx.newPick()],
   ['party', 'Únete a un grupo', 'Compite con tus amigos', 'Unirme', ctx => ctx.tab('party')]
 ];
 function missionCard(steps, ctx) {

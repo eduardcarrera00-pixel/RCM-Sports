@@ -1,11 +1,12 @@
-"""Pick sin captura y voto sin cuenta en Picks (26 dic 2026, pedido de Eduard).
+"""Publicar un Pick, con captura o rápido, y voto sin cuenta en Picks (26 dic 2026, pedido de Eduard).
 
-  · «Cocina tu Pick» es el partido de hoy con sus momios: tocar un lado abre el boleto ya puesto;
+  · la captura va primero («la idea es que suban sus capturas»): en «Cocina tu Pick» y en la ventana que se
+    abre desde toda la web; el Pick rápido va debajo;
+  · el Pick rápido es el partido de hoy con sus momios: tocar un lado abre el boleto ya puesto;
   · la lista trae los partidos con momio, por día y por deporte; el que ya firmaste no se ofrece;
   · se firma con una razón opcional; la cuenta se pide al publicar y al volver está todo como estaba,
     sin publicarse solo; del navegador solo salen el partido, el lado y el texto;
   · un error del servidor se lee en la ventana y no borra lo escrito;
-  · la captura sigue a un toque, y desde cualquier sección se abre lo mismo;
   · votar un Pick sin cuenta se queda en el teléfono, se puede quitar y se guarda al entrar.
 
 Uso: python3 -B tests/pick-partido.py [--shots DIR]
@@ -43,7 +44,7 @@ KEPT = "() => JSON.parse(localStorage.getItem('cam_sin_cuenta_v1') || 'null')"
 MODAL = "() => !document.getElementById('userAuthModal').classList.contains('hidden')"
 D, UP = '#camPickPartido', '#cpFeed .cp-card >> nth=0 >> .cp-upvote'
 def picks(page):
-    page.evaluate("filterByCategory('Picks')"); page.wait_for_selector('#camPickEntrada .cam-pp-ticket'); page.wait_for_timeout(700)
+    page.evaluate("filterByCategory('Picks')"); page.wait_for_selector('#camPickEntrada .cam-pp-fast:not([aria-busy])', state='attached'); page.wait_for_timeout(700)
 def fits(page, where, root):
     r = page.evaluate("""root => { const box = document.querySelector(root), all = [...box.querySelectorAll('button, textarea')].filter(b => b.getClientRects().length);
       return {over: document.documentElement.scrollWidth - innerWidth, small: all.filter(b => b.getBoundingClientRect().height < 44).map(b => b.textContent),
@@ -54,11 +55,13 @@ for width, dark in ((390, True), (390, False), (320, True), (1366, True), (1366,
     where, tag = f'{width} {"noche" if dark else "día"}', f'{width}-{"noche" if dark else "dia"}'
     with fp.full_page(BASE + SIN + DATA, dark=dark, width=width, touch=width < 761) as page:
         picks(page); text = page.inner_text('#camPickEntrada')
-        assert 'LaLiga' in text and '+285' in text and '−125' in text and 'Otros partidos ›' in text and 'Subir una captura ›' in text, text
-        assert 'Cruz Azul' not in page.inner_text('#communityPicks') and page.get_attribute('#camPickEntrada', 'aria-busy') is None
+        assert 'LaLiga' in text and '+285' in text and '−125' in text and 'Otros partidos ›' in text, text
+        assert 0 <= text.find('Sube la captura de tu apuesta') < text.find('Subir mi captura') < text.find('Pick rápido') < text.find('+285'), f'{where}: la captura no va primero: {text}'
+        assert 'Cruz Azul' not in page.inner_text('#communityPicks')
         fits(page, where + ' entrada', '#camPickEntrada'); page.evaluate("scrollTo(0, 0)"); shot(page, f'entrada-{tag}')
         # La lista: solo lo que tiene momio, por día; el deporte filtra.
         page.click('#camPickEntrada >> text=Otros partidos'); page.wait_for_selector(D + ' .cam-pp-game'); page.wait_for_timeout(350)
+        assert page.inner_text(D + ' h2') == 'Pick rápido' and not page.locator(D + ' .cam-pp-send').count() and 'Sube una captura ›' in page.inner_text(D), page.inner_text(D)
         assert page.locator(D + ' .cam-pp-game').count() == 4 and page.locator(D + ' .cam-pp-day').count() >= 1, page.inner_text(D)
         fits(page, where + ' lista', D); shot(page, f'lista-{tag}')
         page.click(D + ' .cam-pp-chip >> text=NFL'); assert page.locator(D + ' .cam-pp-game').count() == 2 and 'Empate' not in page.inner_text(D)
@@ -77,7 +80,7 @@ for width, dark in ((390, True), (390, False), (320, True), (1366, True), (1366,
         page.evaluate("window.__fake.refuse = ''; window.__fake.calls.length = 0"); page.dblclick(D + ' .cam-pp-main'); page.wait_for_selector(D + '[data-paso="listo"]')
         sent = page.evaluate(SENT); assert sent == [{'p_sport': 'football', 'p_game_id': 'f1', 'p_pick': 'draw', 'p_reason': 'Se conocen demasiado.'}], sent
         fits(page, where + ' listo', D); shot(page, f'listo-{tag}'); page.wait_for_timeout(700)
-        page.click(D + ' >> text=Firmar otro partido'); page.wait_for_selector(D + '[data-paso="partidos"]')
+        page.click(D + ' >> text=Otro Pick rápido'); page.wait_for_selector(D + '[data-paso="partidos"]')
         assert 'Ya lo firmaste' in page.inner_text(D + ' .cam-pp-game.is-signed') and page.locator(D + ' .cam-pp-game.is-signed button:enabled').count() == 0
         page.click(D + ' .is-close'); page.wait_for_timeout(600); assert '+285' not in page.inner_text('#camPickEntrada'), 'la entrada vuelve a ofrecer lo ya firmado'
         assert not page.errors, page.errors
@@ -88,17 +91,21 @@ with fp.full_page(BASE + SIN + DATA, width=390, touch=True) as page:
     assert 'Gana Barcelona' in page.inner_text(D) and 'Si aciertas, +2.85.' in page.inner_text(D), page.inner_text(D)
     page.fill('#camPpReason', 'En casa no perdona.'); page.click(D + ' .is-close'); page.evaluate("aeOpenPickComposer()")
     assert page.input_value('#camPpReason') == 'En casa no perdona.'
-    page.click(D + ' [aria-label="Elegir otro partido"]'); page.wait_for_selector(D + ' .cam-pp-capture button')
-    page.evaluate(f"window.__fake.user = {json.dumps(ANA)}"); page.click(D + ' .cam-pp-capture button'); page.wait_for_selector('#cpComposePanel[open]')
+    # Desde cualquier botón de publicar, la ventana pone la captura delante y el Pick rápido detrás.
+    page.click(D + ' [aria-label="Elegir otro partido"]'); page.wait_for_selector(D + ' .cam-pp-send'); page.wait_for_timeout(350); text = page.inner_text(D)
+    assert page.inner_text(D + ' h2') == 'Publica tu Pick' and text.find('Sube la captura') < text.find('Pick rápido') < text.find('+285') and not page.locator(D + ' .cam-pp-capture').count(), text
+    fits(page, 'ventana', D); shot(page, 'publica-390')
+    page.evaluate(f"window.__fake.user = {json.dumps(ANA)}"); page.click(D + ' .cam-pp-send'); page.wait_for_selector('#cpComposePanel[open]')
     assert not page.locator(D + '[open]').count(); page.evaluate("document.getElementById('cpComposePanel').close()")
+    page.click('#camPickEntrada .cam-pp-upload'); page.wait_for_selector('#cpComposePanel[open]'); page.evaluate("document.getElementById('cpComposePanel').close()")
     # «Publicar Pick» y desde otra sección, la misma ventana.
     page.click('#cpPublishCta'); page.wait_for_selector(D + '[open]'); page.click(D + ' .is-close')
     page.evaluate("filterByCategory('Todos')"); page.evaluate("aeOpenPickComposer()"); page.wait_for_selector(D + '[open]')
     assert not page.errors, page.errors
 
-# Sin partidos con momio: se dice, y queda la captura.
+# Sin partidos con momio: queda la captura, sin huecos.
 with fp.full_page(BASE + SIN + DATA + "window.__fake.tables.cam_nfl_games = []; window.__fake.tables.cam_football_games = [];", width=390, touch=True) as page:
-    picks(page); text = page.inner_text('#camPickEntrada'); assert 'no hay partidos con momio' in text and 'Subir una captura' in text and 'Otros partidos' not in text, text
+    picks(page); text = page.inner_text('#camPickEntrada'); assert 'Subir mi captura' in text and 'Pick rápido' not in text and 'Otros partidos' not in text, text
     assert not page.errors, page.errors
 
 # ---------- Votar sin cuenta ----------
@@ -120,4 +127,4 @@ for width in (390, 1366):
 # Con cuenta, como siempre.
 with fp.full_page(BASE + SIN + DATA + f"window.__fake.user = {json.dumps(ANA)};", width=390, touch=True) as page:
     picks(page); page.click(UP); page.wait_for_timeout(500); assert page.evaluate(VOTES) == [['insert', 1]] and page.evaluate(KEPT) is None
-print('PASS: Pick sin captura y voto sin cuenta en Picks')
+print('PASS: Pick con captura o rápido, y voto sin cuenta en Picks')

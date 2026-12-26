@@ -1,13 +1,15 @@
-/* CAM SPORTS · Firmar un Pick sin captura (26 dic 2026, pedido de Eduard).
-   Antes, publicar un Pick pedía la captura de una apuesta hecha en otro sitio. Ahora se elige un partido
-   de la quiniela, con el momio ya puesto, y se firma con una razón (opcional). El partido y el momio los
+/* CAM SPORTS · Publicar un Pick: con tu captura o rápido (26 dic 2026, pedido de Eduard).
+   Lo principal es subir la captura de la apuesta («la idea es que suban sus capturas»): va delante en
+   Picks y en la ventana, y abre el formulario de siempre (aeOpenPickCapture, community-picks.js).
+   Quien no tiene captura hace un «Pick rápido»: elige un partido de la quiniela, con el momio ya puesto,
+   y lo firma con una razón (opcional). El partido y el momio los
    pone la base (cam_publish_game_pick) y el resultado, el mismo cálculo de los demás Picks.
-     1 · «¿Qué partido firmas?»  los partidos abiertos, por día, con lo que paga cada lado.
+     1 · «Publica tu Pick»       la captura y, debajo, los partidos abiertos con lo que paga cada lado.
      2 · «Tu Pick»               el boleto, lo que sumas o restas y tu razón. La cuenta se pide al publicar;
                                  lo elegido y lo escrito te esperan.
      3 · «Ya está publicado».
-   La captura sigue para lo que no está en la quiniela (combinadas, goles, jugadores): aeOpenPickCapture.
-   En Picks, «Cocina tu Pick» es el partido de hoy de verdad: tocar un lado abre el paso 2.
+   Desde «Otros partidos» la ventana es solo la lista, y la captura queda al final.
+   En Picks, «Cocina tu Pick» es la captura y, debajo, el partido de hoy: tocar un lado abre el paso 2.
    Estilos: assets/cam-pick-partido.css. Partidos: assets/cam-partidos.js. */
 (() => {
   'use strict';
@@ -29,7 +31,7 @@
     path.setAttribute('d', d); svg.append(path);
     return svg;
   };
-  const state = { step: 'partidos', sport: 'todo', list: null, signed: new Set(), now: new Set(), shown: FIRST, game: null, pick: null, reason: '', posting: false, note: '', error: '', id: null };
+  const state = { step: 'partidos', quick: false, sport: 'todo', list: null, signed: new Set(), now: new Set(), shown: FIRST, game: null, pick: null, reason: '', posting: false, note: '', error: '', id: null };
   let dialog = null;
 
   /* ---------- Piezas ---------- */
@@ -41,16 +43,6 @@
     b.append(el('span', 'cam-pp-option-name', o.label), el('span', 'cam-pp-option-odds', P().momio(o.odds)));
     return b;
   }
-  function sides(g) {
-    const box = el('div', 'cam-pp-sides', null, { 'aria-hidden': 'true' });
-    g.sides.forEach((team, i) => {
-      const side = el('div', 'cam-pp-side');
-      side.append(P().crest(team), el('span', 'cam-pp-side-name', team.short));
-      if (i) box.append(el('span', 'cam-pp-vs', 'vs'));
-      box.append(side);
-    });
-    return box;
-  }
   function dayName(at) {
     const p = P(), key = p.day(at);
     if (key === p.day(Date.now())) return 'Hoy';
@@ -61,22 +53,32 @@
   const hour = g => P().moment(g).split(' · ').pop();
 
   /* ---------- 1 · Los partidos ---------- */
-  function gameRow(g) {
+  function gameRow(g, when, pick) {
     const signed = state.signed.has(g.id);
     const row = el('article', 'cam-pp-game' + (signed ? ' is-signed' : ''), null, { 'data-game': g.key, 'aria-label': versus(g) });
     const top = el('p', 'cam-pp-game-top');
-    top.append(el('span', null, g.league), el('span', null, signed ? 'Ya lo firmaste' : hour(g)));
+    top.append(el('span', null, g.league), el('span', null, signed ? 'Ya lo firmaste' : when));
     const options = el('div', 'cam-pp-options is-' + g.options.length);
     for (const o of g.options) {
-      const b = choice(g, o, () => { state.game = g; state.pick = o.pick; state.error = state.note = ''; go('firma'); });
+      const b = choice(g, o, () => pick(o));
       b.disabled = signed;
       options.append(b);
     }
     row.append(top, options);
     return row;
   }
+  // La entrada principal: la captura de una apuesta ya hecha.
+  function captureButton() {
+    const b = button('cam-pp-send', null, openCapture, { 'aria-label': 'Subir la captura de mi apuesta' });
+    const copy = el('span', 'cam-pp-send-copy'), disc = el('span', 'cam-pp-send-go', null, { 'aria-hidden': 'true' });
+    copy.append(el('strong', null, 'Sube la captura de tu apuesta'), el('small', null, 'Leemos el partido y el momio. Tú solo lo revisas.'));
+    disc.append(icon('M9 5l7 7-7 7'));
+    b.append(copy, disc);
+    return b;
+  }
   function matches() {
-    const nodes = [];
+    const nodes = state.quick ? [] : [captureButton(), el('h3', 'cam-pp-quick', 'O haz un Pick rápido')];
+    nodes.push(el('p', 'cam-pp-sub', 'Toca a quien crees que gana. El momio ya está puesto.'));
     if (!state.list) { nodes.push(el('p', 'cam-pp-status', 'Buscando los partidos…', { role: 'status' })); return nodes; }
     const kinds = new Set(state.list.map(g => g.kind));
     if (kinds.size > 1) {
@@ -91,15 +93,15 @@
     for (const g of rows.slice(0, state.shown)) {
       const name = dayName(g.at);
       if (name !== last) { nodes.push(el('h3', 'cam-pp-day', name)); last = name; }
-      nodes.push(gameRow(g));
+      nodes.push(gameRow(g, hour(g), o => { state.game = g; state.pick = o.pick; state.error = state.note = ''; go('firma'); }));
     }
     if (rows.length > state.shown) nodes.push(button('cam-pp-link', 'Ver más partidos ›', () => { state.shown += MORE; paint(); }, { 'data-f': 'more' }));
-    nodes.push(captureLine());
+    if (state.quick) nodes.push(captureLine());
     return nodes;
   }
   function captureLine() {
     const box = el('p', 'cam-pp-capture');
-    box.append(el('span', null, '¿Combinada u otra apuesta? '), button('cam-pp-link is-inline', 'Sube una captura ›', openCapture));
+    box.append(el('span', null, '¿Ya hiciste tu apuesta? '), button('cam-pp-link is-inline', 'Sube una captura ›', openCapture));
     return box;
   }
   function openCapture() {
@@ -133,9 +135,9 @@
 
   /* ---------- La ventana ---------- */
   const HEAD = {
-    partidos: ['¿Qué partido firmas?', 'Toca a quien crees que gana. El momio ya está puesto.'],
-    firma: ['Tu Pick', ''],
-    listo: ['Ya está publicado', '']
+    partidos: () => state.quick ? 'Pick rápido' : 'Publica tu Pick',
+    firma: () => 'Tu Pick',
+    listo: () => 'Ya está publicado'
   };
   function build() {
     if (dialog) return;
@@ -148,7 +150,6 @@
     if (!dialog) return;
     const keep = dialog.contains(document.activeElement) ? document.activeElement.dataset?.f : null;
     const at = dialog.querySelector('.cam-pp-scroll')?.scrollTop || 0;
-    const [title, sub] = HEAD[state.step];
     dialog.dataset.paso = state.step;
     const head = el('header', 'cam-pp-head');
     if (state.step === 'firma') {
@@ -157,9 +158,8 @@
       head.append(back);
     }
     const close = button('cam-pp-icon is-close', '×', () => { if (!state.posting) dialog.close(); }, { 'aria-label': 'Cerrar' });
-    head.append(el('h2', null, title, { id: 'camPpTitle', tabindex: '-1' }), close);
+    head.append(el('h2', null, HEAD[state.step](), { id: 'camPpTitle', tabindex: '-1' }), close);
     const scroll = el('div', 'cam-pp-scroll');
-    if (sub) scroll.append(el('p', 'cam-pp-sub', sub));
     scroll.append(...(state.step === 'partidos' ? matches() : state.step === 'firma' ? sign() : done()));
     dialog.replaceChildren(el('span', 'cam-pp-grip', null, { 'aria-hidden': 'true' }), head, scroll);
     if (state.step !== 'partidos') {
@@ -175,7 +175,7 @@
         // Quien toca «Publicar» dos veces no se salta esta pantalla con el segundo toque.
         const calm = fn => () => { if (Date.now() - painted > 600) fn(); };
         foot.append(button('cam-pp-main', 'Ver mi Pick', calm(() => { dialog.close(); if (id) window.openAeCommunityPick?.(id); })));
-        foot.append(button('cam-pp-link', 'Firmar otro partido', calm(() => { reset(); go('partidos'); })));
+        foot.append(button('cam-pp-link', 'Otro Pick rápido', calm(() => { reset(); state.quick = true; go('partidos'); })));
       }
       dialog.append(foot);
     }
@@ -199,8 +199,9 @@
     if (!r.error) state.signed = new Set((r.data || []).flatMap(p => p.legs || []).filter(l => l?.source === 'quiniela').map(l => String(l.source_game_id)).concat([...state.now]));
   }
   const priced = async force => ((await P()?.load(force)) || []).filter(g => g.priced);
-  // choice: { game, pick } para empezar en el boleto.
-  function open(choice) {
+  // choice: { game, pick } para empezar en el boleto; quick: solo la lista de partidos.
+  function open(choice, quick) {
+    state.quick = Boolean(quick);
     if (!P()) { window.aeOpenPickCapture?.(); return; }
     build();
     if (state.step === 'listo') reset();
@@ -256,37 +257,35 @@
     } finally { asking = false; }
   }
 
-  /* ---------- «Cocina tu Pick» en Picks: el partido de hoy ---------- */
+  /* ---------- «Cocina tu Pick» en Picks: la captura y, debajo, el partido de hoy ---------- */
+  function captureTicket() {
+    const card = el('article', 'cam-pp-ticket is-entry'), band = el('div', 'cam-pp-band'), body = el('div', 'cam-pp-ticket-body'), stub = el('div', 'cam-pp-stub');
+    band.append(el('span', null, 'Con tu captura'), el('span', null, 'Directa o combinada'));
+    body.append(el('p', 'cam-pp-lead', 'Sube la captura de tu apuesta'), el('p', 'cam-pp-match', 'Leemos el partido, tu selección y el momio. Tú solo lo revisas.'));
+    stub.append(button('cam-pp-upload', 'Subir mi captura', openCapture));
+    card.append(band, body, stub);
+    return card;
+  }
   let painted = '';
   async function entry() {
     const root = document.getElementById('camPickEntrada');
     if (!root || !P()) return;
+    // La captura no espera a nada; el sitio del partido se guarda mientras llega.
+    if (!root.firstChild) root.append(captureTicket(), el('div', 'cam-pp-fast', null, { 'aria-busy': 'true' }));
+    const fast = root.querySelector('.cam-pp-fast');
     const [list] = await Promise.all([priced(), readSigned().catch(() => {})]);
     const g = P().best(list.filter(x => !state.signed.has(x.id)));
-    const key = g ? g.key + P().moment(g) : 'nada';
+    const key = g ? g.key + P().moment(g) : list.length ? 'firmados' : 'nada';
     if (key === painted) return;
     painted = key;
-    const band = el('div', 'cam-pp-band'), stub = el('div', 'cam-pp-stub'), links = el('div', 'cam-pp-links');
-    const card = el('article', 'cam-pp-ticket is-entry');
-    if (g) {
-      band.append(el('span', null, g.league), el('span', null, P().moment(g)));
-      const body = el('div', 'cam-pp-ticket-body');
-      body.append(el('p', 'cam-pp-sr', versus(g)), sides(g));
-      const options = el('div', 'cam-pp-options is-' + g.options.length, null, { role: 'group', 'aria-label': '¿Quién gana? ' + versus(g) });
-      for (const o of g.options) options.append(choice(g, o, () => open({ game: g, pick: o.pick })));
-      stub.append(options);
-      card.append(band, body, stub);
-    } else {
-      band.append(el('span', null, 'Tu Pick'));
-      const body = el('div', 'cam-pp-ticket-body');
-      body.append(el('p', 'cam-pp-match', list.length ? 'Ya firmaste los partidos de hoy.' : 'Ahora mismo no hay partidos con momio.'));
-      card.append(band, body);
-    }
-    if (list.length) links.append(button('cam-pp-link', 'Otros partidos ›', () => { reset(); state.step = 'partidos'; open(); }));
-    links.append(button('cam-pp-link', 'Subir una captura ›', openCapture));
-    (g ? stub : card).append(links);
-    root.replaceChildren(card);
-    root.removeAttribute('aria-busy');
+    fast.removeAttribute('aria-busy');
+    fast.hidden = !list.length;
+    const head = el('div', 'cam-pp-fast-head');
+    head.append(el('h4', 'cam-pp-quick', '¿Sin captura? Pick rápido'));
+    fast.replaceChildren(head);
+    if (g) fast.append(gameRow(g, P().moment(g), o => open({ game: g, pick: o.pick })));
+    else fast.append(el('p', 'cam-pp-status', 'Ya firmaste los partidos de hoy.'));
+    fast.append(button('cam-pp-link', 'Otros partidos ›', () => { reset(); state.step = 'partidos'; open(null, true); }));
   }
   const onPicks = () => document.body.dataset.camTabs === 'picks';
   let was = false;
