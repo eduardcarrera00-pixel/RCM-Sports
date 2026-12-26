@@ -503,7 +503,7 @@
       paintPrompt(null, null, rankIds[0]);
       const loading = el('p', 'Cargando la semana…', 'cam-ns-loading');
       fragment.append(ticketOn() ? window.camDueloBoleto.wait(2) : notice(null, loading));
-      body.replaceChildren(fragment);
+      T.swap(body, fragment);
       scoreRoot?.replaceChildren();
       root.dataset.phase = 'cargando';
       return;
@@ -540,7 +540,7 @@
     // La quiniela precede al editor y al marcador en todos los días de la semana.
     scoreRoot?.replaceChildren(...[score].filter(Boolean));
     const folded = ['.cam-ns-live-toggle', '.cam-ns-next-bar'].find(s => body.querySelector(s) === document.activeElement);
-    body.replaceChildren(fragment);
+    T.swap(body, fragment);
     // El partido del templo no se repite en la lista de la quiniela.
     q.feature?.(shown?.id || null);
     if (folded) body.querySelector(folded)?.focus({ preventScroll: true });

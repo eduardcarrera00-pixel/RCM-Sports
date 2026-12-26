@@ -185,6 +185,7 @@
   html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-game {
     position:relative!important; display:flex!important; flex-wrap:wrap!important; align-items:center!important; justify-content:center!important; gap:4px 10px!important; min-height:0!important; margin:0!important; padding:8px 0 0!important;
     border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; scroll-snap-align:none!important; opacity:1!important; animation:none!important;
+    overflow:visible!important; /* «Guardado» asoma por debajo de la fila: sin esto sale cortado */
   }
   html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-game[hidden] { display:none!important; }
   html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-game::before, html body #mainContent :is(#camNflGames,#camFootballGames) .cam-nfl-game::after { content:none!important; }

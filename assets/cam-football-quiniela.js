@@ -345,6 +345,8 @@
   // seguidos van en fila; si uno falla, queda como borrador y vuelve «Guardar picks del día».
   // 18 nov 2026: mientras va al servidor la tarjeta dice «Guardando…» (antes «Sin guardar»).
   let tapQueue=Promise.resolve(),justSaved=null,justSavedTimer=0,bulk=false;
+  // «Guardado» sale un momento y se va: no se queda encima de los botones.
+  const savedSeen=()=>{justSaved=null;for(const box of $('camFootballGames')?.querySelectorAll('.is-just-saved')||[])box.classList.remove('is-just-saved');};
   const queued=new Map();            // id del partido → toques esperando su turno
   const busy=id=>queued.has(id);
   // Sin cuenta (cam-sin-cuenta.js): igual que en NFL, se elige y se queda en el teléfono.
@@ -353,7 +355,7 @@
     if(!window.camSinCuenta.pick('football',g,pick)){window.openUserAuthModal?.();return false;}
     mine.set(g.id,{game_id:g.id,pick});
     justSaved=g.id;clearTimeout(justSavedTimer);
-    justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
+    justSavedTimer=setTimeout(savedSeen,1600);
     st('camFootballStatus','');
     paintGames();announce();
     return true;
@@ -592,7 +594,7 @@
         try{localStorage.removeItem(draftKey(g.id));}catch{}
       }
       justSaved=g.id;clearTimeout(justSavedTimer);
-      justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
+      justSavedTimer=setTimeout(savedSeen,1600);
       if(g.competition===competition&&Number(g.season)===season)
         st('camFootballStatus','Guardado','ok');
       document.dispatchEvent(new CustomEvent('cam:football-picks-updated'));

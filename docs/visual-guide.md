@@ -1480,3 +1480,10 @@ Pedido de Eduard: los Takes de ejemplo «no son lo que esperamos que sean los ta
 - En el teléfono, NFL y Fútbol › Hoy guardan el sitio de «¿Quién gana?» con el boleto vacío (`camDueloBoleto.wait(n)`: cinta, dos discos y los botones), del mismo alto que el de verdad, para que lo de abajo no salte.
 - Una sección nueva que tarde en cargar enseña su propio hueco; no se vuelve a usar la pantalla completa para esperar datos.
 - Pruebas: `node tests/page-loader.mjs` y `python3 -B tests/cambio-seccion.py`.
+
+## Elegir en la quiniela sin que se mueva la página · 25 dic 2026
+
+- Al elegir, la página se queda donde está. Safari 27 trae el anclaje de scroll y, cuando una sección se repinta entera, bajaba la página el alto del templo: en Safari va apagado (`overflow-anchor:none` en `assets/unified-editorial.css`).
+- El templo es un contenedor de estilos y recién creado mide cero un instante: se cambia con `CamTemplo.swap()`, que guarda su alto, nunca con `replaceChildren` a secas.
+- «✓ Guardado» asoma entero por debajo de la fila y se va solo a los 1,6 s, en NFL y Fútbol.
+- Prueba: `python3 -B tests/quiniela-guardar-al-tocar.py`.

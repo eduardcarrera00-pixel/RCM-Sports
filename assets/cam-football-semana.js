@@ -479,7 +479,7 @@
       const score=scoreBlock(snap);scores.replaceChildren(...(score?[score]:[]));
     }
     const liveFocused=body.querySelector('.cam-ns-live-toggle')===document.activeElement;
-    body.replaceChildren(fragment);
+    T.swap(body,fragment);
     // El partido del templo no se repite en la lista de la quiniela.
     api?.feature?.(featured);
     if(liveFocused)body.querySelector('.cam-ns-live-toggle')?.focus({preventScroll:true});

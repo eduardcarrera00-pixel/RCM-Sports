@@ -129,5 +129,13 @@
     p.append(el('span', null, text));
     return p;
   }
-  window.CamTemplo = Object.freeze({ build, bar, column, plinth, days, hint, dayKey, hour, shortDay, relativeDay, until });
+  /* Cambia lo pintado guardando su alto. El templo es un contenedor de estilos (container-type): recién creado mide
+     cero un instante, y con eso el navegador movía la página al elegir (25 dic 2026). */
+  function swap(host, content) {
+    host.style.setProperty('min-height', host.offsetHeight + 'px', 'important');
+    host.replaceChildren(content);
+    void host.offsetHeight;
+    host.style.removeProperty('min-height');
+  }
+  window.CamTemplo = Object.freeze({ build, bar, swap, column, plinth, days, hint, dayKey, hour, shortDay, relativeDay, until });
 })();

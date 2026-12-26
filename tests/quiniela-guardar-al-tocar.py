@@ -11,6 +11,7 @@ salga guardado». Página completa en Chromium con tests/full-page.py y el Supab
   · Liguilla · Tus 8: al elegir el 8.º se guardan solos (cam_liguilla_save_qualifiers) y
     el botón dice «✓ Tus 8 están guardados»; quitar uno no borra la lista guardada.
   · Liguilla · Tu cuadro: cada toque se guarda solo (cam_liguilla_save_bracket).
+  · «Guardado» se ve entero y se va solo; en Safari la página no se mueve al elegir (25 dic 2026).
 Sin desbordes ni errores, a 390 px de día y de noche.
 
 Uso: python3 -B tests/quiniela-guardar-al-tocar.py [--shots DIR]
@@ -134,6 +135,20 @@ def card(page, sel, game):
     return next(c for c in page.evaluate(CARD, sel) if c['id'] == game)
 
 
+# La etiqueta «Guardado» se ve entera (nada la recorta) y se va sola al rato.
+PILL = """(sel) => { const m = document.querySelector(sel + ' .cam-nfl-game-meta'), r = m.getBoundingClientRect();
+  let cut = 0; for (let e = m.parentElement; e && e.id !== 'mainContent'; e = e.parentElement) {
+    if (getComputedStyle(e).overflowY !== 'visible') cut = Math.max(cut, r.bottom - e.getBoundingClientRect().bottom); }
+  return {shown: r.height > 0, cut}; }"""
+
+
+def pill(page, sel, where):
+    p = page.evaluate(PILL, sel)
+    assert p['shown'] and p['cut'] <= 0, f'{where}: «Guardado» sale cortado {p}'
+    page.wait_for_timeout(1700)
+    assert not page.evaluate(PILL, sel)['shown'], f'{where}: «Guardado» no se va'
+
+
 def shot(page, selector, name):
     if SHOTS: page.locator(selector).screenshot(path=str(SHOTS / f'{name}.png'))
 
@@ -171,6 +186,8 @@ def nfl(dark):
         assert not page.evaluate(SHOWN, 'camNflSaveDay'), f'{where}: tras guardar no queda botón'
         assert page.evaluate("getComputedStyle(document.querySelector('#camNflGames .cam-nfl-game[data-game-id=\"w9-2\"] .cam-nfl-badge'),'::before').content") == '"✓"'
         shot(page, '#camNflGames .cam-nfl-game[data-game-id="w9-2"]', f'nfl-{"noche" if dark else "dia"}-2-guardado')
+
+        pill(page, '#camNflGames .cam-nfl-game[data-game-id="w9-2"]', where)
 
         # Tocar lo ya guardado no vuelve a llamar.
         before = len(page.evaluate(SAVES, 'cam_nfl_save_pick'))
@@ -221,6 +238,7 @@ def football(dark):
         assert page.evaluate(SAVES, 'cam_football_save_pick')[-1] == {'p_game_id': '9000002', 'p_pick': 'draw'}
         assert not page.evaluate(SHOWN, 'camFootballSaveDay')
         shot(page, sel, f'futbol-{"noche" if dark else "dia"}-guardado')
+        pill(page, sel, where)
         assert overflow(page) <= 0 and page.errors == [], f'{where}: {overflow(page)} {page.errors}'
 
 
@@ -291,7 +309,14 @@ def cuadro(dark):
         assert overflow(page) <= 0 and page.errors == [], f'{where}: {overflow(page)} {page.errors}'
 
 
+def still():
+    """Safari 27 baja la página al repintar una sección si el anclaje de scroll está puesto."""
+    css = (ROOT / 'assets/ae-editorial-bundle.css').read_text(encoding='utf8').replace(' ', '')
+    assert '(-webkit-touch-callout:none){html{overflow-anchor:none' in css.replace('\n', ''), 'falta quitar el anclaje de scroll en Safari'
+
+
 if __name__ == '__main__':
+    still()
     for dark in (False, True):
         nfl(dark); football(dark); q8(dark); cuadro(dark)
     print('Quinielas: elegir es guardar · NFL, Fútbol, Tus 8 y Tu cuadro, de día y de noche: OK')

@@ -18,6 +18,11 @@ html.dark {
   --ae-shadow:0 6px 24px rgba(0,0,0,.11);
 }
 html {scroll-padding-top:90px}
+/* Safari 27 (25 dic 2026) estrena el anclaje de scroll y, cuando una sección se repinta entera (al elegir en
+   la quiniela), cuenta el bloque nuevo como añadido y baja la página todo su alto. Como en los iPhone de antes: sin anclaje. */
+@supports (font:-apple-system-body) or (-webkit-touch-callout:none) {
+  html {overflow-anchor:none}
+}
 body,html.dark body {background:var(--ae-cream)!important;color:var(--ae-ink)!important;font-family:var(--ae-sans)}
 h1,h2,h3,.editorial-hero h1,.editorial-layout h2 {font-family:var(--ae-serif)!important;letter-spacing:-.018em}
 button,a,summary { -webkit-tap-highlight-color:transparent }

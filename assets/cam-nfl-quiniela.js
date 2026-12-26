@@ -96,6 +96,8 @@
   const queued=new Map();            // id del partido → toques esperando su turno
   const busy=id=>queued.has(id);
   let tapQueue=Promise.resolve(),justSaved=null,justSavedTimer=0;
+  // «Guardado» sale un momento y se va: no se queda encima de los botones.
+  const savedSeen=()=>{justSaved=null;for(const box of $('camNflGames')?.querySelectorAll('.is-just-saved')||[])box.classList.remove('is-just-saved');};
   function queueSave(gameId){
     queued.set(gameId,(queued.get(gameId)||0)+1);
     tapQueue=tapQueue.then(async()=>{
@@ -114,7 +116,7 @@
     if(!window.camSinCuenta.pick('nfl',g,id)){window.openUserAuthModal?.();return false;}
     mine.set(g.id,{game_id:g.id,team_id:id});
     justSaved=g.id;clearTimeout(justSavedTimer);
-    justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
+    justSavedTimer=setTimeout(savedSeen,1600);
     st('camNflStatus','');
     paintGames();announce();
     return true;
@@ -289,7 +291,7 @@
         try{localStorage.removeItem(draftKey(g.id));}catch{}
       }
       justSaved=g.id;clearTimeout(justSavedTimer);
-      justSavedTimer=setTimeout(()=>{if(justSaved===g.id)justSaved=null;},1600);
+      justSavedTimer=setTimeout(savedSeen,1600);
       st('camNflStatus','Guardado','ok');
       document.dispatchEvent(new CustomEvent('cam:nfl-picks-updated'));
       return true;
