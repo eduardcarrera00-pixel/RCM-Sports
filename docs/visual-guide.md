@@ -17,6 +17,24 @@ a NFL, Fútbol, Picks y Takes.
 - **Miniaturas de NFL y Fútbol › Hoy** con los dibujos de Inicio para Power Rankings y notas de partido (`window.camNewsArt`).
 - Sin cambios en la base de datos. Prueba: `python3 -B tests/calma.py`.
 
+### La hora y el gesto de atrás del teléfono, y el Take compartido · 25 dic 2026
+
+Los cuatro arreglos del audit de experiencia. No cambian colores ni piezas.
+
+- **Las horas, las de quien mira.** `window.camZona` (`cam-telefono.js`) es la zona del teléfono y con ella se leen los partidos: Hoy,
+  quinielas, templo, playoffs, liguilla, perfil y «actualizado a las…». Un partido de noche en Toronto es de madrugada en Madrid y
+  cae en el día siguiente. Siguen en Toronto los meses de las tablas, los rangos y las imágenes para redes. Una hora nueva de
+  partido usa `camZona`, nunca `America/Toronto` a mano, y siempre con «a.m.» o «p.m.».
+- **Atrás cierra la ventana de encima** y deja la página donde estaba, con la misma sección y la misma altura. El borrador se guarda
+  («Tu borrador quedó guardado.») y el código de recuperación no se cierra. Vale para cualquier `<dialog>` que se abra con
+  `showModal()`; una ventana que no lo sea se añade en `cam-telefono.js`.
+- **La quiniela NFL abre** en el primer día con partidos por elegir, aunque hoy quede uno en juego. El lunes por la noche, si no queda
+  otro día en la semana, enseña el partido del lunes.
+- **Un Take largo trae los botones abajo:** si «Burrada» y «Lo firmo» quedan bajo el texto, la barra fija los enseña (`#camTvQuick`)
+  en lugar del campo para comentar, con el mismo alto. Al votar o al bajar hasta ellos, vuelve el campo.
+
+Prueba: `tests/telefono.py`.
+
 ### El cuadro de playoffs de la NFL · 24 dic 2026
 
 Pedido de Eduard: que los admins puedan abrir el cuadro cuando llegue la fecha, «tipo CAM Sports», con el campeón al final como
@@ -634,7 +652,7 @@ apartado siguiente.
   `[data-cam-tab="hoy"]`): encabezado, banda, filete, línea de corte, papel y botones.
   «¿Quién gana?», el Take y Power Rankings son boletos; las noticias, una lista sin rayas.
 - **¿Quién gana?** (`cam-duelo-boleto.js`): banda con la semana o la liga y la fecha
-  («vie 25 · 4:30 p.m.», hora de Toronto; «hoy» y «mañana» si toca), escudos de 92 px,
+  («vie 25 · 4:30 p.m.», en la hora de quien mira; «hoy» y «mañana» si toca), escudos de 92 px,
   franja del color de cada club y los botones con el nombre en el papel. Elegido en
   dorado; los demás en `#e2d7c2`. En la NFL, «Tu jornada» sale debajo al elegir.
 - **Tu jornada, plegada** (25 dic 2026, pedido de Eduard): una barra de 48 px con lo que falta por

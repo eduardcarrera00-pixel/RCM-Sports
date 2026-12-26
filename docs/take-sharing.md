@@ -1,5 +1,12 @@
 # Compartir Takes
 
+El enlace de un Take (`?t=…`, y los largos `?perfil=…&take=…` de antes) abre ese
+Take solo, sobre la pestaña Takes, y no encima del perfil de su autor (25 dic
+2026). `expandLink()` lo convierte en `?s=takes&take=…&autor=…` y `openLink()`
+(`assets/ae-take-replies.js`) lo busca y lo abre; al cerrarlo queda `?s=takes`.
+Un Take borrado avisa: «Este Take ya no está disponible.». Lo prueba
+`tests/telefono.py`.
+
 El editor de `assets/cam-pick-share.js` genera un PNG local a partir del Take
 que recibe el flujo de perfil existente. No actualiza la publicación, sus
 votos, comentarios ni ningún dato de Supabase. Picks y Pick del Editor

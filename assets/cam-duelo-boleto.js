@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   if (window.camDueloBoleto) return;
-  const TZ = 'America/Toronto';
+  const TZ = window.camZona || 'America/Toronto';
   const el = (tag, cls, text, attrs) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -19,7 +19,7 @@
   };
   const on = () => document.body.dataset.camTab === 'hoy';
 
-  /* ---------- La fecha ---------- */
+  /* ---------- La fecha, en la hora de quien mira (cam-telefono.js) ---------- */
   const part = (value, options) => new Intl.DateTimeFormat('es', { timeZone: TZ, ...options }).format(new Date(value));
   const dayKey = value => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
   // «4:30 p.m.»: armada a mano porque cada navegador escribe la hora de 12 a su manera.

@@ -1,10 +1,13 @@
 /* AE SPORTS · Conversaciones persistentes para Takes, sin comentarios simulados.
    21 dic 2026: si el Take está sellado, arriba va su marcador (cam-takes-vitrina.js) y cada
    comentario dice con quién iba quien lo escribe (ae_take_comment_sides).
-   23 dic 2026: el mismo boleto que en el resto de la web (cam-take-conversacion.css). */
+   23 dic 2026: el mismo boleto que en el resto de la web (cam-take-conversacion.css).
+   25 dic 2026: si el texto es largo y los botones de votar quedan más abajo, la barra fija los trae;
+   al llegar a ellos, o después de votar, vuelve a ser la de escribir. Un enlace compartido
+   (?s=takes&take=…&autor=…, cam-pick-share.js) abre el Take solo. */
 (() => {
   'use strict';
-  let dialog, current = null, parentId = null, sequence = 0, sending = false, voting = false, replyVoting = false, viewerId = null, viewerReady = false;
+  let dialog, current = null, parentId = null, sequence = 0, sending = false, voting = false, writing = false, replyVoting = false, viewerId = null, viewerReady = false;
   // Con quién iba cada comentarista (user_id → 1 «Va a pasar» / -1 «No va a pasar»).
   let sides = new Map();
   const ASK = '¿Lo firmas o es una burrada?';
@@ -45,7 +48,7 @@
                 <time id="aeDiscussionDate" class="cam-tv-date"></time>
               </div>
               <div class="cam-tv-body">
-                <h2 id="aeTakeDiscussionTitle" tabindex="-1"><span id="aeDiscussionSubject"></span></h2>
+                <h2 id="aeTakeDiscussionTitle" tabindex="-1" autofocus><span id="aeDiscussionSubject"></span></h2>
                 <p id="aeDiscussionBody"></p>
                 <button type="button" id="aeDiscussionEditSport" hidden>Cambiar comunidad</button>
               </div>
@@ -70,6 +73,10 @@
           </section>
         </div>
         <div class="cam-tv-composer">
+          <div id="camTvQuick" class="ae-discussion-votes cam-tv-quick" role="group" aria-label="${ASK}" hidden>
+            <button type="button" data-vote="down">Burrada</button>
+            <button type="button" data-vote="up">Lo firmo</button>
+          </div>
           <div class="ae-discussion-reply-target" id="aeDiscussionTarget" hidden><span id="aeDiscussionTargetName"></span><button id="aeDiscussionCancel" type="button" aria-label="Cancelar respuesta"><span aria-hidden="true">×</span></button></div>
           <form id="aeDiscussionForm"><label for="aeDiscussionText" class="cam-tv-sr">Tu opinión</label><textarea id="aeDiscussionText" name="body" required minlength="2" maxlength="900" rows="1" placeholder="Escribe tu opinión…"></textarea><button type="submit" id="aeDiscussionSubmit" aria-label="Publicar comentario" title="Publicar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
         </div>
@@ -96,8 +103,12 @@
     $('aeDiscussionCancel').addEventListener('click',()=>setParent(null));
     $('aeDiscussionUp').addEventListener('click',()=>vote(1));
     $('aeDiscussionDown').addEventListener('click',()=>vote(-1));
+    for(const button of $('camTvQuick').children)button.addEventListener('click',()=>quickVote(button.dataset.vote==='up'?1:-1));
+    dialog.querySelector('.cam-tv-scroll').addEventListener('scroll',bar,{passive:true});
+    // El marcador de un Take sellado llega después (cam-takes-vitrina.js): entonces ya no se vota.
+    new MutationObserver(bar).observe(dialog,{attributes:true,attributeFilter:['data-sealed']});
     dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
-    dialog.addEventListener('close',()=>{current=null;sequence++;setParent(null);delete dialog.dataset.takeId;});
+    dialog.addEventListener('close',()=>{current=null;sequence++;setParent(null);delete dialog.dataset.takeId;forgetLink();});
     $('aeDiscussionForm').addEventListener('submit',post);
     const text=$('aeDiscussionText');
     text.addEventListener('input',()=>grow(text));
@@ -113,12 +124,34 @@
   }
   function setParent(reply) {
     parentId=reply?.id||null;
+    if(reply)writing=true;
+    bar();
     const hint=$('aeDiscussionTarget');
     if(!hint)return;
     hint.hidden=!reply;
     $('aeDiscussionTargetName').textContent=reply?'Respondiendo a @'+String(reply.author||'Aficionado').replace(/^@+/,''):'';
     $('aeDiscussionText').placeholder=reply?'Escribe tu respuesta…':'Escribe tu opinión…';
     if(reply)$('aeDiscussionText').focus();
+  }
+  // La barra fija: los dos botones mientras los del boleto quedan más abajo; si no, el campo para escribir.
+  function bar(){
+    const quick=$('camTvQuick'),form=$('aeDiscussionForm');
+    if(!quick||!form)return;
+    const votes=$('aeDiscussionVotes'),area=dialog.querySelector('.cam-tv-scroll');
+    const can=Boolean(current)&&dialog.open&&!dialog.dataset.sealed&&votes.dataset.own!=='true'&&!Number(current.my_vote);
+    const below=can&&votes.getBoundingClientRect().bottom>area.getBoundingClientRect().bottom+1;
+    const show=below&&!writing&&!parentId&&!$('aeDiscussionText').value.trim();
+    quick.hidden=!show;form.hidden=show;
+    for(const button of quick.children)button.disabled=voting||!viewerReady;
+  }
+  // Al votar desde la barra se baja al papel: ahí se ve cómo queda la votación.
+  async function quickVote(value){
+    const take=current;
+    await vote(value);
+    if(!take||current?.id!==take.id||Number(take.my_vote)!==value)return;
+    const papel=dialog.querySelector('.cam-tv-verdict');
+    papel.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+    $(value===1?'aeDiscussionUp':'aeDiscussionDown').focus({preventScroll:true});
   }
   // Los Takes de NFL guardan su contexto (división, equipo, tema) en la primera línea.
   function splitBody(take){
@@ -354,6 +387,7 @@
       part.hidden=!count;
       part.style.setProperty('flex-grow',String(share),'important');
     }
+    bar();
   }
   async function vote(value){
     if(!current||voting)return;
@@ -439,6 +473,7 @@
     sides=new Map();
     dialog.dataset.takeId=String(take.id);
     setParent(null);
+    writing=Boolean(options.focusComposer);
     displaySport(take);
     // El título de cada conversación pertenece al autor del Take abierto.
     // La etiqueta "Mis Takes" queda reservada al perfil personal.
@@ -479,10 +514,38 @@
     $('aeDiscussionStatus').textContent='';
     // El foco va al Take: ni aro en «Compartir» ni teclado al abrir.
     if(!dialog.open){dialog.showModal();$('aeTakeDiscussionTitle').focus({preventScroll:true});}
+    bar();
     window.camTakesVitrina?.decorate?.(dialog,take);
     showEditIfOwner(take);
     load();
     if(options.focusComposer)$('aeDiscussionText')?.focus();
   }
+  // Un Take que llega por un enlace: se lee de la lista pública y, si ya no está entre los últimos, de los de su autor.
+  const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function forgetLink(){
+    const url=new URL(location.href);
+    if(!url.searchParams.has('take'))return;
+    url.searchParams.delete('take');url.searchParams.delete('autor');
+    history.replaceState(history.state,'',url);
+  }
+  async function openLink(){
+    const params=new URL(location.href).searchParams,id=params.get('take')||'',owner=params.get('autor')||'';
+    if(!UUID.test(id)||!UUID.test(owner))return;
+    const finish=window.camPageLoader?.begin?.();
+    const from=async(name,args)=>{
+      const result=await db.rpc(name,args);
+      if(result.error)throw result.error;
+      return (result.data||[]).find(t=>String(t.id).toLowerCase()===id.toLowerCase()&&!t.hidden)||null;
+    };
+    try{
+      if(typeof db==='undefined'||!db)throw Error('Sin conexión.');
+      const take=await from('ae_public_take_feed',{p_sport:'all'})||await from('ae_public_take_profile',{p_author_id:owner});
+      if(new URL(location.href).searchParams.get('take')!==id)return;
+      if(take)show({...take,author_id:take.author_id||owner});
+      else{forgetLink();window.notifyCommunity?.('Este Take ya no está disponible.',true);}
+    }catch(_){forgetLink();window.notifyCommunity?.('No se pudo abrir el Take. Comprueba la conexión y vuelve a tocar el enlace.',true);}
+    finally{finish?.();}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',openLink,{once:true});else openLink();
   window.aeTakeReplies={open,leagueName};
 })();

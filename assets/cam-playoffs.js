@@ -49,7 +49,7 @@
     }
     return box;
   }
-  const parts = (value, options) => new Intl.DateTimeFormat('es', { timeZone: 'America/Toronto', ...options }).format(new Date(value)).replace(/\./g, '');
+  const parts = (value, options) => new Intl.DateTimeFormat('es', { timeZone: window.camZona || 'America/Toronto', ...options }).format(new Date(value)).replace(/\./g, '');
   const day = value => T.relativeDay(value) || parts(value, { weekday: 'short' }) + ' ' + parts(value, { day: 'numeric', month: 'short' });
   function left(value) {
     const m = Math.max(1, Math.round((Date.parse(value) - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);

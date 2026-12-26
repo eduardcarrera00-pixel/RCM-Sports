@@ -97,11 +97,9 @@ for width, dark in ((320, False), (390, True), (1366, False)):
         page.locator('.ae-news-archive-card-link').nth(16).focus(); page.keyboard.press('Enter'); page.wait_for_timeout(350)
         page.keyboard.press('Escape'); page.wait_for_timeout(350)
         assert page.evaluate("() => [...document.querySelectorAll('.ae-news-archive-card-link')].indexOf(document.activeElement)") == 16, f'{where}: foco con teclado'
-        # «Atrás» y «adelante» no dejan una nota tapada por la lista.
-        page.go_back(); page.wait_for_timeout(350)
-        assert page.evaluate(PLACE)[0::3] == [False, False], f'{where}: atrás hacia la nota'
-        page.go_back(); page.wait_for_timeout(350); assert page.evaluate(PLACE)[0], f'{where}: vuelve'
-        page.click('#aeNewsArchiveClose')
+        # Una nota cerrada con la × o Escape no vuelve con «atrás» (25 dic 2026): cierra la lista y se queda en la página.
+        page.go_back(); page.wait_for_timeout(500)
+        assert page.evaluate(PLACE)[0::3] == [False, True] and 'article=' not in page.url, f'{where}: atrás cierra la lista {page.evaluate(PLACE)}'
         # «Ver todas las noticias» dentro de una nota: la lista entera desde arriba.
         open_archive(page, 'NFL'); page.locator('.ae-news-archive-card-link').nth(3).click(); page.wait_for_timeout(300)
         page.evaluate("() => document.getElementById('aeArticleAllNewsCta').click()"); page.wait_for_timeout(300)

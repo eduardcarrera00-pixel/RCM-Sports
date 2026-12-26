@@ -14,7 +14,7 @@
 (() => {
   'use strict';
 
-  const TZ = 'America/Toronto';
+  const TZ = window.camZona || 'America/Toronto';   // «actualizado a las…», en la hora de quien mira (cam-telefono.js)
   const STALE = 30 * 6e4;
   const cache = new Map();      // competición → { status: 'loading'|'ready'|'missing'|'error', data, at }
   const state = new Map();      // deporte → { open, conf, tableAll, scorersAll }

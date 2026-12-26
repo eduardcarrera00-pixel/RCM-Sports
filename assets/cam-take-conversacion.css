@@ -141,24 +141,24 @@
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; margin:12px 0 0!important; padding:0!important; border:0!important; background:none!important; }
   html body #aeTakeDiscussion[data-sealed] .cam-tv-verdict .ae-discussion-votes,
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes[data-own="true"] { display:none!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button {
+  html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button {
     display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; min-width:0!important; height:auto!important; min-height:50px!important; margin:0!important; padding:8px 6px!important;
     border:1.5px solid transparent!important; border-radius:14px!important; background-image:none!important; box-shadow:none!important; color:var(--tv-band-ink)!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; opacity:1!important; cursor:pointer!important;
     transition:background-color .15s ease,color .15s ease,border-color .15s ease!important;
   }
   /* En contorno, como en Inicio: se llenan al tocarlos y el tuyo se queda lleno. */
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"] { border-color:var(--tv-no)!important; background:none!important; color:var(--tv-no)!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"] { border-color:var(--tv-band)!important; background:none!important; color:var(--tv-band)!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:is([data-vote="down"],[data-vote="up"]):is(:active,[aria-pressed="true"]) { color:var(--tv-band-ink)!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"]:is(:active,[aria-pressed="true"]) { background:var(--tv-no)!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"]:is(:active,[aria-pressed="true"]) { background:var(--tv-band)!important; }
+  html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button[data-vote="down"] { border-color:var(--tv-out-no,var(--tv-no))!important; background:none!important; color:var(--tv-out-no,var(--tv-no))!important; }
+  html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button[data-vote="up"] { border-color:var(--tv-out-yes,var(--tv-band))!important; background:none!important; color:var(--tv-out-yes,var(--tv-band))!important; }
+  html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button:is([data-vote="down"],[data-vote="up"]):is(:active,[aria-pressed="true"]) { color:var(--tv-band-ink)!important; }
+  html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button[data-vote="down"]:is(:active,[aria-pressed="true"]) { background:var(--tv-no)!important; }
+  html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button[data-vote="up"]:is(:active,[aria-pressed="true"]) { background:var(--tv-band)!important; }
   @media (hover:hover) {
-    html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:is([data-vote="down"],[data-vote="up"]):hover:enabled { color:var(--tv-band-ink)!important; }
-    html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="down"]:hover:enabled { background:var(--tv-no)!important; }
-    html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button[data-vote="up"]:hover:enabled { background:var(--tv-band)!important; }
+    html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button:is([data-vote="down"],[data-vote="up"]):hover:enabled { color:var(--tv-band-ink)!important; }
+    html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button[data-vote="down"]:hover:enabled { background:var(--tv-no)!important; }
+    html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button[data-vote="up"]:hover:enabled { background:var(--tv-band)!important; }
   }
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes:has(button[aria-pressed="true"]) button[aria-pressed="false"] { border-color:var(--tv-hole)!important; background:none!important; color:var(--tv-paper-ink)!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes button:disabled { cursor:default!important; }
+  html body #aeTakeDiscussion :is(.cam-tv-verdict,.cam-tv-composer) .ae-discussion-votes button:disabled { cursor:default!important; }
   html body #aeTakeDiscussion .cam-tv-meter { display:block!important; position:static!important; height:auto!important; margin:14px 0 0!important; padding:0!important; overflow:visible!important; background:none!important; }
   html body #aeTakeDiscussion[data-sealed] .cam-tv-meter[data-empty="true"] { display:none!important; }
   html body #aeTakeDiscussion .cam-tv-legend { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:10px!important; margin:0 0 7px!important; padding:0!important; color:var(--tv-paper-muted)!important; }
@@ -232,6 +232,8 @@
   html body #aeTakeDiscussion #aeDiscussionSubmit svg { width:21px!important; height:21px!important; fill:none!important; stroke:currentColor!important; stroke-width:2!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
   html body #aeTakeDiscussion #aeDiscussionSubmit:disabled { opacity:.6!important; cursor:wait!important; }
 
+  /* Los mismos dos botones, fijos abajo, mientras los del boleto quedan más allá del texto. Mide lo que el campo: al cambiar no se mueve nada. */
+  html body #aeTakeDiscussion .cam-tv-composer .cam-tv-quick { --tv-out-no:var(--tv-side-no); --tv-out-yes:var(--tv-side-yes); display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; align-items:center!important; min-height:55px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
   html body #aeTakeDiscussion :is(#aeDiscussionShare,#aeDiscussionClose,#aeDiscussionCancel,.ae-discussion-comment-vote,.ae-discussion-reply,.ae-discussion-author-link,.cam-discussion-thread-toggle,#aeDiscussionEditSport):focus-visible { outline:2px solid var(--tv-action)!important; outline-offset:-2px!important; }
   html body #aeTakeDiscussion .cam-tv-band #aeDiscussionAuthor:focus-visible { outline:2px solid var(--tv-gold)!important; outline-offset:-6px!important; }
   html body #aeTakeDiscussion :is(.ae-discussion-votes button,#aeDiscussionSubmit):focus-visible { outline:2px solid var(--tv-navy)!important; outline-offset:2px!important; }

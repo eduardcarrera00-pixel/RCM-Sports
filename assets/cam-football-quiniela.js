@@ -12,7 +12,9 @@
   };
   const client=()=>{try{return typeof db!=='undefined'?db:window.db;}catch{return null;}};
   const editor=()=>typeof currentAdmin!=='undefined'&&!!currentAdmin;
-  const clock=value=>new Date(value).toLocaleString('es',{timeZone:'America/Toronto',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  // Las horas y los días de partido van en la hora de quien mira (cam-telefono.js). Los meses de la tabla, en la de Toronto.
+  const TZ=window.camZona||'America/Toronto';
+  const clock=value=>new Date(value).toLocaleString('es',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 
   const COMPETITIONS=[
     {id:'laliga',label:'LaLiga',full:'LaLiga'},
@@ -23,16 +25,16 @@
   const competitionName=id=>COMPETITIONS.find(c=>c.id===id)?.full||id;
   const PICKS=['home','draw','away'];
 
-  // Calendario por el día civil de Toronto, igual que la NFL, incluso en cambios de horario.
-  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'});
-  const torontoDate=value=>{
+  // Calendario por el día civil de quien mira, igual que la NFL, incluso en cambios de horario.
+  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+  const localDate=value=>{
     const date=new Date(value);
     if(Number.isNaN(date.getTime()))return 'sin-fecha';
     const parts=dateParts.formatToParts(date);
     const get=key=>parts.find(part=>part.type===key)?.value||'';
     return get('year')+'-'+get('month')+'-'+get('day');
   };
-  const gameDay=game=>torontoDate(game.kickoff);
+  const gameDay=game=>localDate(game.kickoff);
   const now=()=>Date.now();
   // La temporada europea empieza en julio; la de Liga MX se nombra por su año de inicio.
   const seasonGuess=()=>{const d=new Date();return d.getUTCFullYear()-(d.getUTCMonth()<6?1:0);};
@@ -55,14 +57,14 @@
     if(key==='sin-fecha')return {name:'Fecha pendiente',date:'Por confirmar'};
     const date=new Date(key+'T12:00:00Z');
     return {
-      name:new Intl.DateTimeFormat('es-CA',{timeZone:'America/Toronto',weekday:'long'}).format(date),
-      date:new Intl.DateTimeFormat('es-CA',{timeZone:'America/Toronto',day:'numeric',month:'short'}).format(date)
+      name:new Intl.DateTimeFormat('es-CA',{timeZone:'UTC',weekday:'long'}).format(date),
+      date:new Intl.DateTimeFormat('es-CA',{timeZone:'UTC',day:'numeric',month:'short'}).format(date)
     };
   };
   function chooseDay(fixtures){
     const days=groupedDays(fixtures);
     if(!days.length)return null;
-    const current=now(),today=torontoDate(current);
+    const current=now(),today=localDate(current);
     // Start on a day that accepts picks, even when today's remaining games are live.
     const openToday=days.find(day=>day.key===today&&day.games.some(isOpen));
     if(openToday)return openToday.key;
@@ -223,7 +225,7 @@
   }
   // ESPN no publica el número oficial de jornada en fútbol, así que la jornada se
   // nombra por sus fechas reales en vez de enseñar un número que podría no ser el suyo.
-  const shortDate=value=>new Intl.DateTimeFormat('es-CA',{timeZone:'America/Toronto',day:'numeric',month:'short'})
+  const shortDate=value=>new Intl.DateTimeFormat('es-CA',{timeZone:TZ,day:'numeric',month:'short'})
     .format(new Date(value)).replace('.','');
   function roundName(value){
     const list=inScope().filter(g=>Number(g.matchday)===Number(value))
@@ -452,7 +454,7 @@
     const days=groupedDays(fixtures);
     if(!days.length)return;
     const nav=el('nav',null,'cam-nfl-days');
-    nav.setAttribute('aria-label','Días de partido · hora de Toronto');
+    nav.setAttribute('aria-label','Días de partido');
     for(const day of days){
       const title=dayLabel(day.key);
       const activeDay=day.key===dayKey;

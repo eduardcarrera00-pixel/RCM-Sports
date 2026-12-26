@@ -1,6 +1,7 @@
 """Carga index.html completo (con todos sus scripts) sobre un servidor local,
 cambiando Supabase por tests/fake-supabase.js y bloqueando la red externa.
 Uso como módulo: with full_page(fake_js=..., dark=False) as page: ...
+Las horas de los partidos van en la del teléfono (cam-telefono.js): aquí, Toronto si no se pide otra (timezone=).
 """
 import contextlib, functools, http.server, pathlib, re, threading
 from playwright.sync_api import sync_playwright
@@ -24,11 +25,11 @@ def _server():
 
 
 @contextlib.contextmanager
-def full_page(fake_js='', dark=False, width=390, height=900, scale=2, touch=False, reduced_motion=False, clock=False, admin_view=True):
+def full_page(fake_js='', dark=False, width=390, height=900, scale=2, touch=False, reduced_motion=False, clock=False, admin_view=True, timezone='America/Toronto'):
     with _server() as base, sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=scale,
-                                  color_scheme='dark' if dark else 'light', has_touch=touch,
+                                  color_scheme='dark' if dark else 'light', has_touch=touch, timezone_id=timezone,
                                   reduced_motion='reduce' if reduced_motion else 'no-preference')
         def route(r):
             url = r.request.url

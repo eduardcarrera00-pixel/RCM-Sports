@@ -33,7 +33,7 @@
   if (!root || !body || !window.matchMedia) return;
 
   const mobile = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
-  const TZ = 'America/Toronto';
+  const TZ = window.camZona || 'America/Toronto';   // la hora de quien mira (cam-telefono.js)
   const H = 36e5;
   const ui = { scoreOpen: false, liveOpen: false, liveKey: null, journeyOpen: false, savingGame: null, saveResult: null, focusTeam: null, focusDay: null };
   const duelCache = new Map();   // 'temporada|semana|usuario' → fila de cam_nfl_expert_duel (o null)
@@ -58,7 +58,6 @@
 
   const parts = (value, options) => new Intl.DateTimeFormat('es', { timeZone: TZ, ...options }).format(new Date(value)).replace(/\./g, '');
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-  const clock = iso => parts(iso, { hour: '2-digit', minute: '2-digit', hour12: false });
   const weekday = () => new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' }).format(new Date());
   const weekName = w => ({ 19: 'Wild Card', 20: 'Divisional', 21: 'Finales de conferencia', 22: 'Super Bowl' })[w] || 'Semana ' + w;
   const started = g => g.status !== 'scheduled' || Date.parse(g.kickoff) <= Date.now();
@@ -396,7 +395,7 @@
     for (const g of live) {
       const row = el('li', null, 'cam-ns-result');
       const score = g.home_score != null && g.away_score != null ? g.away_id + ' ' + g.away_score + ' – ' + g.home_score + ' ' + g.home_id : g.away_id + ' @ ' + g.home_id;
-      row.append(el('span', score, 'cam-ns-result-score'), el('span', 'Desde las ' + clock(g.kickoff), 'cam-ns-result-tag is-quiet'));
+      row.append(el('span', score, 'cam-ns-result-score'), el('span', 'Desde ' + (/^1:/.test(T.hour(g.kickoff)) ? 'la ' : 'las ') + T.hour(g.kickoff), 'cam-ns-result-tag is-quiet'));
       list.append(row);
     }
     box.append(list);

@@ -62,8 +62,9 @@
     return task;
   }
   const roundOf=game=>Number(game.week??game.matchday);
-  const date=value=>new Date(value).toLocaleDateString('es',{timeZone:'America/Toronto',day:'numeric',month:'short'});
-  const clock=value=>new Date(value).toLocaleString('es',{timeZone:'America/Toronto',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const TZ=window.camZona||'America/Toronto';   // la hora de quien mira (cam-telefono.js)
+  const date=value=>new Date(value).toLocaleDateString('es',{timeZone:TZ,day:'numeric',month:'short'});
+  const clock=value=>new Date(value).toLocaleString('es',{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   function roundLabel(round,rows){
     if(state.sport==='nfl')return ({19:'Playoffs · Wild Card',20:'Playoffs · Divisional',21:'Playoffs · Conferencias',22:'Super Bowl'})[round]||'Jornada '+round;
     const dates=rows.filter(row=>roundOf(row.game)===round).map(row=>row.game.kickoff).sort();

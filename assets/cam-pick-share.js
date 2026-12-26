@@ -22,8 +22,11 @@
    const id=unpack(u.searchParams.get(short));if(id){key=short;route={[full]:id};break;}
   }
   if(!route){const parts=(u.searchParams.get('t')||'').split('.');
-   if(parts.length===2){const owner=unpack(parts[0]),id=unpack(parts[1]);if(owner&&id){key='t';route={perfil:owner,take:id};}}
+   if(parts.length===2){const owner=unpack(parts[0]),id=unpack(parts[1]);if(owner&&id){key='t';route={s:'takes',take:id,autor:owner};}}
   }
+  // 25 dic 2026: un Take compartido se abre solo, sobre la sección Takes (ae-take-replies.js); ya no sobre el perfil de su autor.
+  const owner=u.searchParams.get('perfil'),id=u.searchParams.get('take');
+  if(!route&&UUID.test(owner||'')&&UUID.test(id||'')){key='perfil';u.searchParams.delete('tab');route={s:'takes',take:id,autor:owner};}
   if(!route)return;
   u.searchParams.delete(key);for(const [name,value] of Object.entries(route))u.searchParams.set(name,value);
   history.replaceState(history.state,'',u.href);

@@ -21,10 +21,11 @@
   const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;};
   const btn=(text,cls,onClick)=>{const b=el('button',text,cls);b.type='button';if(onClick)b.addEventListener('click',onClick);return b;};
   const now=()=>Date.now();
-  const clock=value=>new Date(value).toLocaleString('es',{timeZone:'America/Toronto',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).replace('.','');
+  const TZ=window.camZona||'America/Toronto';   // la hora de quien mira (cam-telefono.js)
+  const clock=value=>new Date(value).toLocaleString('es',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).replace('.','');
   // «viernes 20 nov, 20:00» y «22 nov»: lo que se lee en la cabecera del evento.
-  const longClock=value=>new Date(value).toLocaleString('es',{timeZone:'America/Toronto',weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).replace(/\./g,'').replace(/^(\p{L}+),\s*/u,'$1 ');
-  const shortDay=value=>new Date(value).toLocaleDateString('es',{timeZone:'America/Toronto',day:'numeric',month:'short'}).replace(/\./g,'');
+  const longClock=value=>new Date(value).toLocaleString('es',{timeZone:TZ,weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).replace(/\./g,'').replace(/^(\p{L}+),\s*/u,'$1 ');
+  const shortDay=value=>new Date(value).toLocaleDateString('es',{timeZone:TZ,day:'numeric',month:'short'}).replace(/\./g,'');
   const plusDays=(value,n)=>Date.parse(value)+n*864e5;
   const CHECK='<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const LOCK='<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';

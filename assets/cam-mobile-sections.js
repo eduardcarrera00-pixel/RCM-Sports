@@ -258,13 +258,14 @@
     const { cat, tab } = fromUrl();
     applyingUrl = true;
     try {
+      // En la misma pestaña no se mueve la página: atrás desde una nota te deja donde estabas leyendo.
       if (cat !== category()) {
         pendingTab = tab;
         window.filterByCategory(cat);
+        jumpTop();
       } else if (tab && SECTIONS[cat] && tab !== tabOf(cat)) {
         selectTab(tab, { url: false });
       }
-      jumpTop();
     } finally {
       applyingUrl = false;
       pendingTab = null;

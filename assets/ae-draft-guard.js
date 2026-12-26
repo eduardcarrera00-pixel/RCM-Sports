@@ -10,6 +10,7 @@
     take:{owner:null,timer:null,silent:false},
     pick:{owner:null,timer:null,silent:false}
   };
+  let leaving = null;
   const $ = id => document.getElementById(id);
   const key = (kind,id) => 'ae-sports-draft-v1:'+kind+':'+id;
   const control = (form,name) => form.elements.namedItem(name);
@@ -220,6 +221,7 @@
       const data=snapshot(kind);
       if(!meaningful(kind,data))return;
       const saved=save(kind);
+      if(saved&&leaving===kind)return;   // el gesto de atrás: ya está guardado, no se pregunta
       const question=saved
         ? 'Tu borrador está guardado en este navegador. ¿Cerrar y continuar después?'
         : 'El borrador NO se ha podido guardar. ¿Cerrar de todos modos?';
@@ -241,7 +243,14 @@
       if(unsafe){event.preventDefault();event.returnValue='';}
     });
   }
-  window.aeDraftGuard={restore,save,clear};
+  // El gesto de atrás del teléfono (cam-telefono.js) cierra como la ×. Dice si había algo escrito y quedó guardado.
+  function leave(kind) {
+    const dialog=$(configs[kind].dialog),written=meaningful(kind,snapshot(kind));
+    leaving=kind;
+    try{$(configs[kind].close)?.click();}finally{leaving=null;}
+    return written&&!dialog?.open;
+  }
+  window.aeDraftGuard={restore,save,clear,leave};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize);
   else initialize();
 })();

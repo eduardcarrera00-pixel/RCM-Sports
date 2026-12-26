@@ -211,6 +211,8 @@ body>header>div>div:first-child {min-height:88px;height:auto;gap:12px}
 .rcm-dialog button,.rcm-panel button,.dark .rcm-panel button,.dark .rcm-dialog button {background:var(--ae-surface)!important;border:1px solid var(--ae-line)!important;color:var(--ae-action)!important;border-radius:4px!important}
 .rcm-dialog button:hover,.rcm-panel button:hover {border-color:var(--ae-action)!important}
 .rcm-notice {background:var(--ae-blue);border-radius:4px;color:#fff}
+/* De noche --ae-blue es un celeste claro y la letra blanca no se leía. */
+html.dark .rcm-notice:not(.rcm-error) {background:#0f3566;color:#f3ebdd}
 
 /* Footer matches header, with the same feather mark. */
 footer,html.dark footer {background:#263c4b!important;color:#ede0cf!important;border-color:#466276!important;margin-top:34px!important}

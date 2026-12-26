@@ -17,7 +17,8 @@
    guardan un minuto. Uso: CamRangos.render(panel, ctx). */
 (() => {
 'use strict';
-const TZ = 'America/Toronto';
+const TZ = 'America/Toronto';                          // los meses de las tablas
+const HERE = window.camZona || TZ;                     // la hora de quien mira (cam-telefono.js)
 const ORDER = ['nfl', 'football', 'picks'];
 const SHORT = {nfl: 'NFL', football: 'Fútbol', picks: 'Picks'};
 const FULL = {nfl: 'Quiniela NFL', football: 'Quiniela Fútbol', picks: 'Picks'};
@@ -51,19 +52,19 @@ function score(league, value) {
 }
 const gapText = (league, value) => league === 'picks' ? one(value) : String(Math.abs(num(value)));
 const inWords = (league, value) => gapText(league, value) + (gapText(league, value) === '1' ? ' punto' : ' puntos');
-const part = (value, options) => new Intl.DateTimeFormat('es', {timeZone: TZ, ...options}).format(new Date(value));
-const dayKey = value => new Intl.DateTimeFormat('en-CA', {timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(value));
+const part = (value, options, zone = TZ) => new Intl.DateTimeFormat('es', {timeZone: zone, ...options}).format(new Date(value));
+const dayKey = (value, zone = TZ) => new Intl.DateTimeFormat('en-CA', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(value));
 const monthKey = value => dayKey(value).slice(0, 7);
 const monthName = key => part(String(key).slice(0, 7) + '-15T12:00:00Z', {month: 'long'});
 function nextMonth(key) { const [y, m] = String(key).split('-').map(Number); return m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); }
 function clock(value) {
-  const [h, m] = new Intl.DateTimeFormat('en-GB', {timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false}).format(new Date(value)).split(':');
+  const [h, m] = new Intl.DateTimeFormat('en-GB', {timeZone: HERE, hour: '2-digit', minute: '2-digit', hour12: false}).format(new Date(value)).split(':');
   const hour = Number(h) % 24;
   return (hour % 12 || 12) + ':' + m + (hour < 12 ? ' a.m.' : ' p.m.');
 }
 function when(value) {
-  const key = dayKey(value), now = Date.now();
-  const day = key === dayKey(now) ? 'hoy' : key === dayKey(now + 864e5) ? 'mañana' : part(value, {weekday: 'long'}) + ' ' + part(value, {day: 'numeric'});
+  const key = dayKey(value, HERE), now = Date.now();
+  const day = key === dayKey(now, HERE) ? 'hoy' : key === dayKey(now + 864e5, HERE) ? 'mañana' : part(value, {weekday: 'long'}, HERE) + ' ' + part(value, {day: 'numeric'}, HERE);
   return day + ', ' + clock(value);
 }
 // Días que quedan del mes de la tabla, contando hoy.

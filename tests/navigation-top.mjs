@@ -42,6 +42,9 @@ for (const sport of ['NFL','Fútbol']) {
 }
 mobile = false; y = 500; w.filterByCategory('NFL'); assert.equal(y, 0, 'desktop section starts at top too');
 assert.equal(w.history.scrollRestoration, 'manual');
-y = 600; w.dispatchEvent(new w.PopStateEvent('popstate')); assert.equal(y, 0, 'Back never restores an old height');
+// 25 dic 2026: atrás en la misma sección (se cerró una nota) no mueve la página; si cambia la sección, arriba del todo.
+y = 600; w.dispatchEvent(new w.PopStateEvent('popstate')); assert.equal(y, 600, 'Back within a section keeps the reading place');
+y = 600; w.history.replaceState(null, '', '?s=futbol'); w.dispatchEvent(new w.PopStateEvent('popstate'));
+assert.equal(w.currentCategory, 'Fútbol'); assert.equal(y, 0, 'Back to another section starts at top');
 console.log('PASS: main sections fade without the loader; NFL/football/Picks tabs, scroll, reselect and Back retain instant navigation.');
 w.happyDOM.abort();

@@ -10,17 +10,19 @@
   };
   const client=()=>{try{return typeof db!=='undefined'?db:window.db;}catch{return null;}};
   const editor=()=>{try{return typeof currentAdmin!=='undefined'&&!!currentAdmin;}catch{return false;}};
-  const clock=value=>new Date(value).toLocaleString('es',{timeZone:'America/Toronto',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  // Calendario de partidos según el día civil de Toronto, incluso en cambios de DST.
-  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'});
-  const torontoDate=value=>{
+  // Las horas y los días de partido van en la hora de quien mira (cam-telefono.js). Los meses de la tabla, en la de Toronto.
+  const TZ=window.camZona||'America/Toronto';
+  const clock=value=>new Date(value).toLocaleString('es',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  // Calendario de partidos según el día civil de quien mira, incluso en cambios de horario.
+  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+  const localDate=value=>{
     const date=new Date(value);
     if(Number.isNaN(date.getTime()))return 'sin-fecha';
     const parts=dateParts.formatToParts(date);
     const get=key=>parts.find(part=>part.type===key)?.value||'';
     return get('year')+'-'+get('month')+'-'+get('day');
   };
-  const gameDay=game=>torontoDate(game.kickoff);
+  const gameDay=game=>localDate(game.kickoff);
   const weekGames=()=>games.filter(g=>Number(g.season)===season&&Number(g.week)===week)
     .sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
   const liveGames=()=>games.filter(g=>Number(g.season)===season&&(g.status==='live'||
@@ -38,14 +40,19 @@
     if(key==='sin-fecha')return {name:'Fecha pendiente',date:'Por confirmar'};
     const date=new Date(key+'T12:00:00Z');
     return {
-      name:new Intl.DateTimeFormat('es-CA',{timeZone:'America/Toronto',weekday:'long'}).format(date),
-      date:new Intl.DateTimeFormat('es-CA',{timeZone:'America/Toronto',day:'numeric',month:'short'}).format(date)
+      name:new Intl.DateTimeFormat('es-CA',{timeZone:'UTC',weekday:'long'}).format(date),
+      date:new Intl.DateTimeFormat('es-CA',{timeZone:'UTC',day:'numeric',month:'short'}).format(date)
     };
   };
   function chooseDay(fixtures){
     const days=groupedDays(fixtures);
     if(!days.length)return null;
-    const current=now(),today=torontoDate(current);
+    const current=now(),today=localDate(current);
+    // Como en Fútbol: se abre en un día con partidos por elegir, aunque hoy quede alguno en juego.
+    const openToday=days.find(day=>day.key===today&&day.games.some(isOpen));
+    if(openToday)return openToday.key;
+    const nextOpen=days.find(day=>day.games.some(isOpen));
+    if(nextOpen)return nextOpen.key;
     const todayGames=days.find(day=>day.key===today);
     if(todayGames?.games.some(g=>g.status==='live'||(g.status==='scheduled'&&Date.parse(g.kickoff)>current)))return today;
     const next=days.find(day=>day.games.some(g=>g.status==='live'||(g.status==='scheduled'&&Date.parse(g.kickoff)>current)));
@@ -413,7 +420,7 @@
     const days=groupedDays(fixtures);
     if(!days.length)return;
     const nav=el('nav',null,'cam-nfl-days');
-    nav.setAttribute('aria-label','Días de partido · Hora del Este');
+    nav.setAttribute('aria-label','Días de partido');
     for(const day of days){
       const title=dayLabel(day.key);
       const activeDay=day.key===dayKey;

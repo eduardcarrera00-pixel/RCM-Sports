@@ -7,7 +7,7 @@
    cam-nfl-semana.js y cam-football-semana.js. Estilos en cam-templo.css. */
 (() => {
   'use strict';
-  const TZ = 'America/Toronto';
+  const TZ = window.camZona || 'America/Toronto';
   const el = (tag, cls, text, attrs) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -18,7 +18,7 @@
   const CHECK = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const check = () => { const i = el('span', 'cam-tp-check', null, { 'aria-hidden': 'true' }); i.innerHTML = CHECK; return i; };
 
-  /* ---------- Fechas, en hora de Toronto ---------- */
+  /* ---------- Fechas, en la hora de quien mira (cam-telefono.js) ---------- */
   const parts = (value, options) => new Intl.DateTimeFormat('es', { timeZone: TZ, ...options }).format(new Date(value)).replace(/\./g, '');
   const dayKey = value => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
