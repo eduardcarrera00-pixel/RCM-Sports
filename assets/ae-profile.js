@@ -411,10 +411,12 @@ async function votePick(p,value){
   if(working||!piezas?.isActive(p))return '';
   try{
     const viewer=await me();
-    if(!viewer){window.openUserAuthModal?.();return '';}
-    if(viewer.id===p.user_id)return '';
+    // Sin cuenta el voto se queda en el teléfono (cam-sin-cuenta.js), como en los Takes.
+    if(!viewer&&!window.camSinCuenta?.on){window.openUserAuthModal?.();return '';}
+    if(viewer?.id===p.user_id)return '';
     working=true;
-    await piezas.castVote(p,value,viewer);
+    if(!viewer){if(!window.camSinCuenta.votePick(p,value))return 'No se pudo guardar tu voto en este aparato.';}
+    else await piezas.castVote(p,value,viewer);
     // El voto se ve al momento; la lectura de después lo confirma.
     const was=Number(p.my_vote)||0,now=was===value?0:value;
     for(const [v,key] of [[1,'upvotes'],[-1,'downvotes']])p[key]=Math.max(0,numeric(p[key])-(was===v?1:0)+(now===v?1:0));
@@ -723,7 +725,7 @@ async function loadOwnPicks(userId){
     .order('id',{ascending:false})
     .limit(200);
   if(result.error)throw result.error;
-  return result.data||[];
+  return window.camSinCuenta?.mergePicks?.(result.data||[])??(result.data||[]);
 }
 
 // Refresh only visible Pick data when a moderation decision arrives.

@@ -520,7 +520,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261226-telefono-3">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261226-sin-captura-1">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -2968,41 +2968,10 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
           </div>
           <div class="ae-picks-layout">
             <section class="ae-picks-feed" id="communityPicks" hidden aria-label="Picks de la comunidad">
+                 <!-- 26 dic 2026: el partido de hoy con su momio; se firma sin captura (cam-pick-partido.js). -->
                  <section class="cam-pick-sample-block" aria-labelledby="camPickSampleTitle">
                  <header class="cam-bt-head"><h3 id="camPickSampleTitle">Cocina tu Pick</h3></header>
-                 <button type="button" class="cam-pick-sample" aria-haspopup="dialog" aria-controls="cpComposePanel"
-                         aria-labelledby="camPickSampleTitle" aria-describedby="camPickSampleExample"
-                         onclick="aeOpenPickComposer()">
-                   <span class="cam-pick-sample-head">
-                     <svg class="cam-pick-sample-hat" width="26" height="19" viewBox="0 0 160 112" fill="none" stroke="currentColor" stroke-width="9" aria-hidden="true" focusable="false">
-                       <path d="M47.6 72.2C26 72.2 15.2 53.3 24.7 37.1C32.8 23.6 50.3 20.9 61.1 29C66.5 12.8 93.5 12.8 98.9 29C109.7 20.9 127.3 23.6 135.4 37.1C144.8 53.3 134 72.2 112.4 72.2"/>
-                       <path d="M47.6 72.2V99.2H112.4V72.2M47.6 83H112.4M66.5 72.2V53.3M93.5 72.2V53.3"/>
-                     </svg>
-                     <span class="cam-pick-sample-example">Ejemplo</span>
-                     <span class="cam-pick-sample-kind">2 selecciones</span>
-                   </span>
-                   <span class="cam-pick-sample-ticket" id="camPickSampleExample" role="img"
-                         aria-label="Ejemplo de comanda de fútbol. Cruz Azul campeón, momio +550. Gol de Paradela en la final, momio +400. Momio total +3150.">
-                     <span class="cam-pick-sample-legs">
-                       <span class="cam-pick-sample-leg">
-                         <span class="cam-pick-sample-selection">Cruz Azul campeón</span>
-                         <span class="cam-pick-sample-leg-odds">+550</span>
-                       </span>
-                       <span class="cam-pick-sample-leg">
-                         <span class="cam-pick-sample-selection">Gol de Paradela en la final</span>
-                         <span class="cam-pick-sample-leg-odds">+400</span>
-                       </span>
-                     </span>
-                     <span class="cam-pick-sample-total">
-                       <span class="cam-pick-sample-total-label">Momio total</span>
-                       <span class="cam-pick-sample-odds">+3150</span>
-                     </span>
-                   </span>
-                   <span class="cam-pick-sample-cta">
-                     <span class="cam-bt-go-copy"><strong>Cocinar mi Pick</strong><small>Sube la captura de tu apuesta</small></span>
-                     <span class="cam-bt-go" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m9 5 7 7-7 7"/></svg></span>
-                   </span>
-                 </button>
+                 <div id="camPickEntrada" aria-busy="true"></div>
                  </section>
 
               <!-- Mejores y Peores Platos preceden a las clasificaciones de Chefs. -->
@@ -3021,7 +2990,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
               <div class="ae-picks-feed-heading">
                  <div class="ae-picks-heading-cta-row ae-chef-marble">
                    <span class="ae-picks-nudge">¿Eres Chef?</span>
-                   <button id="cpPublishCta" type="button" class="ae-participate-cta ae-picks-publish-cta ae-chef-marble-button" aria-label="Publicar Pick: inicia sesión o crea una cuenta para publicar tu pronóstico" aria-controls="cpComposePanel" aria-haspopup="dialog" aria-expanded="false">Publicar Pick</button>
+                   <button id="cpPublishCta" type="button" class="ae-participate-cta ae-picks-publish-cta ae-chef-marble-button" aria-label="Publicar Pick: elige un partido y firma tu pronóstico" aria-haspopup="dialog">Publicar Pick</button>
                  </div>
                </div>
 
@@ -4256,7 +4225,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
       </section>
       <section id="camFoot-uso" hidden>
         <h3>Participación</h3>
-        <p>Puedes votar Takes y elegir en las quinielas sin cuenta: se queda en tu teléfono. Para publicar, comentar o sumar puntos, crea tu cuenta. Tus intervenciones públicas se muestran con tu nombre de usuario.</p>
+        <p>Puedes votar Takes y Picks y elegir en las quinielas sin cuenta: se queda en tu teléfono. Para publicar, comentar o sumar puntos, crea tu cuenta. Tus intervenciones públicas se muestran con tu nombre de usuario.</p>
         <h3>Pronósticos y resultados</h3>
         <p>Envía tus pronósticos antes del cierre de cada partido. Cada modalidad tiene su propia clasificación. Puedes consultar «Cómo funcionan los puntos» en la sección correspondiente.</p>
         <p>Si tienes dudas sobre las condiciones de uso, escríbenos a <a href="mailto:camsports56@gmail.com?subject=Consulta%20sobre%20los%20t%C3%A9rminos%20de%20uso">camsports56@gmail.com</a>.</p>
@@ -4267,7 +4236,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
         <h3>Takes</h3>
         <p>Publica una predicción con tus palabras o vota si crees que se cumplirá la de otro aficionado.</p>
         <h3>Picks</h3>
-        <p>Comparte tu selección antes del partido. Cuando se resuelva, consulta el resultado en tu historial.</p>
+        <p>Elige un partido, di quién gana y por qué. El momio queda guardado y, al terminar, ves el resultado en tu historial. Si es una combinada u otra apuesta, sube la captura.</p>
         <button type="button" data-foot-page="preguntas">Preguntas frecuentes</button>
       </section>
       <section id="camFoot-preguntas" hidden>
@@ -5985,15 +5954,18 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261224-carga-2"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-escudos-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261223-publicar-pick-1"></script>
-<script src="assets/community-picks.js?v=20261224-ventanas-1"></script>
+<script src="assets/community-picks.js?v=20261226-sin-captura-1"></script>
 <script src="assets/username-auth.js?v=20261224-claves-1"></script>
-<script src="assets/cam-sin-cuenta.js?v=20261223-1"></script>
+<script src="assets/cam-sin-cuenta.js?v=20261226-picks-1"></script>
+<!-- Los partidos abiertos con su momio, para los Takes («¿Quién gana?») y los Picks (firmar sin captura). -->
+<script src="assets/cam-partidos.js?v=20261226-1"></script>
+<script src="assets/cam-pick-partido.js?v=20261226-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
 <script src="assets/free-takes.js?v=20261225-frase-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
 <script src="assets/cam-take-dictado.js?v=20261225-frase-1"></script>
-<script src="assets/cam-take-composer.js?v=20261225-frase-1"></script>
+<script src="assets/cam-take-composer.js?v=20261226-sin-captura-1"></script>
 <script src="assets/ae-take-rankings.js?v=20261218-sin-puntos-1"></script>
 <script src="assets/cam-image-compress.js?v=20261021-1"></script>
 <script src="assets/ae-editorial-weekly.js?v=20261112-pick-studio-1"></script>
@@ -6119,9 +6091,9 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 @media(max-width:480px){.cam-weekly-quick-result .cam-weekly-review-actions{display:flex}.cam-weekly-quick-result .cam-weekly-review-actions button{width:auto}}
 </style>
 <script src="assets/cam-weekly-results.js?v=20261025-admin-resolved-pick-1"></script>
-<script src="assets/cam-profile-overview.js?v=20261223-en-espera-1"></script>
+<script src="assets/cam-profile-overview.js?v=20261226-sin-captura-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261225-telefono-1"></script>
-<script src="assets/ae-profile.js?v=20261223-sin-cuenta-1"></script>
+<script src="assets/ae-profile.js?v=20261226-sin-captura-1"></script>
 <script src="assets/cam-rangos-perfil.js?v=20261225-telefono-1"></script>
 <script src="assets/cam-leagues.js?v=20261223-quiniela-guardado-1"></script>
 <style id="cam-nfl-quiniela-theme">
@@ -6920,7 +6892,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261226-telefono-3">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261226-sin-captura-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6933,14 +6905,14 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261223-sin-cuenta-1"></script>
 <script src="assets/cam-opinions-section-banners.js?v=20261104-actualidad-1"></script>
-<script src="assets/cam-community-proof.js?v=20261202-public-text-1"></script>
+<script src="assets/cam-community-proof.js?v=20261226-orden-1"></script>
 <script src="assets/ae-home-take-discoveries.js?v=20261223-sin-cuenta-1"></script>
 
 <script src="assets/ae-sport-top-takes.js?v=20261223-cuerda-1"></script>
 <script src="assets/ae-take-replies.js?v=20261225-telefono-1"></script>
 <!-- 18 dic 2026: sección Takes «El Oráculo», en el lugar de Actualidad (?s=takes). -->
 <script src="assets/cam-takes-vitrina.js?v=20261224-ventanas-1"></script>
-<script src="assets/cam-takes-oraculo.js?v=20261223-sin-cuenta-1"></script>
+<script src="assets/cam-takes-oraculo.js?v=20261226-orden-1"></script>
 <script src="assets/cam-take-resumen.js?v=20261223-resumen-2"></script>
 <script src="assets/cam-cuerda.js?v=20261223-sin-cuenta-1"></script>
 <script src="assets/ae-draft-guard.js?v=20261225-telefono-1"></script>
@@ -6959,10 +6931,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->
 <script src="assets/cam-section-swipe.js?v=20261222-hoy-1"></script>
 <!-- Guías opcionales de Inicio, NFL y Fútbol, y tarjeta de primera visita para Actualidad. -->
-<script src="assets/cam-bienvenida.js?v=20261223-burrada-2"></script>
+<script src="assets/cam-bienvenida.js?v=20261226-sin-captura-1"></script>
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
 <script src="assets/cam-take-boleto.js?v=20261224-inicio-calmado-1"></script>
-<script src="assets/cam-home-jornada.js?v=20261226-frase-1"></script>
+<script src="assets/cam-home-jornada.js?v=20261226-sin-captura-1"></script>
 <!-- El final de las noticias: la pregunta se contesta en la misma nota -->
 <script src="assets/cam-nota-cierre.js?v=20261223-cierre-todas-1"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->

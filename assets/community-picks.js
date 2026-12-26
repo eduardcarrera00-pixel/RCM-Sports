@@ -30,18 +30,27 @@ const resultLabel=p=>p.outcome==='won'?'Acertado · +'+Math.abs(Number(p.result_
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b;}
 function message(error){return error?.message||'No pudimos completar la operación. Inténtalo de nuevo.';}
-async function account(resumePublishing=false){
+async function member(){
  if(!db)throw Error('Sin conexión.');
  const r=await db.auth.getUser();
  if(r.error&&r.error.name!=='AuthSessionMissingError'&&r.error.code!=='session_not_found')throw r.error;
- if(!r.data?.user){
+ return r.data?.user||null;
+}
+async function account(resumePublishing=false){
+ const user=await member();
+ if(!user){
   closeDetail();closePickComposer(true);
   if(resumePublishing&&typeof aeRequestPublication==='function')await aeRequestPublication('pick',showPickComposer);
   else openUserAuthModal();
   return null;
  }
- return r.data.user;
+ return user;
 }
+// Votos que esperan en el teléfono de quien no tiene cuenta (cam-sin-cuenta.js).
+const withGuestVotes=rows=>window.camSinCuenta?.mergePicks?.(rows)??rows;
+// La oferta de guardar el voto con tu nombre, solo en el Pick que acabas de votar.
+let guestVoted=null;
+const guestOffer=p=>guestVoted===p.id&&window.camSinCuenta?.hasPick(p.id)?window.camSinCuenta.offer('voto'):null;
 function link(id){const u=new URL(location.href);u.searchParams.delete('article');u.searchParams.delete('comment');u.searchParams.set('pick',id);u.hash='';return u.href;}
 function open(id,options={}){history.pushState({},'',link(id));showDetail(id,options);}
 function requestPickReply(id,parentId=null,onAuthRequired=null,replyDraft=''){
@@ -245,6 +254,7 @@ function card(p,compact=false,detail=false,viewerId=currentViewerId,variant='fee
  }
  if(window.CamPickShare)controls.append(window.CamPickShare.button(p));
  if(!detail){const replies=button(String(Number(p.comments_count||0)),()=>requestPickReply(p.id));replies.classList.add('cp-replies-button');if(editorial){const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M5 4h14v11H10l-5 5V4Z');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.6');icon.append(path);replies.prepend(icon);}replies.setAttribute('aria-label','Abrir respuestas del Pick: '+p.title+' ('+Number(p.comments_count||0)+')');controls.append(replies);}
+ const offer=guestOffer(p);if(offer)controls.append(offer);
  n.append(controls);
  if(detail)formatChefRecipe(n,p);
  return n;
@@ -492,6 +502,7 @@ function streamCard(p,viewerId){
  toggle.setAttribute('aria-controls',panel.id);
  toggle.append(toggleLabel,chevronIcon());
  actions.append(toggle);
+ const offer=guestOffer(p);if(offer)actions.append(offer);
  n.append(actions);
  function setOpen(value){
    n.dataset.open=String(value);
@@ -569,8 +580,12 @@ async function castVote(p,value,user){
  else q=db.from('ae_pick_votes').insert({pick_id:p.id,value});
  const r=await q;if(r.error)throw r.error;
 }
-async function vote(p,value,b){if(!['pending','approved'].includes(p.moderation_status)||!isActive(p))return;b.disabled=true;try{const user=await account();if(!user)return;if(user.id===p.user_id)throw Error('No puedes votar tu propio Pick.');
- await castVote(p,value,user);await load();if($('cpDialog')?.open)await showDetail(p.id);
+async function vote(p,value,b){if(!['pending','approved'].includes(p.moderation_status)||!isActive(p))return;b.disabled=true;try{const user=await member();
+ // Sin cuenta el voto se queda en el teléfono (26 dic 2026), como en los Takes. Sin dónde guardarlo, se pide la cuenta.
+ if(!user){if(!window.camSinCuenta?.votePick(p,value)){await account();return;}guestVoted=p.id;}
+ else if(user.id===p.user_id)throw Error('No puedes votar tu propio Pick.');
+ else await castVote(p,value,user);
+ await load();if($('cpDialog')?.open)await showDetail(p.id);
  }catch(e){notifyCommunity(message(e),true);}finally{b.disabled=false;}}
 // Picks moderno (9 nov 2026): el feed ya no tiene ventana con scroll propio.
 // Se enseñan FEED_VISIBLE Picks en el flujo de la página y el resto vive en
@@ -718,7 +733,7 @@ async function load(){
    ]);
    if(seq!==request)return;if(feed.error)throw feed.error;
    currentViewerId=session.data?.user?.id||null;
-   latestPicks=feed.data||[];
+   latestPicks=withGuestVotes(feed.data||[]);
    paintLatestPicks();
    $('cpStatus').textContent=feed.data?.length?'':'Aún sin Picks activos.';
    $('cpFeed').dataset.camContentState=feed.data?.length?'ready':'empty';
@@ -1033,6 +1048,7 @@ async function loadChefLists(){
        .order('downvotes',{ascending:false}).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(15)
    ]);
    if(seq!==chefRequest)return;
+   for(const list of [best,worst])if(list.data)list.data=withGuestVotes(list.data);
    paintChefList('picksPopular',best,'best');
    paintChefList('picksQuestioned',worst,'worst');
  }catch(e){
@@ -1637,7 +1653,7 @@ async function loadArchive(){
  target.replaceChildren(el('p','Cargando historial…'));status.textContent='';
  const r=await db.from('ae_pick_feed').select('*').in('moderation_status',['pending','approved']).order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,archiveLimit-1);
  if(r.error){target.replaceChildren(el('p','No se pudo cargar el historial. '+message(r.error)));more.hidden=true;return;}
- const records=r.data||[];
+ const records=withGuestVotes(r.data||[]);
  target.replaceChildren(...records.map(p=>card(p,true)));
  status.textContent=records.length?'':'Todavía no hay Picks.';
  more.hidden=records.length<archiveLimit;
@@ -1691,6 +1707,7 @@ async function showDetail(id,options={}){
   if(!dialog.isConnected||new URL(location.href).searchParams.get('pick')!==id)return;
   if(pick.error||comments.error||votes.error)throw pick.error||comments.error||votes.error;
   dialog.replaceChildren(pickDetailClose());
+  if(pick.data)pick.data=withGuestVotes([pick.data])[0];
   if(!pick.data){
    dialog.append(el('p','Este Pick no está disponible.','ae-cp-detail-loading'));
    return;
@@ -1871,7 +1888,6 @@ window.aeOpenPickDetail=(id)=>{
 window.renderCommunityPicksVisibility=()=>{const root=$('communityPicks');if(!root)return;root.hidden=currentCategory!=='Picks';if(!root.hidden){if(!loaded)load();else requestAnimationFrame(()=>{sizeFeedWindow();sizePlateWindow($('picksPopular'));sizePlateWindow($('picksQuestioned'));});}};
 function syncPickComposer(){
  const open=Boolean($('cpComposePanel')?.open);
- $('cpPublishCta')?.setAttribute('aria-expanded',String(open));
  document.body.classList.toggle('ae-pick-composing',open);
  document.documentElement.classList.toggle('ae-pick-composing',open);
 }
@@ -1899,12 +1915,15 @@ async function showPickComposer(){
 function openPickComposer(){
  if(typeof aeRequestPublication==='function')return aeRequestPublication('pick',showPickComposer);
 }
-// Public entry point for "¿Eres Chef? Publicar Pick" from any section.
+// El Pick con captura: combinadas, goles, jugadores… Desde el 26 dic 2026, aeOpenPickComposer (la entrada
+// de toda la web) abre antes la elección de partido (cam-pick-partido.js), que ofrece también esta.
+window.aeOpenPickCapture=openPickComposer;
 window.aeOpenPickComposer=openPickComposer;
+document.addEventListener('cam:pick-publicado',()=>void load());
 document.addEventListener('DOMContentLoaded',()=>{
  bindPickOrder();
  buildComposer();
- $('cpPublishCta')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void openPickComposer();});
+ $('cpPublishCta')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();void window.aeOpenPickComposer();});
  $('cpComposeClose')?.addEventListener('click',()=>closePickComposer());
  $('cpComposePanel')?.addEventListener('close',syncPickComposer);
  $('cpComposePanel')?.addEventListener('cancel',e=>{if(posting)e.preventDefault();});

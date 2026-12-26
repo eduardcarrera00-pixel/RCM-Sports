@@ -1,0 +1,137 @@
+/* CAM SPORTS · Firmar un Pick sin captura (26 dic 2026, pedido de Eduard).
+   La ventana (#camPickPartido) y «Cocina tu Pick» con el partido de hoy (#camPickEntrada).
+   Las reglas de la casa: noche #061426 y día papel #f3ebdd, dos letras, colores planos, la banda azul con
+   filete dorado, el papel crema para lo que tocas y la línea de corte. Lógica: cam-pick-partido.js.
+   También el escudo que comparten esta ventana y el puente de los Takes (.cam-pt-crest, cam-partidos.js).
+   Va en cam-display-clarity, la primera capa: con !important es la que manda. */
+@layer cam-display-clarity {
+html body .cam-pt-crest.cam-pt-crest {
+  position: relative !important; display: grid !important; place-items: center !important; flex: none !important; width: 64px !important; height: 64px !important; margin: 0 !important; overflow: hidden !important;
+  border: 0 !important; border-radius: 50% !important; background: rgba(15, 53, 102, .12) !important; color: inherit !important; font: 700 16px/1 Inter, system-ui, sans-serif !important;
+}
+html body .cam-pt-crest.cam-pt-crest.is-loaded { overflow: visible !important; border-radius: 0 !important; background: none !important; color: transparent !important; }
+html body .cam-pt-crest.cam-pt-crest > img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; object-fit: contain !important; opacity: 0; }
+html body .cam-pt-crest.cam-pt-crest.is-loaded > img { opacity: 1; }
+
+html body #mainContent :is(#camTakesPage, #camPickEntrada) .cam-pt-crest.cam-pt-crest:not(.is-loaded) { border-radius: 50% !important; }
+
+/* ---------- Colores ---------- */
+html body :is(#camPickPartido, #camPickEntrada) {
+  --pp-page: #f3ebdd; --pp-ink: #021b43; --pp-muted: #465f73; --pp-action: #7a5229; --pp-line: #d9cbae;
+  --pp-body: #fffbf4; --pp-body-ink: #021b43; --pp-band: #0f3566; --pp-band-ink: #f3ebdd; --pp-gold: #fabc55; --pp-odds: #7a5229;
+  --pp-paper: #fffbf4; --pp-paper-ink: #021b43; --pp-paper-muted: #3e5068; --pp-paper-action: #7a5229; --pp-hole: #c4ad7c; --pp-field-line: #c4ad7c;
+  --pp-cta: #0f3566; --pp-cta-ink: #f3ebdd; --pp-no: #9e2a1c; --pp-chip-on: #0f3566;
+}
+html.dark body :is(#camPickPartido, #camPickEntrada) {
+  --pp-page: #061426; --pp-ink: #f3ebdd; --pp-muted: #b9c6d6; --pp-action: #fabc55; --pp-line: #1d3557;
+  --pp-body: #021b43; --pp-body-ink: #f3ebdd; --pp-odds: #fabc55; --pp-paper: #f3ebdd; --pp-hole: #061426; --pp-field-line: #f3ebdd;
+  --pp-cta: #fabc55; --pp-cta-ink: #021b43; --pp-no: #f2a48f;
+}
+html body :is(#camPickPartido, #camPickEntrada) :where(*) { box-sizing: border-box !important; border-radius: 0 !important; letter-spacing: normal !important; text-transform: none !important; }
+html body :is(#camPickPartido, #camPickEntrada) :is(h2, h3, p) { margin: 0 !important; padding: 0 !important; }
+html body :is(#camPickPartido, #camPickEntrada) button { margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-family: Inter, system-ui, sans-serif !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+html body :is(#camPickPartido, #camPickEntrada) button:focus-visible { outline: 3px solid var(--pp-action) !important; outline-offset: 2px !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-sr { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
+
+/* ---------- El boleto ---------- */
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-ticket { overflow: hidden !important; border-radius: 22px !important; background: var(--pp-body) !important; color: var(--pp-body-ink) !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-band { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; min-height: 46px !important; padding: 12px 18px !important; border-bottom: 2px solid var(--pp-gold) !important; background: var(--pp-band) !important; color: var(--pp-band-ink) !important; font: 600 14px/18px Inter, system-ui, sans-serif !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-band > span { color: inherit !important; font: inherit !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-ticket-body { padding: 18px !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-claim { display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 14px !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-claim > strong { min-width: 0 !important; color: var(--pp-body-ink) !important; font: 700 25px/31px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-wrap: balance !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-odds { flex: none !important; color: var(--pp-odds) !important; font: 700 28px/31px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-match { margin: 6px 0 0 !important; color: var(--pp-muted) !important; font: 400 15px/21px Inter, system-ui, sans-serif !important; }
+
+/* Los lados, con lo que paga cada uno: en papel, porque te toca a ti. */
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-options { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-options.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+html body :is(#camPickPartido, #camPickEntrada) button.cam-pp-option { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 2px !important; min-width: 0 !important; min-height: 58px !important; padding: 8px 6px !important; border-radius: 14px !important; background: var(--pp-band) !important; color: var(--pp-band-ink) !important; text-align: center !important; transition: background-color .15s ease !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-option-name { max-width: 100% !important; color: inherit !important; font: 700 14.5px/18px Inter, system-ui, sans-serif !important; overflow-wrap: break-word !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-options.is-3 button.cam-pp-option { padding-inline: 3px !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-options.is-3 .cam-pp-option-name { font-size: 14px !important; }
+html body :is(#camPickPartido, #camPickEntrada) .cam-pp-option-odds { color: var(--pp-gold) !important; font: 600 14px/18px Inter, system-ui, sans-serif !important; font-variant-numeric: tabular-nums !important; }
+html body :is(#camPickPartido, #camPickEntrada) button.cam-pp-option:active:enabled { background: #1b4a86 !important; }
+@media (hover: hover) { html body :is(#camPickPartido, #camPickEntrada) button.cam-pp-option:hover:enabled { background: #1b4a86 !important; } }
+html body :is(#camPickPartido, #camPickEntrada) button.cam-pp-option:disabled { opacity: .5 !important; cursor: default !important; }
+html body :is(#camPickPartido, #camPickEntrada) button.cam-pp-link { min-height: 44px !important; padding: 0 !important; color: var(--pp-action) !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; white-space: nowrap !important; }
+
+/* ---------- «Cocina tu Pick»: el partido de hoy ---------- */
+html body #mainContent #footballTakes #camPickEntrada[aria-busy="true"] { min-height: 318px !important; border-radius: 22px !important; background: var(--pp-body) !important; }
+html body #camPickEntrada .cam-pp-ticket { background: none !important; }
+html body #camPickEntrada .cam-pp-ticket-body { background: var(--pp-body) !important; }
+html body #camPickEntrada .cam-pp-sides { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; align-items: center !important; gap: 8px !important; }
+html body #camPickEntrada .cam-pp-side { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; text-align: center !important; }
+html body #camPickEntrada .cam-pt-crest.cam-pt-crest { width: 76px !important; height: 76px !important; }
+html.dark body #camPickEntrada .cam-pt-crest.cam-pt-crest:not(.is-loaded) { background: #0f3566 !important; }
+html body #camPickEntrada .cam-pp-side-name { max-width: 100% !important; color: var(--pp-body-ink) !important; font: 700 17px/21px Inter, system-ui, sans-serif !important; overflow-wrap: break-word !important; }
+html body #camPickEntrada .cam-pp-vs { color: var(--pp-action) !important; font: italic 700 22px/28px 'Playfair Display', Georgia, serif !important; }
+html body #camPickEntrada .cam-pp-stub {
+  position: relative !important; padding: 28px 18px 6px !important; background: var(--pp-paper) !important; color: var(--pp-paper-ink) !important;
+  -webkit-mask: radial-gradient(circle at 0 9px, transparent 9px, #000 9.5px) 0 0 / 50.5% 100% no-repeat, radial-gradient(circle at 100% 9px, transparent 9px, #000 9.5px) 100% 0 / 50.5% 100% no-repeat !important;
+  mask: radial-gradient(circle at 0 9px, transparent 9px, #000 9.5px) 0 0 / 50.5% 100% no-repeat, radial-gradient(circle at 100% 9px, transparent 9px, #000 9.5px) 100% 0 / 50.5% 100% no-repeat !important;
+}
+html body #camPickEntrada .cam-pp-stub::before { content: '' !important; position: absolute !important; inset: 6px 16px auto !important; height: 6px !important; background: radial-gradient(circle, var(--pp-hole) 1.5px, transparent 2px) center / 10px 6px !important; }
+html body #camPickEntrada .cam-pp-links { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 0 20px !important; min-height: 52px !important; }
+html body #camPickEntrada .cam-pp-ticket > .cam-pp-links { padding: 0 18px 8px !important; background: var(--pp-body) !important; }
+html body #camPickEntrada .cam-pp-stub button.cam-pp-link { color: var(--pp-paper-action) !important; }
+html body #camPickEntrada .cam-pp-stub button:focus-visible { outline-color: var(--pp-paper-action) !important; }
+
+/* ---------- La ventana: hoja en el teléfono, centrada en el ordenador ---------- */
+html body dialog#camPickPartido {
+  position: fixed !important; inset: auto 0 0 0 !important; width: 100% !important; max-width: 100% !important; height: auto !important; max-height: 92dvh !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+  border: 0 !important; border-top: 1px solid var(--pp-line) !important; border-radius: 22px 22px 0 0 !important; background: var(--pp-page) !important; color: var(--pp-ink) !important; box-shadow: none !important;
+}
+html body dialog#camPickPartido[open] { display: flex !important; flex-direction: column !important; animation: cam-pp-up .3s cubic-bezier(.2, .8, .2, 1) both; }
+html body dialog#camPickPartido::backdrop { background: rgba(28, 26, 22, .5) !important; -webkit-backdrop-filter: blur(4px) !important; backdrop-filter: blur(4px) !important; }
+html.dark body dialog#camPickPartido::backdrop { background: rgba(3, 11, 19, .74) !important; }
+html body #camPickPartido .cam-pp-grip { flex: none !important; width: 38px !important; height: 4px !important; margin: 10px auto 0 !important; border-radius: 2px !important; background: var(--pp-muted) !important; opacity: .45 !important; }
+html body #camPickPartido .cam-pp-head { flex: none !important; display: flex !important; align-items: center !important; gap: 4px !important; min-height: 56px !important; padding: 4px 10px 0 20px !important; }
+html body #camPickPartido .cam-pp-head > h2 { flex: 1 1 auto !important; min-width: 0 !important; color: var(--pp-ink) !important; font: 700 26px/32px 'Playfair Display', Georgia, serif !important; letter-spacing: -.4px !important; outline: 0 !important; }
+html body #camPickPartido button.cam-pp-icon { flex: none !important; display: grid !important; place-items: center !important; width: 44px !important; height: 44px !important; padding: 0 !important; border-radius: 22px !important; color: var(--pp-ink) !important; }
+html body #camPickPartido button.cam-pp-icon:not(.is-close) { margin: 0 0 0 -14px !important; }
+html body #camPickPartido button.cam-pp-icon.is-close { font: 300 30px/1 Inter, system-ui, sans-serif !important; }
+html body #camPickPartido button.cam-pp-icon svg { width: 24px !important; height: 24px !important; fill: none !important; stroke: currentColor !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html body #camPickPartido .cam-pp-scroll { flex: 1 1 auto !important; min-height: 0 !important; padding: 4px 20px calc(20px + env(safe-area-inset-bottom, 0px)) !important; overflow-y: auto !important; overscroll-behavior: contain !important; }
+html body #camPickPartido:not([data-paso="partidos"]) .cam-pp-scroll { padding-bottom: 12px !important; }
+html body #camPickPartido .cam-pp-sub { color: var(--pp-muted) !important; font: 400 15px/22px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido .cam-pp-chips { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; margin: 16px 0 0 !important; }
+html body #camPickPartido button.cam-pp-chip { height: 44px !important; padding: 0 !important; border: 2px solid var(--pp-body) !important; border-radius: 14px !important; background: var(--pp-body) !important; color: var(--pp-muted) !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido button.cam-pp-chip[aria-pressed="true"] { border-color: var(--pp-gold) !important; background: var(--pp-chip-on) !important; color: #f3ebdd !important; }
+html body #camPickPartido .cam-pp-day { margin: 24px 0 10px !important; color: var(--pp-ink) !important; font: 700 19px/24px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; }
+html body #camPickPartido .cam-pp-game { padding: 12px 12px 14px !important; border-radius: 18px !important; background: var(--pp-paper) !important; color: var(--pp-paper-ink) !important; }
+html body #camPickPartido .cam-pp-game + .cam-pp-game { margin: 10px 0 0 !important; }
+html body #camPickPartido .cam-pp-game-top { display: flex !important; justify-content: space-between !important; gap: 12px !important; padding: 0 4px 10px !important; }
+html body #camPickPartido .cam-pp-game-top > span { color: var(--pp-paper-muted) !important; font: 600 13.5px/18px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido .cam-pp-status { margin: 14px 0 0 !important; color: var(--pp-muted) !important; font: 400 15px/22px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido .cam-pp-scroll > button.cam-pp-link { display: block !important; margin: 10px auto 0 !important; }
+html body #camPickPartido .cam-pp-capture { margin: 16px 0 0 !important; padding: 12px 0 0 !important; border-top: 1px solid var(--pp-line) !important; color: var(--pp-muted) !important; font: 400 14px/20px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido .cam-pp-capture > span { color: inherit !important; font: inherit !important; }
+
+/* El boleto por firmar */
+html body #camPickPartido .cam-pp-worth { margin: 14px 0 0 !important; color: var(--pp-ink) !important; font: 600 15px/21px Inter, system-ui, sans-serif !important; font-variant-numeric: lining-nums tabular-nums !important; }
+html body #camPickPartido .cam-pp-field-name { display: block !important; margin: 20px 0 8px !important; color: var(--pp-ink) !important; font: 700 15px/20px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido .cam-pp-field-name > span { color: var(--pp-muted) !important; font: 400 15px/20px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido textarea.cam-pp-field { display: block !important; width: 100% !important; min-height: 92px !important; max-height: 34dvh !important; margin: 0 !important; padding: 13px 15px !important; border: 1.5px solid var(--pp-field-line) !important; border-radius: 14px !important; background: var(--pp-paper) !important; box-shadow: none !important; color: var(--pp-paper-ink) !important; font: 400 16px/24px Inter, system-ui, sans-serif !important; resize: none !important; field-sizing: content; }
+html body #camPickPartido textarea.cam-pp-field::placeholder { color: #5f6d79 !important; opacity: 1 !important; }
+html body #camPickPartido textarea.cam-pp-field:focus { outline: 3px solid var(--pp-action) !important; outline-offset: 0 !important; }
+html body #camPickPartido .cam-pp-foot { flex: none !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 10px !important; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)) !important; border-top: 1px solid var(--pp-line) !important; background: var(--pp-page) !important; }
+html body #camPickPartido .cam-pp-note { color: var(--pp-muted) !important; font: 400 14px/20px Inter, system-ui, sans-serif !important; text-align: center !important; }
+html body #camPickPartido .cam-pp-note.is-error { color: var(--pp-no) !important; font-weight: 600 !important; }
+html body #camPickPartido button.cam-pp-main { width: 100% !important; min-height: 54px !important; padding: 0 20px !important; border-radius: 14px !important; background: var(--pp-cta) !important; color: var(--pp-cta-ink) !important; font: 700 16px/20px Inter, system-ui, sans-serif !important; }
+html body #camPickPartido button.cam-pp-main:disabled { opacity: .6 !important; cursor: progress !important; }
+@keyframes cam-pp-up { from { transform: translateY(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (min-width: 700px) {
+  html body dialog#camPickPartido { inset: 0 !important; width: min(560px, calc(100vw - 48px)) !important; height: fit-content !important; max-height: min(86vh, 780px) !important; margin: auto !important; border: 1px solid var(--pp-line) !important; border-radius: 22px !important; }
+  html body #camPickPartido .cam-pp-grip { display: none !important; }
+  html body #camPickPartido .cam-pp-head { min-height: 72px !important; padding: 16px 16px 0 28px !important; }
+  html body #camPickPartido .cam-pp-scroll { padding-inline: 28px !important; }
+  html body #camPickPartido .cam-pp-foot { padding: 12px 28px 22px !important; }
+}
+@media (max-width: 359px) {
+  html body :is(#camPickPartido, #camPickEntrada) .cam-pp-options.is-3 .cam-pp-option-name { font-size: 12.5px !important; }
+  html body #camPickPartido .cam-pp-scroll { padding-inline: 14px !important; }
+}
+@media (prefers-reduced-motion: reduce) { html body dialog#camPickPartido[open] { animation: none; } }
+}

@@ -29,7 +29,7 @@ await fixture('combined.png',['BETSLIP','NBA','Multi 2 Legs 4.29','Los Angeles L
 await receipt.setViewportSize({width:1200,height:1500});
 await fixture('boost.png',['My Bets','<span>5 leg Same Game Parlay+ </span><s style="color:#999">+737</s> <span style="background:#ffe032;color:#111">+1104</span>','PROFIT BOOST 50%','Includes: 1 Same Game Parlay + 1 selection','Same Game Parlay +504','Galatasaray v Barcelona '+dateToday,'Barcelona','MONEYLINE (3-WAY)','Lamine Yamal','ANYTIME GOALSCORER','Over 5.5 Goals','OVER/UNDER 5.5 GOALS','Lamine Yamal','ANYTIME ASSIST','Harry Kane -205','ANYTIME GOALSCORER','Viking v Bayern Munich '+dateToday,'TOTAL WAGER','TOTAL PAYOUT']);
 await receipt.close();
-await page.goto('http://127.0.0.1:8767/',{waitUntil:'domcontentloaded'});await page.evaluate(()=>{filterByCategory('Picks');window.aeOpenPickComposer();});await page.locator('#cpComposePanel').waitFor({state:'visible'});
+await page.goto('http://127.0.0.1:8767/',{waitUntil:'domcontentloaded'});await page.evaluate(()=>{filterByCategory('Picks');window.aeOpenPickCapture();});await page.locator('#cpComposePanel').waitFor({state:'visible'});
 assert.equal(requests.some(r=>r.url.includes('/vendor/ocr/')),false,'Heavy OCR must not load before choosing a file');
 assert.equal(await page.locator('#cpForm button[type=submit]').isDisabled(),true);
 assert.equal(await page.locator('.cp-capture').isVisible(),true);
@@ -50,7 +50,7 @@ await page.locator('#camPickPointsRules summary').click();
 assert.equal(await page.locator('.cam-pick-rules__list').isVisible(),true);
 assert.doesNotMatch(await page.locator('.cp-capture').innerText(),/máx\. 8 MB/);
 assert.equal(await page.locator('#camPickBrowseLatest').count(),0);
-await page.locator('#cpComposeClose').click();await page.evaluate(()=>window.aeOpenPickComposer());await page.locator('#cpComposePanel').waitFor({state:'visible'});
+await page.locator('#cpComposeClose').click();await page.evaluate(()=>window.aeOpenPickCapture());await page.locator('#cpComposePanel').waitFor({state:'visible'});
 assert.equal(await page.locator('#cpComposeIntro').isVisible(),true,'The explanation is always shown before the picker');
 assert.equal(await page.locator('#cpCaptureMore details[open]').count(),0);
 assert.equal(await page.locator('#cpCaptureChoice').innerText(),'Tú decides si publicas tu Pick.');
@@ -93,10 +93,10 @@ assert.equal(await page.locator('#cpComposePanel').evaluate(el=>el.open),true,'A
 failPublish=false;await page.locator('#cpForm button[type=submit]').click();await page.waitForFunction(()=>!document.getElementById('cpComposePanel').open);assert.equal(payloads.length,1);assert.equal(payloads[0].capture_check.readings[0].odds,150);assert.equal(payloads[0].explanation,'Pronóstico de prueba sin guardar la imagen.');assert.equal(JSON.stringify(payloads).includes('data:image'),false);assert.equal(JSON.stringify(payloads).includes('Balance'),false);
 assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('ae-pick-composing')),false,'Successful publication closes the composer and releases page scrolling');
 assert.match(await page.locator('#cpFeed').innerText(),/Momio cotejado con captura/);
-await page.evaluate(()=>window.aeOpenPickComposer());await page.locator('#cpComposePanel').waitFor({state:'visible'});await page.evaluate(()=>{window.testOcrReadings=[];const create=window.Tesseract.createWorker;window.Tesseract.createWorker=async(...args)=>{const worker=await create(...args),recognize=worker.recognize;worker.recognize=async(...parameters)=>{const value=await recognize(...parameters);window.testOcrReadings.push(value.data);return value;};return worker;};});
+await page.evaluate(()=>window.aeOpenPickCapture());await page.locator('#cpComposePanel').waitFor({state:'visible'});await page.evaluate(()=>{window.testOcrReadings=[];const create=window.Tesseract.createWorker;window.Tesseract.createWorker=async(...args)=>{const worker=await create(...args),recognize=worker.recognize;worker.recognize=async(...parameters)=>{const value=await recognize(...parameters);window.testOcrReadings.push(value.data);return value;};return worker;};});
 
 await scan('combined.png');assert.match(await page.locator('[name=selection_0]').inputValue(),/Lakers/);assert.match(await page.locator('[name=selection_1]').inputValue(),/Pistons/);assert.equal(await page.locator('[name=event_date]').inputValue(),dateToday,'Screenshot must determine the event date');assert.equal(await page.locator('[name=event_date]').isEditable(),false,'Date must be locked');assert.match(await page.locator('.cp-compose-summary').innerText(),/329/);await page.locator('#cpForm button[type=submit]').click();await page.waitForFunction(()=>!document.getElementById('cpComposePanel').open);assert.equal(payloads.length,2);assert.equal(payloads[1].capture_check.total.american,329);
-await page.evaluate(()=>window.aeOpenPickComposer());await page.locator('#cpCaptureFile').setInputFiles(fixtures+'/boost.png');
+await page.evaluate(()=>window.aeOpenPickCapture());await page.locator('#cpCaptureFile').setInputFiles(fixtures+'/boost.png');
 await page.waitForFunction(()=>['matched','error'].includes(document.querySelector('.cp-capture')?.dataset.state),null,{timeout:90000});
 // Small struck type can remain unreadable. Both outcomes must be safe: read
 // the original correctly, or abstain; never accept the highlighted boost.
@@ -109,7 +109,7 @@ if(await page.locator('.cp-capture').getAttribute('data-state')==='matched'){
 }
 await page.locator('#cpComposeClose').click();
 if(process.env.AE_CAPTURE_USER_FIXTURES){
- await page.evaluate(()=>window.aeOpenPickComposer());
+ await page.evaluate(()=>window.aeOpenPickCapture());
  await page.locator('#cpCaptureFile').setInputFiles(process.env.AE_CAPTURE_USER_FIXTURES+'/boost.jpg');
  await page.waitForFunction(()=>['matched','error'].includes(document.querySelector('.cp-capture')?.dataset.state),null,{timeout:90000});
  console.log('User boost:',await page.locator('#cpCaptureStatus').innerText());
@@ -122,7 +122,7 @@ if(process.env.AE_CAPTURE_USER_FIXTURES){
  assert.equal(await page.locator('[name=event_date]').inputValue(),dateToday,'Screenshot must determine the event date');assert.equal(await page.locator('[name=event_date]').isEditable(),false,'Date must be locked');
  await page.locator('#cpForm button[type=submit]').click();await page.waitForFunction(()=>!document.getElementById('cpComposePanel').open);
  assert.equal(payloads.at(-1).legs[0].odds,737);assert.equal(payloads.at(-1).legs.length,1,'One whole ticket, not separate player bets');
- await page.evaluate(()=>window.aeOpenPickComposer());await page.locator('#cpCaptureFile').setInputFiles(process.env.AE_CAPTURE_USER_FIXTURES+'/cropped.jpg');
+ await page.evaluate(()=>window.aeOpenPickCapture());await page.locator('#cpCaptureFile').setInputFiles(process.env.AE_CAPTURE_USER_FIXTURES+'/cropped.jpg');
  await page.waitForFunction(()=>document.querySelector('.cp-capture')?.dataset.state==='error',null,{timeout:90000});
  assert.match(await page.locator('.cp-capture-readings').innerText(),/6 selecciones recuperadas/);
  for(const text of ['Isaiah Likely','Terry McLaurin','Christian Watson','Rome Odunze','Matthew Golden','Chase Brown','Cincinnati Bengals'])assert.ok((await page.locator('.cp-capture-readings').innerText()).includes(text),text);

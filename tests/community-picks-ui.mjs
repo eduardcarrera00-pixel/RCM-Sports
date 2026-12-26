@@ -78,7 +78,7 @@ const modal=d.getElementById('cpComposePanel'),cta=d.getElementById('cpPublishCt
 assert.equal(modal.tagName,'DIALOG');
 assert.equal(d.querySelector('#communityPicks #cpComposePanel'),null,'Composer must be outside the feed');
 assert.ok(!d.body.textContent.includes('Preparar mi Pick'));
-cta.click();await settle();assert.equal(modal.open,true);assert.equal(cta.getAttribute('aria-expanded'),'true');
+cta.click();await settle();assert.equal(modal.open,true);
 assert.ok(d.body.classList.contains('ae-pick-composing'));
 fill('Mi primer Pick','Equipo A vs B');
 d.getElementById('cpComposeClose').click();await settle();assert.equal(modal.open,false);

@@ -22,7 +22,7 @@ window.aeRequestPublication=(kind,fn)=>fn();
 
 for dark in (False, True):
     with fp.full_page(fake_js=FAKE, dark=dark) as page:
-        page.evaluate('window.aeOpenPickComposer()'); page.wait_for_timeout(800)
+        page.evaluate('window.aeOpenPickCapture()'); page.wait_for_timeout(800)
         page.set_input_files('#cpCaptureFile', files=[{'name': 'sencillos.png', 'mimeType': 'image/png', 'buffer': PNG}])
         page.wait_for_selector('.cp-single', timeout=20000); page.wait_for_timeout(2500)
         submit = page.locator('#cpForm button[type=submit]')

@@ -293,12 +293,14 @@
     box.replaceChildren();
     if (!bet) return;
     box.append(el('span', null, 'Esto suena a apuesta. Las apuestas van en Picks; un Take es tu opinión, algo que alguien pueda discutir.'));
-    if (typeof window.aeOpenPickComposer === 'function') {
+    // «Más de 2.5 goles» no está en la quiniela: va directo a la captura (26 dic 2026).
+    const openPick = window.aeOpenPickCapture || window.aeOpenPickComposer;
+    if (typeof openPick === 'function') {
       const go = el('button', 'cam-tc-pickhint-btn', 'Subirlo como Pick');
       go.type = 'button';
       go.addEventListener('click', () => {
         try { dialog?.close(); } catch {}
-        window.aeOpenPickComposer();
+        openPick();
       });
       box.append(go);
     }

@@ -1,5 +1,26 @@
 # AE SPORTS · Guía visual v1
 
+### Takes y Picks: que se fluya de uno a otro · 26 dic 2026
+
+Los cuatro cambios del análisis de flujo, pedidos por Eduard. No hay colores nuevos ni piezas nuevas: son el boleto, el papel y los
+botones de siempre.
+
+- **El mazo de Takes, por orden de interés** (`rankDeck` en `cam-takes-oraculo.js`): lo que una persona acaba de publicar (3 días); lo
+  que se decide en 60 días y habla de alguien conocido; lo demás que se decide pronto; lo conocido de esta temporada; lo conocido a
+  largo plazo; y el resto. No más de dos seguidas del mismo deporte. El orden se calcula al cargar, no al votar.
+- **Lo de la temporada no caduca.** `horizon()` estima cuándo se decide un Take sin día exacto («esta temporada», «la Champions
+  2026/27», «el MVP») y el Take se queda en el mazo hasta entonces, con «Se decide en febrero». Sin ninguna pista, 14 días como antes.
+- **Del Take al partido:** cada cinco votos la ficha de arriba es «¿Quién gana?», con un partido abierto de la quiniela. Al terminar el
+  mazo es lo primero que se ofrece. Apartarla sin elegir dobla la espera. Los partidos los trae `cam-partidos.js`.
+- **Votar un Pick sin cuenta** se queda en el teléfono, como en los Takes, con la misma oferta debajo de los votos (`votePick` y
+  `mergePicks` en `cam-sin-cuenta.js`).
+- **Pick sin captura** (`cam-pick-partido.js/.css`): «Cocina tu Pick» es el partido de hoy con su momio. Tocar un lado abre el boleto;
+  se firma con una razón opcional y la cuenta se pide al publicar. `aeOpenPickComposer` abre esto desde toda la web;
+  `aeOpenPickCapture`, el formulario con captura, para lo que no está en la quiniela. La base pone el partido y el momio
+  (`cam_publish_game_pick`): cualquier momio, uno por partido y cinco al día.
+
+Pruebas: `tests/takes-puente.py` y `tests/pick-partido.py`.
+
 ### La calma de Inicio, en toda la web · 26 dic 2026
 
 Pedido de Eduard («Hazlo», tras el audit de diseño del 25 dic): los cuatro primeros arreglos. Es «Inicio más calmado» llevado
@@ -109,8 +130,8 @@ pestaña con los del teléfono. En `free-takes.js` y `cam-sport-news-community.j
 Pedido de Eduard («Aplica el 1», del diagnóstico de participación): el primer toque de quien llega no puede ser un formulario.
 
 - **Sin cuenta se vota y se elige:** Takes (Inicio, Hoy, el mazo, la cuerda, el carrusel, un Take abierto y perfiles) y quinielas NFL
-  y Fútbol. Se queda en el teléfono (`localStorage`); no se manda nada y no suma para los demás. Publicar, comentar, los Picks y los
-  grupos siguen pidiendo cuenta.
+  y Fútbol. Se queda en el teléfono (`localStorage`); no se manda nada y no suma para los demás. Desde el 26 dic, también
+  los votos de los Picks. Publicar, comentar y los grupos siguen pidiendo cuenta.
 - **Primero el resultado, luego la oferta:** «Lo firmaste. Contigo, 5 de 7 lo firman.» y, debajo, una línea: «Tu voto está solo en
   este teléfono. **Guárdalo con tu nombre ›**». En un partido: «✓ Guardado en este teléfono» y «Para sumar puntos, **crea tu cuenta
   antes ›**». Siempre dentro de lo que se acaba de tocar (`.cam-sc`): ni ventanas ni barras que tapen.

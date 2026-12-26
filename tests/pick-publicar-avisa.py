@@ -40,7 +40,7 @@ def read(page, lines):
 
 for dark in (True, False):
     with fp.full_page(fake_js=FAKE, dark=dark) as page:
-        page.evaluate('window.aeOpenPickComposer()'); page.wait_for_timeout(700)
+        page.evaluate('window.aeOpenPickCapture()'); page.wait_for_timeout(700)
         submit, hint, day = page.locator('#cpForm button[type=submit]'), page.locator('#cpPublishHint'), page.locator('#cpForm [name=event_date]')
         read(page, ticket(es(SOON), 'Barcelona 1.32'))
         assert submit.is_disabled() and '+100 o más' in hint.inner_text() and '-312' in hint.inner_text(), hint.inner_text()

@@ -4,7 +4,8 @@
   const ids = new Set();
   const $ = id => document.getElementById(id);
   const client = () => typeof db !== 'undefined' ? db : window.db;
-  let loaded = false;
+  let loaded = false, finish;
+  const done = new Promise(resolve => { finish = resolve; });   // también si falla: nadie se queda esperando
   document.addEventListener('click', event => {
     const arrow = event.target.closest('[data-cam-take-scroll]');
     if (!arrow) return;
@@ -23,9 +24,9 @@
       loaded = true;
     } catch (err) {
       console.warn('Clasificación interna de perfiles no disponible', err);
-    }
+    } finally { finish(); }
   }
-  window.camDemoProfiles = Object.freeze({isDemo: id => loaded && ids.has(String(id)), ready: () => loaded});
+  window.camDemoProfiles = Object.freeze({isDemo: id => loaded && ids.has(String(id)), ready: () => loaded, done});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load, {once:true});
   else void load();
 })();

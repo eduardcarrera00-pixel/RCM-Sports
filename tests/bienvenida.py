@@ -203,7 +203,7 @@ def first_visit(dark):
         st = state(page)
         assert st['step'] == 2 and st['kicker'] == 'Por dónde empiezas' and st['title'] == 'Elige cómo empezar', st
         assert [c['title'] for c in st['choices']] == ['Publica tu primer Take', 'Juega la quiniela', 'Prepara tu primer Pick'], st['choices']
-        assert [c['text'] for c in st['choices']] == ['Opina y la comunidad vota', 'Elige quién gana cada partido', 'Sube tu apuesta antes del partido'], st['choices']
+        assert [c['text'] for c in st['choices']] == ['Opina y la comunidad vota', 'Elige quién gana cada partido', 'Di quién gana antes del partido'], st['choices']
         assert [c['featured'] for c in st['choices']] == [True, False, False], 'solo el Take va destacado'
         assert st['choices'][0]['border'] != st['choices'][1]['border'], f'el Take con borde dorado {st["choices"]}'
         assert all(c['h'] >= 44 for c in st['choices']), f'cuadros fáciles de tocar {st["choices"]}'

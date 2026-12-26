@@ -22,6 +22,9 @@ html body #mainContent #camLaCuerda .cam-cu-keep { margin: 12px 0 0 !important; 
 html body #mainContent #camLaCuerda .cam-cu-keep[hidden] { display: none !important; }
 html body #aeTakeDiscussion .cam-sc.cam-sc { margin-top: 12px !important; }
 html body #mainContent #freeTakesFeed > article.cam-tk > .cam-sc.cam-sc { margin-top: 10px !important; }
+/* En un Pick (26 dic 2026): debajo de los votos, a todo el ancho del papel. */
+html body #mainContent #footballTakes #communityPicks .cp-card .cp-actions:has(> .cam-sc), html body #cpDialog .cp-actions:has(> .cam-sc), html body #cpArchiveDialog .cp-actions:has(> .cam-sc) { flex-wrap: wrap !important; row-gap: 0 !important; }
+html body #mainContent #footballTakes .cp-card .cp-actions > .cam-sc.cam-sc, html body #cpDialog .cp-actions > .cam-sc.cam-sc, html body #cpArchiveDialog .cp-actions > .cam-sc.cam-sc { order: 9 !important; flex: 1 0 100% !important; margin-top: 4px !important; }
 /* Bajo un partido todo va centrado, como «Guardado». */
 html body #mainContent :is(.cam-templo, .cam-dl, #camNflGames, #camFootballGames) .cam-sc.cam-sc { justify-content: center !important; text-align: center !important; }
 html body #mainContent .cam-templo .cam-sc.cam-sc { margin-top: 4px !important; color: var(--tp-ink) !important; }

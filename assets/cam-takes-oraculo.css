@@ -165,6 +165,25 @@ html body #mainContent #camTakesPage .cam-tk-end-text { color: var(--ag-paper-mu
 html body #mainContent #camTakesPage .cam-tk-card.is-end .cam-tk-card-body { align-items: center !important; padding: 14px 18px 18px !important; }
 html body #mainContent #camTakesPage .cam-tk-card.is-end .cam-tk-link { margin: 4px 0 -10px !important; }
 
+/* Del Take al partido de hoy (26 dic 2026): «¿Quién gana?» con la misma ficha y los botones del voto. */
+html body #mainContent #camTakesPage .cam-tk-card.is-match .cam-tk-card-words { justify-content: flex-start !important; gap: 12px !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-match .cam-tk-when { text-align: center !important; }
+html body #mainContent #camTakesPage .cam-tk-match { flex: 1 1 auto !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; align-items: center !important; gap: 8px !important; }
+html body #mainContent #camTakesPage .cam-tk-match-side { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; text-align: center !important; }
+html body #mainContent #camTakesPage .cam-tk-match-name { max-width: 100% !important; color: var(--ag-paper-ink) !important; font: 700 16px/20px Inter, system-ui, sans-serif !important; overflow-wrap: break-word !important; }
+html body #mainContent #camTakesPage .cam-tk-match-vs { color: var(--tk-paper-action) !important; font: italic 700 20px/28px 'Playfair Display', Georgia, serif !important; }
+html body #mainContent #camTakesPage .cam-tk-choices.is-teams { padding: 8px 0 0 !important; }
+html body #mainContent #camTakesPage .cam-tk-choices.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+html body #mainContent #camTakesPage .cam-tk-choices.is-3 .cam-tk-choice { padding-inline: 2px !important; font-size: 14px !important; }
+html body #mainContent #camTakesPage .cam-tk-match-ok { padding: 10px 0 12px !important; color: var(--ag-paper-ink) !important; font: 700 16px/22px Inter, system-ui, sans-serif !important; text-align: center !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-match .cam-sc { justify-content: center !important; margin: -8px 0 0 !important; text-align: center !important; }
+html body #mainContent #camTakesPage .cam-tk-match-links { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: center !important; gap: 0 26px !important; min-height: 52px !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-end .cam-tk-match-links { margin: 0 0 -12px !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-end .cam-tk-match-links .cam-tk-link { margin: 0 !important; }
+html body #mainContent #camTakesPage .cam-tk-card.is-match .cam-tk-skip { flex: none !important; white-space: nowrap !important; }
+@media (max-width: 359px) { html body #mainContent #camTakesPage .cam-tk-card.is-match .cam-tk-swipe-tip:not(.is-error) { display: none !important; } }
+html body #mainContent #camTakesPage .cam-tk-swipe-tip.is-error { color: var(--ag-no) !important; }
+
 /* La barra de sí / no y el recibo «Dijiste…» */
 html body #mainContent #camTakesPage .cam-tk-bar { display: block !important; height: 6px !important; border-radius: 3px !important; overflow: hidden !important; background: #c8604f !important; }
 html body #mainContent #camTakesPage .cam-tk-bar.is-empty { background: var(--tk-pip) !important; }

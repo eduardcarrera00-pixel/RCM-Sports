@@ -7,7 +7,8 @@
        empezaron no se guardan: el servidor tampoco los acepta.
    Los Takes no necesitan nada más en cada pantalla: aquí se envuelve db.rpc, así que votar
    (ae_vote_free_take) y leer (FEEDS) dan lo mismo con cuenta que sin ella. Las quinielas leen y
-   guardan con picks() y pick(). Publicar, comentar, los Picks y los grupos siguen pidiendo cuenta. */
+   guardan con picks() y pick(). Los votos de los Picks (26 dic 2026), con votePick(), que guarda, y
+   mergePicks(), que los suma a lo que se acaba de leer. Publicar, comentar y los grupos piden cuenta. */
 (() => {
   'use strict';
   if (window.camSinCuenta) return;
@@ -18,20 +19,21 @@
   const viewer = () => { try { return typeof currentUser !== 'undefined' ? currentUser : null; } catch { return null; } };
   const here = window.matchMedia?.('(pointer: coarse)').matches ? 'este teléfono' : 'este navegador';
 
-  /* ---------- Lo guardado: {takes:{id:{v,at}}, nfl:{partido:{v,k,at}}, football:{…}} ---------- */
+  /* ---------- Lo guardado: {takes:{id:{v,at}}, nfl:{partido:{v,k,at}}, football:{…}, votos:{pick:{v,d,at}}} ---------- */
+  const GROUPS = ['takes', 'nfl', 'football', 'votos'];
   const group = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   function read() {
     let all = null;
     try { all = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
-    return { takes: group(all?.takes), nfl: group(all?.nfl), football: group(all?.football) };
+    return Object.fromEntries(GROUPS.map(name => [name, group(all?.[name])]));
   }
   function write(all) {
     try {
-      for (const name of ['takes', 'nfl', 'football']) {
+      for (const name of GROUPS) {
         const rows = Object.entries(all[name]);
         if (rows.length > LIMIT) all[name] = Object.fromEntries(rows.sort((a, b) => b[1].at - a[1].at).slice(0, LIMIT));
       }
-      if (['takes', 'nfl', 'football'].some(name => Object.keys(all[name]).length)) localStorage.setItem(KEY, JSON.stringify(all));
+      if (GROUPS.some(name => Object.keys(all[name]).length)) localStorage.setItem(KEY, JSON.stringify(all));
       else localStorage.removeItem(KEY);
       return true;
     } catch { return false; }
@@ -77,6 +79,27 @@
     return 'Contigo, ' + side + ' de ' + total + (yes ? ' lo firman.' : ' lo ven burrada.');
   }
 
+  /* ---------- Votos de los Picks ---------- */
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
+  // Tocar otra vez lo mismo lo quita, igual que con cuenta. false si no hay dónde guardarlo.
+  function votePick(p, value) {
+    const id = String(p?.id || ''), all = read();
+    if (!on || !id || ![1, -1].includes(value)) return false;
+    if (all.votos[id]?.v === value) delete all.votos[id]; else all.votos[id] = { v: value, d: p.event_date || '', at: Date.now() };
+    return write(all);
+  }
+  function mergePicks(rows) {
+    if (!on || !Array.isArray(rows)) return rows;
+    const { votos } = read(), me = viewer()?.id;
+    return rows.map(p => {
+      const mine = votos[String(p?.id)]?.v;
+      if (!mine || Number(p.my_vote) || (me && String(p.user_id) === String(me))) return p;
+      const key = mine === 1 ? 'upvotes' : 'downvotes';
+      return { ...p, my_vote: mine, [key]: (Number(p[key]) || 0) + 1, score: (Number(p.score) || 0) + mine };
+    });
+  }
+  const hasPick = id => on && !viewer() && Boolean(read().votos[String(id)]);
+
   /* ---------- Quinielas ---------- */
   const picks = kind => on ? new Map(Object.entries(read()[kind]).map(([id, row]) => [id, row.v])) : new Map();
   function pick(kind, game, value) {
@@ -94,7 +117,8 @@
   // Los partidos que ya empezaron no se prometen.
   function pending() {
     const all = read(), open = [...Object.values(all.nfl), ...Object.values(all.football)].filter(row => row.k > Date.now()).length;
-    return { votes: Object.keys(all.takes).length, games: open };
+    const votos = Object.values(all.votos).filter(row => !row.d || row.d >= today()).length;
+    return { votes: Object.keys(all.takes).length + votos, games: open };
   }
   function hint() {
     if (!on) return '';
@@ -142,6 +166,21 @@
       if (!r?.error) games++; else if (refused(r.error)) late++;
       if (!r?.error || refused(r.error)) drop(kind, id);
     });
+    const votos = Object.entries(all.votos);
+    if (votos.length) {
+      const feed = await c.from('ae_pick_feed').select('id,user_id,my_vote,event_date,outcome').in('id', votos.map(([id]) => id).slice(0, 100));
+      const rows = new Map((feed?.data || []).map(p => [String(p.id), p]));
+      if (!feed?.error) await inGroups(votos, async ([id, { v }]) => {
+        const p = rows.get(id);
+        // Ya resuelto, tuyo o votado igual con la cuenta: no hay nada que guardar.
+        if (!p || String(p.user_id) === String(user.id) || Number(p.my_vote) === v || p.outcome !== 'pending' || !(p.event_date >= today())) { drop('votos', id); return; }
+        const table = c.from('ae_pick_votes');
+        const r = Number(p.my_vote) ? await table.update({ value: v }).eq('pick_id', id).eq('user_id', user.id) : await table.insert({ pick_id: id, value: v });
+        if (!r?.error) votes++;
+        if (!r?.error || refused(r.error)) drop('votos', id);
+      });
+      document.dispatchEvent(new CustomEvent('cam:pick-publicado'));
+    }
     // También si la cuenta ya lo había votado: el número que se veía contaba los dos.
     if (takes.length) document.dispatchEvent(new Event('ae:takes-updated'));
     const saved = summary(votes, games);
@@ -168,5 +207,5 @@
 
   // Quien nunca ha entrado en este teléfono ve «Crear cuenta»; los demás, «Iniciar sesión».
   const known = () => { try { return localStorage.getItem(KNOWN) === '1'; } catch { return true; } };
-  window.camSinCuenta = Object.freeze({ on, here, has, tally, picks, pick, hint, offer, enter, synced, known });
+  window.camSinCuenta = Object.freeze({ on, here, has, tally, votePick, mergePicks, hasPick, picks, pick, hint, offer, enter, synced, known });
 })();

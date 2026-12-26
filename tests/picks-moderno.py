@@ -105,7 +105,7 @@ STATE = """() => {
         && chef.bottom <= rect('#cpFeedHeading').top;
     })(),
     tabs: [...document.querySelectorAll('#camSectionTabs .cam-section-tab, #camSectionTabs button')].map(b => b.dataset.tab).filter((t, i, a) => t && a.indexOf(t) === i),
-    order: ['.cam-pick-sample', '#aePicksTopPair', '#communityPicks > .ae-picks-rail', '.ae-picks-heading-cta-row', '#cpFeedHeading', '#cpFeed', '#cpViewAll']
+    order: ['#camPickEntrada', '#aePicksTopPair', '#communityPicks > .ae-picks-rail', '.ae-picks-heading-cta-row', '#cpFeedHeading', '#cpFeed', '#cpViewAll']
       .map(s => document.querySelector(s)).filter(vis).map(e => Math.round(e.getBoundingClientRect().top + scrollY)),
     sideBySide: (() => { const a = document.querySelector('.ae-chef-best').getBoundingClientRect(), b = document.querySelector('.ae-chef-worst').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right - 1; })(),
     chefsRight: (() => { const c = document.querySelector('#communityPicks > .ae-chefs-dual-standings'), f = document.getElementById('cpFeed'); return !!c && vis(c) && c.getBoundingClientRect().left >= f.getBoundingClientRect().right - 1; })(),

@@ -77,9 +77,12 @@
   const LEAGUES = new Map([['nfl', 'NFL'], ['premier', 'Premier'], ['premier league', 'Premier'], ['ligamx', 'Liga MX'], ['liga mx', 'Liga MX'],
     ['champions', 'Champions'], ['champions league', 'Champions'], ['laliga', 'LaLiga'], ['futbol', 'Fútbol'], ['fútbol', 'Fútbol']]);
   const NO_DATE_DAYS = 14;
+  const SOON_DAYS = 60, SEASON_DAYS = 200;   // «pronto» y «esta temporada», para el orden del mazo
+  const BRIDGE_EVERY = 5;                    // cada cuántos votos aparece «¿Quién gana?»
 
   const state = { sport: 'todo', takes: [], verdicts: new Map(), me: null, index: 0, answered: null, loaded: false, loading: false, error: false, last: 0,
     replies: new Map(), drafts: new Map(), compose: null, focusAfter: null, sealOpen: null, view: 'takes',
+    rank: new Map(), games: null, bridge: null, sinceBridge: 0, bridgeGap: BRIDGE_EVERY, bridged: new Set(),
     opinion: null, lastVote: null, receiptNew: false, review: false, busy: false, dragging: false, flew: false, pendingRender: false };
 
   const sportOf = t => t.sport === 'nfl' ? 'nfl' : t.sport === 'football' ? 'futbol' : 'otros';
@@ -106,6 +109,61 @@
     t._decides = when;
     return when;
   }
+  /* Lo que se decide en la temporada (26 dic 2026, pedido de Eduard). «Los Chiefs ganarán el Super Bowl
+     esta temporada» no trae día, pero se sabe cuándo se decide. Antes salía del mazo a los 14 días;
+     ahora se queda hasta que llega su momento. Aquí se calcula ese día, más o menos:
+       NFL: la temporada regular acaba cinco semanas antes del Super Bowl (segundo domingo de febrero);
+       las finales de conferencia, dos. Fútbol: ligas, fin de mayo; Champions, primeros de junio, y su
+       fase liga, fin de enero. Sin una pista clara no se adivina (null) y siguen los 14 días. */
+  const MONTH = '(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)';
+  const LONG = new RegExp('(?:antes|despu[eé]s) (?:de|del)[^.;]*?(20\\d{2})', 'i');
+  const SPAN = /\b(?:20)?(\d{2})\/(?:20)?(\d{2})\b/, YEAR = /\b(20\d{2})\b/;
+  const MONTH_YEAR = new RegExp('\\b' + MONTH + ' de (20\\d{2})', 'i'), IN_MONTH = new RegExp('\\b(en|antes de|hasta|a) ' + MONTH + '\\b', 'i');
+  const NOW = /\best[ea] (temporada|campaña|año|liga|premier|champions|copa|super bowl)\b|\bestos playoffs\b|\b(la|esta) primavera\b|\ben primavera\b/i;
+  const superBowl = season => { const d = new Date(season + 1, 1, 1); d.setDate(8 + (7 - d.getDay()) % 7); return d; };
+  const before = (d, days) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - days);
+  function nflEnd(season, text) {
+    const last = superBowl(season);
+    if (/\bmvp\b/i.test(text)) return before(last, 3);
+    if (/super ?bowl|campe[oó]n|playoffs|postemporada/i.test(text)) return last;
+    if (/\b(afc|nfc)\b/i.test(text)) return before(last, 14);
+    return before(last, 35);
+  }
+  function footballEnd(season, text) {
+    if (/fase (de )?liga/i.test(text)) return new Date(season + 1, 0, 31);
+    if (/champions/i.test(text)) return /semifinal/i.test(text) ? new Date(season + 1, 3, 20) : new Date(season + 1, 5, 7);
+    return new Date(season + 1, 4, 31);
+  }
+  function seasonEnd(t, created, text) {
+    const nfl = t.sport === 'nfl', now = created.getFullYear();
+    const over = nfl ? superBowl(now - 1) : new Date(now, 5, 8);
+    const current = created > over ? now : now - 1;
+    const end = season => nfl ? nflEnd(season, text) : footballEnd(season, text);
+    let m;
+    if ((m = /bal[oó]n de oro (?:masculino |femenino )?(20\d{2})/i.exec(text))) return new Date(Number(m[1]), 10, 1);
+    if ((m = LONG.exec(text))) return /temporada|campaña/i.test(m[0]) ? end(Number(m[1])) : new Date(Number(m[1]), 0, 1);
+    if ((m = SPAN.exec(text)) && (Number(m[1]) + 1) % 100 === Number(m[2])) return end(2000 + Number(m[1]));
+    if ((m = MONTH_YEAR.exec(text))) return new Date(Number(m[2]), MONTHS[m[1].toLowerCase()] + 1, 0);
+    if ((m = YEAR.exec(text))) return nfl ? end(Number(m[1])) : new Date(Number(m[1]), 11, 31);
+    if ((m = IN_MONTH.exec(text))) {
+      const month = MONTHS[m[2].toLowerCase()];
+      return new Date(now + (month < created.getMonth() ? 1 : 0), month + (/antes/i.test(m[1]) ? 0 : 1), 0);
+    }
+    return NOW.test(text) ? end(current) : null;
+  }
+  function horizon(t) {
+    if (t._horizon !== undefined) return t._horizon;
+    let when = decides(t);
+    const created = new Date(t.created_at);
+    if (!when && (t.sport === 'nfl' || t.sport === 'football') && Number.isFinite(created.getTime())) {
+      const title = String(t.title || ''), start = String(t.body || '').slice(0, 400);
+      when = seasonEnd(t, created, title) || (FUTURE.test(title) && (SPAN.test(start) || NOW.test(start)) ? seasonEnd(t, created, title + '. ' + (SPAN.exec(start)?.[0] || NOW.exec(start)[0])) : null);
+      if (when && !(when > created)) when = null;
+    }
+    t._horizon = when;
+    return when;
+  }
+  const daysTo = when => (when.getTime() - startOfToday().getTime()) / 864e5;
   // «¿Va a pasar?» solo se pregunta de lo que aún puede pasar (22 dic 2026). Los textos firmados
   // «Editorial CAM SPORTS» que no hablan en futuro («ganará», «va a ganar») recuerdan algo que ya
   // se vio: salen de la votación y quedan para leer y comentar. Los Takes de la gente no se tocan.
@@ -117,10 +175,19 @@
     if (isMemory(t)) return 'memory';
     const when = decides(t);
     if (when) return when >= startOfToday() ? 'open' : 'waiting';
+    const soon = horizon(t);
+    if (soon && daysTo(soon) < 0) return 'old';
+    if (soon && daysTo(soon) <= SEASON_DAYS) return 'open';
     const age = (Date.now() - new Date(t.created_at).getTime()) / 864e5;
     return age <= NO_DATE_DAYS ? 'open' : 'old';
   }
   const whenLabel = t => { const d = decides(t); return d ? DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()] : ''; };
+  // Lo que se decide pronto sin día exacto dice el mes: «Se decide en febrero».
+  function whenLine(t) {
+    if (decides(t)) return 'Se decide el ' + whenLabel(t);
+    const when = horizon(t), left = when ? daysTo(when) : Infinity;
+    return left >= 0 && left <= SOON_DAYS ? 'Se decide en ' + Object.keys(MONTHS).find(name => MONTHS[name] === when.getMonth()) : '';
+  }
   const inSport = t => state.sport === 'todo' || sportOf(t) === state.sport;
   const verdictOf = t => state.verdicts.get(String(t.id)) || null;
 
@@ -137,13 +204,16 @@
       const [feed, verdicts, auth] = await Promise.all([
         c.rpc('ae_public_take_feed', { p_sport: 'all' }),
         c.rpc('ae_public_take_verdicts'),
-        c.auth?.getUser ? c.auth.getUser().catch(() => null) : null
+        c.auth?.getUser ? c.auth.getUser().catch(() => null) : null,
+        Promise.race([window.camDemoProfiles?.done, new Promise(done => setTimeout(done, 1500))])   // para el orden (tier)
       ]);
       if (feed.error) throw feed.error;
       state.takes = (feed.data || []).map(t => ({ ...t }));
       state.verdicts = new Map((verdicts && !verdicts.error ? verdicts.data || [] : []).map(v => [String(v.take_id), v]));
       state.me = auth?.data?.user?.id || null;
       state.loaded = true; state.error = false; state.last = Date.now();
+      state.rank = rankDeck(state.takes);
+      state.games = null;
     } catch {
       state.error = !state.loaded;
     } finally {
@@ -260,7 +330,7 @@
     state.flew = true;
     if (state.pendingRender) { state.pendingRender = false; render(); } else renderDeck();
     state.flew = false;
-    if (keyboard) root.querySelector('.cam-tk-card.is-top .cam-tk-card-title')?.focus({ preventScroll: true });
+    if (keyboard) root.querySelector('.cam-tk-card.is-top :is(.cam-tk-card-title, .cam-tk-choice, .cam-tk-main)')?.focus({ preventScroll: true });
     // Que «Tu voto» quede a la vista (no bajo la barra de abajo) la primera vez que aparece.
     const r = root.querySelector('.cam-tk-receipt.is-new');
     if (r) {
@@ -292,6 +362,7 @@
     if (stamp) { stamp.style.opacity = '1'; stamp.classList.add('is-past'); }
     const flying = throwCard(card, value, o);
     saveVote(lv);
+    raiseBridge();
     await flying;
     afterThrow(o.keyboard);
     return true;
@@ -317,7 +388,7 @@
       lv.voteState = 'error';
       if (lv.comment) { state.drafts.set(id, lv.comment); lv.commentState = null; }
       // El Take vuelve arriba del mazo para intentarlo otra vez.
-      state.review = false;
+      state.review = false; state.bridge = null;
       const at = computeDeck().filter(x => !votedTake(x)).findIndex(x => String(x.id) === id);
       if (at >= 0) state.index = at;
       if (!state.busy) renderDeck();
@@ -346,6 +417,109 @@
     state.compose = null; state.sealOpen = null;
     afterThrow(keyboard);
     return true;
+  }
+
+  /* ---------- Del Take al partido de hoy (26 dic 2026, pedido de Eduard) ----------
+     Cada pocos votos, y al terminar el mazo, la ficha de arriba es «¿Quién gana?»: un partido abierto
+     de la quiniela que aún no elegiste. Se elige ahí mismo y cuenta igual que en su sección; «Seguir
+     con los Takes» (o deslizarla) la aparta. Quien la aparta sin elegir tarda el doble en ver otra. */
+  const partidos = () => window.camPartidos || null;
+  function loadGames() {
+    if (state.games || !partidos()) return;
+    state.games = [];
+    partidos().load().then(list => {
+      state.games = list;
+      if (list.length && !state.busy && !state.dragging && root.querySelector('.cam-tk-card.is-end')) renderDeck();
+    }).catch(() => {});
+  }
+  function nextGame() {
+    if (!state.games?.length) return null;
+    const kind = { nfl: 'nfl', futbol: 'football' }[state.sport];
+    return partidos().best(state.games.filter(g => (!kind || g.kind === kind) && !state.bridged.has(g.key) && !partidos().chosen(g)));
+  }
+  function raiseBridge() {
+    loadGames();
+    if (state.review || ++state.sinceBridge < state.bridgeGap || !cycleLength(computeDeck())) return;
+    const g = nextGame();
+    if (g) openBridge(g);
+  }
+  function openBridge(g) {
+    state.bridge = { g, pick: null, saving: false, error: '' };
+    state.bridged.add(g.key);
+    state.sinceBridge = 0;
+  }
+  async function leaveBridge(keyboard, dir = 0, o = {}) {
+    if (state.busy || !state.bridge) return false;
+    state.bridgeGap = state.bridge.pick ? BRIDGE_EVERY : BRIDGE_EVERY * 2;
+    await throwCard(root.querySelector('.cam-tk-stack > .cam-tk-card.is-top'), dir, o);
+    state.bridge = null;
+    afterThrow(keyboard);
+    return true;
+  }
+  async function pickGame(pick, keyboard) {
+    const b = state.bridge;
+    if (!b || b.saving || b.pick) return;
+    b.saving = true; b.error = '';
+    root.querySelectorAll('.cam-tk-card.is-match .cam-tk-choice').forEach(x => { x.disabled = true; });
+    try { if (await partidos().save(b.g, pick)) b.pick = pick; }
+    catch (e) { b.error = e?.message || 'No se pudo guardar. Inténtalo de nuevo.'; }
+    b.saving = false;
+    if (state.bridge !== b || state.busy || state.dragging) return;
+    renderDeck();
+    if (keyboard) root.querySelector('.cam-tk-card.is-match :is(.cam-tk-main, .cam-tk-choice)')?.focus({ preventScroll: true });
+  }
+  function linkButton(text, onClick) {
+    const b = make('button', 'cam-tk-link is-paper', text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function bridgeCard() {
+    const { g, pick, error } = state.bridge, P = partidos(), chosen = g.options.find(x => x.pick === pick);
+    const card = make('article', 'cam-tk-card is-top is-ticket is-match');
+    card.dataset.sport = g.kind === 'nfl' ? 'nfl' : 'futbol';
+    card.setAttribute('aria-label', '¿Quién gana? ' + g.sides[0].name + ' o ' + g.sides[1].name + ', ' + P.moment(g));
+    const sides = make('div', 'cam-tk-match');
+    g.sides.forEach((team, i) => {
+      const side = make('div', 'cam-tk-match-side');
+      side.append(P.crest(team), make('span', 'cam-tk-match-name', team.short));
+      if (i) sides.append(make('span', 'cam-tk-match-vs', 'vs'));
+      sides.append(side);
+    });
+    const words = make('div', 'cam-tk-card-words');
+    words.append(make('p', 'cam-tk-when', g.league), sides);
+    const body = make('div', 'cam-tk-card-body');
+    if (chosen) {
+      const ok = make('p', 'cam-tk-match-ok', chosen.pick === 'draw' ? 'Elegiste el empate.' : 'Elegiste a ' + chosen.label + '.');
+      ok.setAttribute('role', 'status');
+      body.append(ok);
+      if (window.camSinCuenta?.picks(g.kind).has(g.id)) body.append(window.camSinCuenta.offer('partido'));
+      const row = make('div', 'cam-tk-match-links');
+      row.append(linkButton('Ver la quiniela ›', () => P.open(g)));
+      body.append(mainButton(cycleLength(computeDeck()) ? 'Seguir con los Takes' : 'Listo', e => leaveBridge(e.detail === 0)), row);
+    } else {
+      const choices = make('div', 'cam-tk-choices is-teams is-' + g.options.length);
+      choices.setAttribute('role', 'group');
+      choices.setAttribute('aria-label', '¿Quién gana?');
+      for (const x of g.options) {
+        const b = make('button', 'cam-tk-choice is-yes', x.label);
+        b.type = 'button';
+        b.setAttribute('aria-label', x.pick === 'draw' ? 'Elegir empate' : 'Elegir a ' + x.name);
+        b.addEventListener('click', e => pickGame(x.pick, e.detail === 0));
+        choices.append(b);
+      }
+      const foot = make('div', 'cam-tk-card-foot');
+      const tip = make('p', 'cam-tk-swipe-tip' + (error ? ' is-error' : ''), error || 'Cuenta para la quiniela');
+      if (error) tip.setAttribute('role', 'alert');
+      const skip = make('button', 'cam-tk-skip', cycleLength(computeDeck()) ? 'Seguir con los Takes ›' : 'Ahora no ›');
+      skip.type = 'button';
+      skip.addEventListener('click', e => leaveBridge(e.detail === 0));
+      foot.append(tip, skip);
+      body.append(choices, foot);
+    }
+    card.append(band('¿Quién gana?', P.moment(g)), words, cutLine(), body);
+    swipeable(card, (dir, o) => leaveBridge(false, dir, o), false);
+    return card;
   }
 
   // Arrastrar la ficha. Solo gestos claramente de lado: si el dedo va más hacia abajo,
@@ -551,7 +725,7 @@
       inSport, status, verdictOf, votes, decides, league, openTake,
       seal: (t, outcome, input, button) => seal(t, outcome, input, button),
       reload: () => load(true), rerender: () => render(), publish,
-      setSport: key => { state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null; render(); },
+      setSport: key => { state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null; state.bridge = null; render(); },
       openHemeroteca, closeHemeroteca, heading, band, mainButton
     };
   }
@@ -788,8 +962,8 @@
     card.classList.add('is-ticket');
     card.dataset.sport = sportOf(t);
     const words = make('div', 'cam-tk-card-words');
-    const when = whenLabel(t);
-    if (when) words.append(make('p', 'cam-tk-when', 'Se decide el ' + when));
+    const when = whenLine(t);
+    if (when) words.append(make('p', 'cam-tk-when', when));
     words.append(titleButton(t, 'cam-tk-card-title', shortTitleOf(t)));
     card.append(band('@' + (t.author || 'aficionado'), league(t)), words, cutLine());
     const body = make('div', 'cam-tk-card-body');
@@ -843,22 +1017,27 @@
   }
 
   // Un aviso con forma de boleto: ya no queda nada por decidir, o aún nadie ha dicho nada.
-  function noticeCard(title, text, extra) {
+  function noticeCard(title, text, extra, main) {
     const card = make('article', 'cam-tk-card is-top is-end' + (state.flew ? ' is-arriving' : ''));
     const words = make('div', 'cam-tk-card-words');
     words.append(make('p', 'cam-tk-end-title', title), make('p', 'cam-tk-end-text', text));
     const body = make('div', 'cam-tk-card-body');
-    body.append(mainButton('Publicar mi Take', publish));
+    body.append(main || mainButton('Publicar mi Take', publish));
     if (extra) body.append(extra);
     card.append(words, cutLine(), body);
     return card;
   }
   function endCard(total) {
-    const again = make('button', 'cam-tk-link is-paper', 'Ver mis votos');
-    again.type = 'button';
-    again.addEventListener('click', () => { state.review = true; state.index = 0; renderDeck(); root.querySelector('.cam-tk-card.is-top .cam-tk-card-title')?.focus({ preventScroll: true }); });
-    return noticeCard(total === 1 ? 'Ya dijiste lo tuyo.' : 'Ya dijiste lo tuyo en los ' + total + '.',
-      'Cuando alguien publique un Take nuevo, aparecerá aquí. ¿Ves venir algo que nadie dice?', again);
+    const again = linkButton('Ver mis votos', () => { state.review = true; state.index = 0; renderDeck(); root.querySelector('.cam-tk-card.is-top .cam-tk-card-title')?.focus({ preventScroll: true }); });
+    const title = total === 1 ? 'Ya dijiste lo tuyo.' : 'Ya dijiste lo tuyo en los ' + total + '.';
+    loadGames();
+    const g = nextGame();
+    if (!g) return noticeCard(title, 'Cuando alguien publique un Take nuevo, aparecerá aquí. ¿Ves venir algo que nadie dice?', again);
+    // Queda un partido por elegir: es lo siguiente. Publicar y repasar siguen debajo.
+    const row = make('div', 'cam-tk-match-links');
+    row.append(linkButton('Publicar mi Take', publish), again);
+    return noticeCard(title, 'Ahora, el partido: ' + g.sides[0].short + ' o ' + g.sides[1].short + ', ' + partidos().moment(g).replace(/\.?$/, '.'), row,
+      mainButton('¿Quién gana?', e => { openBridge(g); renderDeck(); if (e.detail === 0) root.querySelector('.cam-tk-card.is-match .cam-tk-choice')?.focus({ preventScroll: true }); }));
   }
 
   // «Tu voto»: debajo del mazo, con el resultado y «Comentar» (abre la conversación).
@@ -918,11 +1097,43 @@
     if (old && fresh) old.replaceWith(fresh);
   }
 
+  /* El orden del mazo (26 dic 2026, pedido de Eduard: «primero lo conocido y lo que se decide pronto»).
+     Quien llega entiende las primeras fichas sin haber visto el partido: lo que alguien acaba de
+     publicar, lo que se decide pronto y habla de un equipo o jugador que todos conocen, lo demás que
+     se decide pronto, lo conocido de esta temporada, lo conocido a largo plazo y, al final, el resto.
+     No más de dos seguidas del mismo deporte. Se calcula al cargar, no al votar: así la ficha que
+     asoma detrás es siempre la siguiente. */
+  const subject = t => String(t.title || '').split(FUTURE)[0];
+  const famous = t => Boolean(window.camPartidos?.known(subject(t)));
+  function tier(t) {
+    const when = horizon(t), known = famous(t), days = when ? daysTo(when) : Infinity, left = days < 0 ? Infinity : days;
+    const fresh = (Date.now() - new Date(t.created_at).getTime()) / 864e5 <= 3;
+    const person = window.camDemoProfiles?.ready?.() && t.author_id && !window.camDemoProfiles.isDemo(t.author_id);
+    if (fresh && person) return 0;
+    if (left <= SOON_DAYS) return known ? 1 : 2;
+    if (left <= SEASON_DAYS) return known ? 3 : 5;
+    return known ? 4 : 6;
+  }
+  function rankDeck(takes) {
+    const rows = takes.map(t => ({ t, tier: tier(t), when: horizon(t)?.getTime() ?? Infinity, at: new Date(t.created_at).getTime() || 0 }))
+      .sort((a, b) => a.tier - b.tier || (a.when === b.when ? 0 : a.when - b.when) || b.at - a.at || String(a.t.id).localeCompare(String(b.t.id)));
+    const rank = new Map();
+    let last = '', run = 0;
+    while (rows.length) {
+      let i = 0;
+      // Dos iguales seguidas: pasa delante la primera de otro deporte, si no es mucho menos conocida.
+      if (run >= 2) { const other = rows.findIndex(r => sportOf(r.t) !== last && r.tier <= rows[0].tier + 2); if (other > 0) i = other; }
+      const [next] = rows.splice(i, 1), sport = sportOf(next.t);
+      run = sport === last ? run + 1 : 1; last = sport;
+      rank.set(String(next.t.id), rank.size);
+    }
+    return rank;
+  }
   // El mazo: los Takes por decidir (no los propios), primero los que aún no votaste.
   function computeDeck() {
-    const time = t => decides(t)?.getTime() ?? Infinity;
+    const place = t => state.rank.get(String(t.id)) ?? 1e6;
     return state.takes.filter(t => inSport(t) && status(t) === 'open' && !(state.me && t.author_id === state.me))
-      .sort((a, b) => (votedTake(a) - votedTake(b)) || (time(a) - time(b)) || (new Date(b.created_at) - new Date(a.created_at)));
+      .sort((a, b) => (votedTake(a) - votedTake(b)) || (place(a) - place(b)));
   }
   // Cuántas fichas dan la vuelta: las que faltan por votar (o todas al repasar).
   const cycleLength = deck => state.review ? deck.length : deck.filter(t => !votedTake(t)).length;
@@ -955,7 +1166,10 @@
     deck.slice(0, 14).forEach(t => dots.append(make('span', 'cam-tk-dot' + (order[0] === t ? ' is-now' : votedTake(t) ? ' is-done' : ''))));
     head.append(dots);
     const stack = make('div', 'cam-tk-stack');
-    if (!n) stack.append(endCard(deck.length));
+    if (state.bridge) {
+      for (let k = Math.min(2, order.length); k >= 1; k--) stack.append(face(order[k - 1], n, k));
+      stack.append(bridgeCard());
+    } else if (!n) stack.append(endCard(deck.length));
     else {
       for (let k = order.length - 1; k >= 1; k--) {
         const under = face(order[k], n, k);
@@ -1034,7 +1248,7 @@
       c.setAttribute('aria-pressed', String(key === state.sport));
       c.addEventListener('click', () => {
         if (state.sport === key) return;
-        state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null;
+        state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null; state.bridge = null;
         render();
       });
       chips.append(c);

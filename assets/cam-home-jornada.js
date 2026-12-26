@@ -525,5 +525,5 @@
   window.addEventListener('pageshow', sync);
   sync();
 
-  window.camHomeJornada = Object.freeze({ refresh: () => load(true), repaint, playQuiniela, nextQuiniela, _state: () => state });
+  window.camHomeJornada = Object.freeze({ refresh: () => load(true), repaint, playQuiniela, nextQuiniela, openGame: (g, sport) => goGame(g, sport, true), _state: () => state });
 })();

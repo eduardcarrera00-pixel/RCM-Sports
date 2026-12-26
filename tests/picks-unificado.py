@@ -30,9 +30,9 @@ LOOK = """() => {
   const behind = n => { for (; n; n = n.parentElement) { const c = rgb(css(n, 'backgroundColor')); if (c.length < 4 || c[3] > .5) return css(n, 'backgroundColor'); } return 'rgb(255, 255, 255)'; };
   const ratio = n => { const a = lum(css(n, 'color')), b = lum(behind(n)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
   const texts = all('*').filter(n => !(n instanceof SVGElement) && [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && parseFloat(css(n, 'fontSize')) > 0 && !n.closest('[aria-hidden="true"]:not(.cam-cl-row > *)') && !n.closest('[inert]') && css(n, 'clip') === 'auto');
-  const bands = all('.cam-pick-sample-head, .ae-picks-rail-heading, .cam-pk-head, .cam-cl-band, .cam-hist-day[data-open] > .cam-hist-day-head, .cam-historic-byline, .ae-picks-feature-label');
-  const tickets = all('.cam-pick-sample, .ae-chef-board, .cp-card.cam-pk, .cam-cl-ticket, .cam-hist-day, .cam-historic-record, #picksFeatured');
-  const papers = all('.cam-pick-sample-cta, .cam-pk-actions, .cam-cl-me, .ae-picks-heading-cta-row');
+  const bands = all('.cam-pp-band, .ae-picks-rail-heading, .cam-pk-head, .cam-cl-band, .cam-hist-day[data-open] > .cam-hist-day-head, .cam-historic-byline, .ae-picks-feature-label');
+  const tickets = all('.cam-pp-ticket, .ae-chef-board, .cp-card.cam-pk, .cam-cl-ticket, .cam-hist-day, .cam-historic-record, #picksFeatured');
+  const papers = all('.cam-pp-stub, .cam-pk-actions, .cam-cl-me, .ae-picks-heading-cta-row');
   return {
     page: css(document.body, 'backgroundColor') + css(document.body, 'backgroundImage') + css(document.body, 'display', '::before'),
     heads: all('.cam-bt-head h3, #cpFeedHeading h3, .cam-cl-head h3, .cam-ol-title h3, #cpSettleHistoryTitle, #aeHomePickHistoricTitle').map(n => n.textContent + '|' + [css(n, 'fontFamily').split(',')[0].replace(/["']/g, ''), css(n, 'fontSize'), css(n, 'fontWeight'), css(n, 'color')].join()),
@@ -44,7 +44,7 @@ LOOK = """() => {
     low: texts.filter(n => ratio(n) < 4.5).map(n => n.textContent.trim().slice(0, 28) + ' ' + ratio(n).toFixed(1) + ' .' + n.className),
     grad: all('*').filter(n => /gradient/.test(css(n, 'backgroundImage')) && !n.matches('.cam-ol-column, .cam-ol-capital, .cam-ol-base')).map(n => n.className || n.id),
     small: all('button, a, summary').filter(n => { const r = n.getBoundingClientRect(); return r.height < 43.5 && !n.closest('[inert]') && !n.matches('.cam-historic-open'); }).map(n => (n.textContent.trim() || n.className).slice(0, 30)),
-    parts: Object.entries({cocina: '.cam-pick-sample', editor: '#picksFeatured', platos: '.ae-picks-rail', chef: '#cpPublishCta', feed: '#cpFeed', tabla: '#camChefsLiga', grupos: '#camPartyEntryPicks', dias: '#cpSettleHistory', historico: '#aeHomePickHistoric'}).filter(([, s]) => all(s).length).map(([k]) => k),
+    parts: Object.entries({cocina: '#camPickEntrada', editor: '#picksFeatured', platos: '.ae-picks-rail', chef: '#cpPublishCta', feed: '#cpFeed', tabla: '#camChefsLiga', grupos: '#camPartyEntryPicks', dias: '#cpSettleHistory', historico: '#aeHomePickHistoric'}).filter(([, s]) => all(s).length).map(([k]) => k),
     dock: (n => n && [css(n, 'backgroundColor'), css(document.querySelector('#camSectionTabs [aria-current="true"]'), 'color')].join())(document.querySelector('body > nav.cam-mobile-bottom-nav')),
     over: document.documentElement.scrollWidth - innerWidth,
   };
