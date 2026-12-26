@@ -114,8 +114,8 @@ html body #mainContent .cam-dl.is-wait .cam-dl-side::before { content: none !imp
 html body #mainContent .cam-dl button.cam-dl-pick.is-other { background: #e2d7c2 !important; color: var(--ag-navy) !important; }
 html body #mainContent .cam-dl button.cam-dl-pick.is-selected { background: var(--ag-gold) !important; color: var(--ag-navy) !important; }
 html body #mainContent .cam-dl button.cam-dl-pick:disabled { cursor: progress !important; }
-html body #mainContent .cam-dl button:focus-visible { outline: 3px solid var(--ag-action) !important; outline-offset: 2px !important; }
-html body #mainContent .cam-dl .cam-dl-stub button:focus-visible { outline-color: var(--ag-navy) !important; }
+html body #mainContent .cam-dl :is(button, summary):focus-visible { outline: 3px solid var(--ag-action) !important; outline-offset: 2px !important; }
+html body #mainContent .cam-dl .cam-dl-stub :is(button, summary):focus-visible { outline-color: var(--ag-navy) !important; }
 /* Lo que va debajo: la línea de estado, la comunidad y Tu jornada (NFL) */
 html body #mainContent .cam-dl :is(.cam-ns-hint, .cam-ns-note) { display: block !important; margin: 0 !important; color: var(--ag-muted) !important; font: 500 13.5px/18px Inter, system-ui, sans-serif !important; text-align: center !important; text-wrap: balance; }
 html body #mainContent .cam-dl .cam-dl-stub :is(.cam-ns-hint, .cam-ns-note) { margin: 12px 0 0 !important; color: var(--ag-paper-muted) !important; }
@@ -124,8 +124,17 @@ html body #mainContent .cam-dl .cam-dl-foot .cam-ns-hint.is-saved { color: var(-
 html body #mainContent .cam-dl .cam-ns-hint .cam-ns-ico { width: 15px !important; height: 15px !important; margin: 0 5px 0 0 !important; vertical-align: -2px !important; color: inherit !important; }
 html body #mainContent .cam-dl .cam-ns-hint.is-error { color: var(--ag-no) !important; font-weight: 600 !important; }
 html body #mainContent .cam-dl .cam-ns-note + .cam-ns-note, html body #mainContent .cam-dl .cam-ns-hint + .cam-ns-note { margin-top: 6px !important; }
-html body #mainContent .cam-dl .cam-ns-next { margin: 14px 0 0 !important; padding: 12px 0 0 !important; border: 0 !important; border-top: 1px solid #d9cbae !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; animation: none !important; }
-html body #mainContent .cam-dl .cam-ns-next-title { margin: 0 !important; color: inherit !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; text-align: left !important; }
+/* Tu jornada, plegada: una barra con lo que falta; el dorado es lo que ya llevas. Al abrirla, los días. */
+html body #mainContent .cam-dl .cam-ns-next { display: block !important; margin: 14px 0 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; animation: none !important; }
+html body #mainContent .cam-dl .cam-ns-next-bar {
+  position: relative !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; min-height: 48px !important; margin: 0 !important; padding: 0 18px 0 16px !important;
+  border: 0 !important; border-radius: 14px !important; background: #e2d7c2 linear-gradient(90deg, var(--ag-gold) var(--done, 0%), transparent 0) !important; color: var(--ag-navy) !important; list-style: none !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+html body #mainContent .cam-dl .cam-ns-next-bar::-webkit-details-marker { display: none !important; }
+html body #mainContent .cam-dl .cam-ns-next-bar::after { content: '' !important; flex: 0 0 auto !important; width: 9px !important; height: 9px !important; margin-top: -5px !important; border: solid currentColor !important; border-width: 0 2px 2px 0 !important; transform: rotate(45deg) !important; }
+html body #mainContent .cam-dl .cam-ns-next[open] > .cam-ns-next-bar::after { margin-top: 5px !important; transform: rotate(225deg) !important; }
+html body #mainContent .cam-dl .cam-ns-next-left { color: inherit !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; }
+html body #mainContent .cam-dl .cam-ns-next:not([open]) > .cam-ns-days { display: none !important; }
 html body #mainContent .cam-dl .cam-ns-days { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)) !important; gap: 8px !important; margin: 8px 0 0 !important; }
 html body #mainContent .cam-dl .cam-ns-day {
   display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 1px !important; min-width: 0 !important; min-height: 48px !important; margin: 0 !important; padding: 5px 4px !important;
@@ -134,8 +143,8 @@ html body #mainContent .cam-dl .cam-ns-day {
 html body #mainContent .cam-dl .cam-ns-day strong { color: inherit !important; font: 700 14px/18px Inter, system-ui, sans-serif !important; }
 html body #mainContent .cam-dl .cam-ns-day .cam-ns-day-status { color: var(--ag-paper-muted) !important; font: 500 13px/17px Inter, system-ui, sans-serif !important; }
 html body #mainContent .cam-dl .cam-ns-day.is-done { border-color: transparent !important; background: #e2d7c2 !important; }
-html body #mainContent .cam-dl .cam-dl-foot .cam-ns-next { border-top: 0 !important; margin-top: 4px !important; }
-html body #mainContent .cam-dl .cam-dl-foot :is(.cam-ns-next-title, .cam-ns-day) { color: var(--ag-body-ink) !important; }
+html body #mainContent .cam-dl .cam-dl-foot .cam-ns-next { margin: 12px 0 4px !important; }
+html body #mainContent .cam-dl .cam-dl-foot .cam-ns-day { color: var(--ag-body-ink) !important; }
 html body #mainContent .cam-dl .cam-dl-foot .cam-ns-day { border-color: var(--ag-muted) !important; }
 html body #mainContent .cam-dl .cam-dl-foot .cam-ns-day .cam-ns-day-status { color: var(--ag-muted) !important; }
 html body #mainContent .cam-dl .cam-dl-foot .cam-ns-day.is-done { border-color: transparent !important; background: var(--ag-stair) !important; }

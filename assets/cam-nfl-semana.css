@@ -309,11 +309,6 @@
       border:1px solid var(--ns-line)!important; border-radius:16px!important; background:var(--ns-inset)!important;
       animation:cam-ns-rise .32s ease-out both;
     }
-    html body #camNflSemana .cam-ns-next-head { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:10px!important; }
-    html body #camNflSemana .cam-ns-next-title { color:var(--ns-ink)!important; font:600 18px/1.25 "Playfair Display",Georgia,serif!important; text-align:left!important; }
-    html body #camNflSemana .cam-ns-next-count { flex:0 0 auto!important; color:var(--ns-accent)!important; font:800 13px/1.3 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; white-space:nowrap!important; }
-    html body #camNflSemana .cam-ns-next-bar { position:relative!important; display:block!important; height:6px!important; margin:10px 0 0!important; border-radius:3px!important; background:var(--ns-line)!important; overflow:hidden!important; }
-    html body #camNflSemana .cam-ns-next-fill { position:absolute!important; inset:0 auto 0 0!important; display:block!important; width:var(--done,0%)!important; border-radius:3px!important; background:var(--ns-accent)!important; }
     html body #camNflSemana .cam-ns-days { display:flex!important; flex-wrap:wrap!important; gap:6px!important; margin:12px 0 0!important; }
     html body #camNflSemana .cam-ns-day {
       display:inline-flex!important; align-items:center!important; gap:6px!important; width:auto!important; min-width:0!important; min-height:44px!important; margin:0!important; padding:0 14px!important;

@@ -597,6 +597,9 @@ apartado siguiente.
   («vie 25 · 4:30 p.m.», hora de Toronto; «hoy» y «mañana» si toca), escudos de 92 px,
   franja del color de cada club y los botones con el nombre en el papel. Elegido en
   dorado; los demás en `#e2d7c2`. En la NFL, «Tu jornada» sale debajo al elegir.
+- **Tu jornada, plegada** (25 dic 2026, pedido de Eduard): una barra de 48 px con lo que falta por
+  elegir («Te faltan 4 partidos», «Jornada completa ✓»); el dorado es la parte ya elegida. Al tocarla
+  salen los días con su contador. Sin título a la vista. Un partido que empezó sin elección no cuenta.
 - **Sin papel cuando no te toca**: en juego, terminado o sin cuotas no hay botones; el
   nombre y los puntos van bajo cada escudo y quien gana lleva el número dorado. Si el
   único partido en juego es el del boleto, no se repite en «En juego».

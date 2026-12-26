@@ -35,7 +35,7 @@
   const mobile = window.matchMedia('(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
   const TZ = 'America/Toronto';
   const H = 36e5;
-  const ui = { scoreOpen: false, liveOpen: false, liveKey: null, savingGame: null, saveResult: null, focusTeam: null, focusDay: null };
+  const ui = { scoreOpen: false, liveOpen: false, liveKey: null, journeyOpen: false, savingGame: null, saveResult: null, focusTeam: null, focusDay: null };
   const duelCache = new Map();   // 'temporada|semana|usuario' → fila de cam_nfl_expert_duel (o null)
 
   /* ---------- utilidades ---------- */
@@ -275,7 +275,8 @@
     return hint;
   }
 
-  /* «Tu jornada»: solo días pendientes y su contador, sin promoción ni total semanal. */
+  /* «Tu jornada» (25 dic 2026, pedido de Eduard): cerrada, una barra con los partidos que te faltan por
+     elegir y lo que ya llevas; al tocarla salen los días pendientes con su contador. */
   function journeyBlock(snap, weekGames) {
     const q = quiniela();
     const today = T.dayKey(Date.now());
@@ -292,9 +293,16 @@
     const remaining = days.filter(day => day.games.some(g => !finished(g)));
     if (!remaining.length) return null;
 
-    const box = el('div', null, 'cam-ns-next', { role: 'group', 'aria-labelledby': 'camNsNextTitle' });
-    const head = el('div', null, 'cam-ns-next-head');
-    head.append(el('p', 'Tu jornada', 'cam-ns-next-title', { id: 'camNsNextTitle' }));
+    // Lo que falta: lo que aún se puede elegir. Un partido que empezó sin tu elección ya no cuenta.
+    const all = remaining.flatMap(day => day.games), picked = all.filter(has).length;
+    const left = all.filter(g => !has(g) && !started(g)).length;
+    const box = el('details', null, 'cam-ns-next');
+    box.open = ui.journeyOpen;
+    const bar = el('summary', null, 'cam-ns-next-bar');
+    bar.style.setProperty('--done', Math.round(100 * picked / (picked + left || 1)) + '%');
+    bar.append(el('span', 'Tu jornada: ', 'cam-ns-sr'),
+      el('span', left ? (left === 1 ? 'Te falta 1 partido' : 'Te faltan ' + left + ' partidos') : picked === all.length ? 'Jornada completa ✓' : 'No quedan partidos por elegir', 'cam-ns-next-left'));
+    box.addEventListener('toggle', () => { if (box.isConnected) ui.journeyOpen = box.open; });
     const row = el('div', null, 'cam-ns-days');
     for (const day of remaining) {
       const first = day.games[0];
@@ -308,7 +316,7 @@
       chip.append(el('strong', cap(dayLong(first.kickoff))), el('span', count, 'cam-ns-day-status', { 'aria-hidden': 'true' }));
       row.append(chip);
     }
-    box.append(head, row);
+    box.append(bar, row);
     return box;
   }
 
@@ -503,7 +511,7 @@
     const season = Number(snap.season);
     const week = currentWeek(games, season) ?? Number(snap.week);
     const liveKey = season + '|' + week;
-    if (ui.liveKey !== liveKey) { ui.liveKey = liveKey; ui.liveOpen = false; }
+    if (ui.liveKey !== liveKey) { ui.liveKey = liveKey; ui.liveOpen = ui.journeyOpen = false; }
     const weekGames = games.filter(g => Number(g.season) === season && Number(g.week) === week)
       .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const mode = phase(weekGames);
@@ -531,11 +539,11 @@
     }
     // La quiniela precede al editor y al marcador en todos los días de la semana.
     scoreRoot?.replaceChildren(...[score].filter(Boolean));
-    const liveFocused = body.querySelector('.cam-ns-live-toggle') === document.activeElement;
+    const folded = ['.cam-ns-live-toggle', '.cam-ns-next-bar'].find(s => body.querySelector(s) === document.activeElement);
     body.replaceChildren(fragment);
     // El partido del templo no se repite en la lista de la quiniela.
     q.feature?.(shown?.id || null);
-    if (liveFocused) body.querySelector('.cam-ns-live-toggle')?.focus({ preventScroll: true });
+    if (folded) body.querySelector(folded)?.focus({ preventScroll: true });
     // El templo se repinta entero: el foco vuelve al equipo que se acaba de guardar o al día tocado.
     if (ui.focusTeam) {
       body.querySelector('[data-block="duelo"] button[data-team="' + CSS.escape(ui.focusTeam) + '"]')?.focus({ preventScroll: true });
