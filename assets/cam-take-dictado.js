@@ -5,6 +5,8 @@
    vacío, la primera frase pasa a ser el título (se puede cambiar antes de
    publicar). Sin reconocimiento de voz (algunos navegadores), el botón explica
    cómo usar el micrófono del teclado. El audio no se guarda.
+   25 dic 2026: el formulario empieza por la frase. Dictando ahí, lo dicho es la frase; si
+   se dice más de una (o es muy larga), la primera se queda de frase y todo va al porqué.
    API: window.camTakeDictation.start() / stop() / supported. */
 (() => {
   'use strict';
@@ -14,10 +16,11 @@
   let idle = 'Dicta tu Take';
   const LISTENING = 'Te escucho… toca para terminar';
 
-  let rec = null, base = null, heard = '', ui = null;
+  let rec = null, base = null, heard = '', ui = null, into = null;
 
   const form = () => document.getElementById('freeTakesForm');
   const field = name => form()?.elements?.[name] || null;
+  const phraseStep = () => document.getElementById('aeTakeComposerDialog')?.dataset.paso === 'frase';
   const lang = () => {
     const l = String(navigator.language || '');
     return /^es\b/i.test(l) ? l : 'es-MX';
@@ -56,7 +59,15 @@
 
   function finish() {
     const body = field('body');
-    if (body && heard) {
+    let done = 'Listo. Revísalo y publícalo (o toca «Mejorar»).';
+    if (heard && into && into === field('title')) {
+      const text = capital(tidy(into.value)), first = titleFrom(text);
+      if (first && tidy(text).replace(/[.,;:!?]+$/, '').length > first.length && !tidy(body?.value)) {
+        setValue(body, /[.!?…]$/.test(text) ? text : text + '.');
+        done = 'Listo. La primera frase es tu Take; todo lo que dijiste queda en el porqué.';
+      } else done = 'Listo. Revisa tu frase y sigue.';
+      setValue(into, first || text);
+    } else if (body && heard) {
       let text = tidy(body.value);
       text = capital(text);
       if (text && !/[.!?…]$/.test(text)) text += '.';
@@ -64,13 +75,13 @@
       const title = field('title');
       if (title && !tidy(title.value)) setValue(title, titleFrom(heard));
     }
-    rec = null; base = null;
-    paint(false, heard ? 'Listo. Revisa el título, elige el deporte y publícalo (o toca «Mejorar»).' : 'No te escuché. Vuelve a tocar el micrófono y habla cerca del teléfono.');
+    rec = null; base = null; into = null;
+    paint(false, heard ? done : 'No te escuché. Vuelve a tocar el micrófono y habla cerca del teléfono.');
     heard = '';
   }
 
   function start() {
-    if (!SR) { paint(false, 'Tu navegador no dicta aquí: toca el micrófono del teclado del teléfono para hablar.'); field('body')?.focus(); return false; }
+    if (!SR) { paint(false, 'Tu navegador no dicta aquí: toca el micrófono del teclado del teléfono para hablar.'); field(phraseStep() ? 'title' : 'body')?.focus(); return false; }
     if (rec) return true;
     try {
       rec = new SR();
@@ -78,17 +89,18 @@
       rec.continuous = true;
       rec.interimResults = true;
       rec.onresult = event => {
-        const body = field('body');
-        if (!body) return;
-        // Lo ya escrito (o el borrador recuperado) se guarda con el primer resultado.
-        if (base === null) base = tidy(body.value) ? tidy(body.value) + ' ' : '';
+        // El cuadro se decide con el primer resultado: desde Inicio se empieza a escuchar
+        // antes de que el formulario sepa si trae un borrador. Lo ya escrito se conserva.
+        if (!into) into = field(phraseStep() ? 'title' : 'body');
+        if (!into) return;
+        if (base === null) base = tidy(into.value) ? tidy(into.value) + ' ' : '';
         let finals = '', interim = '';
         for (let i = 0; i < event.results.length; i++) {
           const r = event.results[i];
           if (r.isFinal) finals += r[0].transcript + ' '; else interim += r[0].transcript + ' ';
         }
         heard = tidy(finals + interim);
-        setValue(body, capital(tidy(base + heard)));
+        setValue(into, capital(tidy(base + heard)));
       };
       rec.onerror = event => {
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -97,7 +109,8 @@
       };
       rec.onend = finish;
       rec.start();
-      paint(true, 'Di el partido, qué va a pasar y por qué lo crees.');
+      if (form()?.contains(document.activeElement)) document.activeElement.blur();   // sin teclado mientras se habla
+      paint(true, phraseStep() ? 'Di qué va a pasar. No se guarda el audio.' : 'Di por qué lo crees. No se guarda el audio.');
       return true;
     } catch {
       rec = null;
@@ -115,7 +128,7 @@
   function mount() {
     const f = form();
     if (!f || f.querySelector('.cam-dictado')) return;
-    const tools = f.querySelector('.cam-tc-tools');
+    const tools = f.querySelector('.cam-tc-title .cam-tc-tools');
     if (tools) idle = 'Dictar';
     const box = document.createElement('div');
     box.className = 'cam-dictado';
@@ -139,7 +152,7 @@
     if (tools) {
       box.append(button);
       tools.prepend(box);
-      (f.querySelector('.cam-tc-box') || tools).after(hint);
+      (tools.closest('.cam-tc-box') || tools).after(hint);
     } else {
       box.append(button, hint);
       f.prepend(box);

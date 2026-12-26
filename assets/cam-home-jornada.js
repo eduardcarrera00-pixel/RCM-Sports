@@ -63,10 +63,12 @@
   }
   // La quiniela se carga bajo demanda: se espera a que esté lista y se enfoca el partido.
   let gameNavigation = 0;
-  function goGame(g, sport) {
+  // top (25 dic 2026): desde «Ahora, demuéstralo» se entra por arriba, con «¿Quién gana?» y las
+  // ligas (o los días) a la vista; el partido solo dice qué liga y qué día se abren.
+  function goGame(g, sport, top) {
     const navigation = ++gameNavigation;
     const football = sport === 'football';
-    goQuiniela(sport, { gameId: g.id });
+    goQuiniela(sport, top ? { gameId: g.id, top } : { gameId: g.id });
     const api = () => (football ? window.camFootballQuiniela : window.camNflQuiniela) || null;
     const ready = () => {
       const q = api(), snapshot = q?.snapshot?.();
@@ -75,7 +77,7 @@
     let tries = 0;
     const step = () => {
       if (navigation !== gameNavigation || !document.body.classList.contains(football ? 'ae-is-football' : 'ae-is-nfl')) return;
-      if (ready()) { try { Promise.resolve(api().focus(g.id)).catch(() => {}); } catch {} return; }
+      if (ready()) { try { Promise.resolve(api().focus(g.id, { top })).catch(() => {}); } catch {} return; }
       if (++tries < 200) setTimeout(step, 100);
     };
     Promise.resolve(window.camSportQuinielaLoader?.ensure?.(football ? 'football' : 'nfl')).catch(() => {}).then(step);
@@ -230,14 +232,14 @@
   function playQuiniela(sport) {
     if (sport === 'nfl' || sport === 'football') {
       const game = state[sport].find(isOpen);
-      return game ? goGame(game, sport) : goQuiniela(sport);
+      return game ? goGame(game, sport, true) : goQuiniela(sport);
     }
     const nfl = state.nfl.find(isOpen);
     const football = state.football.find(isOpen);
     if (football && (!nfl || Date.parse(football.kickoff) < Date.parse(nfl.kickoff))) {
-      return goGame(football, 'football');
+      return goGame(football, 'football', true);
     }
-    if (nfl) return goGame(nfl, 'nfl');
+    if (nfl) return goGame(nfl, 'nfl', true);
     if (state.ev && typeof window.camGoLiguilla === 'function') {
       state.evDirty = true;
       return window.camGoLiguilla();

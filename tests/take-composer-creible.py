@@ -2,7 +2,7 @@
 
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red).
 A 390 px, de noche y de día:
-  · arriba sale «¿Qué ves venir que los demás no?»;
+  · arriba se pide una frase «que alguien pueda discutir»;
   · el título y el Take traen un ejemplo en voz de aficionado («Ej.: …») que cambia
     con el deporte (NFL → Bears, Dak…; Fútbol → Liverpool, Bayern…);
   · si lo escrito suena a apuesta («al menos 30 puntos», «más de 2.5 goles», «momio»)
@@ -52,18 +52,18 @@ def run(dark):
         page.wait_for_timeout(500)
         s = page.evaluate(STATE)
         check(s['open'], tag + ': se abre «Publicar mi Take»')
-        check(s['askVisible'] and '¿Qué ves venir que los demás no?' in s['ask'], tag + ': sale la pregunta de arriba')
+        check(s['askVisible'] and 'que alguien pueda discutir' in s['ask'], tag + ': se pide una frase discutible')
         nfl = ['Bears', 'Dak', 'campeón no está', 'MVP']
         check(s['title'].startswith('Ej.: ') and any(w in s['title'] for w in nfl), tag + ': ejemplo NFL en el título → ' + s['title'])
         check(s['body'].startswith('Ej.: ') and 'Lamine' not in s['body'], tag + ': ejemplo en el Take → ' + s['body'][:60])
         check(not s['hint'], tag + ': sin aviso al abrir')
         if SHOTS: page.screenshot(path=str(SHOTS / ('composer-' + tag + '.png')))
-        page.check('#freeTakesForm input[name="sport"][value="football"]', force=True)
+        page.evaluate("() => { const r = document.querySelector('#freeTakesForm input[name=sport][value=football]'); r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); }")
         page.wait_for_timeout(100)
         s = page.evaluate(STATE)
         futbol = ['Arsenal', 'Bayern', 'Gilberto', 'Madrid', 'Cruz Azul']
         check(any(w in s['title'] for w in futbol), tag + ': al elegir Fútbol cambia el ejemplo → ' + s['title'])
-        type_in(page, '#freeTakesForm input[name="title"]', 'Green Bay anotará al menos 30 puntos ante Miami')
+        type_in(page, '#aeTakeTitle', 'Green Bay anotará al menos 30 puntos ante Miami')
         page.wait_for_timeout(100)
         s = page.evaluate(STATE)
         check(s['hint'] and 'suena a apuesta' in s['hintText'] and 'Subirlo como Pick' in s['hintText'], tag + ': línea de puntos → aviso de Pick')
@@ -71,11 +71,11 @@ def run(dark):
             page.evaluate("() => document.querySelector('.cam-tc-pickhint').scrollIntoView({block: 'center'})")
             page.screenshot(path=str(SHOTS / ('aviso-' + tag + '.png')))
         check(not s['wide'] and not s['shell'], tag + ': sin desbordamiento horizontal')
-        type_in(page, '#freeTakesForm input[name="title"]', 'Los Bears llegan al Super Bowl')
+        type_in(page, '#aeTakeTitle', 'Los Bears llegan al Super Bowl')
         page.wait_for_timeout(100)
         check(not page.evaluate(STATE)['hint'], tag + ': opinión → sin aviso')
         for bet in ['Más de 2.5 goles en el Clásico', 'Momio +150 a Seattle']:
-            type_in(page, '#freeTakesForm input[name="title"]', bet)
+            type_in(page, '#aeTakeTitle', bet)
             page.wait_for_timeout(50)
             check(page.evaluate(STATE)['hint'], tag + ': aviso con «' + bet + '»')
         page.click('.cam-tc-pickhint-btn')

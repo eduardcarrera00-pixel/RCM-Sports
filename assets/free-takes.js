@@ -672,10 +672,10 @@
      if(r.error)throw r.error;
      window.aeDraftGuard?.clear('take');
      form.reset();
+     window.camTakeComposer?.done?.(title);
      if(activeSection)await load();
      document.dispatchEvent(new Event('ae:takes-updated'));
-     send.textContent='Publicado ✓';
-     status('Take publicado. Puedes escribir otro o cerrar con la cruz.');
+     status('Take publicado con tu nombre y la fecha.');
    }catch(err){status(err.message||'No se pudo publicar.');}
    finally{busy=false;send.disabled=false;}
  }
@@ -719,7 +719,7 @@
    if(dialog.open)return;
    let signed=true;
    try{const r=await db?.auth?.getSession?.();signed=Boolean(r?.data?.session?.user);}catch{}
-   status(signed?'':'Al publicarlo te pediremos iniciar sesión.');
+   status('');
    form.querySelector('button[type="submit"]').textContent='Publicar mi Take';
    const hasDraft=Boolean(form.elements.competition.value||form.elements.title.value||form.elements.body.value);
    const section=requestedSport==='NFL'||requestedSport==='Fútbol'
@@ -735,12 +735,11 @@
      if(typeof preset.title==='string')form.elements.title.value=preset.title.slice(0,160);
    }
    if(!dialog.open)dialog.showModal();
+   // 25 dic 2026: se empieza por la frase. Con una idea ya puesta, directo al porqué.
+   const step=window.camTakeComposer?.start?.({filled,note:signed?'':'Al publicarlo te pediremos iniciar sesión.'});
    window.setTimeout(()=>{
-     // La liga ya no se pide (opcional y plegada): con deporte elegido, al título.
-     const focusTarget=filled&&form.elements.title.value?form.elements.body
-       :filled&&form.elements.competition.value?form.elements.title
-       :value||form.querySelector('input[name="sport"]:checked')?form.elements.title:null;
-     focusTarget?.focus();
+     if(window.camTakeDictation?.listening)return;   // dictando, el teclado estorba
+     (step!=='remate'?form.elements.title:filled?form.elements.body:null)?.focus();
    },40);
   })();
  };

@@ -493,7 +493,7 @@
   for(const type of ['touchmove','wheel','keydown'])window.addEventListener(type,release,{passive:true,capture:true});
   const originalGo=window.camGoQuiniela;
   window.camGoQuiniela=function camFootballWeekGo(sport,options){
-    if(sport==='football'){if(options?.gameId)release();else anchorUntil=Date.now()+6000;}
+    if(sport==='football'){if(options?.gameId&&!options.top)release();else anchorUntil=Date.now()+6000;}
     return originalGo?.apply(this,arguments);
   };
   let queued=false;

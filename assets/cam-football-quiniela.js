@@ -600,7 +600,8 @@
     }catch(error){st('camFootballStatus',error.message,'error');return false;}
     finally{saving=false;paintGames();announce();}
   }
-  async function focusGame(gameId){
+  // top: se abren su liga y su día, pero la pantalla se queda arriba, en el templo.
+  async function focusGame(gameId,{top=false}={}){
     if(!loaded)await hydrate();
     const g=games.find(x=>x.id===gameId);
     if(g&&g.competition!==competition&&!await selectCompetition(g.competition))return;
@@ -608,7 +609,7 @@
     window.camSectionTabs?.select?.('quiniela',{scroll:false});
     if(g){matchday=Number(g.matchday);dayKey=gameDay(g);paintGames();}
     requestAnimationFrame(()=>{
-      const temple=g&&featured===g.id?$('camFootballSemana'):null;
+      const temple=g&&(top||featured===g.id)?(top&&$('camFootballSemana')?.querySelector('.cam-templo[data-block]'))||$('camFootballSemana'):null;
       const card=!temple&&g?$('camFootballGames')?.querySelector('[data-game-id="'+CSS.escape(g.id)+'"]'):null;
       if(card){card.tabIndex=-1;card.focus({preventScroll:true});}
       (temple||card||root).scrollIntoView({block:card?'center':'start'});

@@ -1,6 +1,10 @@
 """«Publicar mi Take» más simple: deporte (Fútbol · NFL · Otros), título y Take,
 dictar, «Mejorar» y guía rápida (14 dic 2026).
 
+25 dic 2026 · Primero la frase: al abrir solo se ve el cuadro de la frase y «Siguiente»; después, la
+frase en su boleto, el deporte, el porqué y, junto a «Publicar», que no se edita ni se borra; al
+publicar, «Ya está dicho». Con el porqué ya escrito (borrador, o al volver de entrar) se sigue ahí.
+
 Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red).
 
 Cubre (assets/cam-take-composer.js y .css, free-takes.js, cam-take-dictado.js):
@@ -52,11 +56,35 @@ STATE = """() => { const f = document.getElementById('freeTakesForm');
     status: document.getElementById('aeTakeComposerStatus').textContent}; }"""
 
 
+SEEN = """() => {
+  const d = document.getElementById('aeTakeComposerDialog'), seen = n => !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
+  const parts = {frase: '[name=title]', boleto: '.cam-tc-boleto', deporte: '.cam-tc-sports', porque: '#aeTakeBody', guia: '.cam-tc-guide', aviso: '.cam-tc-aviso', borrador: '.ae-draft-tools',
+    siguiente: '.cam-tc-next', publicar: '.ae-take-composer-submit', listo: '.cam-tc-fin', otro: '.cam-tc-otro', mejorar: '.cam-tc-improve', dictar: '.cam-dictado-btn'};
+  return {paso: d.dataset.paso, h2: document.getElementById('aeTakeComposerTitle').textContent, ve: Object.keys(parts).filter(k => seen(d.querySelector(parts[k]))), en: d.querySelector('.cam-dictado').closest('.ae-take-field').className.includes('title') ? 'frase' : 'porque',
+    boleto: d.querySelector('.cam-tc-boleto-frase').textContent, foco: document.activeElement.name || document.activeElement.id, status: document.getElementById('aeTakeComposerStatus').textContent};
+}"""
+FIRST = ['frase', 'siguiente', 'dictar']
+SECOND = ['boleto', 'deporte', 'porque', 'guia', 'aviso', 'borrador', 'publicar', 'mejorar', 'dictar']
+
+
+def rest(page, title='Los Lions llegan al Super Bowl'):
+    # Del primer paso al resto del formulario.
+    page.fill('#aeTakeTitle', title); page.press('#aeTakeTitle', 'Enter'); page.wait_for_timeout(150)
+
+
 def phone(width, dark):
     where = f'{width}px {"noche" if dark else "día"}'
     with fp.full_page(PRE, dark=dark, width=width, height=844) as page:
         page.evaluate("window.aeOpenTakeComposer()")
         page.wait_for_timeout(700)
+        s = page.evaluate(SEEN)
+        assert s['paso'] == 'frase' and s['ve'] == FIRST and s['h2'] == '¿Qué crees que va a pasar?' and s['foco'] == 'title' and s['status'] == '', f'{where}: primer paso {s}'
+        r = page.evaluate("() => { const d = document.getElementById('aeTakeComposerDialog').getBoundingClientRect(), n = document.querySelector('.cam-tc-next').getBoundingClientRect(); return [Math.round(d.bottom), Math.round(n.bottom), innerHeight, d.height]; }")
+        assert r[0] == r[2] and r[1] <= r[2] and r[3] < r[2] * .6, f'{where}: hoja del primer paso {r}'
+        if SHOTS: page.screenshot(path=str(SHOTS / f'composer-frase-{width}-{"noche" if dark else "dia"}.png'))
+        rest(page)
+        s = page.evaluate(SEEN)
+        assert s['paso'] == 'remate' and s['ve'] == SECOND and s['boleto'] == 'Los Lions llegan al Super Bowl' and s['en'] == 'porque' and 'iniciar sesión' in s['status'], f'{where}: segundo paso {s}'
         st = page.evaluate(LAYOUT)
         assert st['open'] and st['oneRow'] and st['over'] <= 0, f'{where}: maqueta {st}'
         assert st['sendBottom'] <= st['vh'] and st['dialog']['bottom'] == st['vh'] and st['dialog']['width'] == st['vw'], f'{where}: hoja {st}'
@@ -81,12 +109,13 @@ for width in (390, 320):
 with fp.full_page(PRE, dark=True, width=390, height=844) as page:
     page.evaluate("window.aeOpenTakeComposer()")
     page.wait_for_timeout(600)
+    rest(page, 'Pogačar gana el Tour')
     page.click('.cam-tc-more'); page.wait_for_timeout(100)
     page.click('.cam-tc-other[data-other="Ciclismo"]'); page.wait_for_timeout(100)
     st = page.evaluate(STATE)
     assert st['sport'] == 'general' and st['comp'] == 'Ciclismo' and st['name'] == 'Ciclismo' and not st['others'] and not st['league'], f'ciclismo {st}'
     focused = page.evaluate("document.activeElement?.name")
-    assert focused == 'title', f'foco tras elegir: {focused}'
+    assert focused == 'body', f'foco tras elegir: {focused}'
     page.click('.cam-tc-more'); page.wait_for_timeout(100)
     assert page.evaluate(STATE)['others'] and page.evaluate(STATE)['pressed'] == ['Ciclismo'], 'reabrir la lista'
     page.click('.cam-tc-other[data-other="Colegial"]'); page.wait_for_timeout(100)
@@ -111,7 +140,6 @@ with fp.full_page(PRE, dark=True, width=390, height=844) as page:
     st = page.evaluate(STATE)
     assert st['sport'] == 'general' and st['comp'] == '' and st['others'] and not st['league'], f'liga a otros {st}'
     # Sin elegir deporte en «Otros» no se publica (ni se pide cuenta).
-    page.fill('#freeTakesForm input[name=title]', 'Pogačar gana el Tour')
     page.fill('#aeTakeBody', 'Pogačar gana el Tour de Francia 2027 porque nadie le aguanta en la montaña.')
     page.click('.ae-take-composer-submit'); page.wait_for_timeout(200)
     st = page.evaluate(STATE)
@@ -125,19 +153,36 @@ with fp.full_page(PRE, dark=True, width=390, height=844) as page:
                      'p_body': 'Pogačar gana el Tour de Francia 2027 porque nadie le aguanta en la montaña.'}], f'publicar otros {sent}'
     st = page.evaluate(STATE)
     assert not st['checked'] and st['name'] == 'Otros' and not st['others'] and page.evaluate("document.querySelector('input[data-cam-otros]').value") == 'general', f'tras publicar {st}'
+    # Publicado: el Take en su boleto y dos salidas; «Escribir otro» vuelve a la frase, vacía.
+    s = page.evaluate(SEEN)
+    assert s['paso'] == 'listo' and s['ve'] == ['boleto', 'listo', 'otro'] and s['h2'] == 'Ya está dicho' and s['boleto'] == 'Pogačar gana el Tour' and 'publicado' in s['status'], f'publicado {s}'
+    page.click('.cam-tc-otro'); page.wait_for_timeout(150)
+    s = page.evaluate(SEEN)
+    assert s['ve'] == FIRST and s['foco'] == 'title' and page.input_value('#aeTakeTitle') == '' and s['status'] == '', f'escribir otro {s}'
+    rest(page, 'El América es campeón')
     # Fútbol sin liga: la competición va vacía (el servidor pone «Fútbol»).
     page.click('#freeTakesForm input[name=sport][value=football] + span')
-    page.fill('#freeTakesForm input[name=title]', 'El América es campeón')
     page.fill('#aeTakeBody', 'El América gana la Liguilla este diciembre con gol de Henry Martín.')
     page.click('.ae-take-composer-submit'); page.wait_for_timeout(400)
     sent = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_free_take').map(c => [c.args.p_sport, c.args.p_competition])")
     assert sent[-1] == ['football', None], f'fútbol sin liga {sent}'
-    # Título corto: aviso propio.
-    page.click('#freeTakesForm input[name=sport][value=nfl] + span')
-    page.fill('#freeTakesForm input[name=title]', 'Sí')
-    page.fill('#aeTakeBody', 'Los Lions llegan al Super Bowl.')
+    # Frase corta: aviso propio, y no se pasa de ahí. «Listo» cierra.
+    page.click('.cam-tc-otro'); page.wait_for_timeout(150)
+    page.fill('#aeTakeTitle', 'Sí'); page.click('.cam-tc-next'); page.wait_for_timeout(200)
+    s = page.evaluate(SEEN)
+    assert s['paso'] == 'frase' and 'una frase' in s['status'] and s['foco'] == 'title', f'aviso frase {s}'
+    # «Cambiar» vuelve a la frase con lo escrito, y una frase pegada en varias líneas queda en una.
+    page.fill('#aeTakeTitle', 'Los Lions\nllegan al Super Bowl'); page.click('.cam-tc-next'); page.wait_for_timeout(150)
+    assert page.evaluate(SEEN)['boleto'] == 'Los Lions llegan al Super Bowl', page.evaluate(SEEN)
+    page.click('.cam-tc-cambiar'); page.wait_for_timeout(150)
+    s = page.evaluate(SEEN)
+    assert s['paso'] == 'frase' and s['en'] == 'frase' and page.input_value('#aeTakeTitle') == 'Los Lions llegan al Super Bowl', f'cambiar {s}'
+    # Sin el porqué no se publica.
+    page.click('.cam-tc-next'); page.click('#freeTakesForm input[name=sport][value=nfl] + span')
+    before = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_free_take').length")
     page.click('.ae-take-composer-submit'); page.wait_for_timeout(200)
-    assert 'título' in page.evaluate(STATE)['status'] and page.evaluate("document.activeElement?.name") == 'title', 'aviso título'
+    s = page.evaluate(SEEN)
+    assert 'por qué lo crees' in s['status'] and s['foco'] == 'body' and page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_free_take').length") == before, f'aviso porqué {s}'
     assert not page.errors, page.errors
     print('ok deportes, liga, avisos y publicar')
 
@@ -149,6 +194,7 @@ with fp.full_page(PRE, dark=False, width=390, height=844) as page:
     page.wait_for_timeout(500)
     st = page.evaluate(STATE)
     assert st['sport'] == 'colegial' and st['checked'] and st['name'] == 'Colegial' and not st['others'], f'borrador colegial {st}'
+    assert page.evaluate(SEEN)['paso'] == 'remate', 'un borrador con su porqué sigue donde estaba'
     page.click('#aeTakeComposerClose'); page.wait_for_timeout(200)
     page.evaluate("() => { if (document.getElementById('aeTakeComposerDialog').open) document.getElementById('aeTakeComposerDialog').close(); document.getElementById('freeTakesForm').reset(); }")
     page.wait_for_timeout(100)
@@ -165,10 +211,11 @@ AI = {'ok': True, 'titulo': 'El Barça ganará la Champions 2026-27', 'texto': '
 with fp.full_page(PRE, dark=True, width=390, height=844) as page:
     page.evaluate("window.aeOpenTakeComposer('Fútbol')")
     page.wait_for_timeout(500)
+    page.evaluate("document.getElementById('aeTakeComposerDialog').dataset.paso = 'remate'")   # aquí, el porqué sin frase
     steps = lambda: page.evaluate("[...document.querySelectorAll('.cam-tc-step')].map(s => s.classList.contains('is-done'))")
     assert steps() == [False, False, False], 'guía vacía'
     page.fill('#aeTakeBody', 'bueno pues el barca ganara la champions')
-    assert steps() == [True, False, False], f'guía 1 {steps()}'
+    assert steps() == [True, False, True], f'guía 1 {steps()}'
     page.fill('#aeTakeBody', 'bueno pues el barca ganara la champions el 2026 2027 porque flick por fin le dio defensa defensa')
     assert steps() == [True, True, True], f'guía 2 {steps()}'
     # Sin cuenta: versión ordenada en el navegador, sin pedir entrar.
@@ -228,7 +275,7 @@ with fp.full_page(PRE, dark=True, width=390, height=844) as page:
     page.evaluate("""() => { window.__fake.user = {id: '11111111-1111-4111-8111-111111111111', user_metadata: {username: 'probador'}};
       db.auth.getSession = async () => ({data: {session: {user: window.__fake.user, access_token: 'token-de-prueba'}}, error: null}); }""")
     mid = ('Los Lions llegan al Super Bowl porque su defensa por fin aguanta en enero. ' * 40).strip()  # ≈3.000
-    page.fill('#freeTakesForm input[name=title]', 'Los Lions llegan al Super Bowl')
+    rest(page)
     page.fill('#aeTakeBody', mid)
     assert len(page.evaluate("document.getElementById('aeTakeBody').value")) == len(mid) > 1800, 'texto de 3.000 entero'
     page.click('.cam-tc-improve'); page.wait_for_timeout(500)
@@ -244,9 +291,9 @@ with fp.full_page(PRE, dark=True, width=390, height=844) as page:
     posted = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_free_take').map(c => c.args.p_body)")
     assert posted == [long_text] and len(long_text) > 9000, f'publicado entero {[len(p) for p in posted]}'
     # Más de 50.000: aviso claro y no se manda.
-    page.evaluate("window.aeOpenTakeComposer('NFL')"); page.wait_for_timeout(400)
+    page.click('.cam-tc-otro'); page.wait_for_timeout(150)
+    rest(page, 'Un Take enorme')
     page.click('#freeTakesForm input[name=sport][value=nfl] + span')
-    page.fill('#freeTakesForm input[name=title]', 'Un Take enorme')
     page.evaluate("document.getElementById('aeTakeBody').value = 'x '.repeat(26000); document.getElementById('aeTakeBody').dispatchEvent(new Event('input', {bubbles: true}))")
     page.click('.ae-take-composer-submit'); page.wait_for_timeout(300)
     calls = page.evaluate("window.__fake.calls.filter(c => c.rpc === 'ae_post_free_take').length")
@@ -257,11 +304,42 @@ with fp.full_page(PRE, dark=True, width=390, height=844) as page:
 with fp.full_page(PRE, dark=False, width=1366, height=900) as page:
     page.evaluate("window.aeOpenTakeComposer('NFL')")
     page.wait_for_timeout(600)
+    assert page.evaluate(SEEN)['ve'] == FIRST, page.evaluate(SEEN)
+    rest(page)
     st = page.evaluate(LAYOUT)
     d = st['dialog']
     assert st['checked'] == 'nfl' and st['league'] and d['width'] <= 560 and abs(d['left'] - (st['vw'] - d['width']) / 2) <= 2 and st['sendBottom'] <= st['vh'], f'ordenador {st}'
     if SHOTS: page.screenshot(path=str(SHOTS / 'composer-1366-dia.png'))
     assert not page.errors, page.errors
     print('ok 1366')
+
+# Dictar la frase: una sola frase se queda de frase; si se dicen varias, la primera, y todo va al porqué.
+SPEECH = """window.SpeechRecognition = window.webkitSpeechRecognition = class {
+  start() { window.__rec = this; } stop() { this.onend?.(); }
+  say(text) { const r = [{transcript: text}]; r.isFinal = true; this.onresult({results: [r]}); } };"""
+with fp.full_page(PRE + SPEECH, dark=True, width=390, height=844, touch=True) as page:
+    page.locator('.cam-ag-mic').first.click(); page.wait_for_timeout(500)
+    s = page.evaluate(SEEN)
+    assert s['paso'] == 'frase' and s['foco'] != 'title' and page.evaluate("camTakeDictation.listening"), f'dictar desde Inicio {s}'
+    page.evaluate("__rec.say('los lions llegan al super bowl')"); page.click('.cam-dictado-btn'); page.wait_for_timeout(100)
+    assert [page.input_value('#aeTakeTitle'), page.input_value('#aeTakeBody')] == ['Los lions llegan al super bowl', ''], 'una frase'
+    page.fill('#aeTakeTitle', ''); page.click('.cam-dictado-btn')
+    page.evaluate("__rec.say('Los Lions llegan al Super Bowl. Su defensa por fin aguanta en enero')")
+    page.click('.cam-tc-next'); page.wait_for_timeout(150)   # sigue sin parar el dictado
+    s = page.evaluate(SEEN)
+    assert s['paso'] == 'remate' and s['boleto'] == 'Los Lions llegan al Super Bowl' and page.input_value('#aeTakeBody') == 'Los Lions llegan al Super Bowl. Su defensa por fin aguanta en enero.', f'varias frases {s}'
+    page.click('.cam-dictado-btn'); page.evaluate("__rec.say('y goff está en su mejor año')"); page.click('.cam-dictado-btn'); page.wait_for_timeout(100)
+    assert page.input_value('#aeTakeBody').endswith('en enero. y goff está en su mejor año.'), page.input_value('#aeTakeBody')
+    assert not page.errors, page.errors
+    print('ok dictado')
+
+# Con el teclado del teléfono, la hoja se apoya en él y «Siguiente» sigue a la vista (visualViewport simulado).
+with fp.full_page(PRE, dark=True, width=390, height=844, touch=True) as page:
+    page.evaluate("window.aeOpenTakeComposer()"); page.wait_for_timeout(500)
+    kb = """h => { const v = window.visualViewport; Object.defineProperty(v, 'height', {value: h, configurable: true}); v.dispatchEvent(new Event('resize'));
+      return [Math.round(document.getElementById('aeTakeComposerDialog').getBoundingClientRect().bottom), Math.round(document.querySelector('.cam-tc-next').getBoundingClientRect().bottom), Math.round(document.getElementById('aeTakeTitle').getBoundingClientRect().top)]; }"""
+    up, down = page.evaluate(kb, 500), page.evaluate(kb, 844)
+    assert up[0] == 500 and up[1] <= 500 and up[2] > 0 and down[0] == 844, f'teclado {up} {down}'
+    print('ok teclado')
 
 print('PASS: «Publicar mi Take» con deporte, título y Take; Otros, Mejorar y guía rápida.')

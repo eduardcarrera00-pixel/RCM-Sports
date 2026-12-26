@@ -215,6 +215,9 @@ def first_visit(dark):
         page.wait_for_function("document.getElementById('aeTakeComposerDialog').open", timeout=3000)
         st = state(page)
         assert st['composer'] and not st['login'], f'{tag}: el Take se escribe sin cuenta {st}'
+        assert st['composerStatus'] == '', st['composerStatus']   # 25 dic 2026: primero, solo la frase
+        page.fill('#aeTakeTitle', 'Los Lions ganan el Super Bowl'); page.click('.cam-tc-next')
+        st = state(page)
         assert 'te pediremos iniciar sesión' in st['composerStatus'], st['composerStatus']
         shot(page, f'take-sin-cuenta-{tag}')
         # Publicar sin cuenta: pide entrar; al entrar vuelve el formulario con el texto.
@@ -231,6 +234,7 @@ def first_visit(dark):
         st = state(page)
         assert page.evaluate("document.getElementById('freeTakesForm').elements.title.value") == 'Los Lions ganan el Super Bowl'
         assert st['composerStatus'].startswith('Sesión iniciada'), st['composerStatus']
+        assert page.evaluate("document.getElementById('aeTakeComposerDialog').dataset.paso") == 'remate', 'vuelve donde estaba, listo para publicar'
         assert not page.errors, page.errors
         # Recargar: no se repite.
         page.reload(wait_until='load'); page.wait_for_timeout(1200)

@@ -308,3 +308,62 @@
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint-btn:focus-visible { outline:2px solid var(--tc-gold)!important; outline-offset:2px!important; }
 }
+
+/* 25 dic 2026 · Primero la frase (Eduard: la barra prometía una frase y abría un formulario).
+   data-paso del diálogo: «frase» (solo el título, en grande), «remate» (la frase en su boleto,
+   el deporte, el porqué y, junto a «Publicar», que no se edita ni se borra) y «listo». */
+@layer cam-banners {
+  html body #aeTakeComposerDialog.cam-tc[data-paso="frase"] :is(.cam-tc-boleto,.cam-tc-sports,.cam-tc-others,.cam-tc-league,.cam-tc-body,.cam-tc-guide,.cam-tc-better,.cam-tc-aviso,.ae-take-composer-submit,.cam-tc-fin,.cam-tc-otro),
+  html body #aeTakeComposerDialog.cam-tc[data-paso="frase"]:not(.con-borrador) .ae-draft-tools,
+  html body #aeTakeComposerDialog.cam-tc[data-paso="remate"] :is(#aeTakeComposerIntro,.cam-tc-title,.cam-tc-next,.cam-tc-fin,.cam-tc-otro),
+  html body #aeTakeComposerDialog.cam-tc[data-paso="listo"] :is(#aeTakeComposerIntro,.cam-tc-title,.cam-tc-pickhint,.cam-tc-sports,.cam-tc-others,.cam-tc-league,.cam-tc-body,.cam-tc-guide,.cam-tc-better,.ae-draft-tools,.cam-tc-aviso,.cam-tc-next,.ae-take-composer-submit,.cam-tc-cambiar) { display:none!important; }
+  html body #aeTakeComposerDialog.cam-tc .ae-take-composer-head { align-items:center!important; }
+  html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro .cam-tc-ask { margin:0!important; color:var(--tc-muted)!important; }
+
+  html body #aeTakeComposerDialog.cam-tc[data-paso="frase"] .ae-take-composer-head h2 { font-size:25px!important; }
+
+  /* La frase: papel grande, con la letra del Take */
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-title > label {
+    position:absolute!important; width:1px!important; height:1px!important; margin:-1px!important; padding:0!important; overflow:hidden!important; clip-path:inset(50%)!important; white-space:nowrap!important; font:600 14px/1 Inter,system-ui,sans-serif!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-title .cam-tc-box { border-radius:18px!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-title textarea {
+    min-height:92px!important; max-height:34dvh!important; padding:16px 18px 6px!important;
+    font:italic 700 22px/1.36 "Playfair Display",Georgia,serif!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-title textarea::placeholder { color:#5a6773!important; font:italic 400 20px/1.4 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeComposerDialog.cam-tc[data-paso="frase"] #freeTakesForm { padding-top:16px!important; gap:14px!important; }
+  html body #aeTakeComposerDialog.cam-tc[data-paso="frase"] .cam-tc-pickhint { margin:0!important; }
+
+  /* La frase ya dicha, en su boleto */
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-boleto {
+    display:block!important; margin:0!important; padding:0!important; overflow:hidden!important; border:0!important; border-radius:18px!important;
+    background:var(--tc-paper)!important; box-shadow:none!important; color:var(--tc-paper-ink)!important; cursor:pointer!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc[data-paso="listo"] .cam-tc-boleto { cursor:default!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-boleto > header {
+    display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; min-height:44px!important; margin:0!important; padding:0 6px 0 16px!important;
+    border:0!important; border-bottom:2px solid #fabc55!important; border-radius:0!important; background:var(--tc-band)!important; box-shadow:none!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-boleto-que { margin:0!important; color:#f3ebdd!important; font:600 14.5px/1.3 Inter,system-ui,sans-serif!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-cambiar {
+    display:inline-flex!important; align-items:center!important; width:auto!important; min-height:44px!important; margin:0!important; padding:0 10px!important; border:0!important; border-radius:10px!important;
+    background:none!important; box-shadow:none!important; color:#fabc55!important; font:600 14.5px/1 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-boleto-frase {
+    margin:0!important; padding:16px 18px 18px!important; color:var(--tc-paper-ink)!important; overflow-wrap:anywhere!important;
+    font:italic 700 21px/1.36 "Playfair Display",Georgia,serif!important; letter-spacing:0!important;
+  }
+
+  /* Abajo: el aviso junto a «Publicar», «Siguiente» y el final */
+  html body #aeTakeComposerDialog.cam-tc[data-paso="remate"] .cam-tc-send { padding-top:26px!important; background:linear-gradient(to bottom,transparent 0,var(--tc-bg) 22px)!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-aviso { margin:0!important; padding:0!important; color:var(--tc-muted)!important; font:400 13.5px/1.4 Inter,system-ui,sans-serif!important; text-align:center!important; }
+  html body #aeTakeComposerDialog.cam-tc :is(.cam-tc-next,.cam-tc-fin,.cam-tc-otro) {
+    display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; min-height:54px!important; margin:0!important; padding:0 20px!important;
+    border:0!important; border-radius:14px!important; background:var(--tc-cta)!important; box-shadow:none!important; color:var(--tc-cta-ink)!important;
+    font:700 16px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important;
+  }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-otro { min-height:48px!important; background:none!important; color:var(--tc-ink)!important; font-weight:600!important; }
+  html body #aeTakeComposerDialog.cam-tc :is(.cam-tc-next,.cam-tc-fin,.cam-tc-otro,.cam-tc-cambiar):focus-visible { outline:2px solid var(--tc-gold)!important; outline-offset:2px!important; }
+  html body #aeTakeComposerDialog.cam-tc[data-paso="listo"] #aeTakeComposerStatus { margin:0 0 8px!important; font-size:15px!important; }
+}

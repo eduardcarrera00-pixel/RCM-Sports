@@ -296,13 +296,14 @@
     }catch(error){st('camNflStatus',error.message,'error');return false;}
     finally{paintGames();announce();}
   }
-  function focusGame(gameId){
+  // top: se abre su día, pero la pantalla se queda arriba, en el templo.
+  function focusGame(gameId,{top=false}={}){
     window.camSectionTabs?.select?.('quiniela',{scroll:false});
     const g=games.find(x=>x.id===gameId);
     if(g&&Number(g.week)===week&&Number(g.season)===season){dayKey=gameDay(g);paintGames();announce();}
     // El templo se repinta en el siguiente fotograma con ese día: si el partido es el suyo, se va a él.
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      const temple=g&&featured===g.id?$('camNflSemana'):null;
+      const temple=g&&(top||featured===g.id)?$('camNflSemana'):null;
       const card=!temple&&g?$('camNflGames')?.querySelector('[data-game-id="'+CSS.escape(g.id)+'"]'):null;
       const target=temple||card||root;
       if(card){card.tabIndex=-1;card.focus({preventScroll:true});}

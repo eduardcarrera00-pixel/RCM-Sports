@@ -21,7 +21,12 @@
      esperamos»): arriba, «¿Qué ves venir que los demás no?»; el título y el Take traen
      cada vez un ejemplo atrevido en voz de aficionado (según el deporte elegido), y si
      lo que se escribe suena a apuesta (una cifra exacta de puntos o goles, momio,
-     hándicap) sale un aviso amable con «Subirlo como Pick». */
+     hándicap) sale un aviso amable con «Subirlo como Pick».
+   · Primero la frase (25 dic 2026, Eduard: la barra prometía una frase y abría un
+     formulario): el mismo formulario en pasos, en data-paso del diálogo. «frase» enseña
+     solo el título; «remate», la frase en su boleto, el deporte, el porqué y, junto a
+     «Publicar», que no se edita ni se borra; «listo», el Take publicado. Quien vuelve con
+     el porqué ya escrito (borrador, o al entrar con su cuenta) sigue en «remate». */
 (() => {
   'use strict';
 
@@ -126,7 +131,7 @@
       custom = false;
       setValue(comp, pick[2]);
       ui.others.hidden = true;
-      if (!field('title').value.trim()) window.setTimeout(() => field('title').focus(), 30);
+      if (!field('body').value.trim()) window.setTimeout(() => field('body').focus(), 30);
     } else {
       custom = true;
       const input = ui.others.querySelector('.cam-tc-other-name input');
@@ -237,7 +242,10 @@
     for (const [key, label, re] of GUIDE) {
       const step = form.querySelector('.cam-tc-step[data-step="' + key + '"]');
       if (!step) continue;
-      const done = re.test(text);
+      // La frase ya es lo que va a pasar y «¿Por qué lo crees?» ya es el porqué, digan o no
+      // las palabras que busca la guía.
+      const done = re.test(text) || (key === 'que' && phrase().length >= 5)
+        || (key === 'porque' && (field('body')?.value || '').trim().length >= 15);
       step.classList.toggle('is-done', done);
       step.setAttribute('aria-label', label + (done ? ': listo' : ': falta'));
     }
@@ -451,6 +459,74 @@
     }
   }
 
+  /* ---------- Pasos: frase → remate → listo ---------- */
+  const HEADS = { frase: '¿Qué crees que va a pasar?', remate: 'Publicar mi Take', listo: 'Ya está dicho' };
+  const say = text => { const n = $('aeTakeComposerStatus'); if (n) n.textContent = text; };
+  const step = () => dialog?.dataset.paso || 'frase';
+  const phrase = () => (field('title')?.value || '').replace(/\s+/g, ' ').trim();
+  let note = '';   // lo que se dice junto a «Publicar» si no hay sesión
+  function setStep(name) {
+    dialog.dataset.paso = name;
+    $('aeTakeComposerTitle').textContent = HEADS[name];
+    // «Dictar» acompaña al cuadro que se está escribiendo.
+    const box = form.querySelector(name === 'frase' ? '.cam-tc-title .cam-tc-box' : '.cam-tc-body .cam-tc-box');
+    const voice = form.querySelector('.cam-dictado'), hint = form.querySelector('.cam-dictado-hint');
+    if (voice && voice.parentElement !== box.lastElementChild) box.lastElementChild.prepend(voice);
+    if (hint && hint.previousElementSibling !== box) box.after(hint);
+    ui.what.textContent = name === 'listo' ? 'Publicado' : 'Tu Take';
+    if (name !== 'listo') paintPhrase();
+    grow();
+    dialog.querySelector('.ae-take-composer-shell').scrollTop = 0;
+  }
+  const paintPhrase = () => { ui.phrase.textContent = phrase(); };
+  function grow() {
+    const t = field('title');
+    if (!t || window.CSS?.supports?.('field-sizing', 'content')) return;
+    t.style.setProperty('height', 'auto', 'important');
+    t.style.setProperty('height', t.scrollHeight + 'px', 'important');
+  }
+  function next() {
+    if (phrase().length < 5) { say('Escribe tu Take en una frase (al menos 5 letras).'); field('title').focus(); return; }
+    if (window.camTakeDictation?.listening) window.camTakeDictation.stop();
+    setValue(field('title'), phrase());
+    say(note);
+    setStep('remate');
+    $('aeTakeComposerTitle').focus({ preventScroll: true });   // cierra el teclado: se ve el paso entero
+  }
+  function edit() {
+    say('');
+    setStep('frase');
+    const t = field('title');
+    t.focus();
+    t.setSelectionRange?.(t.value.length, t.value.length);
+  }
+  // Al abrir. paso: «remate» si ya trae el porqué (o una idea con su título); si no, la frase.
+  function start(options = {}) {
+    mount();
+    if (!ui) return '';
+    ui.started = true;
+    note = options.note || '';
+    const name = phrase().length >= 5 && (options.filled || field('body').value.trim()) ? 'remate' : 'frase';
+    dialog.classList.toggle('con-borrador', Boolean(!options.filled && (phrase() || field('body').value.trim())));
+    if (name === 'remate' && note) say(note);
+    setStep(name);
+    return name;
+  }
+  function done(title) {
+    ui.phrase.textContent = title;
+    setStep('listo');
+    $('aeTakeComposerTitle').focus({ preventScroll: true });
+  }
+  // Con el teclado del teléfono abierto, la hoja se apoya en él y «Siguiente» sigue a la vista.
+  function fitKeyboard() {
+    const view = window.visualViewport;
+    const gap = dialog.open && view && view.scale <= 1.02 && innerWidth < 700 ? Math.round(innerHeight - view.height - view.offsetTop) : 0;
+    if (gap > 80) {
+      dialog.style.setProperty('bottom', gap + 'px', 'important');
+      dialog.style.setProperty('max-height', Math.round(view.height - 8) + 'px', 'important');
+    } else for (const p of ['bottom', 'max-height']) dialog.style.removeProperty(p);
+  }
+
   /* ---------- Montaje ---------- */
   function mount() {
     form = $('freeTakesForm');
@@ -459,7 +535,7 @@
     decorate();
     buildOthers();
     buildGuide();
-    const tools = form.querySelector('.cam-tc-tools');
+    const tools = form.querySelector('.cam-tc-body .cam-tc-tools');
     const improveBtn = el('button', 'cam-tc-improve');
     improveBtn.type = 'button';
     improveBtn.setAttribute('aria-describedby', 'aeTakeBody');
@@ -472,8 +548,26 @@
       others: $('camTcOthers'), otherName: otros()?.nextElementSibling?.querySelector('.cam-tc-name'),
       league: form.querySelector('.cam-tc-league'), leagueToggle: form.querySelector('.cam-tc-league-toggle'),
       leagueField: $('camTcLeague'), leagueOpen: false, better: form.querySelector('.cam-tc-better'),
-      improve: improveBtn, improveLabel
+      improve: improveBtn, improveLabel, what: form.querySelector('.cam-tc-boleto-que'), phrase: form.querySelector('.cam-tc-boleto-frase')
     };
+    form.querySelector('.cam-tc-next').addEventListener('click', next);
+    form.querySelector('.cam-tc-boleto').addEventListener('click', () => { if (step() === 'remate') edit(); });
+    form.querySelector('.cam-tc-fin').addEventListener('click', () => dialog.close());
+    form.querySelector('.cam-tc-otro').addEventListener('click', edit);
+    field('title').addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      next();
+    });
+    field('title').addEventListener('input', event => {
+      const t = event.target;
+      if (/[\r\n]/.test(t.value)) t.value = t.value.replace(/\s*[\r\n]+\s*/g, ' ');
+      if (step() === 'frase') say('');
+      if (step() !== 'listo') paintPhrase();
+      grow();
+    });
+    window.visualViewport?.addEventListener('resize', fitKeyboard);
+    window.visualViewport?.addEventListener('scroll', fitKeyboard);
     ui.leagueToggle?.addEventListener('click', () => openLeague(true));
     // Tocar «Otros» (aunque ya esté elegido) abre o cierra la lista.
     otros()?.addEventListener('click', () => {
@@ -491,20 +585,25 @@
       custom = false; lastVersion = null; undo = null; better();
       const radio = otros(); if (radio) radio.value = 'general';
       sync(); guide();
+      dialog.classList.remove('con-borrador');
+      if (step() !== 'listo') setStep('frase');
     }, 0));
     form.addEventListener('focusin', () => { if (!ui.syncedOnce) { ui.syncedOnce = true; sync(); } });
     // Cada vez que se abre: lee lo que traiga (borrador, deporte de la sección, idea del duelo).
     new MutationObserver(() => {
-      if (!dialog.open) { ui.syncedOnce = false; return; }
+      fitKeyboard();
+      if (!dialog.open) { ui.syncedOnce = ui.started = false; setStep('frase'); return; }
+      if (!ui.started) start();   // al volver de entrar: con su mensaje, ya sin pedir la cuenta
       exampleTurn += 1;
       sync(); guide(); setExample(); betHint();
     }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
-    sync(); guide(); setExample();
+    sync(); guide(); setExample(); setStep('frase');
   }
 
   // Validación propia (el formulario es novalidate): mensajes claros y el foco al campo.
   function check() {
     if (!form) return '';
+    if (phrase().length < 5) { edit(); return 'Escribe tu Take en una frase (al menos 5 letras).'; }
     const sport = checked();
     const comp = (field('competition')?.value || '').trim();
     const focus = node => window.setTimeout(() => node?.focus(), 20);
@@ -515,10 +614,8 @@
       return 'En «Otros», elige de qué deporte es tu Take.';
     }
     if (comp.length === 1) { openLeague(true); return 'La liga o competición necesita al menos 2 letras (o déjala vacía).'; }
-    const title = (field('title')?.value || '').trim();
-    if (title.length < 5) { focus(field('title')); return 'Ponle un título de al menos 5 letras.'; }
     const body = (field('body')?.value || '').trim();
-    if (body.length < 15) { focus(field('body')); return 'Escribe tu Take (al menos una frase).'; }
+    if (body.length < 15) { focus(field('body')); return 'Cuéntanos por qué lo crees (al menos una frase).'; }
     if (body.length > SAFETY) { focus(field('body')); return 'Tu Take es demasiado largo para publicarlo de una vez.'; }
     return '';
   }
@@ -526,5 +623,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
   else mount();
 
-  window.camTakeComposer = Object.freeze({ sync: () => { mount(); sync(); guide(); }, check, improve, OTHERS });
+  window.camTakeComposer = Object.freeze({ sync: () => { mount(); sync(); guide(); }, start, done, check, improve, OTHERS });
 })();

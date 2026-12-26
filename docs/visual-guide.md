@@ -112,6 +112,25 @@ equipos, el resultado y las notas.
 - En títulos en Playfair, las notas enteras van en letra («El diez, para Raphinha»): sus cifras parecen «1o».
 - `assets/cam-redaccion-partido.js`. Prueba: `test_partido_intriga` en `tests/redaccion.py`.
 
+### Publicar un Take: primero la frase · 25 dic 2026
+
+La barra de Inicio promete una frase y abría un formulario entero. El mismo formulario va ahora en pasos (`data-paso` de
+`#aeTakeComposerDialog`; los campos, el borrador y la publicación no cambian):
+
+- **`frase`**: «¿Qué crees que va a pasar?», el cuadro en Playfair, «Dictar» y «Siguiente» (o Intro). Nada más.
+- **`remate`**: la frase en su boleto («Cambiar» vuelve a ella), deporte, liga opcional, «¿Por qué lo crees?», guía y, junto a
+  «Publicar mi Take», «Una vez publicado, no se edita ni se borra» y, sin sesión, que se pedirá la cuenta.
+- **`listo`**: «Ya está dicho», el boleto y «Listo» / «Escribir otro».
+- Un borrador con su porqué, una idea ya escrita o volver de entrar abren en `remate`. Dictando la frase, si se dice más de una,
+  la primera se queda de frase y todo va al porqué. Con el teclado abierto, la hoja se apoya en él (`fitKeyboard`).
+- Pruebas: `tests/take-composer.py`, `tests/take-composer-creible.py`.
+
+### De Inicio a la quiniela, por arriba · 25 dic 2026
+
+«¿Quién gana?» abre la liga y el día del partido que cierra antes, pero la pantalla se queda en el templo, con el título y las ligas a
+la vista (`focus(id, {top: true})`). Tocar un partido concreto en otro sitio sigue llevando a su fila.
+Prueba: `tests/quiniela-desde-inicio.py`.
+
 ### Un Take abierto y «Publicar mi Take»: el mismo boleto · 23 dic 2026
 
 Pedido de Eduard («Unifica el diseño de los takes con CAM Sports», con la captura de un Take abierto). Eran las dos

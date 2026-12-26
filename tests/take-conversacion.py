@@ -139,16 +139,19 @@ def run(width, dark):
 
         # «Publicar mi Take», con los mismos colores
         page.evaluate("window.aeOpenTakeComposer()"); page.wait_for_timeout(600)
-        page.evaluate("document.querySelector('#aeTakeComposerDialog input[value=football]').click()"); page.wait_for_timeout(200)
-        form = page.evaluate(r"""() => { const d = document.getElementById('aeTakeComposerDialog'), on = [...d.querySelectorAll('*')].filter(n => n.getClientRects().length && !n.closest('svg')), css = n => getComputedStyle(n);
+        for paso in ('frase', 'remate'):
+          if paso == 'remate':
+            page.fill('#aeTakeTitle', 'El Betis acabará cuarto en LaLiga'); page.click('.cam-tc-next')
+            page.evaluate("document.querySelector('#aeTakeComposerDialog input[value=football]').click()"); page.wait_for_timeout(200)
+          form = page.evaluate(r"""() => { const d = document.getElementById('aeTakeComposerDialog'), on = [...d.querySelectorAll('*')].filter(n => n.getClientRects().length && !n.closest('svg')), css = n => getComputedStyle(n);
           const words = on.filter(n => n.matches('input:not([type=radio]), textarea') || [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()));
-          return { bg: css(d).backgroundColor, paper: [css(d.querySelector('[name=title]')).backgroundColor, css(d.querySelector('.cam-tc-box')).backgroundColor], cta: css(d.querySelector('.ae-take-composer-submit')).backgroundColor,
+          return { bg: css(d).backgroundColor, paper: [css(d.querySelector('.cam-tc-title .cam-tc-box')).backgroundColor, css(d.querySelector('.cam-tc-body .cam-tc-box')).backgroundColor], cta: css(d.querySelector('.ae-take-composer-submit')).backgroundColor,
             fonts: [...new Set(words.map(n => css(n).fontFamily.split(',')[0].replace(/"/g, '')))].sort(), small: words.filter(n => parseFloat(css(n).fontSize) < 13 && !n.matches('i')).map(n => n.className + ' ' + n.textContent.slice(0, 20)),
             low: on.filter(n => n.matches('button, input:not([type=radio])') && n.getBoundingClientRect().height < 43.5 && !n.matches('.ae-draft-discard')).map(n => n.className + ' ' + n.getBoundingClientRect().height), wide: d.scrollWidth - d.clientWidth }; }""")
-        shot('publicar')
-        want = {'bg': 'rgb(6, 20, 38)', 'paper': ['rgb(243, 235, 221)'] * 2, 'cta': 'rgb(250, 188, 85)'} if dark else {'bg': 'rgb(243, 235, 221)', 'paper': ['rgb(255, 251, 244)'] * 2, 'cta': 'rgb(15, 53, 102)'}
-        check(all(form[k] == v for k, v in want.items()), f'{tag} publicar: colores {form["bg"]} {form["paper"]} {form["cta"]}')
-        check(set(form['fonts']) <= {'Inter', 'Playfair Display'} and not form['small'] and not form['low'] and form['wide'] <= 0, f'{tag} publicar: {form["fonts"]} {form["small"][:3]} {form["low"][:3]} {form["wide"]}')
+          shot('publicar-' + paso)
+          want = {'bg': 'rgb(6, 20, 38)', 'paper': ['rgb(243, 235, 221)'] * 2, 'cta': 'rgb(250, 188, 85)'} if dark else {'bg': 'rgb(243, 235, 221)', 'paper': ['rgb(255, 251, 244)'] * 2, 'cta': 'rgb(15, 53, 102)'}
+          check(all(form[k] == v for k, v in want.items()), f'{tag} publicar {paso}: colores {form["bg"]} {form["paper"]} {form["cta"]}')
+          check(set(form['fonts']) <= {'Inter', 'Playfair Display'} and not form['small'] and not form['low'] and form['wide'] <= 0, f'{tag} publicar {paso}: {form["fonts"]} {form["small"][:3]} {form["low"][:3]} {form["wide"]}')
         check(not page.errors, f'{tag}: errores {page.errors[:3]}')
 
 for w in (390, 320, 1366):

@@ -3585,18 +3585,30 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 </dialog>
 
 
-<dialog id="aeTakeComposerDialog" class="ae-take-composer-dialog cam-tc" aria-labelledby="aeTakeComposerTitle" aria-describedby="aeTakeComposerIntro">
+<!-- 25 dic 2026: primero la frase; el deporte, el porqué y el aviso, después (data-paso: frase → remate → listo; cam-take-composer.js). -->
+<dialog id="aeTakeComposerDialog" class="ae-take-composer-dialog cam-tc" data-paso="frase" aria-labelledby="aeTakeComposerTitle" aria-describedby="aeTakeComposerIntro">
   <div class="ae-take-composer-shell">
     <span class="cam-tc-grip" aria-hidden="true"></span>
     <header class="ae-take-composer-head">
-      <div><span>La comunidad opina</span><h2 id="aeTakeComposerTitle" tabindex="-1" autofocus>Publicar mi Take</h2></div>
+      <div><h2 id="aeTakeComposerTitle" tabindex="-1" autofocus>¿Qué crees que va a pasar?</h2></div>
       <button id="aeTakeComposerClose" type="button" aria-label="Cerrar formulario">×</button>
     </header>
     <div id="aeTakeComposerIntro" class="cam-take-disclaimer" role="note">
-      <p class="cam-tc-ask"><strong>¿Qué ves venir que los demás no?</strong> Dilo en una frase que alguien pueda discutir.</p>
-      <p>La comunidad vota y responde. <strong>Lo publicado no se edita ni se borra.</strong></p>
+      <p class="cam-tc-ask">Dilo en una frase que alguien pueda discutir.</p>
     </div>
     <form id="freeTakesForm" class="ae-free-compose ae-take-composer-form" novalidate>
+      <div class="ae-take-field cam-tc-title">
+        <label for="aeTakeTitle">Tu Take en una frase</label>
+        <div class="cam-tc-box">
+          <textarea id="aeTakeTitle" name="title" required minlength="5" maxlength="160" rows="2" autocomplete="off" enterkeyhint="next" placeholder="Tu Take en una frase"></textarea>
+          <div class="cam-tc-tools"></div>
+        </div>
+      </div>
+      <section class="cam-tc-boleto" aria-label="Tu Take">
+        <header><span class="cam-tc-boleto-que">Tu Take</span><button type="button" class="cam-tc-cambiar" aria-label="Cambiar la frase">Cambiar</button></header>
+        <p class="cam-tc-boleto-frase"></p>
+      </section>
+      <p class="cam-tc-pickhint" role="note" aria-live="polite" hidden></p>
       <fieldset class="ae-take-kind cam-tc-sports">
         <legend>Deporte</legend>
         <label><input type="radio" name="sport" value="football" required><span>Fútbol</span></label>
@@ -3610,12 +3622,8 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
           <input name="competition" type="text" minlength="2" maxlength="80" autocomplete="off" placeholder="Ej.: LaLiga, Champions, Liga MX…">
         </label>
       </div>
-      <label class="ae-take-field cam-tc-title">Título
-        <input name="title" required minlength="5" maxlength="160" autocomplete="off" placeholder="Tu Take en una frase">
-      </label>
-      <p class="cam-tc-pickhint" role="note" aria-live="polite" hidden></p>
       <div class="ae-take-field ae-wide cam-tc-body">
-        <label for="aeTakeBody">Tu Take</label>
+        <label for="aeTakeBody">¿Por qué lo crees?</label>
         <div class="cam-tc-box">
           <textarea id="aeTakeBody" name="body" required minlength="15" rows="5" placeholder="Ej.: El Barça gana la Champions 2026-27 porque Lamine ya es el mejor del mundo."></textarea>
           <div class="cam-tc-tools"></div>
@@ -3624,8 +3632,12 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
       <div class="cam-tc-guide" aria-label="Guía rápida para un buen Take"></div>
       <section class="cam-tc-better" aria-live="polite" hidden></section>
       <div class="cam-tc-send">
+        <p class="cam-tc-aviso">Una vez publicado, no se edita ni se borra.</p>
         <p id="aeTakeComposerStatus" class="ae-take-composer-status" role="status" aria-live="polite"></p>
+        <button type="button" class="cam-tc-next">Siguiente</button>
         <button type="submit" class="ae-take-composer-submit">Publicar mi Take</button>
+        <button type="button" class="cam-tc-fin">Listo</button>
+        <button type="button" class="cam-tc-otro">Escribir otro</button>
       </div>
     </form>
   </div>
@@ -5976,10 +5988,10 @@ updateThemeButton();
 <script src="assets/cam-sin-cuenta.js?v=20261223-1"></script>
 <script src="assets/ae-category-visibility.js?v=20261016-dynamic-nav-1"></script>
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
-<script src="assets/free-takes.js?v=20261224-ordenador-1"></script>
+<script src="assets/free-takes.js?v=20261225-frase-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
-<script src="assets/cam-take-dictado.js?v=20261214-barra-1"></script>
-<script src="assets/cam-take-composer.js?v=20261218-creible-2"></script>
+<script src="assets/cam-take-dictado.js?v=20261225-frase-1"></script>
+<script src="assets/cam-take-composer.js?v=20261225-frase-1"></script>
 <script src="assets/ae-take-rankings.js?v=20261218-sin-puntos-1"></script>
 <script src="assets/cam-image-compress.js?v=20261021-1"></script>
 <script src="assets/ae-editorial-weekly.js?v=20261112-pick-studio-1"></script>
@@ -6906,7 +6918,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261226-calma-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261226-frase-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261223-grupo-tipo-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261223-grupo-tipo-1"></script>
@@ -6914,7 +6926,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-grupo-takes.js?v=20261223-grupo-takes-2"></script>
 <script src="assets/cam-takes-perfil.js?v=20261223-burrada-2"></script>
 <script src="assets/cam-picks-perfil.js?v=20261223-picks-perfil-2"></script>
-<script src="assets/cam-sport-quiniela-loader.js?v=20261224-ventanas-1"></script>
+<script src="assets/cam-sport-quiniela-loader.js?v=20261225-arriba-1"></script>
 <script src="assets/ae-season-predictions.js?v=20261223-campeon-hoy-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261223-sin-cuenta-1"></script>
@@ -6948,7 +6960,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-bienvenida.js?v=20261223-burrada-2"></script>
 <!-- Inicio como «Tu jornada» (3 nov, teléfono; desde el 8 nov también en escritorio con tira, rejillas y carriles). -->
 <script src="assets/cam-take-boleto.js?v=20261224-inicio-calmado-1"></script>
-<script src="assets/cam-home-jornada.js?v=20261226-calma-1"></script>
+<script src="assets/cam-home-jornada.js?v=20261226-frase-1"></script>
 <!-- El final de las noticias: la pregunta se contesta en la misma nota -->
 <script src="assets/cam-nota-cierre.js?v=20261223-cierre-todas-1"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
@@ -6959,10 +6971,10 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <!-- 22 dic 2026: «¿Quién gana?» es un boleto en Hoy (cam-duelo-boleto.js) y un templo en Quiniela (cam-templo.js). -->
 <script src="assets/cam-duelo-boleto.js?v=20261224-sin-pantalla-1"></script>
 <script src="assets/cam-templo.js?v=20261222-templo-1"></script>
-<script src="assets/cam-nfl-semana.js?v=20261225-tu-jornada-1"></script>
+<script src="assets/cam-nfl-semana.js?v=20261226-frase-1"></script>
 <!-- 24 dic 2026: el cuadro de playoffs de la NFL. Fuera de temporada este archivo no hace nada. -->
 <script defer src="assets/cam-playoffs-carga.js?v=20261224-1"></script>
-<script src="assets/cam-football-semana.js?v=20261224-ordenador-1"></script>
+<script src="assets/cam-football-semana.js?v=20261225-arriba-1"></script>
 <!-- 22 dic 2026: pestaña Hoy de NFL y Fútbol: ¿Quién gana? → Take → Power Rankings → Últimas noticias. -->
 <script src="assets/cam-sport-hoy.js?v=20261226-calma-1"></script>
 <!-- Escritorio: páginas completas de NFL/Fútbol y dos columnas de contenido real. El teléfono conserva sus pestañas. -->

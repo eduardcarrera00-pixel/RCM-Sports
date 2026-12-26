@@ -571,7 +571,7 @@
   }
   const originalGo = typeof window.camGoQuiniela === 'function' ? window.camGoQuiniela : null;
   window.camGoQuiniela = function camSemanaGoQuiniela(sport, options) {
-    if (sport !== 'football') { if (options?.gameId) anchorUntil = 0; else anchor('camNflSemana'); }
+    if (sport !== 'football') { if (options?.gameId && !options.top) anchorUntil = 0; else anchor('camNflSemana'); }
     if (originalGo) return originalGo.apply(this, arguments);
     if (typeof window.filterByCategory === 'function') window.filterByCategory(sport === 'football' ? 'Fútbol' : 'NFL');
     window.camSectionTabs?.select?.('quiniela');
