@@ -26,8 +26,8 @@ html body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTak
 /* Pick histórico al final del Historial, con su mismo ancho (22 dic 2026, pedido del dueño). */
 html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric {
   width: 100% !important;
-  max-width: 1040px !important;
-  margin: 32px auto 0 !important;
+  max-width: none !important;
+  margin: 32px 0 0 !important;
   /* A todo el ancho: título arriba y ficha debajo, también en el ordenador. */
   grid-template-columns: minmax(0, 1fr) !important;
 }

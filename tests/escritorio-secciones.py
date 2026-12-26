@@ -9,7 +9,9 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
     porqué; dos o tres boletos enteros) y Takes de todos (el mazo | lo que se debate y el grupo);
   · los nombres de los equipos van enteros, nada se recorta ni hay scroll horizontal, sin errores;
   · Inicio sin el hueco de la portada antigua y «Lo más leído» sin caja;
-  · Perfil en dos columnas; al cambiar de tamaño, cada cosa vuelve a su sitio.
+  · Perfil en dos columnas, con sus botones siempre a la vista aunque la pestaña sea más alta que la ventana;
+  · Historial y el pie empiezan y acaban donde el contenido de las demás secciones (25 dic 2026);
+  · al cambiar de tamaño, cada cosa vuelve a su sitio.
 
 Uso: python3 -B tests/escritorio-secciones.py [--shots DIR]
 """
@@ -126,11 +128,13 @@ STATE = r"""() => {
     whole: [...document.querySelectorAll('#freeTakesFeed > article')].filter(n => { const r = n.getBoundingClientRect(), f = n.parentElement.getBoundingClientRect(); return r.width && r.left >= f.left - 1 && r.right <= f.right + 1; }).length,
     broken: [...document.querySelectorAll(':is(#camNflGames,#camFootballGames) .cam-nfl-team-name strong')].filter(n => n.getClientRects().length && n.getBoundingClientRect().height > 26).map(n => n.textContent),
     deck: box('#camTakesPage > .cam-tk-deck'), group: box('#camTakesGrupo'), talks: box('#camTakesPage > .cam-tkv-talks'),
+    content: (n => { const r = n.getBoundingClientRect(), c = getComputedStyle(n); return [Math.round(r.left + parseFloat(c.paddingLeft)), Math.round(r.right - parseFloat(c.paddingRight))]; })(document.getElementById('mainContent')),
+    history: box('#cpSettleHistorySection'), foot: box('#camFooter .cam-foot-base'),
     old: ['#nflRankings', '#championsRankings', '.editorial-layout', '#aeTakesMore', '#aeTakesPickOrder'].filter(box),
     most: getComputedStyle(document.querySelector('#aeTrendingPortada')).borderTopWidth};
 }"""
 PLACES = [('?s=nfl', 'nfl-hoy'), ('?s=nfl&v=quiniela', 'nfl-quiniela'), ('?s=nfl&v=takes', 'nfl-takes'), ('?s=futbol', 'futbol-hoy'),
-          ('?s=futbol&v=quiniela', 'futbol-quiniela'), ('?s=futbol&v=takes', 'futbol-takes'), ('?s=takes', 'takes'), ('?s=picks', 'picks'), ('?s=picks&v=chefs', 'chefs'), ('', 'inicio')]
+          ('?s=futbol&v=quiniela', 'futbol-quiniela'), ('?s=futbol&v=takes', 'futbol-takes'), ('?s=takes', 'takes'), ('?s=picks', 'picks'), ('?s=picks&v=chefs', 'chefs'), ('?s=picks&v=historial', 'historial'), ('', 'inicio')]
 
 def visit(page, query):
     page.goto(page.url.split('?')[0] + query, wait_until='load', timeout=60000)
@@ -150,6 +154,9 @@ def desk(width, dark, phone):
             visit(page, query); st = page.evaluate(STATE); shot(page, f'{width}-{"noche" if dark else "dia"}-{name}')
             wide = width >= 1024
             check(st['over'] <= 0, f'{where}: scroll horizontal {st["over"]}')
+            near = lambda b: b and abs(b['l'] - st['content'][0]) <= 1 and abs(b['r'] - st['content'][1]) <= 1
+            check(near(st['foot']), f'{where}: el pie no va con el contenido {st["foot"]} {st["content"]}')
+            if name == 'historial': check(near(st['history']), f'{where}: el Historial no va con las demás pestañas {st["history"]} {st["content"]}')
             check(not st['old'], f'{where}: salen piezas del diseño anterior {st["old"]}')
             clipped = page.evaluate(TEXT_CHECK, ['#mainContent', 'body > header'])
             check(not clipped, f'{where}: textos recortados {clipped}')
@@ -205,7 +212,7 @@ PROFILE = r"""() => {
   const close = d.querySelector('.ae-profile-close'), cr = close.getBoundingClientRect();
   const hit = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
   return {open: d.open, dialog: rect(d), head: rect(d.querySelector(':scope > .cam-profile-head')), tabs: rect(d.querySelector('#aeProfileTabs')),
-    overview: rect(d.querySelector('#camProfileOverview')), actions: rect(d.querySelector(':scope > .cam-profile-footer-actions')),
+    overview: rect(d.querySelector('#camProfileOverview')), figures: rect(d.querySelector('#camProfileHighlights')), share: rect(d.querySelector('#camProfileShare')), actions: rect(d.querySelector(':scope > .cam-profile-footer-actions')),
     closeOk: !!hit && !!hit.closest('.ae-profile-close'), overflow: d.scrollWidth - d.clientWidth};
 }"""
 
@@ -218,7 +225,7 @@ def profile(width, dark):
         check(pr['open'] and pr['closeOk'], f'{where}: perfil abierto con «Cerrar» a la vista {pr}')
         if width >= 1024:
             check(pr['head']['r'] <= pr['tabs']['l'] and pr['head']['r'] <= pr['overview']['l'], f'{where}: perfil en dos columnas {pr}')
-            check(pr['actions'] and pr['actions']['r'] <= pr['tabs']['l'] and pr['actions']['t'] >= pr['head']['b'] - 1, f'{where}: Editar/Compartir bajo la cabecera {pr}')
+            check(pr['actions'] and pr['actions']['r'] <= pr['tabs']['l'] and pr['actions']['t'] >= pr['figures']['b'], f'{where}: Compartir, debajo de las cifras {pr}')
         check(pr['overflow'] <= 1, f'{where}: el perfil se desborda en horizontal {pr["overflow"]}')
         clipped = page.evaluate(TEXT_CHECK, ['#aeProfileDialog'])
         check(not clipped, f'{where} Perfil: textos recortados {clipped}')
@@ -226,6 +233,12 @@ def profile(width, dark):
         pr2 = page.evaluate(PROFILE)
         if width >= 1024:
             check(pr2['head']['r'] <= pr2['tabs']['l'], f'{where}: Takes sigue en dos columnas {pr2}')
+            # Con la pestaña más alta que la ventana, arriba del todo y a medio bajar, el botón se ve entero.
+            page.evaluate("document.getElementById('aeProfileTakes')?.style.setProperty('min-height', '2400px', 'important')")
+            for top in (0, 700):
+                page.evaluate("t => { document.getElementById('aeProfileDialog').scrollTop = t; }", top); page.wait_for_timeout(150)
+                p3 = page.evaluate(PROFILE)
+                check(p3['share'] and p3['dialog']['t'] <= p3['share']['t'] and p3['share']['b'] <= p3['dialog']['b'], f'{where}: «Compartir perfil» cortado a {top} px {p3["share"]} {p3["dialog"]}')
         shot(page, f'{where}-perfil')
         page.click('#aeProfileDialog .ae-profile-close'); page.wait_for_timeout(400)
         check(not page.evaluate("document.getElementById('aeProfileDialog').open"), f'{where}: «Cerrar» no cierra el perfil')

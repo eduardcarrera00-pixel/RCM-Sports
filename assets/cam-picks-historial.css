@@ -29,8 +29,8 @@ html body[data-cam-tab="historial"] #mainContent #footballTakes #cpSettleHistory
 }
 html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #cpSettleHistorySection {
   width: 100% !important;
-  max-width: 1040px !important;
-  margin: 0 auto !important;
+  max-width: none !important;  /* empieza donde Picks y Chefs (25 dic 2026) */
+  margin: 0 !important;
 }
 html body[data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #cpSettleHistorySection > .ae-pick-history-heading {
   margin: 0 0 14px !important;

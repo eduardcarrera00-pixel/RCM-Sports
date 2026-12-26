@@ -649,7 +649,7 @@
     html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open] {
       display: grid !important;
       grid-template-columns: 340px minmax(0, 1fr) !important;
-      grid-template-rows: repeat(28, auto) 1fr auto !important;
+      grid-template-rows: repeat(28, auto) minmax(min-content, 1fr) auto !important; /* si la cabecera no cabe, la ventana baja: nada queda debajo de los botones */
       align-content: start !important;
       width: min(1180px, calc(100vw - 48px)) !important;
       max-width: none !important;
@@ -667,7 +667,7 @@
       justify-content: flex-start !important;
       gap: 18px !important;
       margin: 0 !important;
-      padding: 32px 28px !important;
+      padding: 32px 28px 156px !important; /* abajo, el sitio de los botones */
       border-right: 1px solid var(--rs-line-strong, rgba(204, 161, 111, .4)) !important;
       border-bottom: 0 !important;
     }
@@ -702,18 +702,27 @@
     }
     html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open] > .cam-profile-head .cam-profile-highlights[hidden] { display: none !important; }
     html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open] > .cam-profile-footer-actions {
+      /* Fijos al pie de la columna: con un perfil más alto que la ventana quedaban cortados o fuera (25 dic 2026). */
       grid-column: 1 !important;
-      grid-row: -2 / -1 !important;
+      grid-row: 1 / -1 !important;
+      align-self: end !important;
       flex-direction: column !important;
       align-items: stretch !important;
       gap: 10px !important;
       margin: 0 !important;
-      padding: 0 28px 28px !important;
+      padding: 16px 28px 28px !important;
       border-top: 0 !important;
       border-right: 1px solid var(--rs-line-strong, rgba(204, 161, 111, .4)) !important;
-      position: static !important;
+      position: sticky !important;
+      bottom: 0 !important;
+      z-index: 7 !important;
     }
     html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open] > .cam-profile-footer-actions > .cam-profile-action { width: 100% !important; flex: 0 0 auto !important; }
+    /* Portátil con la ventana baja: todo más junto, para que los botones no tapen las cifras. */
+    @media (max-height: 760px) {
+      html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open] > .cam-profile-head { gap: 10px !important; padding: 18px 28px 132px !important; }
+      html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open] > .cam-profile-footer-actions { gap: 8px !important; padding: 10px 28px 16px !important; }
+    }
     /* «Editar perfil» ocupa la ventana entera, como antes. */
     html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open]:has(> #camProfileEdit:not([hidden])) > #camProfileEdit { grid-column: 1 / -1 !important; grid-row: 1 / -1 !important; }
     html body[data-cam-desk] #aeProfileDialog.ae-profile-dialog[open]:has(> #camProfileEdit:not([hidden])) > :not(#camProfileEdit) { display: none !important; }

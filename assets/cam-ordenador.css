@@ -198,4 +198,22 @@
   html body[data-cam-desk] #mainContent #camTakesPage:has(> .cam-tk-deck) > .cam-tkl-row.is-hit + .cam-tkl-row.is-miss { grid-column:2!important; }
   html body[data-cam-desk] #mainContent #camTakesPage .cam-tkl-row:is(.is-hit:has(+ .is-miss),.is-hit + .is-miss) .cam-tkl-slot { flex-basis:calc((100% - 16px) / 2)!important; }
 }
+/* ---------- El pie ---------- */
+@media (min-width:761px) {
+  /* Empieza y acaba donde el contenido. Los números son los de #mainContent (--dk-*, cam-escritorio.css):
+     margen, atajos y hueco. Si cambian allí, cambian aquí. */
+  html body[data-cam-desk] #camFooter { --pie-margen:24px; --pie-atajos:168px; --pie-hueco:28px; }
+  html body[data-cam-desk] #camFooter .cam-foot-inner {
+    box-sizing:border-box!important; max-width:1760px!important;
+    padding-right:var(--pie-margen)!important; padding-left:calc(var(--pie-margen) + var(--pie-atajos) + var(--pie-hueco))!important;
+  }
+  /* La línea, recta hasta los dos bordes. */
+  html body[data-cam-desk] #camFooter .cam-foot-base { border-radius:0!important; }
+}
+@media (min-width:761px) and (max-width:1100px) {
+  html body[data-cam-desk] #camFooter { --pie-margen:20px; --pie-atajos:152px; --pie-hueco:20px; }
+}
+@media (min-width:1600px) {
+  html body[data-cam-desk] #camFooter { --pie-margen:32px; --pie-atajos:180px; --pie-hueco:32px; }
+}
 }

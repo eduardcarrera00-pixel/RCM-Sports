@@ -78,6 +78,10 @@ Pedido de Eduard: «hay que hacer la versión ordenador basada en la del teléfo
 - **Las pestañas** llevan los colores de la barra del teléfono y empiezan donde empieza el contenido.
 - **Solo del ordenador:** los atajos de la izquierda y «Lo más leído».
 
+- **Todo empieza y acaba en la misma línea** (25 dic, pedido de Eduard): cada pestaña ocupa el ancho del contenido, también Historial, y
+  el pie va con él. Los márgenes del pie (`--pie-*`) repiten los de `#mainContent` (`--dk-*`): si cambian unos, cambian los otros.
+- **Perfil:** «Compartir perfil» e «Invitar a mi grupo» van fijos al pie de la columna azul; nunca se cortan, sea cual sea la pestaña.
+
 Todo en `assets/cam-ordenador.css` (la última del paquete app-panels, capa cam-display-clarity). `cam-mobile-sections.js` pone las
 mismas pestañas y direcciones en todos los anchos. Prueba: `python3 -B tests/escritorio-secciones.py`, que compara los títulos de cada
 pestaña con los del teléfono. En `free-takes.js` y `cam-sport-news-community.js` queda el dibujo de la lista antigua, que ya no sale.
