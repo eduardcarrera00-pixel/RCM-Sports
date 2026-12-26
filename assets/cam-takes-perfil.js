@@ -174,13 +174,13 @@ function keys() {
 
 /* ---------- el Take que se lee ---------- */
 // Rojo a la izquierda y azul a la derecha, cada color bajo su botón, como en NFL y Fútbol.
-function meter(t) {
+function meter(t, words = [['burrada', 'burradas'], ['firma', 'firmas']], spoken = ['burrada', 'lo firma']) {
   const {up, down} = votes(t), all = up + down;
   if (!all) return null;
   const raw = Math.round(up / all * 100), yes = up && down ? Math.min(99, Math.max(1, raw)) : raw, no = 100 - yes;
-  const box = el('div', null, 'cam-tp-meter', {role: 'img', 'aria-label': no + ' % burrada, ' + plural(down, 'voto', 'votos') + '. ' + yes + ' % lo firma, ' + plural(up, 'voto', 'votos') + '.'});
+  const box = el('div', null, 'cam-tp-meter', {role: 'img', 'aria-label': no + ' % ' + spoken[0] + ', ' + plural(down, 'voto', 'votos') + '. ' + yes + ' % ' + spoken[1] + ', ' + plural(up, 'voto', 'votos') + '.'});
   const legend = el('div', null, 'cam-tp-legend'), track = el('div', null, 'cam-tp-track');
-  for (const [cls, pct, n, word] of [['is-no', no, down, down === 1 ? 'burrada' : 'burradas'], ['is-yes', yes, up, up === 1 ? 'firma' : 'firmas']]) {
+  for (const [cls, pct, n, word] of [['is-no', no, down, words[0][down === 1 ? 0 : 1]], ['is-yes', yes, up, words[1][up === 1 ? 0 : 1]]]) {
     const side = el('span', null, cls);
     side.append(el('strong', pct + '\u00a0%'), el('span', n + ' ' + word));
     legend.append(side);

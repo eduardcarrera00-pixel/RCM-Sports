@@ -18,6 +18,9 @@
  * 23 dic 2026: Takes la pinta cam-takes-perfil.js (el estante y un Take a la vez);
  * aquí quedan los datos, votar, cambiar de comunidad y elegir el Unpopular Take.
  * El mismo día, Picks pasa a cam-picks-perfil.js (las comandas y un Pick a la vez).
+ * 26 dic 2026 (audit del perfil): cada pestaña empieza por su principio (pinTab), un modo de
+ * Resumen abre su tabla en Grupo, un perfil que no existe lo dice (paintMissing) y, sin sesión,
+ * al entrar se llega al perfil.
  */
 (() => {
 'use strict';
@@ -431,7 +434,7 @@ async function votePick(p,value){
 function setPrivateTab(tab,options={}){
   if(!activeAuthor)return;
   labelTabs();
-  const toJornadas=tab==='quiniela'&&privateView;
+  const toJornadas=tab==='quiniela'&&privateView,changed=activeTab!==validTab(tab),from=$('aeProfileDialog')?.scrollTop||0;
   activeTab=validTab(tab);
   for(const [value,id] of Object.entries(TAB_IDS)){
     const button=$(id);
@@ -476,12 +479,28 @@ function setPrivateTab(tab,options={}){
   if(options.url!==false)syncTabUrl();
   // Mi grupo (cam-parties.js) se pinta al recibir la pestaña visible.
   document.dispatchEvent(new CustomEvent('cam:profile-view',{detail:{userId:activeAuthor,own:privateView,tab:activeTab}}));
+  if(changed)pinTab(from);
   // «Ver mis jornadas» desde la quiniela: Mi grupo, ya en las jornadas (otra
   // vez cuando Mi grupo termina de pintarse, porque empuja las jornadas).
   jornadasPending=toJornadas;
   if(toJornadas)requestAnimationFrame(scrollToJornadas);
   return loading;
 }
+/* Con la página bajada, la pestaña nueva se veía a mitad: ahora empieza justo debajo de la barra.
+   Arriba del todo no se mueve nada (from: la altura de antes de cambiar); desde una fila de Resumen, sube siempre.
+   is-pinned guarda el alto mientras carga, para que la pantalla no salte. */
+function pinTab(from=Infinity){
+  const dialog=$('aeProfileDialog'),bar=$('aeProfileTabs');
+  if(!dialog?.open||!bar||bar.hidden)return;
+  bar.style.setProperty('position','static','important');
+  const start=bar.offsetTop;
+  bar.style.removeProperty('position');
+  if(from<=start)return;
+  // is-settling: hasta que la persona toque, el navegador no recoloca la página al llegar el contenido.
+  dialog.classList.add('is-pinned','is-settling');
+  dialog.scrollTop=start;
+}
+for(const type of ['pointerdown','touchmove','wheel','keydown'])$('aeProfileDialog')?.addEventListener(type,()=>$('aeProfileDialog').classList.remove('is-settling'),{passive:true,capture:true});
 /* Barra de pestañas en el teléfono: si no caben las cinco, se desliza de lado
    (sin recortar ningún texto). La elegida se trae a la vista y los bordes se
    desvanecen solo donde queda algo por ver. */
@@ -575,6 +594,7 @@ async function loadOverview(){
         champions:championsOk?champions.data:[],
         prestige:prestigeOk?(Array.isArray(prestige.data)?prestige.data[0]:prestige.data)||null:null};
     }
+    if(!r.data&&!own){paintMissing();return;}
     overview=r.data||{username:profileName};
     if(own)loadSteps(author,ticket);
     const name=String(overview.username||'').trim();
@@ -656,6 +676,30 @@ async function loadSteps(author,ticket){
   renderOverview();
 }
 
+/* Los meses cerrados en el Top 10 llegan con el rango (cam-leagues.js): un podio cuenta como medalla. */
+let awards={author:null,list:[]};
+document.addEventListener('cam:profile-awards',event=>{
+  const {userId,list}=event.detail||{};
+  if(!Array.isArray(list)||awards.author===userId&&awards.list.length===list.length)return;
+  awards={author:userId,list};
+  if(userId===activeAuthor&&overview)renderOverview();
+});
+/* El enlace de un perfil que no existe (o ya no): se dice, sin rango, pestañas ni botones. */
+function paintMissing(){
+  document.dispatchEvent(new CustomEvent('cam:profile-view',{detail:{userId:null}}));
+  activeAuthor=null;
+  setIdentity('','El enlace está mal o esa cuenta ya no existe.');
+  $('aeProfileTitle').textContent='Perfil no encontrado';
+  $('aeProfileTabs').hidden=true;
+  $('camProfileInvite').hidden=true;
+  $('aeProfileDialog').classList.add('is-missing');
+  for(const id of ['aeProfileTakes','aeProfilePicks','aeProfilePrestige','camProfileRanks'])if($(id))$(id).hidden=true;
+  const box=el('div','','cam-fj-missing'),go=(text,cls,act)=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',act);return b;};
+  box.append(go('Ver la clasificación','is-main',()=>window.camGoQuiniela?.('nfl')),go('Ir a los Takes','',()=>{close();window.filterByCategory?.('Takes');}));
+  $('camProfileOverview').hidden=false;
+  $('camProfileOverview').replaceChildren(box);
+}
+
 function renderOverview(){
   const target=$('camProfileOverview');
   if(!target||activeTab!=='perfil')return;
@@ -664,10 +708,10 @@ function renderOverview(){
   if(typeof window.CamProfileOverview?.render!=='function')return;
   window.CamProfileOverview.render(target,overview,{
     own:privateView,name:profileName,error:overviewError,
-    extras:extras||{},steps:privateView?steps:null,
+    extras:{...(extras||{}),awards:awards.author===owner?awards.list:[]},steps:privateView?steps:null,
     crest:c=>championCrest(c),
     crestsReady:()=>loadNflCrests(),
-    tab:tab=>{setPrivateTab(tab);$('aeProfileTabs')?.scrollIntoView?.({block:'nearest'});},
+    tab:(tab,table)=>{setPrivateTab(tab);pinTab();if(table)window.camProfileShowTable?.(table);},
     openTake:t=>openProfileTake({...t,author_id:owner,hidden:false},owner),
     openPick:showPick,
     newTake:()=>{if(typeof window.aeOpenTakeComposer!=='function')return;close();window.aeOpenTakeComposer();},
@@ -754,7 +798,7 @@ function clearSections(){
   if($('aeProfilePrestige')){$('aeProfilePrestige').replaceChildren();$('aeProfilePrestige').hidden=true;}
 }
 
-async function showOwn(tab='perfil'){
+async function showOwn(tab='perfil',entered=false){
   const finishEntrance=window.camPageLoader?.begin?.();
   try{
   document.dispatchEvent(new CustomEvent('cam:profile-view',{detail:{userId:null}}));
@@ -768,6 +812,7 @@ async function showOwn(tab='perfil'){
   resetLoads();
   publicAuthorLabel='Aficionado';
   $('aeProfileTabs').hidden=false;
+  dialog.classList.remove('is-missing','is-pinned','is-settling');
   setIdentity('Tu perfil','');
   clearSections();
   for(const id of ['aeProfileTakes','aeProfilePicks'])$(id).hidden=true;
@@ -777,7 +822,16 @@ async function showOwn(tab='perfil'){
   const user=await me();
   if(ticket!==request||!dialog.open)return;
   if(user===undefined){$('aeProfileStatus').textContent='No pudimos comprobar tu sesión. Cierra el perfil y vuelve a intentarlo.';return;}
-  if(!user){close();if(typeof openUserAuthModal==='function')openUserAuthModal();return;}
+  if(!user){
+    close();
+    // Al entrar se vuelve aquí una sola vez, con la sesión leída de nuevo.
+    if(entered!==true&&typeof window.camParties?.requireLogin==='function')window.camParties.requireLogin(()=>{
+      sessionRevision++;sessionUser=undefined;sessionRead=null;
+      return showOwn(tab,true);
+    },'Para ver tu perfil, entra o crea tu cuenta. Después lo abrimos.');
+    else if(typeof openUserAuthModal==='function')openUserAuthModal();
+    return;
+  }
   activeAuthor=user.id;
   setIdentity(user.user_metadata?.username||user.user_metadata?.display_name||'Usuario',
     user.created_at?'Miembro desde '+monthText(user.created_at):'Tu historial deportivo');
@@ -810,6 +864,7 @@ async function showPublic(id,push=true,tab='perfil'){
   if(!dialog.open)dialog.showModal();
 
   $('aeProfileTabs').hidden=false;
+  dialog.classList.remove('is-missing','is-pinned','is-settling');
   setIdentity('','Aficionado de CAM SPORTS');
   $('aeProfileStatus').textContent='';
   clearSections();

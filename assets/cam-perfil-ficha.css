@@ -109,6 +109,20 @@
   html body #aeProfileDialog .cam-fj-count { color:var(--rs-muted)!important; font:500 13px/1.4 Inter,system-ui,sans-serif!important; }
   html body #aeProfileDialog .cam-fj-row-side { flex:none!important; color:var(--rs-muted)!important; font:500 13px/1.4 Inter,system-ui,sans-serif!important; }
 
+  /* Al cambiar de pestaña con la página bajada (pinTab, ae-profile.js): el alto se guarda y nada salta. */
+  html body #aeProfileDialog.is-pinned > :is([role="tabpanel"],#camProfileStandings):not([hidden]) { min-height:calc(100dvh - 49px)!important; }
+  html body #aeProfileDialog.is-pinned[data-tab="party"] > #camProfileParties:not([hidden]) { min-height:0!important; }
+  html body #aeProfileDialog.is-pinned[data-tab="party"] > #camProfileStandings:not([hidden]):empty { display:block!important; }
+  html body #aeProfileDialog.is-settling { overflow-anchor:none!important; }
+  /* Un perfil que no existe: sin rango, pestañas ni botones de abajo. */
+  html body #aeProfileDialog.is-missing > .cam-profile-head :is(.cam-profile-avatar,#camProfileLadder,#camProfileHighlights) { display:none!important; }
+  html body #aeProfileDialog.is-missing > .cam-profile-footer-actions { display:none!important; }
+  html body #aeProfileDialog .cam-fj-missing { display:flex!important; flex-wrap:wrap!important; gap:10px!important; padding:8px 0 24px!important; }
+  html body #aeProfileDialog .cam-fj-missing > button { min-height:48px!important; margin:0!important; padding:0 20px!important; border:1px solid var(--rs-line)!important; border-radius:14px!important; background:none!important; color:var(--rs-ink)!important; box-shadow:none!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer!important; }
+  /* El botón que manda: dorado de noche, azul de día. */
+  html body #aeProfileDialog .cam-fj-missing > .is-main { border-color:#0f3566!important; background:#0f3566!important; color:#fffbf4!important; }
+  html.dark body #aeProfileDialog .cam-fj-missing > .is-main { border-color:#fabc55!important; background:#fabc55!important; color:#021b43!important; }
+
   /* Tu siguiente misión */
   html body #aeProfileDialog .cam-fj-mission { display:grid!important; gap:12px!important; min-width:0!important; margin:0!important; padding:16px!important; border:0!important; border-radius:18px!important; background:var(--fj-mission)!important; color:var(--fj-mission-ink)!important; box-shadow:none!important; }
   html body #aeProfileDialog .cam-fj-mission :is(p,h3,span) { color:var(--fj-mission-ink)!important; }

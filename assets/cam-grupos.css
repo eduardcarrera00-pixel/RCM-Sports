@@ -11,7 +11,7 @@
   html body #aeProfileDialog .cam-gr:not([hidden]):empty { display:none!important; }
   html body #aeProfileDialog #camProfileParties.cam-gr:not([hidden]) { padding-top:26px!important; padding-bottom:16px!important; gap:14px!important; }
   html body #aeProfileDialog #camProfileQuiniela.cam-gr:not([hidden]) { padding-bottom:16px!important; scroll-margin-top:64px; }
-  html body #aeProfileDialog #camProfileStandings.cam-gr:not([hidden]) { padding-bottom:34px!important; }
+  html body #aeProfileDialog #camProfileStandings.cam-gr:not([hidden]) { padding-bottom:34px!important; scroll-margin-top:64px; }
   html body .cam-gr .cam-gr-block { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:14px!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; box-shadow:none!important; }
   html body .cam-gr .cam-gr-title { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:14px!important; margin:0!important; border-radius:0!important; }
   html body #aeProfileDialog .cam-gr .cam-gr-title .cam-rg-link { flex:none!important; min-height:44px!important; margin:-8px 0!important; }

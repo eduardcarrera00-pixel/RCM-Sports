@@ -4,7 +4,7 @@
 'use strict';
 const LEVELS=['Cobre','Bronce','Plata','Oro','Platino','Diamante','Leyenda CAM'];
 const KEYS=['cobre','bronce','plata','oro','platino','diamante','leyenda'];
-const COMPETITIONS={picks:'Picks',nfl:'Quiniela NFL',football:'Quiniela Fútbol'};
+const COMPETITIONS={picks:'Picks',nfl:'Quiniela NFL',football:'Quiniela Fútbol'},SHORT={picks:'Picks',nfl:'NFL',football:'Fútbol'};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;};
@@ -32,12 +32,13 @@ function emblem(rank,letter=''){
   mark.setAttribute('d',n===6?'m13 30-3-13 9 7 5-12 5 12 9-7-3 13Zm1 7h20':n===5?'m24 12 12 14-12 17-12-17Z':n===4?'m12 20 12-8 12 8-12 22Zm0 0h24':n===3?'m24 12 4 9 10 1-8 7 2 11-8-5-8 5 2-11-8-7 10-1Z':n===2?'m13 30 11-12 11 12m-22 8 11-12 11 12':n===1?'m13 25 11-12 11 12m-22 10 11-12 11 12':'m13 30 11-12 11 12');
   mark.setAttribute('class','cam-rank-symbol');svg.append(mark);box.append(svg);return box;
 }
-function award(item,provisional=false){
+// short: en «Meses anteriores» la liga y el mes ya están escritos al lado.
+function award(item,provisional=false,short=false){
   const position=Number(item.position)||0;
   const b=el('span',null,'cam-top10-badge'+(provisional?' is-provisional':''));
   b.dataset.podium=String(position<=3?position:0);
   b.append(el('span',position<=3?['','1.º','2.º','3.º'][position]:'★','cam-top10-symbol'),
-    el('span',provisional?'En zona Top 10':'Top 10 · #'+position));
+    el('span',provisional?'En zona Top 10':short?(position<=3?'Podio':'Top 10'):(position<=3?'':'Top 10 ')+(SHORT[item.competition]||'')+' · '+month(item.season_month).split(' ')[0]));
   const title=(COMPETITIONS[item.competition]||item.competition)+' · '+month(item.season_month);
   b.title=title+(provisional?' · Provisional':' · Puesto '+position);
   b.setAttribute('aria-label',(provisional?'En zona Top 10 provisional':'Top 10, puesto '+position)+'. '+title);
@@ -113,6 +114,7 @@ function paintIdentity(){
   paintLadder(top);
   const earned=(profileData.awards||[]).filter(a=>a.active);
   $('camProfileAwards')?.replaceChildren(...earned.slice(0,3).map(a=>award(a)));
+  document.dispatchEvent(new CustomEvent('cam:profile-awards',{detail:{userId:profileId,list:profileData.awards||[]}}));
 }
 function openRanksTab(){
   const tab=$('aeProfileTabRanks');if(!tab)return;

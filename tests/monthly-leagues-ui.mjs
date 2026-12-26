@@ -26,7 +26,7 @@ assert.equal(profileDialog.dataset.leagueRank,'oro','highest earned rank themes 
 assert.match(d.getElementById('camProfileRank').textContent,/Oro · Picks/);
 assert.equal(d.getElementById('camProfileAvatar').dataset.rank,'oro','the profile picture is the top-rank shield');
 assert.equal(d.getElementById('camProfileAvatar').textContent,'Oro','the rank name goes under the shield, no initial');
-assert.match(d.getElementById('camProfileAwards').textContent,/Top 10 · #2/,'earned badge shows position');
+assert.match(d.getElementById('camProfileAwards').textContent,/2\.º\s*Picks · octubre/,'earned badge shows position');
 assert.match(d.getElementById('camProfileAwards').querySelector('.cam-top10-badge').title,/octubre de 2026/,'badge includes award month');
 // «Perfil» (11 nov 2026): solo el escudo y «Rango: Oro», con el enlace a «Rangos».
 const simple=d.getElementById('camProfileLeagues');

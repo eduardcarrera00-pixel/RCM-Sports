@@ -268,7 +268,7 @@ const STEPS = [
   ['take', 'Publica tu primer Take', 'Di qué va a pasar', 'Escribir', ctx => ctx.newTake()],
   ['quiniela', 'Juega la quiniela', 'Elige quién gana en la NFL o el fútbol', 'Jugar', ctx => ctx.play('nfl')],
   ['pick', 'Prepara tu primer Pick', 'Sube tu captura o haz un Pick rápido', 'Publicar', ctx => ctx.newPick()],
-  ['party', 'Únete a un grupo', 'Compite con tus amigos', 'Unirme', ctx => ctx.tab('party')]
+  ['party', 'Juega contra los tuyos', 'Crea un grupo o entra con un código', 'Empezar', ctx => ctx.tab('party')]
 ];
 function missionCard(steps, ctx) {
   const done = STEPS.filter(([key]) => steps[key]).length;
@@ -317,8 +317,8 @@ function modesCard(data, ctx) {
   const rows = [];
   for (const [key, name] of [['nfl', 'Quiniela NFL'], ['football', 'Quiniela Fútbol']]) {
     const s = q[key];
-    // En el propio y en el ajeno, los resultados viven en «Grupo».
-    if (s && num(s.position)) rows.push(modeRow(key, key, name, num(s.hits) + ' de ' + num(s.resolved) + ' aciertos · ' + num(s.points) + ' pts', s.position + '.º', () => ctx.tab('party'), num(s.position) <= 3 ? 'top' : ''));
+    // En el propio y en el ajeno, los resultados viven en «Grupo»: se abre ya en esa tabla.
+    if (s && num(s.position)) rows.push(modeRow(key, key, name, num(s.hits) + ' de ' + num(s.resolved) + ' aciertos · ' + num(s.points) + ' pts', s.position + '.º', () => ctx.tab('party', key), num(s.position) <= 3 ? 'top' : ''));
     else if (ctx.own) {
       const waiting = num(ctx.steps?.waiting?.[key]);
       rows.push(modeRow(key, key, name, waiting ? plural(waiting, 'partido elegido', 'partidos elegidos') + ' · en espera' : 'Sin jugar todavía', waiting ? 'Ver ›' : 'Jugar ›', () => ctx.play(key), 'go'));
@@ -345,8 +345,10 @@ function medals(data, extras) {
   const q = data.quiniela || {};
   const best = [['nfl', 'NFL'], ['football', 'Fútbol']].map(([k, label]) => ({label, pos: num(q[k]?.position)}))
     .filter(x => x.pos > 0 && x.pos <= 3).sort((a, b) => a.pos - b.pos)[0];
+  // Un podio de un mes ya cerrado también cuenta, aunque hoy no esté arriba: una medalla no se pierde.
+  const past = (extras?.awards || []).find(a => ['nfl', 'football'].includes(a.competition) && num(a.position) > 0 && num(a.position) <= 3);
   return [
-    {icon: 'cup', earned: Boolean(best), name: !best ? 'Podio en la quiniela' : best.pos === 1 ? 'Líder ' + best.label : 'Podio ' + best.label},
+    {icon: 'cup', earned: Boolean(best || past), name: best ? (best.pos === 1 ? 'Líder ' : 'Podio ') + best.label : past ? 'Podio ' + (past.competition === 'nfl' ? 'NFL' : 'Fútbol') : 'Podio en la quiniela'},
     {icon: 'hit', earned: num(data.picks?.won) > 0, name: 'Primer Pick acertado'},
     // El resumen marca «best» solo en un Take que se cumplió.
     {icon: 'takes', earned: data.takes?.top?.kind === 'best', name: 'Un Take cumplido'},

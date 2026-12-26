@@ -458,7 +458,7 @@ function past() {
     const facts = [h.eligible ? num(h.position) + '.º de ' + num(h.participants) : plural(num(h.correct), 'acierto', 'aciertos') + ' de ' + num(h.resolved), move].filter(Boolean).join(' · ');
     copy.append(el('span', FULL[h.competition] + ' · ' + monthName(h.season_month), 'cam-rg-name'), el('span', facts, 'cam-rg-note'));
     li.append(ctx.emblem(after), copy, el('strong', score(h.competition, h.points) + (h.competition === 'picks' ? '' : num(h.points) === 1 ? ' pt' : ' pts'), 'cam-rg-pts'));
-    if (h.eligible && num(h.position) <= 10) copy.append(ctx.award(h));
+    if (h.eligible && num(h.position) <= 10) copy.append(ctx.award(h, false, true));
     return li;
   }));
   paintMonths(false); box.append(ul);

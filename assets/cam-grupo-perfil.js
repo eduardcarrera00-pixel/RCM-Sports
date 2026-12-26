@@ -295,7 +295,7 @@ async function renderGroups() {
   let jobs = [];
   if (list.length) { const g = groups(list); top.replaceChildren(g.box); jobs = g.jobs; }
   else top.replaceChildren(...(P.own ? [starter()] : []));
-  if (!P.own) top.append(button(list.length ? 'Arma tu propio grupo ›' : 'Arma tu grupo ›', 'cam-rg-link', () => void armYours()));
+  if (!P.own && list.length) top.append(button('Arma tu propio grupo ›', 'cam-rg-link', () => void armYours()));
   await Promise.all(jobs.map(job => job()));
   // El perfil espera a esto para bajar hasta «Tus jornadas» si se pidió.
   if (alive(req)) document.dispatchEvent(new CustomEvent('cam:profile-party-rendered'));
@@ -309,6 +309,7 @@ async function armYours() {
 
 /* ---------- tus clasificaciones ---------- */
 let period = 'all', opened = null, everyone = false, turn = 0;
+let wanted = null;   // la tabla que se tocó en Resumen («Quiniela NFL · 4.º»)
 const table = (key, scope) => remember(key + '|' + scope + '|' + P.user, () => key === 'picks' ? rpc('cam_chef_table', {p_period: scope})
   : rpc('cam_quiniela_table', {p_sport: key === 'nfl' ? 'nfl' : 'football', p_period: scope, p_competition: LEAGUES[key] ? key : null}));
 const play = key => {
@@ -357,6 +358,7 @@ function place(item) {
 }
 async function paintStandings(focus) {
   const req = P.req, mine = ++turn, still = () => alive(req) && mine === turn;
+  if (wanted) { period = 'all'; opened = wanted; everyone = false; }
   let ticket = tail.querySelector('.cam-rg-ticket');
   const month = R()?.monthName ? cap(R().monthName(new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Toronto', year: 'numeric', month: '2-digit'}).format(new Date()))) : 'Este mes';
   const top = () => band('Tablas públicas', periods([['month', month], ['all', 'Histórico']], period, key => { period = key; opened = null; everyone = false; void paintStandings('period'); }));
@@ -385,7 +387,20 @@ async function paintStandings(focus) {
   ticket.replaceChildren(top(), list);
   if (focus === 'period') ticket.querySelector('[data-period="' + period + '"]')?.focus({preventScroll: true});
   else if (focus) ticket.querySelector('[data-table="' + focus + '"]')?.focus({preventScroll: true});
+  reveal();
 }
+/* La tabla pedida queda arriba, bajo las pestañas. Los grupos, que van antes, pueden llegar después y
+   empujarla: se repite al terminar, salvo que la persona ya se haya movido. */
+function reveal() {
+  if (!wanted || tail.hidden) return;
+  try { tail.scrollIntoView({block: 'start'}); } catch {}
+}
+for (const type of ['touchmove', 'wheel', 'keydown', 'pointerdown']) $('aeProfileDialog')?.addEventListener(type, () => { wanted = null; }, {passive: true, capture: true});
+window.camProfileShowTable = key => {
+  if (!TABLES[key] || !showing()) return;
+  wanted = key;
+  if (P.data) void paintStandings();
+};
 // Un perfil ajeno sin grupos ni resultados: una línea.
 function top_empty() { top.prepend(el('p', '@' + me() + ' todavía no ha participado', 'cam-rg-empty')); }
 
@@ -402,8 +417,8 @@ async function load() {
     if (!alive(req)) return;
     P.error = G()?.message(e) || 'No se pudo cargar.';
   } finally { finish?.(); }
-  void renderGroups();
-  if (P.data) void paintStandings();
+  await Promise.all([renderGroups(), P.data ? paintStandings() : null]);
+  if (alive(req)) { reveal(); wanted = null; }
 }
 const showing = () => P.tab === 'party' && Boolean(P.user) && Boolean($('aeProfileDialog')?.open);
 document.addEventListener('cam:profile-view', e => {

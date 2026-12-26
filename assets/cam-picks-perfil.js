@@ -171,7 +171,7 @@ function reader(p) {
   const paper = el('div', null, 'cam-rg-paper cam-tp-paper');
   paper.append(el('p', worth(p, st), 'cam-pc-worth'));
   if (!own && open) paper.append(choices(p));
-  const bar = meter(p);
+  const bar = meter(p, [['en contra', 'en contra'], ['a favor', 'a favor']], ['en contra', 'a favor']);
   if (bar) paper.append(bar);
   if (st !== 'review') {
     const push = own ? (st === 'won' ? 'Compartir mi acierto' : open && cast < FEW_VOTES ? 'Compartir y pedir votos' : '') : '';

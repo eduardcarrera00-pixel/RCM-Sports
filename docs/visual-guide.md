@@ -578,6 +578,22 @@ Sustituye a «Rango actual», «Progreso al siguiente rango» y «Rango por moda
 Estilos en `assets/cam-rangos-boleto.css` (variables `--rg-*`: el perfil se abre desde
 cualquier sección y no hereda las `--ag-*`). Prueba: `tests/perfil-rangos.py`.
 
+### Moverse por el perfil · 26 dic 2026
+
+Los cinco arreglos del audit del perfil. No cambian colores ni piezas.
+
+- **Una fila de quiniela en Resumen abre su tabla** en Grupo, arriba (`camProfileShowTable`, `cam-grupo-perfil.js`), no «Arma tu
+  grupo». En un perfil ajeno sin grupos, Grupo empieza por sus clasificaciones.
+- **Cada pestaña empieza por su principio**, bajo la barra, aunque la página estuviera bajada (`pinTab`, `ae-profile.js`). Arriba del
+  todo, cambiar de pestaña no mueve la ficha.
+- **La insignia dice liga y mes:** «1.º NFL · noviembre»; del 4.º al 10.º, «★ Top 10 NFL · noviembre». Un podio de un mes cerrado
+  cuenta como medalla: una medalla no se pierde.
+- **Un perfil que no existe** lo dice («Perfil no encontrado»), sin rango, pestañas ni botones de abajo.
+- **Sin sesión**, «Mi perfil» explica para qué es la cuenta y se abre al entrar.
+- Los votos de un Pick se cuentan «en contra» y «a favor»; «burradas» y «firmas» son de los Takes.
+
+Prueba: `tests/perfil-recorrido.py`.
+
 ### Perfil · ficha de jugador · 21 dic 2026
 
 Pedido de Eduard: el perfil, ordenado como el de un videojuego. Sustituye a la

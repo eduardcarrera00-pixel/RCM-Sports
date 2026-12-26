@@ -380,6 +380,8 @@
   html body #aeProfileDialog#aeProfileDialog :is(.cam-username-form > label,.cam-profile-account h3) { color:var(--vt-ink)!important; font:600 14px/1.4 var(--vt-sans)!important; letter-spacing:0!important; text-transform:none!important; }
   html body #aeProfileDialog#aeProfileDialog .cam-username-field { border:1px solid var(--vt-field-line)!important; border-radius:14px!important; background:var(--vt-paper)!important; }
   html body #aeProfileDialog#aeProfileDialog .cam-username-field:focus-within { border-color:var(--vt-action)!important; box-shadow:0 0 0 2px var(--vt-action)!important; }
+  /* El marco ya lo pinta el campo entero: sin este, salía otro alrededor del nombre. */
+  html body #aeProfileDialog#aeProfileDialog .cam-username-field input:focus-visible { outline:0!important; box-shadow:none!important; }
   html body #aeProfileDialog#aeProfileDialog .cam-username-field > span { color:var(--vt-paper-muted)!important; }
   html body #aeProfileDialog#aeProfileDialog .cam-username-field input { background:none!important; color:var(--vt-paper-ink)!important; -webkit-text-fill-color:var(--vt-paper-ink)!important; font:600 17px/1.2 var(--vt-sans)!important; }
   html body #aeProfileDialog#aeProfileDialog .cam-profile-primary { border:0!important; border-radius:14px!important; background:var(--vt-cta)!important; box-shadow:none!important; color:var(--vt-cta-ink)!important; font:700 16px/1.25 var(--vt-sans)!important; }
