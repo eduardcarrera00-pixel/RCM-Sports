@@ -56,7 +56,7 @@
       if (m) add(m[1], m[2]);
     }
     // El formato de antes: «Pedri — 8,5 La pausa y la claridad…», solo si la nota dice que son notas.
-    if (found.length < 3 && /\bnotas\b/i.test(article.title + ' ' + body.textContent)) {
+    if (found.length < 3 && /\b(?:notas|grades)\b/i.test(article.title + ' ' + body.textContent)) {
       for (const line of lines(body)) {
         const m = new RegExp('^([^—–:\\d]{2,44}?)\\s+[—–]\\s+' + NUMBER + '(?=$|[\\s,.])').exec(line);
         if (m) add(m[1], m[2]);
@@ -85,7 +85,7 @@
   function closingQuestion(body) {
     const last = [...body.children].reverse().find(n => n.textContent.trim());
     const text = last?.tagName === 'P' ? last.textContent.trim() : '';
-    return /^¿[^¿?]{4,138}\?$/.test(text) ? { node: last, text } : null;
+    return /^(?:¿[^¿?]{4,138}|\p{Lu}[^¿?.!]{4,138})\?$/u.test(text) ? { node: last, text } : null;
   }
   const firstName = author => /^(\p{Lu}\p{Ll}+)\s+\p{Lu}\p{Ll}/u.exec(String(author || '').trim())?.[1];
 

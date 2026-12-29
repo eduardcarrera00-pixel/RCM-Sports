@@ -70,7 +70,14 @@
     }
     element.content = content;
   }
+  /* La misma página tiene dos direcciones, una por idioma; la de siempre es la española (docs/idiomas.md). */
+  const english = () => root.camIdioma?.actual === 'en';
+  const inLanguage = (href, lang) => { const u = new URL(href); u.searchParams.set('lang', lang); return u.href; };
   function apply(data, unavailable = false) {
+    const page = data.url;
+    if (english()) data = {...data, title: root.camIdioma.t(data.title), description: root.camIdioma.t(data.description), url: inLanguage(page, 'en')};
+    for (const link of document.head.querySelectorAll('link[rel="alternate"][hreflang]'))
+      link.href = link.hreflang === 'x-default' ? page : inLanguage(page, link.hreflang);
     document.title = data.title;
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.append(canonical); }
@@ -86,7 +93,7 @@
     meta('og:image:height', brandImage ? '1024' : null, true);
     meta('og:image:alt', imageAlt, true);
     meta('og:site_name', 'CAM SPORTS', true);
-    meta('og:locale', 'es_ES', true);
+    meta('og:locale', english() ? 'en_US' : 'es_ES', true);
     meta('twitter:card', 'summary_large_image');
     for (const key of ['title','description','image']) meta('twitter:' + key, data[key]);
     meta('twitter:image:alt', imageAlt);

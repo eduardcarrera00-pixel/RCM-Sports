@@ -265,7 +265,10 @@
     const data = parts.has('inicio') ? await arrive(parts.get('inicio')) : null;
     return (data || (Date.now() < restUntil && !signedIn() ? await emergency() : null))?.revisiones || null;
   };
-  window.camRed = Object.freeze({fetch: camFetch, invalidate, revisions, options: {global: {fetch: camFetch}}});
+  // En inglés, las notas, los Takes y las respuestas llegan ya traducidos (cam-idioma.js).
+  const translate = window.camIdioma?.datos;
+  const door = translate ? (input, init) => translate(camFetch(input, init), input?.url || input, (init?.method || 'GET').toUpperCase()) : camFetch;
+  window.camRed = Object.freeze({fetch: door, invalidate, revisions, clave: KEY, options: {global: {fetch: door}}});
   // Se pide ya, mientras se descarga el resto. Con cuenta no: sus votos y elecciones son propios.
   if (!signedIn()) void askPart('inicio');
 })();

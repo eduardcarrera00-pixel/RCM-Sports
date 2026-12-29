@@ -154,8 +154,10 @@ function rounded(c, x, y, w, h, r) {
   c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
 }
 // Espaciado entre letras a mano: igual en todos los navegadores.
-function spacedWidth(c, text, gap) { let w = 0; for (const ch of text) w += c.measureText(ch).width; return w + gap * Math.max(0, [...text].length - 1); }
+const said = text => window.camIdioma?.t(String(text)) ?? text;
+function spacedWidth(c, text, gap) { text = said(text); let w = 0; for (const ch of text) w += c.measureText(ch).width; return w + gap * Math.max(0, [...text].length - 1); }
 function drawSpaced(c, text, x, y, gap, align = 'center') {
+  text = said(text);
   const w = spacedWidth(c, text, gap);
   let at = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   c.textAlign = 'left';
@@ -163,6 +165,7 @@ function drawSpaced(c, text, x, y, gap, align = 'center') {
   return w;
 }
 function fitText(c, text, width) {
+  text = said(text);
   if (c.measureText(text).width <= width) return text;
   let s = text;
   while (s.length > 1 && c.measureText(s + '…').width > width) s = s.slice(0, -1);
@@ -176,7 +179,7 @@ function shrinkFont(c, text, font, size, min, width) {
   return {size: s, text: fitText(c, text, width)};
 }
 function wrapLines(c, text, width) {
-  const words = clean(text, 400).split(' '), lines = [];
+  const words = clean(window.camIdioma?.t(clean(text, 400)) ?? text, 400).split(' '), lines = [];   // en inglés, entera antes de cortarla
   let line = '';
   for (const word of words) {
     const next = line ? line + ' ' + word : word;
@@ -870,7 +873,7 @@ function openDialog(cfg, opener) {
     preview.setAttribute('aria-busy', 'true'); preview.replaceChildren(make('p', 'Preparando la imagen…')); status.textContent = '';
     const photo = isPhoto(), type = photo ? 'image/jpeg' : 'image/png';
     download.download = cfg.file(view) + '-' + FILE[size] + (photo ? '.jpg' : '.png');
-    textArea.value = cfg.caption(view);
+    textArea.value = window.camIdioma?.texto(cfg.caption(view)) ?? cfg.caption(view);
     try {
       await Promise.all([prepareFonts(), prepareLogo()]);
       const card = await cfg.card(view, size);

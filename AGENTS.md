@@ -91,3 +91,10 @@ If an immediate trigger is unavailable, retain the scheduled publisher and say
 that publication may lag. Never add credentials, change database endpoints,
 replace the website with an iframe or redirect, or reset published changes to
 accomplish this synchronization.
+
+## Spanish and English
+
+The site is written in Spanish and translated to US English in the browser
+(`docs/idiomas.md`). Whenever you add or change a visible text, add its English
+line to `assets/cam-idioma-en.js` in the same commit and run
+`python3 -B tests/idioma.py`. Never write English text into the components.

@@ -341,7 +341,7 @@
     content:none!important;
     display:none!important;
   }
-  footer a:is([aria-label="CAM Sports en Instagram"],[aria-label="CAM Sports en X"],[aria-label="CAM Sports en TikTok"]) > :is(i,svg) {
+  footer a:is(:is([aria-label="CAM Sports en Instagram"],[aria-label="CAM Sports on Instagram"]),:is([aria-label="CAM Sports en X"],[aria-label="CAM Sports on X"]),:is([aria-label="CAM Sports en TikTok"],[aria-label="CAM Sports on TikTok"])) > :is(i,svg) {
     display:block!important;
     width:18px!important;
     height:18px!important;

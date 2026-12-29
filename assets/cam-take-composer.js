@@ -221,9 +221,9 @@
   // Palabras completas, con acentos (\b de JavaScript no entiende «á» ni «ñ»).
   const words = list => new RegExp('(?:^|[^\\p{L}])(?:' + list + ')(?![\\p{L}])', 'iu');
   const GUIDE = [
-    ['que', 'Qué pasará', words('\\p{L}+(?:rá|rán|ré|remos)|(?:ganar|perder|llegar|ser|meter|anotar|terminar|quedar|bajar|subir|clasificar|descender|ascender|fichar|renovar|retirar|empatar|golear|remontar|jugar|lograr|conseguir|caer|volver)(?:a|an|e|emos)|(?:hara|tendra|saldra|podra|habra|vendra|dira)n?|van? a \\p{L}+|gana|ganan|pierde|pierden|campeón|campeon|campeones|clasifica|desciende|asciende|llega|termina|anota|mete|firma|renueva|se retira|no pasa|empate|empatan|golea|remonta|sube|baja')],
-    ['cuando', 'Cuándo', words('(?:19|20)\\d\\d|hoy|mañana|jornada|semana|temporada|torneo|mundial|final|semifinal|playoffs?|super ?bowl|draft|clausura|apertura|liguilla|gran premio|este (?:fin|domingo|sábado|sabado|lunes|jueves|año|mes|partido)|próxim[oa]s?|proxim[oa]s?|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|antes de|después de|despues de|en \\d+ (?:años|meses|semanas|días)')],
-    ['porque', 'Por qué', words('porque|porqué|por que|ya que|gracias a|debido a|dado que|puesto que|por (?:su|sus|el|la|los|las|lo|culpa)|sin (?:su|sus|el|la)|con (?:su|sus|el|la|esa|ese|este|esta)')]
+    ['que', 'Qué pasará', words('\\p{L}+(?:rá|rán|ré|remos)|(?:ganar|perder|llegar|ser|meter|anotar|terminar|quedar|bajar|subir|clasificar|descender|ascender|fichar|renovar|retirar|empatar|golear|remontar|jugar|lograr|conseguir|caer|volver)(?:a|an|e|emos)|(?:hara|tendra|saldra|podra|habra|vendra|dira)n?|van? a \\p{L}+|gana|ganan|pierde|pierden|campeón|campeon|campeones|clasifica|desciende|asciende|llega|termina|anota|mete|firma|renueva|se retira|no pasa|empate|empatan|golea|remonta|sube|baja|will|won\'t|going to|gonna|wins?|loses?|reach(?:es)?|makes?|finish(?:es)?|scores?|gets?|retires?|signs?|beats?')],
+    ['cuando', 'Cuándo', words('(?:19|20)\\d\\d|hoy|mañana|jornada|semana|temporada|torneo|mundial|final|semifinal|playoffs?|super ?bowl|draft|clausura|apertura|liguilla|gran premio|este (?:fin|domingo|sábado|sabado|lunes|jueves|año|mes|partido)|próxim[oa]s?|proxim[oa]s?|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|antes de|después de|despues de|en \\d+ (?:años|meses|semanas|días)|today|tomorrow|tonight|week|season|playoffs|matchday|year|month|world cup|this (?:weekend|sunday|saturday|game)|next|by|before|after|january|february|march|april|june|july|august|september|october|november|december|in \\d+ (?:years|months|weeks|days)')],
+    ['porque', 'Por qué', words('porque|porqué|por que|ya que|gracias a|debido a|dado que|puesto que|por (?:su|sus|el|la|los|las|lo|culpa)|sin (?:su|sus|el|la)|con (?:su|sus|el|la|esa|ese|este|esta)|because|since|thanks to|due to|with|without')]
   ];
   function buildGuide() {
     const box = form.querySelector('.cam-tc-guide');
@@ -282,7 +282,7 @@
     if (b) b.placeholder = 'Ej.: ' + body;
   }
   // Una cifra exacta de puntos, goles, yardas… o palabras de apuesta: eso es un Pick.
-  const BET = /(?:al menos|como m[ií]nimo|como m[aá]ximo|m[aá]s de|menos de|over|under)\s+\d+(?:[.,]5)?\s*(?:puntos|pts|goles|yardas|touchdowns?|tds?|recepciones|capturas|tiros|c[oó]rners|tarjetas|carreras)|h[aá]ndicap|\bmomios?\b|\bcuotas?\b|\bparlay\b|\b[+-]\d{3}\b|\b\d+[.,]5\s*(?:puntos|goles|yardas)/i;
+  const BET = /(?:al menos|como m[ií]nimo|como m[aá]ximo|m[aá]s de|menos de|over|under|at least|at most|more than|fewer than|less than)\s+\d+(?:[.,]5)?\s*(?:puntos|pts|points|goles|goals|yardas|yards|touchdowns?|tds?|recepciones|catches|capturas|sacks|tiros|shots|c[oó]rners|corners|tarjetas|cards|carreras|runs)|h[aá]ndicap|\bmomios?\b|\bcuotas?\b|\bparlay\b|\b[+-]\d{3}\b|\b\d+[.,]5\s*(?:puntos|goles|yardas)/i;
   function betHint() {
     const box = form.querySelector('.cam-tc-pickhint');
     if (!box) return;

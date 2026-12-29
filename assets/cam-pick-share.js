@@ -82,7 +82,8 @@
  function caption(p){if(p.kind==='take')return [headline(p),p.title,p.body,urlFor(p)].filter(Boolean).join('\n\n');return [headline(p),p.result,p.title,...p.legs.map(l=>[l.event,l.selection].filter(Boolean).join(' · ')),quota(p),invitation(p),urlFor(p)].filter(Boolean).join('\n\n');}
  function wrap(ctx,value,width,maxLines){
   const lines=[];let line='';
-  for(const word of clean(value,10000).split(' ')){
+  // En inglés, la frase se traduce entera antes de cortarla en líneas (cam-idioma.js).
+  for(const word of clean(window.camIdioma?.t(clean(value,10000))??value,10000).split(' ')){
    // Split long, unbroken words too; user content must stay inside the image.
    let pieces=[''];for(const char of word){const i=pieces.length-1;if(ctx.measureText(pieces[i]+char).width>width&&pieces[i])pieces.push(char);else pieces[i]+=char;}
    for(const piece of pieces){const next=line?line+' '+piece:piece;if(ctx.measureText(next).width>width&&line){lines.push(line);line=piece;}else line=next;}
@@ -332,7 +333,7 @@
   const linkButton=make('button','Copiar enlace'),textButton=make('button','Copiar texto');linkButton.type=textButton.type='button';
   linkButton.onclick=()=>copy(urlFor(p),status,'Enlace copiado.');textButton.onclick=()=>copy(caption(p),status,'Texto y enlace copiados.');
   const utilities=make('div',null,'cam-pick-share-utilities');utilities.append(download,linkButton);
-  const label=make('label','Texto para tu publicación','cam-pick-share-caption-label');const text=make('textarea');text.value=caption(p);text.readOnly=true;text.rows=5;text.setAttribute('aria-label','Texto y enlace de la publicación');label.append(text);
+  const label=make('label','Texto para tu publicación','cam-pick-share-caption-label');const text=make('textarea');text.value=window.camIdioma?.texto(caption(p))??caption(p);text.readOnly=true;text.rows=5;text.setAttribute('aria-label','Texto y enlace de la publicación');label.append(text);
   // «La cita» shows the author's first words under the title when the Take has text.
   const withText=takeFragments(p.body).length>0,initialSize=takeDefaultSize();
   const defaults=()=>({mode:withText?'summary':'title',size:initialSize,showDate:true,fragment:0,textSize:'auto'});

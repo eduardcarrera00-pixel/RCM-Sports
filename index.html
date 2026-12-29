@@ -221,14 +221,35 @@
       start();
     })();
     </script>
+    <!-- Español e inglés (docs/idiomas.md). El diccionario solo se descarga en inglés; estos enlaces le dicen dónde está. -->
+    <link id="camEnDiccionario" rel="cam-idioma" href="assets/cam-idioma-en.js?v=20261229-1">
+    <link id="camEnNotas" rel="cam-idioma" href="assets/cam-idioma-en-notas.js?v=20261229-1">
+    <style id="cam-idioma-estilo">
+      @layer cam-display-clarity{
+        html body>header #camIdioma{appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;order:0!important;flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:14px!important;background:transparent!important;box-shadow:none!important;color:#d9b978!important;font:600 15px/1 Inter,system-ui,sans-serif!important;letter-spacing:.06em!important;cursor:pointer!important}
+        html body>header #camIdioma:focus-visible{outline:2px solid currentColor!important;outline-offset:-4px!important}
+        @media(hover:hover){html body>header #camIdioma:hover{background:rgb(250 188 85/.1)!important}}
+        @media(max-width:359px){html body>header #camIdioma{width:36px!important;min-width:36px!important}}
+        /* Lo que en español ponen los estilos. «Mejorar» solo sabe español. */
+        html.cam-en body #mainContent :is(#rankingTitle,#championsTitle)::after{content:'Tap a team to see the analysis'!important}
+        html.cam-en body[data-cam-desk][data-cam-section="futbol"] #mainContent>nav#camSectionTabs::before{content:"Soccer"!important}
+        html.cam-en body #mainContent #footballTakes #communityPicks #cpFeed>.cp-card.cam-pk.cam-pk-fold[data-open="true"] .cam-pk-main:has(>.cpOrderPreview)::before{content:"Total odds"!important}
+        html.cam-en #picksFeaturedCard .ae-weekly-expandable[open] .ae-weekly-expand-hint:after{content:"Hide analysis ↑"!important}
+        html.cam-en .cam-tc-improve{display:none!important}
+      }
+    </style>
+    <script src="assets/cam-idioma.js?v=20261229-1"></script>
     <!-- Todas las peticiones de datos pasan por aquí; sin cuenta, la portada se pide ya (docs/carga-rapida.md). -->
     <link rel="preconnect" href="https://zahuhmvmqvxaunqebqaa.supabase.co" crossorigin>
-    <script src="assets/cam-red.js?v=20261224-playoffs-1"></script>
+    <script src="assets/cam-red.js?v=20261229-idioma-1"></script>
     <link rel="preload" as="image" href="assets/cam-sports-logo-carga.webp?v=20261224-1" fetchpriority="high">
-    <script src="assets/cam-pick-share.js?v=20261225-telefono-1"></script>
+    <script src="assets/cam-pick-share.js?v=20261229-idioma-1"></script>
     <title>CAM SPORTS | Publica tu Take</title>
     <meta name="description" content="Demuestra tu conocimiento. Publica tu take en CAM SPORTS.">
     <link rel="canonical" href="https://camsports.github.io/">
+    <link rel="alternate" hreflang="es" href="https://camsports.github.io/?lang=es">
+    <link rel="alternate" hreflang="en" href="https://camsports.github.io/?lang=en">
+    <link rel="alternate" hreflang="x-default" href="https://camsports.github.io/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="CAM SPORTS">
     <meta property="og:locale" content="es_ES">
@@ -2842,7 +2863,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 </nav>
 
                 <!-- Admin Status & Header Actions -->
-                <div class="ae-header-actions flex items-center space-x-3"> <button
+                <div class="ae-header-actions flex items-center space-x-3"> <button id="camIdioma" type="button" translate="no" lang="en" aria-label="Read CAM Sports in English" title="Read CAM Sports in English">EN</button><button
     id="themeToggle"
     type="button"
     onclick="toggleDarkMode()"
@@ -4175,6 +4196,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
         <div class="cam-foot-base">
           <div>
             <small>© 2026 CAM SPORTS</small>
+            <button type="button" id="camIdiomaPie" class="cam-foot-admin" translate="no" lang="en">English</button>
             <button type="button" class="cam-foot-admin" onclick="openAdminPanel()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5.1" y="10.1" width="13.8" height="11" rx="2.4"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg>
               Administración
@@ -5948,7 +5970,7 @@ updateThemeButton();
 <script src="assets/cam-escudos.js?v=20261226-puente-1"></script>
 <script src="assets/nfl-teams.js"></script>
 <script src="assets/cam-nfl-quiniela-logos.js?v=20261022-integration-1"></script>
-<script src="assets/cam-article-seo.js?v=20261105-link-preview-2"></script>
+<script src="assets/cam-article-seo.js?v=20261229-idioma-1"></script>
 <script src="assets/community.js?v=20261223-cierre-todas-1"></script>
 <script src="assets/ae-home-community-spotlight.js?v=20261110-community-1"></script>
 <script src="assets/champions.js?v=20261224-carga-2"></script>
@@ -5964,8 +5986,8 @@ updateThemeButton();
 <script src="assets/ae-nfl-takes.js?v=20261015-3"></script>
 <script src="assets/free-takes.js?v=20261225-frase-1"></script>
 <!-- Dictar el Take con el micrófono (14 dic): reconocimiento de voz del navegador, sin servidor. -->
-<script src="assets/cam-take-dictado.js?v=20261225-frase-1"></script>
-<script src="assets/cam-take-composer.js?v=20261226-sin-captura-1"></script>
+<script src="assets/cam-take-dictado.js?v=20261229-idioma-1"></script>
+<script src="assets/cam-take-composer.js?v=20261229-idioma-1"></script>
 <script src="assets/ae-take-rankings.js?v=20261218-sin-puntos-1"></script>
 <script src="assets/cam-image-compress.js?v=20261021-1"></script>
 <script src="assets/ae-editorial-weekly.js?v=20261112-pick-studio-1"></script>
@@ -6912,8 +6934,8 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/ae-take-replies.js?v=20261225-telefono-1"></script>
 <!-- 18 dic 2026: sección Takes «El Oráculo», en el lugar de Actualidad (?s=takes). -->
 <script src="assets/cam-takes-vitrina.js?v=20261224-ventanas-1"></script>
-<script src="assets/cam-takes-oraculo.js?v=20261226-orden-1"></script>
-<script src="assets/cam-take-resumen.js?v=20261223-resumen-2"></script>
+<script src="assets/cam-takes-oraculo.js?v=20261229-idioma-1"></script>
+<script src="assets/cam-take-resumen.js?v=20261229-idioma-1"></script>
 <script src="assets/cam-cuerda.js?v=20261223-sin-cuenta-1"></script>
 <script src="assets/ae-draft-guard.js?v=20261225-telefono-1"></script>
 <script src="assets/ae-take-category-edit.js?v=20261016-1"></script>
@@ -6936,7 +6958,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-take-boleto.js?v=20261224-inicio-calmado-1"></script>
 <script src="assets/cam-home-jornada.js?v=20261226-sin-captura-1"></script>
 <!-- El final de las noticias: la pregunta se contesta en la misma nota -->
-<script src="assets/cam-nota-cierre.js?v=20261223-cierre-todas-1"></script>
+<script src="assets/cam-nota-cierre.js?v=20261229-idioma-1"></script>
 <!-- Inicio · El Ágora: publicar, leer los takes y competir. -->
 <script src="assets/cam-home-olimpo.js?v=20261224-reglas-dibujadas-1"></script>
 <!-- NFL y Fútbol · La semana (4 nov, teléfono; desde el 8 nov también en escritorio, en columnas). Power Rankings en Noticias. -->

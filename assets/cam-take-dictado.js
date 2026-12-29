@@ -22,6 +22,7 @@
   const field = name => form()?.elements?.[name] || null;
   const phraseStep = () => document.getElementById('aeTakeComposerDialog')?.dataset.paso === 'frase';
   const lang = () => {
+    if (window.camIdioma?.voz) return window.camIdioma.voz;
     const l = String(navigator.language || '');
     return /^es\b/i.test(l) ? l : 'es-MX';
   };

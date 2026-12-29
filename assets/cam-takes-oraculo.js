@@ -93,10 +93,12 @@
   const votes = t => ({ up: Math.max(0, Number(t.upvotes) || 0), down: Math.max(0, Number(t.downvotes) || 0) });
   const pctOf = t => { const { up, down } = votes(t); return up + down ? Math.round(100 * up / (up + down)) : null; };
   function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  // En inglés, el Take llega traducido y el original va aparte: las fechas se leen del español (cam-idioma.js).
+  const original = (t, key) => String(t[key + '_es'] ?? t[key] ?? '');
   function decides(t) {
     if (t._decides !== undefined) return t._decides;
     const re = /\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/i;
-    const m = re.exec(t.title || '') || re.exec(String(t.body || '').slice(0, 400));
+    const m = re.exec(original(t, 'title')) || re.exec(original(t, 'body').slice(0, 400));
     let when = null;
     if (m) {
       const created = new Date(t.created_at);
@@ -156,7 +158,7 @@
     let when = decides(t);
     const created = new Date(t.created_at);
     if (!when && (t.sport === 'nfl' || t.sport === 'football') && Number.isFinite(created.getTime())) {
-      const title = String(t.title || ''), start = String(t.body || '').slice(0, 400);
+      const title = original(t, 'title'), start = original(t, 'body').slice(0, 400);
       when = seasonEnd(t, created, title) || (FUTURE.test(title) && (SPAN.test(start) || NOW.test(start)) ? seasonEnd(t, created, title + '. ' + (SPAN.exec(start)?.[0] || NOW.exec(start)[0])) : null);
       if (when && !(when > created)) when = null;
     }
@@ -168,8 +170,8 @@
   // «Editorial CAM SPORTS» que no hablan en futuro («ganará», «va a ganar») recuerdan algo que ya
   // se vio: salen de la votación y quedan para leer y comentar. Los Takes de la gente no se tocan.
   const FUTURE = /(?<!\p{L})(\p{L}+(rá|rán|ré|remos)|(va|van|voy|vamos) a)(?!\p{L})/iu;
-  const isEditorial = t => /Editorial CAM SPORTS\.?\s*$/i.test(t.body || '');
-  const isMemory = t => isEditorial(t) && !FUTURE.test(t.title || '');
+  const isEditorial = t => /Editorial CAM SPORTS\.?\s*$/i.test(original(t, 'body'));
+  const isMemory = t => isEditorial(t) && !FUTURE.test(original(t, 'title'));
   function status(t) {
     if (state.verdicts.get(String(t.id))?.outcome) return 'sealed';
     if (isMemory(t)) return 'memory';

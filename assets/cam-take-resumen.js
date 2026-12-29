@@ -58,16 +58,16 @@
     '0fb1ee11': [599, 'Al Barça le puede volver a faltar gol en Champions, y la situación legal del City ayudaría a su salida. Llegaría para superar ese tope, al revés que Mbappé en el Madrid.']
   };
   const MAX = 150, ENTERO = 200, LARGO = 250;
-  const ARGUMENTO = /(^|[^\p{L}])(si|cuando|cada vez|pued[eo]n?|podr[ií]an?)(?=[^\p{L}])|^con /iu;
-  const RIESGO = /(^|[^\p{L}])(si|pued[eo]n?|podr[ií]an?|exige|falta|dif[ií]cil|peligro|riesgo|problema|(?:mi|la) duda|objeci[oó]n|dificultad|amenaza|barrera)(?=[^\p{L}])/iu;
-  const OBJECION = /(^|[^\p{L}])((?:mi|la|una) duda|(?:el|un) riesgo|(?:el|un) problema|la objeci[oó]n|la dificultad|la amenaza|la barrera|lo dif[ií]cil|en contra|me preocupa|me hace dudar)(?=[^\p{L}])/iu;
+  const ARGUMENTO = /(^|[^\p{L}])(si|cuando|cada vez|pued[eo]n?|podr[ií]an?|if|when|every time|can|could|may|might)(?=[^\p{L}])|^(con|with) /iu;
+  const RIESGO = /(^|[^\p{L}])(si|pued[eo]n?|podr[ií]an?|exige|falta|dif[ií]cil|peligro|riesgo|problema|(?:mi|la) duda|objeci[oó]n|dificultad|amenaza|barrera|if|could|may|risk|hard|problem|doubt|objection|threat|barrier)(?=[^\p{L}])/iu;
+  const OBJECION = /(^|[^\p{L}])((?:mi|la|una) duda|(?:el|un) riesgo|(?:el|un) problema|la objeci[oó]n|la dificultad|la amenaza|la barrera|lo dif[ií]cil|en contra|me preocupa|me hace dudar|(?:my|the|one) (?:doubt|risk|problem|objection|threat|barrier|hard part)|what worries me)(?=[^\p{L}])/iu;
   const frases = text => (String(text || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => /\p{L}/u.test(s));
   const corta = (s, max = MAX) => s.length <= max ? s : s.slice(0, max - 1).replace(/[\s,;:]+\S*$/, '') + '…';
   // La primera frase que dice algo por sí sola; si ninguna, la primera del párrafo.
   const elige = (párrafo, señal) => { const all = frases(párrafo); return corta(all.find(s => s.length >= 40 && s.length <= MAX && señal.test(s)) || all[0] || ''); };
   const junta = (razón, contra) => contra && razón.length + contra.length < LARGO ? razón + ' ' + contra : razón;
   function delTexto(t) {
-    const text = String(t.body || '').replace(/\r\n/g, '\n').replace(/^NFL(?: · [^\n]*)?\n\n/, '').replace(/\s*Editorial CAM SPORTS\.?\s*$/i, '').trim();
+    const text = String(t.body || '').replace(/\r\n/g, '\n').replace(/^NFL(?: · [^\n]*)?\n\n/, '').replace(/\s*(?:Editorial CAM SPORTS|CAM SPORTS Editorial)\.?\s*$/i, '').trim();
     if (text.length <= ENTERO) return text.replace(/\s+/g, ' ');
     const parts = text.split(/\n\s*\n/).filter(Boolean);
     if (parts.length === 5) return junta(elige(parts[2], ARGUMENTO), elige(parts[3], RIESGO));
@@ -82,6 +82,6 @@
   }
   window.camTakeResumen = t => {
     const own = ESCRITOS[String(t?.id || '').slice(0, 8)];
-    return own && own[0] === String(t.body || '').length ? own[1] : delTexto(t || {});
+    return own && own[0] === String(t.body_es ?? t.body ?? '').length ? own[1] : delTexto(t || {});
   };
 })();
