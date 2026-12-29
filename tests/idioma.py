@@ -1,7 +1,8 @@
 """La web en inglés de Estados Unidos (docs/idiomas.md): python3 -B tests/idioma.py [carpeta para capturas]
 
   · En español nada cambia: ni un texto traducido ni el diccionario descargado, solo el botón «EN».
-  · El botón cambia de idioma y se recuerda. ?lang=en manda. Un buscador y quien ya usaba la web ven español.
+  · Sale el idioma principal del aparato, también a quien ya había entrado. El botón manda y se recuerda; ?lang=en vale
+    para esa visita. Un buscador ve español.
   · En inglés no queda español a la vista en ninguna sección, ni en el perfil, el grupo, los rangos o los avisos.
   · El código sigue leyendo el texto en español, y la vista de admin va en español.
   · Lo que llega de la base sale traducido si tiene traducción, con el original al lado (title_es), y si no, tal cual.
@@ -54,15 +55,26 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet,
 base = f'http://127.0.0.1:{srv.server_address[1]}'
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    def arrive(want, label, path='/index.html', locale='en-US', agent=None, before=''):
+    def arrive(want, label, path='/index.html', locale='en-US', agent=None, before='', langs=None):
         ctx = browser.new_context(locale=locale, **({'user_agent': agent} if agent else {})); ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
         if before: ctx.add_init_script(before)
+        if langs: ctx.add_init_script("Object.defineProperty(navigator,'languages',{get:()=>%s})" % json.dumps(langs))
         page = ctx.new_page(); page.goto(base + path, wait_until='domcontentloaded'); page.wait_for_function('window.camIdioma')
         got = page.evaluate('camIdioma.actual'); check(got == want, f'{label}: {got}'); url = page.url; ctx.close(); return url
     arrive('en', 'navegador de Estados Unidos'); arrive('es', 'navegador en español', locale='es-MX')
     arrive('en', '?lang=en en un navegador en español', '/index.html?lang=en', 'es-MX'); arrive('es', '?lang=es', '/index.html?lang=es')
     arrive('es', 'buscador', agent='Mozilla/5.0 (compatible; Googlebot/2.1)'); arrive('en', 'buscador con ?lang=en', '/index.html?lang=en', agent='Mozilla/5.0 (compatible; Googlebot/2.1)')
-    arrive('es', 'quien ya usaba la web', before="try{localStorage.setItem('rcm_sports_theme','dark')}catch(e){}")
+    OLD = "try{localStorage.setItem('rcm_sports_theme','dark');localStorage.setItem('cam_idioma','es')}catch(e){}"
+    arrive('en', 'quien ya usaba la web con el aparato en inglés', before=OLD); arrive('es', 'quien ya usaba la web con el aparato en español', locale='es-MX', before=OLD.replace("'es')", "'en')"))
+    arrive('es', 'quien eligió español con el botón', before="try{localStorage.setItem('cam_idioma_elegido','es')}catch(e){}")
+    arrive('en', 'inglés primero y español después', langs=['en-US', 'es-MX']); arrive('es', 'español primero y inglés después', langs=['es-US', 'en-US'])
+    arrive('es', 'francés y después español', langs=['fr-CA', 'es-ES', 'en']); arrive('en', 'francés sin español', langs=['fr-CA', 'fr'])
+    # Un enlace en inglés vale para esa visita: la siguiente vuelve al idioma del aparato.
+    ctx = browser.new_context(locale='es-MX'); ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+    for path, want in (('/index.html?lang=en', 'en'), ('/index.html', 'en')):
+        if path.endswith('=en'): page = ctx.new_page()
+        page.goto(base + path, wait_until='domcontentloaded'); page.wait_for_function('window.camIdioma'); check(page.evaluate('camIdioma.actual') == want, f'visita con enlace en inglés: {path}')
+    page = ctx.new_page(); page.goto(base + '/index.html', wait_until='domcontentloaded'); page.wait_for_function('window.camIdioma'); check(page.evaluate('camIdioma.actual') == 'es', 'la visita siguiente no vuelve al idioma del aparato'); ctx.close()
     url = arrive('en', 'la dirección /en/', '/en/index.html?article=123&s=nfl', 'es-MX')
     check('article=123' in url and 's=nfl' in url, f'/en/ pierde la dirección {url}')
     browser.close()

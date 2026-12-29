@@ -6,8 +6,11 @@ La web se sigue escribiendo **en español**. No hay una segunda web: la misma p�
 
 ## Qué ve cada quien
 - Botón **EN / ES** en la cabecera, junto al de día y noche, y «English / Español» en el pie.
-- Primera visita: español si el navegador tiene español entre sus idiomas; inglés si no. Se recuerda.
-- Quien ya usaba la web, y los buscadores, siguen en español. `?lang=en` y `?lang=es` mandan sobre todo.
+- **Manda el idioma principal del aparato** (pedido de Eduard, 29 dic 2026), en cada visita y también para quien ya
+  usaba la web: español si es español (o catalán, gallego o euskera); inglés si no. No se mira el país: haría falta un
+  servicio que lea la IP, y un latino en Estados Unidos con el teléfono en español la quiere en español.
+- Si alguien pulsa el botón, eso manda y se recuerda en ese navegador.
+- `?lang=en` y `?lang=es` valen para esa visita. Los buscadores ven español.
 - Para compartir: `https://camsports.github.io/en/` (vista previa en inglés). Lo que se comparte desde la web en
   inglés sale ya con esa dirección.
 - **La vista de admin va siempre en español**, para que nadie guarde una traducción encima del original.

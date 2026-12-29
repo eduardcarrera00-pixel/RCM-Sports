@@ -55,7 +55,7 @@ def full_page(fake_js='', dark=False, width=390, height=900, scale=2, touch=Fals
             ctx.add_init_script("try{const u=window.__fake.user;if(u)sessionStorage.setItem('cam_admin_view',u.id)}catch(e){}")
         ctx.add_init_script("try{localStorage.setItem('rcm_sports_theme','%s')}catch(e){}" % ('dark' if dark else 'light'))
         if lang:
-            ctx.add_init_script("try{if(!localStorage.getItem('cam_idioma'))localStorage.setItem('cam_idioma','%s')}catch(e){}" % lang)
+            ctx.add_init_script("try{if(!localStorage.getItem('cam_idioma_elegido'))localStorage.setItem('cam_idioma_elegido','%s')}catch(e){}" % lang)
         if clock:
             ctx.clock.install()   # reloj controlable (page.clock.fast_forward); por defecto avanza solo
         page = ctx.new_page()

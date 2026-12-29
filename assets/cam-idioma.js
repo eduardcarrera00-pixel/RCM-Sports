@@ -10,13 +10,13 @@
  *     si no está, la tabla de traducciones (cam_textos_en). Lo que no tenga traducción sale en español.
  *  3. Fechas, horas y números, a la manera de Estados Unidos.
  *
- * Qué idioma: ?lang=en|es → lo que eligió la persona → quien ya usaba la web sigue en español →
- * el del navegador (español si lo tiene en su lista; inglés si no). Se recuerda en ese navegador.
+ * Qué idioma: ?lang=en|es (solo esa visita) → el que eligió la persona con el botón (se recuerda) →
+ * el idioma principal de su aparato, en cada visita: español si es español, inglés si no.
  * El original queda al lado (title_es, body_es) para el código que entiende español, como la fecha de un Take.
  * La vista de admin va siempre en español: así nadie guarda una traducción encima del original. */
 (() => {
   'use strict';
-  const KEY = 'cam_idioma', root = document.documentElement;
+  const KEY = 'cam_idioma_elegido', VISIT = 'cam_idioma_visita', root = document.documentElement;
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }
@@ -24,26 +24,30 @@
   const valid = v => v === 'en' || v === 'es' ? v : null;
   const adminView = () => { try { return Boolean(sessionStorage.getItem('cam_admin_view')); } catch { return false; } };
 
+  const visit = v => { try { if (v === undefined) return sessionStorage.getItem(VISIT); if (v) sessionStorage.setItem(VISIT, v); else sessionStorage.removeItem(VISIT); } catch {} return null; };
+  /* El idioma principal del aparato. Con uno que la web no habla (francés, por ejemplo), el siguiente de su lista que sí. */
+  function device() {
+    for (const l of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+      if (/^(es|ca|gl|eu)\b/i.test(l)) return 'es';
+      if (/^en\b/i.test(l)) return 'en';
+    }
+    return 'en';
+  }
   function choose() {
     const asked = valid(new URLSearchParams(location.search).get('lang'));
-    if (asked) { store.set(KEY, asked); return asked; }
-    const saved = valid(store.get(KEY));
-    if (saved) return saved;
+    if (asked) { visit(asked); return asked; }
+    const picked = valid(visit()) || valid(store.get(KEY));
+    if (picked) return picked;
     // Los buscadores navegan en inglés: sin ?lang=en ven la web en español, como siempre.
-    if (/bot|crawl|spider|slurp|preview|externalhit|lighthouse/i.test(navigator.userAgent)) return 'es';
-    let used = false;
-    try { used = Object.keys(localStorage).some(k => /^(cam|ae|rcm|sb-)/i.test(k)); } catch {}
-    const list = (navigator.languages?.length ? navigator.languages : [navigator.language || 'es']).map(String);
-    const first = used || list.some(l => /^es\b/i.test(l)) ? 'es' : 'en';
-    store.set(KEY, first);
-    return first;
+    return /bot|crawl|spider|slurp|preview|externalhit|lighthouse/i.test(navigator.userAgent) ? 'es' : device();
   }
+  try { localStorage.removeItem('cam_idioma'); } catch {}   // la primera versión apuntaba aquí un idioma que nadie había elegido
   const lang = adminView() ? 'es' : choose();
 
   /* Abre la misma página en el otro idioma. */
   function change(to) {
     const url = new URL(location.href);
-    url.searchParams.delete('lang');
+    url.searchParams.delete('lang'); visit(null);
     if (!store.set(KEY, to)) url.searchParams.set('lang', to);
     if (url.href === location.href) location.reload(); else location.replace(url.href);
   }
