@@ -1,0 +1,481 @@
+/* CAM SPORTS · El top 10 de jugadores del mundo (29 dic 2026).
+ *
+ * Pedido de Eduard: «vamos a subir una publicación de cuál es nuestro top 10 jugadores del
+ * mundo… que podamos elegir fácil los 10 mejores… que el formato sea entretenido de compartir
+ * para luego añadirlo a la gente».
+ *
+ * Diez camisetas en pirámide (1 · 2 · 3 · 4 = 10): el dorsal es el puesto. La misma pirámide
+ * sirve para elegir, para la foto final y para la plantilla que rellena la gente.
+ *
+ * Este archivo no sabe nada de la Redacción (ni sesión, ni base, ni textos de redes), para
+ * que mañana lo pueda usar cualquier usuario en la web:
+ *   · PLAYERS / find / custom          los jugadores
+ *   · picker(opciones)                 la pantalla de elegir
+ *   · story(pkg)                       qué cuenta cada foto (quién falta, pistas…)
+ *   · plan / carousel / cover / share  las fotos
+ * Solo necesita cam-redaccion-slides.js (letras, medidas y logo) y cam-top-jugadores.css.
+ *
+ * pkg = {jugadores: [10 × {id, name, short, country, pos, club, balon, frase}], cuando,
+ *        dueno ('' = «nuestro»; con nombre, «el top 10 de Sofi»), fotos: {titulo, fuera, pregunta}}
+ *
+ * Diseño: las reglas del 21 y el 25 dic. Todo plano (azul marino, dorado y crema), un dibujo
+ * grande por foto y poca letra. Sin caras, escudos ni colores de equipos. */
+(() => {
+'use strict';
+if (window.CamTopJugadores) return;
+
+/* ---------- los jugadores ----------
+ * nombre | corto (el de la camiseta) | país | puesto | club | lugar en el Balón de Oro 2026
+ * Clubes al 24 dic 2026. El orden es el de la pantalla de elegir. Al cerrar cada mercado hay
+ * que repasar los clubes; quien no esté se añade a mano desde el buscador. */
+const BALON = 'Balón de Oro 2026';
+const PLAYERS = `Harry Kane|Kane|Inglaterra|DEL|Bayern|1
+Kylian Mbappé|Mbappé|Francia|DEL|Real Madrid|2
+Lamine Yamal|Lamine|España|DEL|Barça|3
+Rodri|Rodri|España|MED|Barça|4
+Lionel Messi|Messi|Argentina|DEL|Inter Miami|5
+Khvicha Kvaratskhelia|Kvara|Georgia|DEL|PSG|6
+Ousmane Dembélé|Dembélé|Francia|DEL|PSG|7
+Erling Haaland|Haaland|Noruega|DEL|Manchester City|8
+Michael Olise|Olise|Francia|DEL|Bayern|9
+Fabián Ruiz|Fabián|España|MED|PSG|10
+Jude Bellingham|Bellingham|Inglaterra|MED|Real Madrid|11
+Pau Cubarsí|Cubarsí|España|DEF|Barça|12
+Achraf Hakimi|Achraf|Marruecos|DEF|PSG|13
+Vitinha|Vitinha|Portugal|MED|PSG|14
+Declan Rice|Rice|Inglaterra|MED|Arsenal|15
+Vinícius Júnior|Vinicius|Brasil|DEL|Real Madrid|17
+Raphinha|Raphinha|Brasil|DEL|Barça|
+Pedri|Pedri|España|MED|Barça|
+Cristiano Ronaldo|Cristiano|Portugal|DEL|Al-Nassr|
+Désiré Doué|Doué|Francia|DEL|PSG|
+João Neves|João Neves|Portugal|MED|PSG|19
+Nuno Mendes|Nuno Mendes|Portugal|DEF|PSG|23
+Lautaro Martínez|Lautaro|Argentina|DEL|Inter|22
+Fede Valverde|Valverde|Uruguay|MED|Real Madrid|
+Thibaut Courtois|Courtois|Bélgica|POR|Real Madrid|
+Julián Álvarez|Julián|Argentina|DEL|Atlético|
+Luis Díaz|Luis Díaz|Colombia|DEL|Bayern|24
+Bukayo Saka|Saka|Inglaterra|DEL|Arsenal|
+Ferran Torres|Ferran|España|DEL|PSG|16
+Marc Cucurella|Cucurella|España|DEF|Real Madrid|18
+Willian Pacho|Pacho|Ecuador|DEF|PSG|20
+Gabriel Magalhães|Gabriel|Brasil|DEF|Arsenal|21
+Marquinhos|Marquinhos|Brasil|DEF|PSG|25
+Dayot Upamecano|Upamecano|Francia|DEF|Bayern|26
+Bruno Fernandes|Bruno|Portugal|MED|Manchester United|27
+Julián Quiñones|Quiñones|México|DEL|Al-Qadsiah|28
+Sadio Mané|Mané|Senegal|DEL|Al-Nassr|29
+William Saliba|Saliba|Francia|DEF|Arsenal|29
+Mohamed Salah|Salah|Egipto|DEL|Trabzonspor|
+Joan García|Joan García|España|POR|Barça|
+Martin Ødegaard|Ødegaard|Noruega|MED|Arsenal|
+David Raya|Raya|España|POR|Arsenal|
+Unai Simón|Unai Simón|España|POR|Athletic Club|
+Emiliano Martínez|Dibu|Argentina|POR|Chelsea|
+Gianluigi Donnarumma|Donnarumma|Italia|POR|Manchester City|
+Alisson|Alisson|Brasil|POR|Liverpool|
+Arda Güler|Güler|Turquía|MED|Real Madrid|
+Nico Paz|Nico Paz|Argentina|MED|Como|
+Florian Wirtz|Wirtz|Alemania|MED|Liverpool|
+Jamal Musiala|Musiala|Alemania|MED|Bayern|
+Joshua Kimmich|Kimmich|Alemania|MED|Bayern|
+Cole Palmer|Palmer|Inglaterra|MED|Chelsea|
+Dani Olmo|Olmo|España|MED|Barça|
+Fermín López|Fermín|España|MED|Barça|
+Anthony Gordon|Gordon|Inglaterra|DEL|Barça|
+Jules Koundé|Koundé|Francia|DEF|Barça|
+Nico Williams|Nico W.|España|DEL|Athletic Club|
+Mikel Oyarzabal|Oyarzabal|España|DEL|Real Sociedad|
+Álex Baena|Baena|España|MED|Atlético|
+Cristian Romero|Cuti|Argentina|DEF|Atlético|
+Yan Diomande|Diomande|Costa de Marfil|DEL|Real Madrid|
+Enzo Fernández|Enzo|Argentina|MED|Manchester City|
+Rayan Cherki|Cherki|Francia|MED|Manchester City|
+Jérémy Doku|Doku|Bélgica|DEL|Manchester City|
+Phil Foden|Foden|Inglaterra|MED|Manchester City|
+Rúben Dias|Rúben Dias|Portugal|DEF|Manchester City|
+Joško Gvardiol|Gvardiol|Croacia|DEF|Manchester City|
+Elliot Anderson|Anderson|Inglaterra|MED|Manchester City|
+Antoine Semenyo|Semenyo|Ghana|DEL|Manchester City|
+Virgil van Dijk|Van Dijk|Países Bajos|DEF|Liverpool|
+Alexander Isak|Isak|Suecia|DEL|Liverpool|
+Dominik Szoboszlai|Szoboszlai|Hungría|MED|Liverpool|
+Alexis Mac Allister|Mac Allister|Argentina|MED|Liverpool|
+Bradley Barcola|Barcola|Francia|DEL|Liverpool|
+Hugo Ekitike|Ekitike|Francia|DEL|Liverpool|
+Viktor Gyökeres|Gyökeres|Suecia|DEL|Arsenal|
+Martín Zubimendi|Zubimendi|España|MED|Arsenal|
+Mikel Merino|Merino|España|MED|Arsenal|
+Bruno Guimarães|Guimarães|Brasil|MED|Arsenal|
+Kai Havertz|Havertz|Alemania|DEL|Arsenal|
+Moisés Caicedo|Caicedo|Ecuador|MED|Chelsea|
+Estêvão|Estêvão|Brasil|DEL|Chelsea|
+João Pedro|João Pedro|Brasil|DEL|Chelsea|
+Morgan Rogers|Rogers|Inglaterra|MED|Chelsea|
+Marcus Rashford|Rashford|Inglaterra|DEL|Manchester United|
+Victor Osimhen|Osimhen|Nigeria|DEL|Galatasaray|
+Luka Modrić|Modrić|Croacia|MED|Milan|
+Adrien Rabiot|Rabiot|Francia|MED|Milan|
+Alessandro Bastoni|Bastoni|Italia|DEF|Inter|
+Federico Dimarco|Dimarco|Italia|DEF|Inter|
+Kevin De Bruyne|De Bruyne|Bélgica|MED|Napoli|
+Scott McTominay|McTominay|Escocia|MED|Napoli|
+Luis Suárez (Sporting)|Suárez|Colombia|DEL|Sporting|
+Antonio Nusa|Nusa|Noruega|DEL|Leipzig|`.split('\n').map(row => {
+  const [name, short, country, pos, club, balon] = row.split('|');
+  return Object.freeze({id: slug(name), name: name.replace(/ \(.*\)$/, ''), short, country, pos, club, balon: Number(balon) || 0});
+});
+// Otras formas de decirlo o de escribirlo.
+const ALSO = {'cristian-romero': 'cuti romero', 'emiliano-martinez': 'dibu martinez', 'cristiano-ronaldo': 'cr7 ronaldo', 'khvicha-kvaratskhelia': 'kvaratskhelia', 'fede-valverde': 'federico valverde', 'vinicius-junior': 'vini jr',
+  'lionel-messi': 'leo messi', 'virgil-van-dijk': 'van dijk', 'gabriel-magalhaes': 'gabriel magalhaes', 'achraf-hakimi': 'hakimi', 'nico-williams': 'nico williams', 'lamine-yamal': 'yamal', 'ousmane-dembele': 'dembouz'};
+const POS = {POR: 'Portero', DEF: 'Defensa', MED: 'Medio', DEL: 'Delantero'};
+const FROM = {Inglaterra: 'inglés', Francia: 'francés', España: 'español', Argentina: 'argentino', Georgia: 'georgiano', Noruega: 'noruego', Marruecos: 'marroquí', Portugal: 'portugués', Brasil: 'brasileño', Uruguay: 'uruguayo', Bélgica: 'belga',
+  Colombia: 'colombiano', Ecuador: 'ecuatoriano', México: 'mexicano', Senegal: 'senegalés', Egipto: 'egipcio', Turquía: 'turco', Alemania: 'alemán', Italia: 'italiano', Croacia: 'croata', Ghana: 'ghanés', 'Países Bajos': 'neerlandés',
+  Suecia: 'sueco', Hungría: 'húngaro', Nigeria: 'nigeriano', Escocia: 'escocés', 'Costa de Marfil': 'marfileño'};
+
+function flat(s) { return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function slug(s) { return flat(s).replace(/ /g, '-'); }
+const line = (v, max = 400) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const BY_ID = new Map(PLAYERS.map(p => [p.id, p]));
+const BOOK = PLAYERS.map(p => ({p, names: [flat(p.name), flat(p.short), ...(ALSO[p.id] ? [ALSO[p.id]] : [])], all: ' ' + flat([p.name, p.short, ALSO[p.id], p.country, p.club, POS[p.pos]].join(' '))}));
+const byId = id => BY_ID.get(id) || null;
+// Lo que se escribe en el buscador: nombre, club o país. Primero, quien empieza así.
+function search(text) {
+  const q = flat(text);
+  if (!q) return [...PLAYERS];
+  return BOOK.filter(b => b.all.includes(' ' + q)).map((b, i) => ({b, i, r: b.names.includes(q) ? 0 : b.names.some(n => (' ' + n).includes(' ' + q)) ? 1 : 2})).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.b.p);
+}
+// Un nombre concreto («Yamal», «Vini Jr»): solo si no hay duda de quién es.
+function find(text) {
+  const q = flat(text);
+  if (q.length < 3) return null;
+  const same = BOOK.filter(b => b.names.includes(q));
+  if (same.length === 1) return same[0].p;
+  const part = BOOK.filter(b => b.names.some(n => (' ' + n + ' ').includes(' ' + q + ' ')));
+  return part.length === 1 ? part[0].p : null;
+}
+const LOW = new Set(['de', 'del', 'la', 'van', 'von', 'der', 'den', 'da', 'dos', 'di']);
+// Quien no está en la lista: con su nombre basta; país y club son opcionales.
+function custom(name, more = {}) {
+  let full = line(name, 40);
+  if (full === full.toLowerCase() || full === full.toUpperCase()) full = full.toLowerCase().split(' ').map((w, i) => i && LOW.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  const words = full.split(' ');
+  return {id: 'otro-' + slug(full), name: full, short: full.length <= 12 ? full : words.length > 2 && LOW.has(words.at(-2).toLowerCase()) ? words.slice(-2).join(' ') : words.at(-1), country: '', pos: '', club: '', balon: 0, ...more, propio: true};
+}
+
+/* ---------- qué cuenta cada foto ----------
+ * La curiosidad hasta el final, como en los Power Rankings: la primera foto dice quién se
+ * queda fuera, cada una deja una pista de la siguiente y el podio no se dice antes. Todo sale
+ * de la lista y del Balón de Oro; lo que se escriba en pkg.fotos manda. */
+const ORD = n => n + '.º';
+const mine = pkg => line(pkg.dueno, 40) ? 'el top 10 de ' + line(pkg.dueno, 40) : 'nuestro top 10';
+const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+const facts = p => [p.country, p.club].map(v => line(v, 40)).filter(Boolean).join(' · ');
+const clue = p => p?.pos && FROM[p.country] ? POS[p.pos].toLowerCase() + ' ' + FROM[p.country] : '';
+// Los que se quedan fuera, del más sonado al menos: por el Balón de Oro y, si no, por la lista.
+function missing(pkg) {
+  const ids = new Set(pkg.jugadores.map(p => p?.id));
+  return PLAYERS.filter(p => !ids.has(p.id)).sort((a, b) => (a.balon || 99) - (b.balon || 99));
+}
+function story(pkg) {
+  const own = pkg.fotos || {}, out = byId(own.fuera) && !pkg.jugadores.some(p => p?.id === own.fuera) ? byId(own.fuera) : missing(pkg)[0];
+  return {fuera: out, propio: Boolean(line(own.titulo)), titulo: line(own.titulo, 160) || out.short + ', fuera de' + (line(pkg.dueno) ? 'l top 10 de ' + line(pkg.dueno, 40) : ' ' + mine(pkg)),
+    linea: out.balon ? 'Fue ' + ORD(out.balon) + ' en el ' + BALON + '.' : facts(out), pregunta: line(own.pregunta, 160) || '¿A quién moverías?'};
+}
+// Lo que falta para poder dibujarlo.
+function problem(pkg) {
+  const gaps = Array.from({length: 10}, (_, i) => line(pkg.jugadores?.[i]?.name) ? 0 : i + 1).filter(Boolean);
+  if (gaps.length) return gaps.length === 10 ? 'Elige a los diez jugadores.' : gaps.length === 1 ? 'Falta el jugador del ' + gaps[0] + '.' : 'Faltan ' + gaps.length + ' jugadores.';
+  return new Set(pkg.jugadores.map(p => p.id)).size < 10 ? 'Hay un jugador repetido.' : '';
+}
+
+/* ---------- dibujos ---------- */
+const kit = window.CamRedaccionSlides?.kit;
+const NAVY = '#021B43', DEEP = '#123A73', GOLD = '#FABC55', INK = '#F3EBDD', SOFT = '#D5D2CB', MUTED = '#A9B9C6';
+// La camiseta de la quiniela, el laurel y la greca: los mismos trazos de las notas del partido.
+const TEE = 'M41 5L13 16L0 43L19 53L25 46V99H95V46L101 53L120 43L107 16L79 5C74 18 46 18 41 5Z', TEE_H = 104 / 120;
+const STEM = 'M60 69C34 56 20 33 21 9', LEAVES = 'M23 25C9 23 10 13 12 8C23 12 25 17 23 25ZM24 32C23 18 31 15 36 14C37 25 32 31 24 32ZM30 43C14 43 12 35 12 29C24 29 29 35 30 43ZM35 49C29 35 35 29 41 26C46 37 42 45 35 49ZM45 58C29 60 24 53 22 47C34 43 42 48 45 58ZM49 60C40 49 44 40 49 36C57 45 57 54 49 60ZM61 69C48 75 39 70 35 65C45 57 56 61 61 69Z';
+const HANDLE = {post: '@cam_sports_club', tiktok: '@cam.sports.club'};
+const scaleOf = F => F.landscape ? 1 : (F.r - F.l) / 912;
+
+function branch(c, x, y, s, flip) {
+  c.save(); c.translate(x, y); c.scale(flip ? -s : s, s);
+  c.strokeStyle = c.fillStyle = GOLD; c.lineWidth = 4; c.lineCap = 'butt'; c.stroke(new Path2D(STEM)); c.fill(new Path2D(LEAVES)); c.restore();
+}
+/* La espalda de la camiseta: arriba el apellido y, grande, el puesto. Devuelve su alto.
+ * 'oro' ya se sabe · 'falta' punteada, por descubrir · 'fuera' solo el contorno. */
+function shirt(c, cx, y, w, {name = '', n = '', kind = 'oro', laurel = false} = {}) {
+  const {FONT} = kit, s = w / 120, gold = kind === 'oro', color = gold ? NAVY : kind === 'fuera' ? INK : GOLD;
+  c.save(); c.translate(cx - w / 2, y); c.scale(s, s);
+  if (laurel) { branch(c, -60, 8, 1.3, false); branch(c, 180, 8, 1.3, true); }
+  c.lineJoin = 'round';
+  if (gold) { c.fillStyle = GOLD; c.fill(new Path2D(TEE)); }
+  c.strokeStyle = gold ? GOLD : color; c.lineWidth = w > 300 ? 3 : 4.5; if (kind === 'falta') c.setLineDash([11, 6.5]); c.stroke(new Path2D(TEE)); c.setLineDash([]);
+  c.fillStyle = color; c.textAlign = 'center';
+  const label = line(name, 24).toUpperCase(), number = String(n);
+  if (label) {
+    let size = 13; c.font = FONT.name(size);
+    while (size > 5 && c.measureText(label).width > 70) { size -= .25; c.font = FONT.name(size); }
+    c.fillText(label, 60, 33 + size * .36);
+  }
+  if (number) {
+    const word = !/^\d+$/.test(number); let size = word ? 24 : label ? 50 : 54; c.font = FONT.name(size);
+    while (size > 10 && c.measureText(number).width > 62) { size -= 1; c.font = FONT.name(size); }
+    c.fillText(number, 60, (label ? 67 : 60) + size * .36);
+  }
+  c.restore();
+  return w * TEE_H;
+}
+function greca(c, x, y, w, hgt) {
+  const n = Math.round(w / (hgt * 1.2)), step = w / n, k = hgt / 20;
+  c.save(); c.strokeStyle = GOLD; c.lineWidth = 2.6 * k; c.lineJoin = 'miter'; c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = x + i * step, q = step / 24;
+    c.moveTo(a, y + 18 * k); c.lineTo(a + 20 * q, y + 18 * k); c.lineTo(a + 20 * q, y + 2 * k); c.lineTo(a + 6 * q, y + 2 * k); c.lineTo(a + 6 * q, y + 12 * k); c.lineTo(a + 13 * q, y + 12 * k); c.lineTo(a + 13 * q, y + 8 * k);
+  }
+  c.stroke(); c.restore();
+}
+// Renglones parejos, sin una palabra suelta al final.
+function even(c, text, width) {
+  const lines = kit.wrap(c, text, width);
+  if (lines.length < 2) return lines;
+  let lo = width * .5, hi = width;
+  for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2, l = kit.wrap(c, text, mid); if (l.length > lines.length || l.some(x => c.measureText(x).width > mid + 1)) lo = mid; else hi = mid; }
+  return kit.wrap(c, text, hi);
+}
+// Un texto centrado que se achica hasta caber. Devuelve dónde termina.
+function block(c, text, cx, y, width, font, max, min, rows, lh, color) {
+  if (!text) return y;
+  const f = kit.fitWrap(c, text, width, font, max, min, rows); c.font = font(f.size);
+  const lines = f.lines.length <= rows ? even(c, text, width) : f.lines;
+  c.fillStyle = color; c.textAlign = 'center'; lines.forEach((l, i) => c.fillText(l, cx, y + f.size * (.84 + i * lh)));
+  return y + lines.length * f.size * lh;
+}
+function one(c, text, cx, y, width, font, max, min, color) {
+  const f = kit.fitLine(c, text, width, font, max, min); c.font = font(f.size); c.fillStyle = color; c.textAlign = 'center'; c.fillText(f.text, cx, y); return f.size;
+}
+// Fondo, logo, rótulo y pie con las diez camisetas que se van llenando.
+function sheet(F, pkg, known) {
+  const {canvas, c} = kit.canvasFor(F), {FONT} = kit, u = scaleOf(F), cx = (F.l + F.r) / 2;
+  c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
+  greca(c, F.l, F.foot - 54 * u, F.r - F.l, 20 * u);
+  c.font = FONT.sans(22 * u); c.fillStyle = MUTED; kit.drawSpaced(c, kit.SITE, F.l, F.foot, 2.4 * u, 'left');
+  const w = 27 * u, gap = 8 * u, s = w / 120;
+  for (let n = 10; n >= 1; n--) {
+    c.save(); c.translate(F.r - n * w - (n - 1) * gap, F.foot - w * TEE_H + 2 * u); c.scale(s, s); c.lineJoin = 'round';
+    if (n >= known) { c.fillStyle = GOLD; c.fill(new Path2D(TEE)); } else { c.strokeStyle = MUTED; c.lineWidth = 9; c.stroke(new Path2D(TEE)); }
+    c.restore();
+  }
+  const y = F.t - 8 * u + kit.drawLogo(c, cx, F.t - 8 * u, 150 * u) + 40 * u, label = ('Top 10 del mundo' + (line(pkg.cuando) ? ' · ' + line(pkg.cuando, 40) : '')).toUpperCase();
+  let size = 22 * u; c.font = FONT.sans(size); while (size > 12 * u && kit.spacedWidth(c, label, size * .18) > F.r - F.l) { size -= .5 * u; c.font = FONT.sans(size); }
+  c.fillStyle = GOLD; kit.drawSpaced(c, label, cx, y, size * .18);
+  return {canvas, c, u, cx, width: F.r - F.l, top: y + 34 * u, pill: F.foot - 138 * u, bottom: F.foot - 200 * u};
+}
+// El botón dorado dice qué viene; su línea sale por un borde y entra en la foto siguiente.
+function button(S, F, text, {first, last} = {}) {
+  const {c, u, cx, pill: y} = S, {FONT} = kit, arrow = last ? 0 : 74 * u;
+  const f = kit.fitLine(c, text, F.r - F.l - 84 * u - arrow, FONT.name, (first ? 42 : 36) * u, 22 * u), h = (first ? 92 : 78) * u;
+  c.font = FONT.name(f.size); const w = c.measureText(f.text).width + arrow + 84 * u;
+  c.fillStyle = GOLD;
+  if (!first) c.fillRect(0, y - 2 * u, cx - w / 2 + 4, 4 * u);
+  if (!last) c.fillRect(cx + w / 2 - 4, y - 2 * u, F.w - cx - w / 2 + 4, 4 * u);
+  kit.rounded(c, cx - w / 2, y - h / 2, w, h, h / 2); c.fill();
+  c.fillStyle = NAVY; c.textAlign = 'left'; c.fillText(f.text, cx - w / 2 + 42 * u, y + f.size * .35);
+  if (last) return;
+  const x = cx + w / 2 - 40 * u, a = 15 * u; c.strokeStyle = NAVY; c.lineWidth = 5 * u; c.lineCap = c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(x - 52 * u, y); c.lineTo(x, y); c.moveTo(x - a, y - a); c.lineTo(x, y); c.lineTo(x - a, y + a); c.stroke();
+}
+// La pista del siguiente, encima del botón.
+function hint(S, pkg, n) {
+  const t = clue(pkg.jugadores[n - 1]);
+  if (!t) return S.bottom + 20 * S.u;
+  one(S.c, 'Pista del ' + ORD(n) + ': ' + t, S.cx, S.bottom - 2 * S.u, S.width, kit.FONT.italic, 42 * S.u, 26 * S.u, GOLD);
+  return S.bottom - 56 * S.u;
+}
+
+// 1. Quién se queda fuera, y las camisetas por descubrir.
+function hook(F, pkg) {
+  const S = sheet(F, pkg, 11), {c, u, cx, width} = S, t = story(pkg), {FONT} = kit, small = 192 * u, yy = S.bottom - 24 * u - small * TEE_H, w = 330 * u;
+  let y = S.top + 10 * u;
+  y += shirt(c, cx, y, w, {name: t.fuera.short, n: 'FUERA', kind: 'fuera'}) + 38 * u;
+  y = block(c, t.titulo, cx, y, width, FONT.title, 100 * u, 54 * u, 3, 1.1, INK) + 14 * u;
+  block(c, t.linea, cx, y, width, FONT.serif, 34 * u, 24 * u, 1, 1.4, SOFT);
+  for (let n = 10, x = F.l + small / 2; x - small / 2 < F.w && n > 3; n--, x += small + 22 * u) shirt(c, x, yy, small, {n, kind: 'falta'});
+  button(S, F, 'Mira el top 10 swipeando', {first: true});
+  return S.canvas;
+}
+// 2 y 3. Del 10 al 7 y del 6 al 4: la camiseta, el nombre y de dónde es.
+function group(F, pkg, from, to) {
+  const S = sheet(F, pkg, to), {c, u, cx, width} = S, {FONT} = kit, floor = hint(S, pkg, to - 1);
+  one(c, 'Del ' + from + ' al ' + to, cx, S.top + 62 * u, width, FONT.title, 80 * u, 50 * u, INK);
+  const list = []; for (let n = from; n >= to; n--) list.push(n);
+  const rows = [list.slice(0, 2), list.slice(2)], y0 = S.top + 104 * u, high = (floor - 14 * u - y0) / 2, w = Math.min(336 * u, (high - 104 * u) / TEE_H);
+  rows.forEach((row, r) => row.forEach((n, i) => {
+    const p = pkg.jugadores[n - 1], x = cx + (row.length > 1 ? (i ? 1 : -1) * width * .255 : 0), y = y0 + r * high, room = row.length > 1 ? width * .49 : width;
+    const end = y + shirt(c, x, y, w, {name: p.short, n});
+    one(c, p.name, x, end + 42 * u, room, FONT.name, 37 * u, 22 * u, INK);
+    if (facts(p)) one(c, facts(p), x, end + 80 * u, room, FONT.serif, 27 * u, 18 * u, MUTED);
+  }));
+  button(S, F, 'Swipe para ver el ' + ORD(to - 1));
+  return S.canvas;
+}
+// 4, 5 y 6. El podio, uno por foto: su camiseta gigante, su frase y su lugar en el Balón de Oro.
+function star(F, pkg, n) {
+  const S = sheet(F, pkg, n), {c, u, cx, width} = S, {FONT} = kit, p = pkg.jugadores[n - 1], first = n === 1;
+  const floor = first ? S.bottom + 26 * u : hint(S, pkg, n - 1), text = line(p.frase, 600), size = first ? 460 : text ? 520 : 610;
+  const gold = p.balon ? 'En el Balón de Oro fue ' + ORD(p.balon) : '';
+  const space = floor - S.top, below = (112 + (facts(p) ? 48 : 0) + (gold ? 54 : 0) + (text ? 190 : 0)) * u, w = Math.min(size * u, (space - below - 24 * u) / TEE_H, first ? width * .56 : width);
+  const free = Math.max(0, space - below - w * TEE_H);
+  let y = S.top + Math.min(free * .4, 70 * u);
+  y += shirt(c, cx, y, w, {name: p.short, n, laurel: first}) + Math.min(28 * u + free * .25, 60 * u);
+  one(c, p.name, cx, y + 66 * u, width, FONT.title, 88 * u, 46 * u, INK); y += 104 * u;
+  if (facts(p)) { one(c, facts(p), cx, y + 26 * u, width, FONT.serif, 32 * u, 22 * u, MUTED); y += 50 * u; }
+  if (gold) { one(c, gold, cx, y + 34 * u, width, FONT.italic, 36 * u, 24 * u, GOLD); y += 60 * u; }
+  if (text) {
+    const room = floor - y - 10 * u; let f = 44 * u, rows = [];
+    for (; f > 20 * u; f -= u) { c.font = FONT.serif(f); rows = kit.wrap(c, text, width - 30 * u); if (rows.length * f * 1.4 <= room && rows.length <= 5) break; }
+    c.font = FONT.serif(f); block(c, text, cx, y + 14 * u, width - 30 * u, FONT.serif, f, f * .6, Math.max(1, Math.floor(room / (f * 1.4))), 1.4, INK);
+  }
+  button(S, F, first ? 'Mira los diez juntos' : 'Swipe para ver el ' + ORD(n - 1));
+  return S.canvas;
+}
+// 7 y 8. La pirámide: los diez juntos, y la misma vacía para que cada uno haga la suya.
+function pyramid(c, u, cx, y, width, high, pkg) {
+  const {FONT} = kit, step = high / 4, w = Math.min((step - 50 * u) / TEE_H, width / 4 - 30 * u);
+  let n = 1;
+  for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++, n++) {
+    const x = cx + (i - r / 2) * width / 4, at = y + r * step, p = pkg?.jugadores[n - 1];
+    shirt(c, x, at, w, {n, kind: p ? 'oro' : 'falta', laurel: Boolean(p) && n === 1});
+    const base = at + w * TEE_H;
+    if (p) one(c, p.short, x, base + 34 * u, width / 4 - 10 * u, FONT.name, 30 * u, 17 * u, INK);
+    else { c.fillStyle = INK; c.fillRect(x - w * .52, base + 36 * u, w * 1.04, 2.5 * u); }
+  }
+}
+function all(F, pkg) {
+  const S = sheet(F, pkg, 1), {c, u, cx, width} = S;
+  const y = block(c, story(pkg).pregunta, cx, S.top + 4 * u, width, kit.FONT.title, 84 * u, 46 * u, 2, 1.12, INK) + 22 * u;
+  pyramid(c, u, cx, y, width, S.bottom + 12 * u - y, pkg);
+  button(S, F, 'Ahora haz el tuyo');
+  return S.canvas;
+}
+function blank(F, pkg, format) {
+  const S = sheet(F, pkg, 11), {c, u, cx, width} = S, {FONT} = kit;
+  let y = block(c, 'Mi top 10 del mundo', cx, S.top + 4 * u, width, FONT.title, 84 * u, 46 * u, 1, 1.12, INK) + 6 * u;
+  y = block(c, 'Haz captura y escribe a tus diez', cx, y, width, FONT.serif, 32 * u, 22 * u, 1, 1.4, SOFT) + 20 * u;
+  pyramid(c, u, cx, y, width, S.bottom + 12 * u - y, null);
+  button(S, F, 'Etiqueta a ' + (HANDLE[format] || HANDLE.post), {last: true});
+  return S.canvas;
+}
+// La foto de la web (sin letra: el título va al lado) y la que sale al compartir y en X. Ninguna dice el podio.
+function cover() {
+  const F = kit.FORMATS.web, {canvas, c} = kit.canvasFor(F);
+  c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
+  shirt(c, F.w / 2, 110, 660, {name: '¿Quién?', n: 1, laurel: true});
+  greca(c, 0, 836, F.w, 30);
+  return canvas;
+}
+function share(pkg) {
+  const F = kit.FORMATS.web, {canvas, c} = kit.canvasFor(F), {FONT} = kit, x = 1195, w = 640, t = story(pkg);
+  c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
+  shirt(c, 440, 232, 420, {name: '¿Quién?', n: 1, laurel: true});
+  let y = 120 + kit.drawLogo(c, x, 120, 170) + 56;
+  c.font = FONT.sans(24); c.fillStyle = GOLD; kit.drawSpaced(c, 'TOP 10 DEL MUNDO', x, y, 4.4); y += 44;
+  c.font = FONT.title(92); block(c, t.titulo, x, y + Math.max(0, (760 - y - 330) / 2), w, FONT.title, 92, 44, 4, 1.12, INK);
+  greca(c, x - w / 2, 786, w, 20);
+  c.font = FONT.sans(20); c.fillStyle = MUTED; kit.drawSpaced(c, kit.SITE, x, 838, 2.4);
+  return canvas;
+}
+const PLAN = ['hook', '10-7', '6-4', '3', '2', '1', 'all', 'blank'];
+function slide(pkg, kind, format) {
+  const F = kit.FORMATS[format];
+  if (kind === 'hook') return hook(F, pkg);
+  if (kind === '10-7') return group(F, pkg, 10, 7);
+  if (kind === '6-4') return group(F, pkg, 6, 4);
+  if (kind === 'all') return all(F, pkg);
+  if (kind === 'blank') return blank(F, pkg, format);
+  return star(F, pkg, Number(kind));
+}
+const carousel = (pkg, format = 'post') => PLAN.map(kind => slide(pkg, kind, format));
+
+/* ---------- elegir a los diez ----------
+ * Tocar a diez en orden y ya está: cada uno entra en la siguiente camiseta libre. En la
+ * pirámide, tocar una camiseta la abre (subir, bajar, quitar y lo que ponga `panel`); con una
+ * abierta, tocar otra las cambia de sitio. Tocar una vacía elige quién va justo ahí.
+ *   picker({value: [10 jugadores o null], onchange(lista), panel(jugador, puesto) → nodo}) */
+const el = (tag, attrs, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (typeof v === 'function') n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v); }
+  n.append(...kids.flat().filter(k => k != null && k !== false)); return n;
+};
+const teeSvg = () => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="-3 0 126 104" aria-hidden="true"><path d="' + TEE + '"/></svg>'; return t.content.firstChild; };
+const FIRST = 24;
+function picker({value = [], onchange = () => {}, panel = null} = {}) {
+  const list = Array.from({length: 10}, (_, i) => value[i] || null);
+  let open = -1, target = -1, more = false, filter = '';
+  const live = el('p', {class: 'tj-live', role: 'status'});
+  const say = text => { live.textContent = text; };
+  const count = () => list.filter(Boolean).length, at = id => list.findIndex(p => p?.id === id);
+  const changed = () => { onchange(list.slice()); paint(); };
+
+  const top = el('div', {class: 'tj-pyramid', role: 'group', 'aria-label': 'Tus diez'}), box = el('div', {class: 'tj-open'}), help = el('p', {class: 'tj-help'});
+  const query = el('input', {type: 'search', class: 'tj-search', placeholder: 'Buscar jugador, club o país', 'aria-label': 'Buscar jugador, club o país', autocomplete: 'off', oninput: () => { more = false; paintList(); }, onkeydown: ev => {
+    if (ev.key !== 'Enter') return; ev.preventDefault(); const free = search(query.value).filter(p => at(p.id) < 0); if (line(query.value) && free.length) take(free[0]);
+  }});
+  const filters = el('div', {class: 'tj-filters', role: 'group', 'aria-label': 'Puesto'}), grid = el('div', {class: 'tj-grid'});
+  const node = el('div', {class: 'tj'}, top, help, box, query, filters, grid, live);
+
+  function take(p) {
+    const was = at(p.id);
+    // Con un hueco elegido, va ahí; si ya estaba en otro puesto, se mueve.
+    if (target >= 0) {
+      const n = target; if (was >= 0) list[was] = null;
+      list[n] = p; target = -1; open = -1; query.value = ''; say(p.name + ', puesto ' + (n + 1)); changed(); return;
+    }
+    if (was >= 0) { list[was] = null; if (open === was) open = -1; say(p.name + ' ya no está'); changed(); return; }
+    const free = list.indexOf(null);
+    if (free < 0) { say('Ya están los diez. Quita a uno para que entre ' + p.name + '.'); help.textContent = live.textContent; help.classList.add('tj-full'); top.scrollIntoView({block: 'nearest', behavior: 'smooth'}); return; }
+    list[free] = p; query.value = ''; say(p.name + ', puesto ' + (free + 1)); changed();
+  }
+  function swap(a, b) { [list[a], list[b]] = [list[b], list[a]]; }
+  function move(from, to) { if (to < 0 || to > 9) return; swap(from, to); open = to; say(list[to].name + ', puesto ' + (to + 1)); changed(); box.querySelector(to < from ? '.tj-up' : '.tj-down')?.focus({preventScroll: true}); }
+  function tap(i) {
+    if (open >= 0 && open !== i && (list[i] || list[open])) { const a = open; swap(a, i); open = -1; say('Cambiados el ' + (a + 1) + ' y el ' + (i + 1)); changed(); return; }
+    if (!list[i]) { target = target === i ? -1 : i; open = -1; paint(); if (target >= 0) query.scrollIntoView({block: 'center', behavior: 'smooth'}); return; }
+    open = open === i ? -1 : i; target = -1; paint();
+  }
+  function paint() {
+    help.classList.remove('tj-full');
+    const n = count(), focus = top.contains(document.activeElement) ? [...top.querySelectorAll('.tj-tee')].indexOf(document.activeElement) : -1;
+    let i = 0;
+    top.replaceChildren(...[1, 2, 3, 4].map(size => el('div', {class: 'tj-row'}, Array.from({length: size}, () => {
+      const k = i++, p = list[k];
+      return el('button', {type: 'button', class: 'tj-tee' + (p ? ' tj-has' : '') + (open === k || target === k ? ' tj-on' : ''), 'aria-pressed': String(open === k || target === k),
+        'aria-label': 'Puesto ' + (k + 1) + ': ' + (p ? p.name : 'vacío'), onclick: () => tap(k)}, el('span', {class: 'tj-shirt'}, teeSvg(), el('b', null, String(k + 1))), el('span', {class: 'tj-name'}, p ? p.short : ''));
+    }))));
+    if (focus >= 0) top.querySelectorAll('.tj-tee')[focus]?.focus({preventScroll: true});
+    help.textContent = target >= 0 ? '¿Quién va en el ' + (target + 1) + '? Tócalo en la lista.' : open >= 0 ? 'Toca otra camiseta para cambiarlos de sitio.' : n === 0 ? 'Toca a tus diez: el primero es el 1.' : n < 10 ? 'Ahora, el ' + (list.indexOf(null) + 1) + '.' : 'Toca una camiseta para moverla o decir por qué.';
+    const p = list[open];
+    box.replaceChildren(...(p ? [el('div', {class: 'tj-card'}, el('p', {class: 'tj-title'}, el('strong', null, (open + 1) + '. ' + p.name), el('small', null, facts(p) || 'Sin país ni club')),
+      el('div', {class: 'tj-tools'}, el('button', {type: 'button', class: 'tj-button tj-up', disabled: open === 0, onclick: () => move(open, open - 1)}, 'Subir'), el('button', {type: 'button', class: 'tj-button tj-down', disabled: open === 9, onclick: () => move(open, open + 1)}, 'Bajar'),
+        el('button', {type: 'button', class: 'tj-button', onclick: () => { list[open] = null; say(p.name + ' ya no está'); open = -1; changed(); }}, 'Quitar')), panel ? panel(p, open + 1) : null)] : []));
+    paintList();
+  }
+  function paintList() {
+    filters.replaceChildren(...[['', 'Todos'], ['DEL', 'Delanteros'], ['MED', 'Medios'], ['DEF', 'Defensas'], ['POR', 'Porteros']].map(([v, label]) => el('button', {type: 'button', class: 'tj-filter', 'aria-pressed': String(filter === v), onclick: () => { filter = v; more = false; paintList(); }}, label)));
+    const own = list.filter(p => p?.propio), typed = line(query.value, 40), found = [...(typed ? own.filter(p => flat(p.name).includes(flat(typed))) : []), ...search(typed)].filter(p => !filter || p.pos === filter), shown = more || typed ? found : found.slice(0, FIRST);
+    grid.replaceChildren(...shown.map(p => {
+      const k = at(p.id);
+      return el('button', {type: 'button', class: 'tj-player' + (k >= 0 ? ' tj-in' : ''), 'aria-pressed': String(k >= 0), 'data-id': p.id, onclick: () => take(p)},
+        el('span', {class: 'tj-shirt'}, teeSvg(), el('b', null, k >= 0 ? String(k + 1) : '')), el('span', {class: 'tj-who' + (/\S{12}/.test(p.name) ? ' tj-long' : '')}, p.name, el('small', null, p.club || p.country)));
+    }), ...(found.length > shown.length ? [el('button', {type: 'button', class: 'tj-more', onclick: () => { more = true; paintList(); }}, 'Ver a los ' + found.length)] : []),
+      // Quien no está, entra con su nombre.
+      ...(typed.length > 2 && !filter && !found.some(p => flat(p.name) === flat(typed)) && found.length < 4 ? [el('button', {type: 'button', class: 'tj-more', onclick: () => take(custom(typed))}, 'Añadir a «' + custom(typed).name + '»')] : []));
+    if (!grid.children.length) grid.append(el('p', {class: 'tj-help'}, 'Nadie con ese nombre en este puesto.'));
+  }
+  paint();
+  return {node, get: () => list.slice(), set(next) { for (let i = 0; i < 10; i++) list[i] = next[i] || null; open = target = -1; paint(); }, repaint: paint};
+}
+
+window.CamTopJugadores = Object.freeze({PLAYERS, BALON, byId, find, search, custom, facts, clue, missing, story, problem, picker, plan: () => [...PLAN], slide, carousel, cover, share, mine, capital});
+})();

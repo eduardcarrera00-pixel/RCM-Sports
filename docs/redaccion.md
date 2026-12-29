@@ -167,6 +167,34 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
 - Pruebas: `test_partido`, `test_partido_intriga`, `test_partido_otros`, `test_partido_cancha`, `test_partido_dictado`,
   `test_partido_pegar_en_once`.
 
+## Top 10: los diez mejores jugadores del mundo (29 dic)
+Pedido de Eduard: «vamos a subir una publicación de cuál es nuestro top 10 jugadores del mundo en la
+zona de publicaciones, añade que podamos elegir fácil los 10 mejores del mundo y que el formato sea
+entretenido de compartir para luego añadirlo a la gente».
+
+Pestaña **Top 10** (`kind: 'top_jugadores'`). Sin función ni base nuevas: sale como noticia de Fútbol
+con `cam_redaccion_publicar`, y la lista queda en `publicaciones.slides` (`tipo: 'top_jugadores'`).
+
+- **`assets/cam-top-jugadores.js` y `.css` no saben nada de la Redacción**, para poder usarlos en la web
+  con cualquier usuario: jugadores, `picker()`, `story()` y las fotos. `dueno: 'Sofi'` cambia «nuestro
+  top 10» por «el top 10 de Sofi». Lo de los admins está en `cam-redaccion.js` (`showTopSection`…).
+- **Elegir**: diez camisetas en pirámide (1, 2, 3 y 4) y la lista debajo. Se toca a diez en orden. Tocar
+  una camiseta la abre (subir, bajar, quitar, su porqué); con una abierta, tocar otra las cambia de
+  sitio; tocar una vacía elige quién va ahí. Se busca por nombre, club o país; quien no está se añade
+  con su nombre. También «Pegar mi lista» y «Dictarla». Borrador en el teléfono (`cam_redaccion_top10`).
+- **8 fotos**: quién se queda fuera · del 10 al 7 · del 6 al 4 · el 3 · el 2 · el 1 · los diez en
+  pirámide con «¿A quién moverías?» · la pirámide vacía para hacer la tuya. Cada una deja una pista
+  de la siguiente («Pista del 2.º: delantero inglés»). El dorsal es el puesto.
+- **El podio no se dice antes de su foto**, ni en la portada, ni en la entradilla, ni en las redes.
+- **Quién se queda fuera** sale solo: el mejor del Balón de Oro 2026 que no esté. Se cambia en «Lo que
+  dicen las fotos», igual que el titular, la pregunta y la fecha.
+- Diseño: plano, sin caras, escudos ni colores de equipos.
+- La nota lleva «1. Nombre» y «top 10» en el título, así que `cam-nota-cierre.js` ya deja al lector
+  mover a un jugador de puesto. Si se cambia el título, conviene que siga diciendo «top 10».
+- **Los clubes están escritos a mano** (`PLAYERS`, al 24 dic 2026): repasarlos al cerrar cada mercado, y el
+  Balón de Oro (`BALON` y la última columna) cada octubre.
+- Pruebas: `test_top_*` en `tests/redaccion.py`.
+
 ## La mesa de los diez (23 dic)
 Pedido de Eduard: «Mejora la zona de power rankings de publicaciones, haz que sea más fácil
 para los admins subirlos». Antes eran diez desplegables y diez cuadros: mover un equipo

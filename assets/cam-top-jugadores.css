@@ -1,0 +1,41 @@
+/* CAM SPORTS · Elegir el top 10 de jugadores (29 dic 2026): la pirámide de camisetas y la lista.
+   No depende de la Redacción: los colores salen de las variables de la página y, si no están,
+   de los de la casa. La pirámide es azul marino de día y de noche, como las fotos. */
+.tj{--tj-gold:var(--gold,#ddb66e);--tj-gold-ink:var(--gold-ink,#13283a);--tj-line:var(--line2,rgba(243,235,221,.14));--tj-muted:var(--muted,#a9b9c6);--tj-field:var(--field,rgba(6,18,31,.55));display:grid;gap:12px;min-width:0}
+.tj p{margin:0}
+.tj button{font:inherit;color:inherit;cursor:pointer}
+.tj-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tj-pyramid{display:grid;gap:1px;padding:10px 6px 6px;border-radius:12px;background:#021b43;color:#f3ebdd}
+.tj-row{display:flex;justify-content:center}
+.tj-tee{flex:0 0 25%;max-width:104px;display:grid;justify-items:center;gap:0;min-height:60px;padding:4px 0 0;border:0;background:none;color:#f3ebdd!important}
+.tj-shirt{position:relative;display:block;width:46px;height:39px}
+.tj-shirt svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:#fabc55;stroke-width:5;stroke-linejoin:round;stroke-dasharray:11 7}
+.tj-shirt b{position:absolute;inset:6px 0 0;display:grid;place-items:center;font:700 16px/1 "Libre Baskerville",Georgia,serif;color:#fabc55}
+.tj-has .tj-shirt svg,.tj-in .tj-shirt svg{fill:#fabc55;stroke-dasharray:none}
+.tj-has .tj-shirt b,.tj-in .tj-shirt b{color:#021b43}
+.tj-on .tj-shirt{outline:2px solid #f3ebdd;outline-offset:2px;border-radius:4px}
+.tj-name{display:block;max-width:100%;min-height:17px;padding:3px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11.5px/1.3 "Libre Baskerville",Georgia,serif}
+.tj-help{color:var(--soft,#d5d2cb);font-size:.95rem}
+.tj-full{color:var(--warn,#ead29c)}
+.tj-open:empty{display:none}
+.tj-card{display:grid;gap:10px;padding:14px;border:1px solid var(--tj-gold);border-radius:12px}
+.tj-title strong{display:block;font:600 1.15rem/1.2 "Playfair Display",Georgia,serif}
+.tj-title small{color:var(--tj-muted)}
+.tj-tools{display:flex;gap:8px}
+.tj-button{flex:1;min-height:44px;padding:8px 10px;border:1px solid var(--tj-line);border-radius:999px;background:none;font-weight:600!important;font-size:.9rem!important}
+.tj-button:disabled{opacity:.4;cursor:default}
+.tj-filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.tj-filter{flex:0 0 auto;min-height:40px;padding:6px 13px;border:1px solid var(--tj-line);border-radius:999px;background:none;font-size:.88rem!important}
+.tj-filter[aria-pressed="true"]{background:var(--tj-gold);border-color:var(--tj-gold);color:var(--tj-gold-ink);font-weight:600}
+.tj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.tj-player{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:9px;min-height:62px;padding:8px 8px 8px 10px;border:1px solid var(--tj-line);border-radius:12px;background:var(--tj-field);text-align:left;font-size:.9rem!important;font-weight:600!important;line-height:1.2!important}
+.tj-player .tj-shirt{width:36px;height:31px}
+.tj-player .tj-shirt svg{stroke:var(--tj-muted);stroke-dasharray:none;stroke-width:7}
+.tj-player.tj-in{border-color:var(--tj-gold);box-shadow:inset 0 0 0 1px var(--tj-gold)}
+.tj-player.tj-in .tj-shirt svg{stroke:#fabc55}
+.tj-player .tj-shirt b{inset:5px 0 0;font-size:13px}
+.tj-who{overflow-wrap:anywhere}
+.tj-long{font-size:.8rem}
+.tj-who small{display:block;margin-top:3px;font-weight:400;font-size:.76rem;color:var(--tj-muted)}
+.tj-more{grid-column:1/-1;min-height:48px;border:1px dashed var(--tj-gold);border-radius:12px;background:none;color:var(--tj-gold)!important;font-weight:600!important}
+@media (min-width:700px){.tj-pyramid{padding:16px 6px 12px}.tj-pyramid .tj-shirt{width:62px;height:53px}.tj-pyramid .tj-shirt b{font-size:21px}.tj-tee{min-height:78px}.tj-name{font-size:13px}}

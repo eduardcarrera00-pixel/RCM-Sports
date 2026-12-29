@@ -15,6 +15,7 @@
  * Noticia / Opinión (4–8): portada · una idea clave por foto (de 2 a 6) · cierre. Desde el
  * 24 dic las dibuja cam-redaccion-portadas.js: una escena que sale del título.
  * Notas del partido (21 dic): las dibuja cam-redaccion-partido.js con las piezas de `kit`.
+ * Top 10 de jugadores (29 dic): cam-top-jugadores.js, también con `kit`.
  * Sin colores de equipos ni verdes/rojos (regla del 3 dic): las subidas en dorado,
  * las bajadas atenuadas. Si un escudo no llega, se dibuja su abreviatura.
  */
@@ -425,6 +426,7 @@ function prCover(c, F, pkg) {
 const ideas = pkg => (pkg.puntos || []).filter(p => clean(p)).slice(0, 6);
 function plan(pkg) {
   if (pkg.kind === 'partido') return window.CamRedaccionPartido.plan(pkg);
+  if (pkg.kind === 'top_jugadores') return window.CamTopJugadores.plan(pkg);
   if (pkg.kind === 'power_rankings') return ['hook', 'list', 'top:3', 'top:2', 'top:1', 'closing'];
   return ['cover', ...ideas(pkg).map((_, i) => 'point:' + i), 'closing'];
 }
@@ -456,12 +458,14 @@ function slide(pkg, kind, format, index, total, art) {
 }
 function carousel(pkg, format = 'post', art = null) {
   if (pkg.kind === 'partido') return window.CamRedaccionPartido.carousel(pkg, format);
+  if (pkg.kind === 'top_jugadores') return window.CamTopJugadores.carousel(pkg, format);
   const kinds = plan(pkg);
   return kinds.map((k, i) => slide(pkg, k, format, i + 1, kinds.length, art));
 }
 // La foto 16:9 de la nota en la web, que ya pone el titular al lado.
 function cover(pkg, art = null) {
   if (pkg.kind === 'partido') return window.CamRedaccionPartido.cover(pkg);
+  if (pkg.kind === 'top_jugadores') return window.CamTopJugadores.cover(pkg);
   if (pkg.kind !== 'power_rankings') return window.CamRedaccionPortadas.nota(pkg, art || {});
   const F = FORMATS.web, {canvas, c} = canvasFor(F);
   navyBackground(c, F.w, F.h);
@@ -470,7 +474,8 @@ function cover(pkg, art = null) {
 }
 // Lo que se ve al compartir el enlace de la nota y en la publicación de X: con el logo y el
 // título. El ranking ya los lleva en su portada; del partido va el resultado.
-const share = (pkg, art = null) => pkg.kind === 'partido' ? window.CamRedaccionPartido.resultCover(pkg) : window.CamRedaccionPortadas.compartir(pkg, art || {});
+const share = (pkg, art = null) => pkg.kind === 'partido' ? window.CamRedaccionPartido.resultCover(pkg)
+  : pkg.kind === 'top_jugadores' ? window.CamTopJugadores.share(pkg) : window.CamRedaccionPortadas.compartir(pkg, art || {});
 
 window.CamRedaccionSlides = Object.freeze({prepare, plan, carousel, cover, share, slide, FORMATS, _fitWrap: fitWrap, _test: {loadCrest, sharperCrest},
   // Para las notas del partido (cam-redaccion-partido.js, 21 dic): las mismas letras y medidas.

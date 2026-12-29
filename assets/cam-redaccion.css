@@ -182,7 +182,7 @@ input[type=datetime-local]{margin-top:8px}
 }
 
 /* Secciones (12 dic): Nota u opinión · Power Rankings · Quiniela NFL */
-.rd-sections{display:flex;gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.rd-sections{position:relative;display:flex;gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .rd-section-tab{flex:1 1 auto;border:0;background:transparent;border-radius:999px;padding:9px 10px;min-height:44px;cursor:pointer;font-size:.9rem;color:var(--soft);white-space:nowrap}
 .rd-section-tab[aria-current="page"]{background:var(--gold);color:var(--gold-ink);font-weight:700}
 
@@ -245,7 +245,7 @@ input[type=datetime-local]{margin-top:8px}
 .rd-player{display:grid;gap:8px;padding:0 0 14px;border-bottom:1px solid var(--line2)}
 .rd-player-name{font-weight:700}
 .rd-player summary{cursor:pointer;color:var(--gold);font-weight:600;padding:8px 0;min-height:44px;display:flex;align-items:center}
-@media (max-width:480px){.rd-sections{overflow-x:auto;scrollbar-width:none}.rd-section-tab{padding:9px 7px;font-size:.84rem}}
+@media (max-width:480px){.rd-sections{overflow-x:auto;scrollbar-width:none}.rd-sections{gap:1px}.rd-section-tab{padding:9px 6px;font-size:.8rem}}
 /* La cancha para poner los números (21 dic, tarde): mismos azul marino y dorado de las fotos, de día y de noche */
 .rd-games{display:grid;gap:8px;margin:0 0 10px}
 .rd-game{display:grid;gap:2px;text-align:left;border:1px solid var(--line);background:transparent;border-radius:12px;padding:12px 14px;cursor:pointer;min-height:56px}
@@ -357,3 +357,10 @@ select.rd-system{width:auto;min-width:112px}
 .rd-pr-read h3{margin:18px 0 4px;color:var(--gold)}
 .rd-pr-read p{margin:0 0 10px;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.rd-pr-dragging .rd-pr-row{transition:none}}
+
+/* Top 10 de jugadores (29 dic): lo que se abre al tocar una camiseta; el resto, en cam-top-jugadores.css */
+.rd-top-panel{display:grid;gap:10px}
+.rd-top-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rd-top-panel .rd-pr-why{min-height:118px}
+#rdTopText{min-height:200px;padding-bottom:64px}
+#rdTopPaste{color:var(--gold)}

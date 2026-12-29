@@ -42,6 +42,7 @@ const Slides = window.CamRedaccionSlides;
 const Portadas = window.CamRedaccionPortadas;
 const Partido = window.CamRedaccionPartido;
 const Once = window.CamRedaccionOnce;
+const Top = window.CamTopJugadores;
 const sb = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
 /* ---------- utilidades ---------- */
@@ -168,14 +169,14 @@ const state = {
   when: 'now', at: '',
   result: null, busy: false,
   // Secciones (12 dic): nota u opinión, Power Rankings y Quiniela de los admins.
-  section: 'nota', rankSport: 'nfl', rankDraft: {}, rankGames: null, quiniela: null, partido: null,
+  section: 'nota', rankSport: 'nfl', rankDraft: {}, rankGames: null, quiniela: null, partido: null, top: null,
   // Estilo de escritura (13 dic): {casa, mio} desde cam_redaccion_estilo(); null si no cargó.
   estilo: null
 };
 // Una elección de música anterior no debe dejar las siguientes publicaciones en modo manual.
 try { localStorage.removeItem('cam_redaccion_cancion'); } catch {}
 try { state.author = localStorage.getItem('cam_redaccion_author') || ''; } catch {}
-try { const v = localStorage.getItem('cam_redaccion_seccion'); if (['nota', 'ranking', 'quiniela', 'partido'].includes(v)) state.section = v; } catch {}
+try { const v = localStorage.getItem('cam_redaccion_seccion'); if (['nota', 'ranking', 'quiniela', 'partido', 'top'].includes(v)) state.section = v; } catch {}
 try { if (localStorage.getItem('cam_redaccion_modo') === 'literal') state.modo = 'literal'; } catch {}
 // ¿Hay quién escriba? Cloudflare (gratis) o Claude (de pago).
 const writer = () => Boolean(state.estado?.cloudflare || state.estado?.claude);
@@ -185,6 +186,8 @@ function show(...nodes) {
   const v = view();
   v.querySelectorAll('.rd-mic[aria-pressed="true"]').forEach(b => b.click()); // al cambiar de pantalla deja de escuchar
   v.replaceChildren(...nodes.filter(n => n != null && n !== false));
+  const tab = $('.rd-section-tab[aria-current]', v); // en teléfonos estrechos, la pestaña abierta a la vista
+  if (tab) tab.parentNode.scrollLeft = tab.offsetLeft + tab.offsetWidth - tab.parentNode.clientWidth + 6;
   window.scrollTo({top: 0, behavior: 'instant' in window ? 'instant' : 'auto'});
 }
 function notice(text, kind = 'info') {
@@ -193,7 +196,7 @@ function notice(text, kind = 'info') {
 
 /* ---------- sesión ---------- */
 async function boot() {
-  if (!sb || !Slides || !Portadas || !Partido || !Once) { show(h('section', {class: 'rd-card rd-center'}, notice('No se pudo cargar la Redacción. Recarga la página.', 'error'))); return; }
+  if (!sb || !Slides || !Portadas || !Partido || !Once || !Top) { show(h('section', {class: 'rd-card rd-center'}, notice('No se pudo cargar la Redacción. Recarga la página.', 'error'))); return; }
   try {
     const {data, error} = await sb.auth.getUser();
     if (error || !data?.user) return showLogin();
@@ -269,7 +272,7 @@ const PLACEHOLDER = {
   noticia: 'Título en la primera línea.\n\nDespués, lo que pasó, con tus palabras. Cada párrafo en su línea.',
   opinion: 'Título de tu opinión en la primera línea.\n\nDespués, lo que piensas y por qué.'
 };
-const SECTIONS = [['nota', 'Notas'], ['ranking', 'Power Rankings'], ['quiniela', 'Quiniela'], ['partido', 'Partido']];
+const SECTIONS = [['nota', 'Notas'], ['ranking', 'Power Rankings'], ['quiniela', 'Quiniela'], ['partido', 'Partido'], ['top', 'Top 10']];
 function sectionTabs() {
   return h('nav', {class: 'rd-sections', 'aria-label': 'Secciones de la Redacción'}, SECTIONS.map(([value, label]) =>
     h('button', {type: 'button', class: 'rd-section-tab', 'aria-current': state.section === value ? 'page' : null, onclick: () => {
@@ -284,6 +287,7 @@ function showCompose() {
   if (state.section === 'ranking') return showRankingSection();
   if (state.section === 'quiniela') return showQuinielaSection();
   if (state.section === 'partido') return showPartidoSection();
+  if (state.section === 'top') return showTopSection();
   const claude = writer();
   const text = h('textarea', {id: 'rdText', rows: 9, placeholder: PLACEHOLDER[state.tipo], 'aria-describedby': 'rdTextHelp',
     oninput: () => { state.texto = text.value; }});
@@ -1088,6 +1092,193 @@ function rankFromPkg(pkg) {
   state.section = 'ranking'; state.rankSport = pkg.sport; state.pkg = null;
   try { localStorage.setItem('cam_redaccion_seccion', 'ranking'); } catch {}
   keepRank(); showRankingSection();
+}
+
+/* ---------- Sección Top 10: los diez mejores jugadores del mundo (29 dic) ----------
+ * Eduard: «añade que podamos elegir fácil los 10 mejores del mundo y que el formato sea
+ * entretenido de compartir». La pirámide para elegir, las pistas y las fotos están en
+ * cam-top-jugadores.js, que no depende de la Redacción (después será para la gente); aquí,
+ * lo de los admins: pegar o dictar la lista, el porqué de cada uno, la nota y las redes. */
+const TOP_DRAFT = 'cam_redaccion_top10';
+const topMonth = () => { const t = new Intl.DateTimeFormat('es-MX', {timeZone: TZ, month: 'long', year: 'numeric'}).format(new Date()).replace(' de ', ' '); return Top.capital(t); };
+const freshTop = () => ({lista: Array(10).fill(null), frases: {}, cuando: '', intro: '', title: '', summary: '', fotos: {}, nets: {}, note: null});
+const topWork = d => d.lista.some(Boolean);
+function topDraft() {
+  if (!state.top) {
+    const d = freshTop(), saved = readLocal(TOP_DRAFT);
+    if (saved?.v === 1 && Array.isArray(saved.lista) && Date.now() - saved.at < 30 * 86400000) {
+      const {frases, cuando, intro, title, summary, fotos, nets} = saved;
+      Object.assign(d, {frases: frases || {}, cuando: cuando || '', intro: intro || '', title: title || '', summary: summary || '', fotos: fotos || {}, nets: nets || {}});
+      d.lista = Array.from({length: 10}, (_, i) => { const p = saved.lista[i]; return !p ? null : typeof p === 'string' ? Top.byId(p) : p.name ? {...Top.custom(p.name), ...p} : null; });
+      if (topWork(d)) d.note = {text: 'Seguimos donde lo dejaste.', kind: 'info', reset: true};
+    }
+    state.top = d;
+  }
+  return state.top;
+}
+let topTimer = 0;
+function keepTop(now) {
+  clearTimeout(topTimer);
+  const save = () => {
+    const d = state.top; if (!d) return;
+    const {note, lista, ...rest} = d;
+    writeLocal(TOP_DRAFT, topWork(d) ? {v: 1, at: Date.now(), ...rest, lista: lista.map(p => !p ? null : p.propio ? p : p.id)} : null);
+  };
+  if (now === true) save(); else topTimer = setTimeout(save, 300);
+}
+window.addEventListener('pagehide', () => { if (state.top) keepTop(true); });
+function dropTop() { clearTimeout(topTimer); state.top = null; writeLocal(TOP_DRAFT, null); }
+
+/* La lista pegada o dictada → [{n, p, texto, raw, nuevo}]. Un jugador por renglón («3. Yamal:
+ * porque…», también del 10 al 1), separados por comas o dichos de corrido. */
+function readTop(text) {
+  const rows = clean(text, NO_MAX).split('\n').map(r => r.replace(/\*\*|^#+\s*|^[\s•·▪◦*\-–—]+/g, '').trim()).filter(Boolean);
+  const who = raw => {
+    const name = oneLine(raw.replace(/\([^)]*\)/g, ' ').replace(/[.,;]+$/, ''), 60), near = Top.find(name) || Top.PLAYERS.find(p => p.name === Once.findName(name, Top.PLAYERS));
+    return near ? {p: near} : {p: Top.custom(name), nuevo: true};
+  };
+  const numbered = rows.map(r => r.match(/^(?:(?:el|n[uú]mero)\s+)*(\d{1,2})\s*(?:\.º|º|°|[.):\-–—]|\s)\s*(.+)$/i)).map(m => m && Number(m[1]) >= 1 && Number(m[1]) <= 10 ? m : null);
+  const cut = s => { const m = s.match(/^([^:—–]{2,60}?)\s*(?::|—|–|\s-\s)\s*(.+)$/); return m ? [m[1], m[2]] : [s, '']; };
+  if (numbered.filter(Boolean).length >= 3) {
+    const out = [];
+    rows.forEach((r, i) => {
+      const m = numbered[i];
+      if (!m) { if (out.length) out.at(-1).texto = (out.at(-1).texto + '\n\n' + r).trim(); return; }
+      const [name, texto] = cut(m[2]); out.push({n: Number(m[1]), texto, raw: name, ...who(name)});
+    });
+    return out;
+  }
+  const parts = rows.length >= 5 ? rows.map(cut) : rows.length === 1 && (rows[0].match(/,/g) || []).length >= 3 ? rows[0].replace(/\s+y\s+(?=[^,]+$)/, ', ').split(',').map(s => [s.trim(), '']).filter(p => p[0]) : null;
+  if (parts) {
+    // Sin números: un título suelto arriba («Mi top 10») no es un jugador.
+    const list = parts.map(([name, texto]) => ({texto, raw: name, ...who(name)})).filter((x, i) => !(x.nuevo && (/\btop\b|mejores|mundo/i.test(x.raw) || x.raw.length > 32)));
+    return list.slice(0, 10).map((x, i) => ({n: i + 1, ...x}));
+  }
+  return Once.hearLineup(rows.join(' '), Top.PLAYERS).players.filter(p => p.known).slice(0, 10).map((x, i) => ({n: i + 1, texto: '', raw: x.name, p: Top.PLAYERS.find(p => p.name === x.name)}));
+}
+// Pone en la pirámide lo leído. Lo que falte se queda vacío para tocarlo. false si no había nadie.
+function useTop(text) {
+  const found = readTop(text), d = topDraft(), used = new Set(), lista = Array(10).fill(null), before = JSON.stringify({lista: d.lista, frases: d.frases});
+  for (const x of found) {
+    if (!x.p || used.has(x.p.id) || lista[x.n - 1]) continue;
+    used.add(x.p.id); lista[x.n - 1] = x.p; if (oneLine(x.texto)) d.frases[x.p.id] = clean(x.texto, NO_MAX);
+  }
+  if (used.size < 2 || !found.some(x => !x.nuevo)) return false;
+  d.lista = lista;
+  const gaps = lista.map((p, i) => p ? 0 : i + 1).filter(Boolean), odd = lista.filter(p => p?.propio).map(p => p.name);
+  d.note = {kind: gaps.length || odd.length ? 'warn' : 'info', before, text: (gaps.length ? 'Falta' + (gaps.length > 1 ? 'n los puestos ' : ' el puesto ') + listOf(gaps.map(String)) + ': tócalo' + (gaps.length > 1 ? 's' : '') + ' en la lista.' : 'Listo: los diez en su sitio.')
+    + (odd.length ? ' A ' + listOf(odd) + ' no lo' + (odd.length > 1 ? 's' : '') + ' tenía: toca su camiseta para poner país y club.' : '')};
+  keepTop(); showTopSection();
+  return true;
+}
+function topTextDialog(kind, preset = '', problem = '') {
+  const area = h('textarea', {id: 'rdTopText', rows: 7, 'aria-label': 'Tu lista', placeholder: '1. …\n2. …\n3. …'}), status = h('div', {class: 'rd-form-status', role: 'status'});
+  area.value = preset;
+  if (problem) status.append(notice(problem, 'error'));
+  const mic = micButton(area, () => {}, list => list.sort((a, b) => Once.countNames(b, book) - Once.countNames(a, book))[0]), book = Once.book(Top.PLAYERS), live = mic.tagName === 'BUTTON';
+  const stop = () => { if (live && mic.getAttribute('aria-pressed') === 'true') mic.click(); };
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: () => {
+    stop();
+    if (useTop(area.value)) closeDialog(); else status.replaceChildren(notice('No encontré jugadores en ese texto. Escribe cada uno con su nombre.', 'error'));
+  }}, 'Poner a los diez');
+  openDialog(kind === 'dictar' ? 'Dictar la lista' : 'Pegar mi lista', h('div', {class: 'rd-hear'},
+    h('p', {class: 'rd-help'}, kind === 'dictar' ? 'Di los nombres del 1 al 10, uno detrás de otro.' : 'Uno por renglón, con número o sin él. Si pones dos puntos, lo que sigue es su porqué: «1. Kane: …».'),
+    h('div', {class: 'rd-input'}, area, mic), go, status));
+  $('#rdDialog').addEventListener('close', stop, {once: true});
+  if (kind === 'dictar' && live) mic.click(); else area.focus();
+}
+async function pasteTop() {
+  let text = '';
+  try { text = clean(await navigator.clipboard.readText(), NO_MAX); } catch { return topTextDialog('pegar'); }
+  if (text.length < 8) return topTextDialog('pegar', text);
+  if (!useTop(text)) topTextDialog('pegar', text, 'Lo que tienes copiado no trae jugadores. Copia tu lista y pégala aquí.');
+}
+function showTopSection() {
+  const d = topDraft();
+  const noteBox = h('div', {class: 'rd-pr-note'}), progress = h('span', {class: 'rd-pr-progress', id: 'rdTopProgress', role: 'status'}), status = h('div', {class: 'rd-form-status', role: 'status'});
+  const paintNote = () => noteBox.replaceChildren(...(d.note ? [h('p', {class: 'rd-notice rd-notice-' + d.note.kind, role: 'status'}, d.note.text, ' ',
+    d.note.before ? h('button', {type: 'button', class: 'rd-link', onclick: () => { const old = JSON.parse(d.note.before); d.lista = old.lista; d.frases = old.frases; d.note = null; keepTop(); showTopSection(); }}, 'Deshacer') : null,
+    d.note.reset ? h('button', {type: 'button', class: 'rd-link', onclick: () => { if (!confirm('¿Empezar de nuevo? Se borran los diez y sus textos.')) return; dropTop(); showTopSection(); }}, 'Empezar de nuevo') : null)] : []));
+  const paintProgress = () => {
+    const n = d.lista.filter(Boolean).length, said = d.lista.filter(p => p && oneLine(d.frases[p.id])).length;
+    progress.textContent = n < 10 ? (n ? 'Llevas ' + n + ' · sigue el ' + (d.lista.indexOf(null) + 1) : 'Elige a diez') : said ? 'Los diez · ' + said + ' con su porqué' : 'Los diez, listos';
+    go.disabled = false; go.classList.toggle('rd-primary', n === 10);
+  };
+  // Lo que se abre al tocar una camiseta: su porqué y, si se añadió a mano, de dónde es.
+  const panel = (p, rank) => {
+    const why = h('textarea', {rows: 3, class: 'rd-pr-why', 'aria-label': 'Por qué ' + p.name + ' va en el ' + rank, placeholder: '¿Por qué va en el ' + rank + '? (opcional)', oninput: () => change(why.value)});
+    const change = v => { d.frases[p.id] = v; keepTop(); paintProgress(); };
+    why.value = d.frases[p.id] || '';
+    const fact = (key, label) => { const n = h('input', {value: p[key] || '', maxlength: 40, placeholder: label, 'aria-label': label + ' de ' + p.name}); n.addEventListener('input', () => { p[key] = oneLine(n.value, 40); keepTop(); }); return n; };
+    return h('div', {class: 'rd-top-panel'}, p.propio ? h('div', {class: 'rd-top-facts'}, fact('country', 'País'), fact('club', 'Club')) : null,
+      h('div', {class: 'rd-input'}, why, micButton(why, change)), h('p', {class: 'rd-help'}, rank < 4 ? 'Sale en su foto y en la nota.' : 'Sale en la nota de la web.'));
+  };
+  const picker = Top.picker({value: d.lista, panel, onchange: list => { d.lista = list; if (d.note) { d.note = null; paintNote(); } status.replaceChildren(); keepTop(); paintProgress(); }});
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: async () => {
+    const wrong = Top.problem({jugadores: d.lista});
+    if (wrong) { status.replaceChildren(notice(wrong, 'error')); status.scrollIntoView({block: 'center'}); return; }
+    keepTop(true); d.note = null; state.texto = ''; state.pkg = topPkg(d);
+    await showPreview();
+  }}, 'Ver cómo queda');
+  show(sectionTabs(), h('section', {class: 'rd-card rd-compose'},
+    h('h1', null, 'Top 10 del mundo'),
+    h('div', {class: 'rd-dictate'},
+      h('button', {type: 'button', id: 'rdTopPaste', class: 'rd-button', onclick: pasteTop}, 'Pegar mi lista'),
+      h('button', {type: 'button', id: 'rdTopDictate', class: 'rd-button', onclick: () => topTextDialog('dictar')}, h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), 'Dictarla')),
+    noteBox, picker.node, status),
+  h('div', {class: 'rd-bar rd-pr-bar'}, progress, go));
+  paintNote(); paintProgress();
+}
+// De la pirámide a la publicación, con lo que ya se hubiera cambiado en la vista previa.
+function topPkg(d) {
+  const pkg = {kind: 'top_jugadores', sport: 'futbol', category: 'Fútbol', kicker: 'Top 10', missing: [], body: [], puntos: [], author: oneLine(state.author || state.name, 80),
+    cuando: d.cuando || topMonth(), intro: d.intro, fotos: {...d.fotos}, title: d.title, titleTouched: Boolean(d.title), summary: d.summary, summaryTouched: Boolean(d.summary), pregunta: '', texts: {...d.nets},
+    touched: Object.fromEntries(Object.keys(d.nets).map(net => [net, true])),
+    // En la foto va una frase corta; en la nota, el texto entero.
+    jugadores: d.lista.map(p => { const texto = clean(d.frases[p.id] || '', NO_MAX); return {...p, texto, frase: Partido.phrase(texto, 150)}; })};
+  syncTop(pkg);
+  return pkg;
+}
+// El título, la entradilla y los textos de redes siguen a la lista mientras el admin no los toque.
+// Como en los rankings: quién falta, sí; el podio, no.
+function syncTop(pkg) {
+  const t = Top.story(pkg), lead = t.titulo.replace(/[.\s]+$/, ''), end = /[!?…]$/.test(lead) ? lead : lead + '.';
+  // Sin la foto delante, el texto tiene que decir de qué top 10 se habla.
+  const said = t.propio ? end + ' Nuestro top 10 de jugadores del mundo.' : lead + ' de jugadores del mundo.';
+  if (!pkg.titleTouched) pkg.title = 'Nuestro top 10 de jugadores del mundo';
+  if (!pkg.summaryTouched) pkg.summary = end + ' Estos son los diez mejores del mundo para CAM Sports.';
+  for (const [id, value] of [['#rdTitle', pkg.title], ['#rdSummary', pkg.summary]]) { const box = $(id); if (box && document.activeElement !== box) box.value = value; }
+  pkg.pregunta = t.pregunta;
+  const long = said + '\n\nMira el top 10 swipeando. ' + t.pregunta + '\n\nEn la última foto está la pirámide vacía: haz la tuya y etiquétanos.\n\nLa lista completa, en ' + SITE + '\n\n#CAMSports #Fútbol #Top10';
+  const fresh = {twitter: said + ' ' + t.pregunta + '\n\n{enlace}', instagram: long, tiktok: long};
+  for (const net of Object.keys(fresh)) if (!pkg.touched[net]) pkg.texts[net] = fresh[net];
+  pkg.paintTexts?.();
+}
+function topPhotoFields(pkg) {
+  const again = () => { syncTop(pkg); paint(); scheduleRender(); }, own = pkg.fotos;
+  const title = h('textarea', {rows: 2, id: 'rdTopHook'}), ask = h('input', {id: 'rdTopAsk'}), when = h('input', {id: 'rdTopWhen', maxlength: 40, value: pkg.cuando});
+  const out = h('select', {id: 'rdTopOut', onchange: () => { own.fuera = out.value; own.titulo = ''; again(); }}, Top.missing(pkg).slice(0, 20).map(p => h('option', {value: p.id, selected: p.id === Top.story(pkg).fuera.id}, p.name + (p.balon ? ' · ' + p.balon + '.º en el Balón de Oro' : ''))));
+  const paint = () => { const t = Top.story(pkg); if (document.activeElement !== title) title.value = t.titulo; if (document.activeElement !== ask) ask.value = t.pregunta; };
+  title.addEventListener('input', () => { own.titulo = oneLine(title.value, 160); again(); });
+  ask.addEventListener('input', () => { own.pregunta = oneLine(ask.value, 160); again(); });
+  when.addEventListener('input', () => { pkg.cuando = when.value; again(); });
+  paint();
+  return [field('Quién se queda fuera (primera foto)', out), field('Titular de la primera foto', title), field('Pregunta de los diez juntos', ask), field('Fecha', when)];
+}
+function topHtml(pkg, paras) {
+  const about = p => [p.pos ? {POR: 'Portero', DEF: 'Defensa', MED: 'Medio', DEL: 'Delantero'}[p.pos] : '', p.country, p.club].filter(v => oneLine(v)).join(', ');
+  const out = Top.missing(pkg).filter(p => p.balon && p.balon <= 11).slice(0, 3);
+  return (pkg.intro ? paras(pkg.intro) : '') + pkg.jugadores.map((p, i) => {
+    const facts = [about(p), p.balon ? p.balon + '.º en el ' + Top.BALON : ''].filter(Boolean).join('. ');
+    return '<h3>' + (i + 1) + '. ' + esc(oneLine(p.name, 80)) + '</h3>' + (facts ? '<p><em>' + esc(facts) + '.</em></p>' : '') + (oneLine(p.texto) ? paras(p.texto) : '');
+  }).join('') + (out.length ? '<h3>Se quedan fuera</h3><p>' + esc(listOf(out.map(p => p.name + ' (' + p.balon + '.º en el ' + Top.BALON + ')'))) + '.</p>' : '');
+}
+// De vuelta a la pirámide sin perder lo cambiado en la vista previa.
+function topFromPkg(pkg) {
+  const d = topDraft();
+  Object.assign(d, {intro: pkg.intro || '', title: pkg.titleTouched ? pkg.title : '', summary: pkg.summaryTouched ? pkg.summary : '', fotos: {...pkg.fotos}, cuando: pkg.cuando === topMonth() ? '' : pkg.cuando,
+    nets: Object.fromEntries(Object.keys(pkg.touched).map(net => [net, pkg.texts[net]])), note: null});
+  state.pkg = null; keepTop(); showTopSection();
 }
 
 /* ---------- Sección Partido: las notas de los jugadores (21 dic) ----------
@@ -2427,7 +2618,7 @@ async function renderSlides() {
   const token = ++renderToken;
   const strip = $('#rdStrip'), coverImg = $('#rdCoverImg');
   try {
-    const wrong = pkg.kind === 'partido' ? Partido.problem(pkg) : '';
+    const wrong = pkg.kind === 'partido' ? Partido.problem(pkg) : pkg.kind === 'top_jugadores' ? Top.problem(pkg) : '';
     if (wrong) throw Error(wrong);
     await prepareArt(pkg);
     if (token !== renderToken) return;
@@ -2482,6 +2673,11 @@ function rankPhotoFields(pkg) {
   pkg.paintPhotos();
   return list;
 }
+// La nota del top 10: el mismo HTML que se publica.
+function topReader(pkg) {
+  const box = h('div', {class: 'rd-pr-read'}); box.innerHTML = articleHtml(pkg);
+  return box;
+}
 // La nota entera, como saldrá en la web.
 function rankReader(pkg) {
   const paras = text => clean(text, NO_MAX).split(/\n+/).map(p => p.trim()).filter(Boolean).map(p => h('p', null, p));
@@ -2520,40 +2716,41 @@ async function showPreview() {
 
   // Power Rankings (23 dic): primero las fotos y dónde sale; lo demás ya está listo y se
   // guarda en desplegables. Los diez se cambian en su mesa, no aquí otra vez.
-  const ranking = pkg.kind === 'power_rankings';
-  const card = (title, detail, attrs, ...kids) => ranking
+  const ranking = pkg.kind === 'power_rankings', top = pkg.kind === 'top_jugadores', folded = ranking || top;
+  const card = (title, detail, attrs, ...kids) => folded
     ? h('details', {class: 'rd-card rd-fold', ...attrs}, h('summary', null, h('span', null, h('strong', null, title), h('small', null, detail))), ...kids)
     : h('section', {class: 'rd-card'}, h('h2', null, title), ...kids);
 
-  const web = card(ranking ? 'Título y portada' : 'La nota en la web', 'La semana, el título y la entradilla de la nota', {id: 'rdFoldWeb', open: !oneLine(pkg.edition)},
+  const web = card(folded ? 'Título y portada' : 'La nota en la web', (ranking ? 'La semana, el' : 'El') + ' título y la entradilla de la nota', {id: 'rdFoldWeb', open: ranking && !oneLine(pkg.edition)},
     h('img', {id: 'rdCoverImg', class: 'rd-cover', alt: 'Portada de la nota', src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}),
     h('div', {id: 'rdArtBar', class: 'rd-art-bar', role: 'status'}),
-    field('Título', bind(h('input', {id: 'rdTitle', value: pkg.title}), v => { pkg.title = v; pkg.titleTouched = true; if (ranking) syncRank(pkg); }), hasScene(pkg) && !state.photo ? 'El dibujo sale del título: si lo cambias, cambia con él.' : null),
+    field('Título', bind(h('input', {id: 'rdTitle', value: pkg.title}), v => { pkg.title = v; pkg.titleTouched = true; if (ranking) syncRank(pkg); if (top) syncTop(pkg); }), hasScene(pkg) && !state.photo ? 'El dibujo sale del título: si lo cambias, cambia con él.' : null),
     hasScene(pkg) && !state.photo ? sceneBox() : null,
     ...(pkg.kind === 'partido' ? [
       field('Frase del título (opcional)', bind(h('input', {value: pkg.headline, placeholder: 'Con diez, y ni lo notó'}), v => { pkg.headline = v; syncPartido(pkg); }))] : []),
     pkg.kind === 'power_rankings' ? field(pkg.sport === 'champions' ? 'Jornada' : 'Semana', bind(h('input', {value: pkg.edition, maxlength: 60, placeholder: pkg.sport === 'champions' ? 'Jornada 6' : 'Semana 14'}), v => { pkg.edition = v; syncRank(pkg); }), 'Así sale en las fotos y en el ranking de la web.') : null,
-    field('Entradilla', bind(h('textarea', {rows: 2, id: 'rdSummary'}), v => { pkg.summary = v; }), null),
+    field('Entradilla', bind(h('textarea', {rows: 2, id: 'rdSummary'}), v => { pkg.summary = v; pkg.summaryTouched = true; }), null),
     pkg.kind === 'noticia' ? field('Sección', h('select', {onchange: ev => { pkg.category = ev.target.value; pkg.artSport = ''; scheduleRender(); }}, CATEGORIES.map(c => h('option', {value: c, selected: c === pkg.category}, c)))) : null,
     pkg.kind === 'opinion' ? field('Deporte', h('select', {onchange: ev => { pkg.sport = ev.target.value; pkg.artSport = ''; scheduleRender(); }}, OPINION_SPORTS.map(([v, l]) => h('option', {value: v, selected: v === pkg.sport}, l)))) : null,
-    pkg.kind === 'power_rankings' || pkg.kind === 'partido'
+    folded || pkg.kind === 'partido'
       ? field('Entrada (opcional)', bind(h('textarea', {rows: 3}), v => { pkg.intro = v; }, false))
       : h('details', {class: 'rd-body-details'}, h('summary', null, 'Texto completo de la nota'),
           bind(h('textarea', {rows: 12, 'aria-label': 'Texto completo de la nota'}), v => { pkg.body = parseBodyText(v); }, false),
           h('p', {class: 'rd-help'}, 'Un párrafo por bloque. Un subtítulo empieza por «## ».'),
           writer() ? improveBox(() => bodyText(pkg), v => { pkg.body = parseBodyText(v); const ta = web.querySelector('.rd-body-details textarea'); if (ta) ta.value = v; scheduleRender(); }, 'nota') : null));
   web.querySelectorAll('textarea')[0].value = pkg.summary;
-  if (pkg.kind === 'power_rankings' || pkg.kind === 'partido') web.querySelectorAll('textarea')[1].value = pkg.intro || '';
+  if (folded || pkg.kind === 'partido') web.querySelectorAll('textarea')[1].value = pkg.intro || '';
   else web.querySelector('.rd-body-details textarea').value = bodyText(pkg);
 
-  const content = pkg.kind === 'partido' ? partidoEditor(pkg) : ranking
-    ? card('Leer la nota completa', 'Los diez, como saldrán en la web', {id: 'rdFoldNote'}, rankReader(pkg))
+  const content = pkg.kind === 'partido' ? partidoEditor(pkg) : folded
+    ? card('Leer la nota completa', 'Los diez, como saldrán en la web', {id: 'rdFoldNote'}, top ? topReader(pkg) : rankReader(pkg))
     : h('section', {class: 'rd-card'}, h('h2', null, 'Ideas del carrusel'),
         h('p', {class: 'rd-help'}, 'Salen solas de tu texto: una por foto, de 2 a 6. Cámbialas si quieres; la que dejes vacía no sale.'),
         ...Array.from({length: MAX_IDEAS}, (_, i) => field('Idea ' + (i + 1), ideaBox(pkg, i))));
-  const question = ranking ? null : field(pkg.kind === 'partido' ? 'Pregunta del final (sale en la pizarra)' : 'Pregunta del cierre', bind(h('input', {value: pkg.pregunta}), v => { pkg.pregunta = v; }));
+  const question = folded ? null : field(pkg.kind === 'partido' ? 'Pregunta del final (sale en la pizarra)' : 'Pregunta del cierre', bind(h('input', {value: pkg.pregunta}), v => { pkg.pregunta = v; }));
   if (question) content.append(question);
-  const photos = ranking ? card('Lo que dicen las fotos', 'El titular, las frases del podio y la polémica', {id: 'rdFoldPhotos', open: true}, ...rankPhotoFields(pkg)) : null;
+  const photos = ranking ? card('Lo que dicen las fotos', 'El titular, las frases del podio y la polémica', {id: 'rdFoldPhotos', open: true}, ...rankPhotoFields(pkg))
+    : top ? card('Lo que dicen las fotos', 'Quién se queda fuera, el titular y la pregunta', {id: 'rdFoldPhotos', open: true}, ...topPhotoFields(pkg)) : null;
 
   const tabs = h('div', {class: 'rd-tabs', role: 'tablist'},
     [['post', 'Instagram 4:5'], ['tiktok', 'TikTok 9:16']].map(([f, label]) => h('button', {type: 'button', role: 'tab', 'aria-selected': String(state.format === f), class: 'rd-tab',
@@ -2615,12 +2812,12 @@ async function showPreview() {
   const status = h('div', {class: 'rd-form-status', role: 'status'});
   const publishButton = h('button', {type: 'button', class: 'rd-button rd-primary', onclick: () => publish(status, publishButton)}, 'Publicar');
   const bar = h('div', {class: 'rd-bar'},
-    h('button', {type: 'button', class: 'rd-button', onclick: () => { if (ranking) return rankFromPkg(pkg); state.pkg = null; showCompose(); }}, ranking ? 'Cambiar los diez' : 'Volver'),
+    h('button', {type: 'button', class: 'rd-button', onclick: () => { if (ranking) return rankFromPkg(pkg); if (top) return topFromPkg(pkg); state.pkg = null; showCompose(); }}, folded ? 'Cambiar los diez' : 'Volver'),
     publishButton);
 
-  show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, ranking ? '1 · Los diez' : '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
+  show(h('div', {class: 'rd-steps', 'aria-label': 'Pasos'}, h('span', {class: 'rd-step-done'}, folded ? '1 · Los diez' : '1 · Lo que dijiste'), h('span', {class: 'rd-step-now'}, '2 · Revisa'), h('span', null, '3 · Publica')),
     pkg.respaldo ? notice(pkg.respaldo, 'info') : pkg.guided && !ranking ? notice('Preparado en modo guiado. Revisa los textos: con Cloudflare (gratis) conectado salen redactados.', 'info') : null,
-    ...(ranking ? [carousel, photos, where, content, web, texts] : [web, carousel, content, texts, where]), status, bar);
+    ...(folded ? [carousel, photos, where, content, web, texts] : [web, carousel, content, texts, where]), status, bar);
   renderSlides();
   // Un ranking dictado en Notas llega sin los partidos: al cargar, entran en las fotos.
   if (ranking && pkg.sport === 'nfl' && !state.rankGames) loadRankGames().then(() => { if (state.pkg === pkg) { syncRank(pkg); scheduleRender(); } });
@@ -2660,6 +2857,7 @@ function paintArtBar(art) {
   let content;
   if (pkg.kind === 'power_rankings') content = [h('span', null, 'El ranking lleva los escudos de los equipos.')];
   else if (pkg.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado, con tres notas sin nombre.')];
+  else if (pkg.kind === 'top_jugadores') content = [h('span', null, 'La portada pregunta quién es el 1. Ni aquí ni en las redes se dice el podio antes de su foto.')];
   else if (state.photo) content = [h('span', null, 'En la portada va tu foto.')];
   else if (!state.useArt) content = [h('span', null, 'Solo el título, sin dibujo.'), button('Poner el dibujo', again(() => { state.useArt = true; }))];
   else content = [h('span', null, 'Dibujo de CAM Sports, hecho con el título.'),
@@ -2730,6 +2928,7 @@ function articleHtml(pkg) {
       '<h3 data-cam-rank-team="' + esc(t.id) + '" data-cam-rank="' + (i + 1) + '">' + (i + 1) + '. ' + esc(t.name) + '</h3>' + paras(t.texto || t.frase)).join('');
   }
   if (pkg.kind === 'partido') return partidoHtml(pkg, paras);
+  if (pkg.kind === 'top_jugadores') return topHtml(pkg, paras);
   return pkg.body.map(b => b.tipo === 'subtitulo' ? '<h3>' + esc(b.texto) + '</h3>' : paras(b.texto)).join('');
 }
 function canvasBlob(canvas) {
@@ -2753,8 +2952,8 @@ function validate(pkg) {
     if (ids.some(id => !id)) return 'Elige los diez equipos del ranking.';
     if (new Set(ids).size !== 10) return 'Hay un equipo repetido en el ranking.';
     if (!pkg.edition.trim()) return 'Escribe la semana o jornada del ranking.';
-  } else if (pkg.kind === 'partido') {
-    const wrong = Partido.problem(pkg);
+  } else if (pkg.kind === 'partido' || pkg.kind === 'top_jugadores') {
+    const wrong = (pkg.kind === 'partido' ? Partido : Top).problem(pkg);
     if (wrong) return wrong;
   } else {
     if (!pkg.body.length) return 'Falta el texto de la nota.';
@@ -2807,14 +3006,15 @@ async function publish(status, button) {
     if (networks.includes('tiktok')) images.tiktok = pick('tt-');
     step('Publicando…');
     const payload = {
-      // Las notas del partido son una noticia de Fútbol para la base.
-      kind: pkg.kind === 'partido' ? 'noticia' : pkg.kind, title: oneLine(pkg.title, NO_MAX), summary: oneLine(pkg.summary, NO_MAX),
+      // Las notas del partido y el top 10 de jugadores son una noticia de Fútbol para la base.
+      kind: pkg.kind === 'partido' || pkg.kind === 'top_jugadores' ? 'noticia' : pkg.kind, title: oneLine(pkg.title, NO_MAX), summary: oneLine(pkg.summary, NO_MAX),
       // Las opiniones también salen como noticia (Me gusta, comentarios, «Sigue leyendo»).
       body: articleHtml(pkg),
       author: pkg.author, cover_url: urls[web], sport: pkg.sport, category: pkg.category,
-      image_focus_x: 50, image_focus_y: pkg.kind === 'partido' ? 50 : 40, prompt: clean(pkg.kind === 'partido' ? pkg.players.map(p => p.name + ': ' + (p.grade || 's/c') + (p.mvp ? ' MVP' : '') + '\n' + clean(p.texto, NO_MAX)).join('\n\n') : state.texto, NO_MAX),
+      image_focus_x: 50, image_focus_y: pkg.kind === 'partido' || pkg.kind === 'top_jugadores' ? 50 : 40, prompt: clean(pkg.kind === 'top_jugadores' ? pkg.jugadores.map((p, i) => (i + 1) + '. ' + p.name + (oneLine(p.texto) ? ': ' + p.texto : '')).join('\n') : pkg.kind === 'partido' ? pkg.players.map(p => p.name + ': ' + (p.grade || 's/c') + (p.mvp ? ' MVP' : '') + '\n' + clean(p.texto, NO_MAX)).join('\n\n') : state.texto, NO_MAX),
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase}))
+        : pkg.kind === 'top_jugadores' ? {tipo: 'top_jugadores', cuando: oneLine(pkg.cuando, 40), fuera: Top.story(pkg).fuera.id, jugadores: pkg.jugadores.map((p, i) => ({puesto: i + 1, id: p.id, nombre: p.name, pais: p.country, club: p.club, frase: p.frase}))}
         : pkg.kind === 'partido' ? {tipo: 'partido', partido: pkg.match, sistema: pkg.formation, jugadores: pkg.players.map(p => ({nombre: p.name, nota: p.grade, papel: p.role, puesto: p.slot, mvp: Boolean(p.mvp)}))} : pkg.puntos,
       networks, images, aviso: [],
       texts: {twitter: pkg.texts.twitter, instagram: pkg.texts.instagram, tiktok: pkg.texts.tiktok},
@@ -2825,6 +3025,7 @@ async function publish(status, button) {
     state.result = {...data, title: payload.title, kind: pkg.kind, aviso: payload.aviso};
     if (pkg.kind === 'power_rankings') dropRank(pkg.sport);
     if (pkg.kind === 'partido') { clearTimeout(partidoTimer); state.partido = null; writeLocal(PARTIDO_DRAFT, null); }
+    if (pkg.kind === 'top_jugadores') dropTop();
     state.texto = ''; state.photo = null; state.photoUrl = ''; state.useArt = true;
     await refreshEstado().catch(() => {});
     showDone();

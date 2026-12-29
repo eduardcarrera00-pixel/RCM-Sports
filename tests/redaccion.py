@@ -31,6 +31,8 @@ la función cam-redaccion se responde aquí. Cubre:
     guarda solo lo que cambió, vaciar lo quita, un error no cierra la ventana y, si no
     se pudo leer, no deja escribir encima;
   · (21 dic) el deporte lo dice el texto, y el balón de la portada es el suyo;
+  · (29 dic) Top 10 de jugadores: elegir tocando, cambiar de sitio, buscar, añadir a mano, pegar y
+    dictar la lista, borrador, las 8 fotos sin decir el podio antes, ida y vuelta y publicar;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -1982,6 +1984,134 @@ def test_partido_pegar_en_once():
         # «Volver» conserva la cancha.
         page.click('.rd-bar >> text=Volver'); page.wait_for_selector('.rd-pitch')
         assert page.evaluate(on_pitch)['ED'] == 'Anthony Gordon'
+        assert not page.errors, page.errors
+
+
+# ---------- Top 10 de jugadores del mundo (29 dic) ----------
+TOP_TEN = ['Harry Kane', 'Kylian Mbappé', 'Lamine Yamal', 'Vitinha', 'Pedri', 'Raphinha', 'Lionel Messi', 'Erling Haaland', 'Michael Olise', 'Jude Bellingham']
+top_list = lambda page: page.evaluate("window.camRedaccion._state().top.lista.map(p => p && p.short)")
+
+
+def open_top(page):
+    page.click('.rd-section-tab:has-text("Top 10")')
+    page.wait_for_selector('.tj-pyramid')
+
+
+def pick_top(page, names):
+    for n in names: page.click(f'.tj-player:has-text("{n}")')
+
+
+def test_top_elegir():
+    """Tocar a diez en orden; cambiar de sitio, quitar, un hueco concreto, buscar y añadir a mano; el borrador se queda."""
+    with page_for(setup()) as page:
+        open_top(page); no_overflow(page, 'top 10')
+        # La pestaña abierta se ve entera en el teléfono.
+        assert page.evaluate("(() => { const t = document.querySelector('.rd-section-tab[aria-current]').getBoundingClientRect(), n = document.querySelector('.rd-sections').getBoundingClientRect(); return t.right <= n.right + 1 && t.left >= n.left; })()")
+        page.click('text=Ver cómo queda'); page.wait_for_selector('text=Elige a los diez jugadores.')
+        pick_top(page, TOP_TEN[:4])
+        assert page.inner_text('#rdTopProgress') == 'Llevas 4 · sigue el 5' and top_list(page)[:5] == ['Kane', 'Mbappé', 'Lamine', 'Vitinha', None]
+        # Tocar otra vez a uno lo quita; el siguiente ocupa ese hueco.
+        page.click('.tj-player:has-text("Kylian Mbappé")'); assert top_list(page)[1] is None
+        page.click('.tj-player:has-text("Pedri")'); assert top_list(page)[:4] == ['Kane', 'Pedri', 'Lamine', 'Vitinha']
+        # Un hueco tocado: el que se elija va justo ahí.
+        page.click('.tj-tee >> nth=9'); page.wait_for_selector('text=¿Quién va en el 10?')
+        page.fill('.tj-search', 'real madrid'); page.click('.tj-player:has-text("Kylian Mbappé")')
+        assert top_list(page)[9] == 'Mbappé' and page.input_value('.tj-search') == ''
+        # Dos camisetas tocadas se cambian de sitio; subir y quitar.
+        page.click('.tj-tee >> nth=0'); page.click('.tj-tee >> nth=2'); assert top_list(page)[:3] == ['Lamine', 'Pedri', 'Kane']
+        page.click('.tj-tee >> nth=2'); page.click('.tj-up'); assert top_list(page)[:3] == ['Lamine', 'Kane', 'Pedri']
+        page.fill('.rd-pr-why', '61 goles con el Bayern. Nadie remata como él.')
+        page.click('.tj-tee >> nth=1')
+        # Buscar por país y añadir a quien no está.
+        page.fill('.tj-search', 'colombia'); assert page.locator('.tj-player').count() == 2
+        page.fill('.tj-search', 'neymar'); page.click('text=Añadir a «Neymar»'); assert top_list(page)[4] == 'Neymar'
+        page.click('.tj-tee >> nth=4'); page.get_by_label('País de Neymar').fill('Brasil'); page.click('.tj-tee >> nth=4')
+        pick_top(page, ['Raphinha', 'Lionel Messi', 'Erling Haaland', 'Michael Olise'])
+        assert None not in top_list(page) and page.inner_text('#rdTopProgress') == 'Los diez · 1 con su porqué'
+        # Con los diez, uno más no entra ni echa a nadie.
+        before = top_list(page); page.click('.tj-player:has-text("Declan Rice")'); assert top_list(page) == before and page.locator('.tj-full').count() == 1
+        page.wait_for_timeout(400); shot(page, 'redaccion-top-elegir')
+        page.reload(); page.wait_for_selector('.tj-pyramid'); page.wait_for_selector('text=Seguimos donde lo dejaste.')
+        assert top_list(page) == before and page.evaluate("window.camRedaccion._state().top.lista[4].country") == 'Brasil'
+        assert page.evaluate("Object.values(window.camRedaccion._state().top.frases)") == ['61 goles con el Bayern. Nadie remata como él.']
+        page.click('text=Empezar de nuevo'); assert top_list(page) == [None] * 10
+        assert not page.errors, page.errors
+
+
+def test_top_pegar_y_dictar():
+    """La lista pegada (numerada, al revés, por comas, con porqués) o dictada llena la pirámide."""
+    with page_for(setup() + MIC) as page:
+        open_top(page)
+        def paste(text):
+            page.evaluate("t => { Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {readText: async () => t}}); }", text)
+            page.click('#rdTopPaste'); page.wait_for_timeout(150)
+            return top_list(page)
+        ten = ['Kane', 'Mbappé', 'Lamine', 'Vitinha', 'Pedri', 'Raphinha', 'Messi', 'Haaland', 'Olise', 'Bellingham']
+        assert paste('Mi top 10 del mundo\n1. Kane: 61 goles.\n2. Mbappe\n3) Yamal\n4 Vitinha\n5. Pedri\n6. Rafinha\n7. Leo Messi\n8. Haaland\n9. Olise\n10. Bellingham') == ten
+        assert page.evaluate("window.camRedaccion._state().top.frases['harry-kane']") == '61 goles.'
+        page.click('text=Deshacer'); assert top_list(page) == [None] * 10
+        assert paste('\n'.join(f'{10 - i}. {n}' for i, n in enumerate(reversed(ten)))) == ten
+        assert paste('Kane, Mbappé, Lamine, Vitinha, Pedri, Raphinha, Messi, Haaland, Olise y Bellingham') == ten
+        # Uno que falta y otro que no está en la lista: se dice, no se inventa.
+        got = paste('1. Kane\n2. Mbappé\n3. Neymar\n5. Pedri')
+        assert got[:5] == ['Kane', 'Mbappé', 'Neymar', None, 'Pedri']
+        note = page.inner_text('.rd-pr-note'); assert 'Falta' in note and 'Neymar' in note, note
+        # Un texto sin jugadores no borra lo que había.
+        paste('esto no es una lista de nada'); page.wait_for_selector('text=no trae jugadores'); assert top_list(page) == got
+        page.click('.rd-dialog-head button')
+        page.click('#rdTopDictate'); page.evaluate("__say('kane mbappé lamine yamal vitinha pedri rafiña messi haaland olise bellingham')"); page.click('text=Poner a los diez')
+        assert top_list(page) == ten, top_list(page)
+        assert not page.errors, page.errors
+
+
+def test_top_publicar():
+    """Ocho fotos que no dicen el podio antes, textos que siguen a la lista, ida y vuelta y publicar como noticia de Fútbol."""
+    with page_for(setup()) as page:
+        open_top(page); pick_top(page, ['Lamine Yamal', 'Harry Kane', 'Khvicha Kvaratskhelia', 'Vitinha', 'Pedri', 'Raphinha', 'Lionel Messi', 'Erling Haaland', 'Michael Olise', 'Jude Bellingham'])
+        page.click('.tj-tee >> nth=0'); page.fill('.rd-pr-why', 'Decide partidos grandes. Nadie hace lo que hace él.\nY acaba de empezar.')
+        page.click('text=Ver cómo queda'); ready(page, 8); no_overflow(page, 'top 10 vista previa'); shot(page, 'redaccion-top-previa')
+        pkg = 'window.camRedaccion._state().pkg'
+        # El más sonado de los que faltan abre la publicación; el podio no sale en ningún texto.
+        assert page.input_value('#rdTopHook') == 'Mbappé, fuera de nuestro top 10' and page.input_value('#rdTopWhen')
+        def said(): return page.evaluate(f"(p => [p.title, p.summary, p.texts.twitter, p.texts.instagram, p.texts.tiktok].join(' '))({pkg})")
+        assert 'Mbappé, fuera' in said() and not re.search('Lamine|Kane|Kvara', said()), said()
+        page.select_option('#rdTopOut', 'rodri'); assert page.input_value('#rdTopHook') == 'Rodri, fuera de nuestro top 10' and 'Rodri' in said() and 'Mbappé' not in said()
+        page.fill('#rdTopHook', 'Hay un delantero que no entra'); assert 'Hay un delantero que no entra. Nuestro top 10 de jugadores del mundo.' in said()
+        # Lo que escribe el admin en un texto ya no se rehace.
+        page.click('#rdFoldTexts summary'); page.fill('#rdTextX', 'Mi texto {enlace}'); page.fill('#rdTopAsk', '¿Quién sobra?')
+        assert page.evaluate(pkg + '.texts.twitter') == 'Mi texto {enlace}' and '¿Quién sobra?' in page.evaluate(pkg + '.texts.instagram')
+        # Volver a la pirámide y regresar conserva todo.
+        page.click('text=Cambiar los diez'); page.wait_for_selector('.tj-pyramid'); page.click('.tj-tee >> nth=1'); page.click('.tj-tee >> nth=2')
+        page.click('text=Ver cómo queda'); ready(page, 8)
+        assert page.input_value('#rdTopHook') == 'Hay un delantero que no entra' and page.evaluate(pkg + '.texts.twitter') == 'Mi texto {enlace}'
+        page.click('.rd-tab:has-text("TikTok")'); ready(page, 8)
+        sizes = page.evaluate(f"['post','tiktok'].map(f => window.CamRedaccionSlides.carousel({pkg}, f).map(c => c.width + 'x' + c.height).join())")
+        assert sizes == [','.join(['1080x1350'] * 8), ','.join(['1080x1920'] * 8)], sizes
+        page.click('.rd-bar >> text=Publicar'); page.wait_for_selector('text=Publicado', timeout=30000)
+        p = page.evaluate('window.__fake.published')
+        assert p['kind'] == 'noticia' and p['category'] == 'Fútbol' and p['ranking'] is None and p['title'] == 'Nuestro top 10 de jugadores del mundo'
+        assert len(p['images']['instagram']) == 8 and len(p['images']['tiktok']) == 8 and p['images']['twitter'][0].endswith('/compartir.jpg') and p['cover_url'].endswith('/nota.jpg')
+        assert [j['nombre'] for j in p['slides']['jugadores']][:3] == ['Lamine Yamal', 'Khvicha Kvaratskhelia', 'Harry Kane'] and p['slides']['fuera'] == 'rodri'
+        heads = re.findall(r'<h3>(.*?)</h3>', p['body']); assert heads[0] == '1. Lamine Yamal' and heads[9] == '10. Jude Bellingham' and heads[10] == 'Se quedan fuera', heads
+        assert '<p>Y acaba de empezar.</p>' in p['body'] and 'Kylian Mbappé (2.º en el Balón de Oro 2026)' in p['body']
+        assert page.evaluate("localStorage.getItem('cam_redaccion_top10')") is None
+        assert not page.errors, page.errors
+
+
+def test_top_datos():
+    """La lista: sin repetidos, con país, puesto y club, una pista para cada uno, y las fotos aguantan nombres largos y sin datos."""
+    with page_for(setup(), width=1280, dark=False) as page:
+        open_top(page); no_overflow(page, 'top 10 escritorio'); page.wait_for_timeout(300); shot(page, 'redaccion-top-dia')
+        bad = page.evaluate("""(() => { const T = window.CamTopJugadores, seen = new Set(), out = [];
+          for (const p of T.PLAYERS) { if (seen.has(p.id)) out.push('repetido ' + p.id); seen.add(p.id); if (!p.country || !p.club || !T.clue(p) || !p.short) out.push('sin datos ' + p.name); }
+          const gold = T.PLAYERS.map(p => p.balon).filter(Boolean).sort((a, b) => a - b).join(); if (gold !== [...Array(28).keys()].map(i => i + 1).join() + ',29,29') out.push(gold);
+          for (const [q, id] of [['yamal', 'lamine-yamal'], ['vini jr', 'vinicius-junior'], ['cr7', 'cristiano-ronaldo'], ['dibu', 'emiliano-martinez'], ['mbappe', 'kylian-mbappe'], ['hakimi', 'achraf-hakimi']]) if (T.find(q)?.id !== id) out.push(q);
+          return out; })()""")
+        assert not bad, bad
+        n = page.evaluate("""(async () => { const T = window.CamTopJugadores, S = window.CamRedaccionSlides; await S.prepare({kind: 'x'});
+          const jugadores = Array.from({length: 10}, (_, i) => ({...T.custom('Maximiliano Echeverrigaray-Goikoetxea ' + i), frase: i < 3 ? 'Una frase larguísima que no se acaba nunca. '.repeat(9) : ''}));
+          return [...T.carousel({jugadores, dueno: 'Sofi'}, 'post'), ...T.carousel({jugadores}, 'tiktok'), T.share({jugadores}), T.cover()].length; })()""")
+        assert n == 18 and page.evaluate("window.CamTopJugadores.story({jugadores: [], dueno: 'Sofi'}).titulo") == 'Kane, fuera del top 10 de Sofi'
         assert not page.errors, page.errors
 
 
