@@ -1,0 +1,46 @@
+/* CAM SPORTS · «De temporada» en Inicio (29 dic 2026): lo que solo dura unos días, debajo de la barra para
+   escribir el Take. Un evento en grande y los demás en una línea. La tarjeta es la del cuadro de playoffs
+   (cam-playoffs.css): azul de la banda, esquina de 22 y botón dorado, igual de día y de noche. */
+@layer cam-display-clarity {
+  html body.cam-agora #camHomeJornada > .cam-tm { order:-3!important; display:block!important; min-width:0!important; margin:30px 0 0!important; padding:0!important; border:0!important; background:none!important; color:var(--ag-ink)!important; }
+  html body.cam-agora #camHomeJornada .cam-tm-until { flex:none!important; color:var(--ag-muted)!important; font:500 14px/1.3 Inter,system-ui,sans-serif!important; }
+  html body.cam-agora #camHomeJornada .cam-tm-list { display:grid!important; gap:10px!important; min-width:0!important; }
+  html body.cam-agora #mainContent .cam-tm :is(button.cam-tm-card,button.cam-tm-line) {
+    box-sizing:border-box!important; width:100%!important; min-width:0!important; height:auto!important; min-height:0!important; margin:0!important; overflow:hidden!important; border:0!important; border-radius:22px!important; background:#0f3566!important; box-shadow:none!important;
+    color:#f3ebdd!important; text-align:left!important; text-transform:none!important; letter-spacing:normal!important; opacity:1!important; transform:none!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important;
+  }
+  html body.cam-agora #mainContent .cam-tm button.cam-tm-card { display:block!important; padding:20px 16px 16px!important; }
+  html body.cam-agora #mainContent .cam-tm button.cam-tm-line { display:flex!important; align-items:center!important; gap:14px!important; padding:14px 16px!important; }
+  html body.cam-agora #mainContent .cam-tm button:focus-visible { outline:3px solid var(--ag-action)!important; outline-offset:2px!important; }
+  html body .cam-tm .cam-tm-foot { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:14px!important; margin:18px 0 0!important; }
+  html body .cam-tm .cam-tm-copy { display:flex!important; flex:1!important; flex-direction:column!important; gap:3px!important; min-width:0!important; }
+  html body .cam-tm .cam-tm-copy strong { color:#f3ebdd!important; font:700 21px/1.22 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-wrap:balance; overflow-wrap:anywhere!important; }
+  html body .cam-tm .cam-tm-line .cam-tm-copy strong { font-size:19px!important; }
+  html body .cam-tm .cam-tm-copy > span { color:#c6d1de!important; font:500 14px/1.35 Inter,system-ui,sans-serif!important; text-wrap:balance; overflow-wrap:anywhere!important; }
+  html body .cam-tm .cam-tm-go { flex:none!important; display:grid!important; place-items:center!important; width:44px!important; height:44px!important; border-radius:50%!important; background:#fabc55!important; color:#021b43!important; }
+  html body .cam-tm .cam-tm-go svg { display:block!important; width:20px!important; height:20px!important; fill:none!important; stroke:currentColor!important; stroke-width:2.2!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
+
+  /* Las diez camisetas: 1, 2, 3 y 4. La que toca y las elegidas, doradas. */
+  html body .cam-tm .cam-tm-tees { display:flex!important; flex-direction:column!important; align-items:center!important; gap:5px!important; }
+  html body .cam-tm .cam-tm-tees > span { display:flex!important; gap:14px!important; }
+  html body .cam-tm .cam-tm-tee { position:relative!important; display:block!important; width:40px!important; height:34px!important; }
+  html body .cam-tm .cam-tm-tee svg { display:block!important; width:100%!important; height:100%!important; overflow:visible!important; fill:none!important; stroke:#fabc55!important; stroke-width:5!important; stroke-linejoin:round!important; stroke-dasharray:11 7!important; }
+  html body .cam-tm .cam-tm-tee.is-on svg { fill:#fabc55!important; stroke-dasharray:none!important; }
+  html body .cam-tm .cam-tm-tee b { position:absolute!important; inset:22% 0 0!important; display:grid!important; place-items:center!important; color:#fabc55!important; font:700 15px/1 "Libre Baskerville",Georgia,serif!important; }
+  html body .cam-tm .cam-tm-tee.is-on b { color:#021b43!important; }
+  html body .cam-tm .cam-tm-medal { flex:none!important; display:block!important; width:46px!important; margin:0!important; }
+  html body .cam-tm .cam-tm-medal .cam-tm-tee { width:46px!important; height:39px!important; }
+  html body .cam-tm .cam-tm-medal .cam-tm-tee b { font-size:17px!important; }
+  html body #mainContent .cam-tm .cam-tm-medal .cam-po-card { --ag-pill:#6d83a1; --ag-stair:#021b43; --ag-page:#0f3566; display:block!important; }
+  html body #mainContent .cam-tm .cam-tm-medal .cam-po-card .cam-po-cup { width:46px!important; }
+
+  /* En ordenador, la tarjeta a lo ancho: el dibujo a la izquierda y el texto a la derecha. */
+  @media (min-width:761px) {
+    html body.cam-agora #mainContent .cam-tm button.cam-tm-card { display:grid!important; grid-template-columns:260px minmax(0,1fr)!important; align-items:center!important; gap:32px!important; padding:26px 30px!important; }
+    html body .cam-tm .cam-tm-card .cam-tm-foot { margin:0!important; }
+    html body .cam-tm .cam-tm-card .cam-tm-copy strong { font-size:28px!important; }
+    html body .cam-tm .cam-tm-card .cam-tm-copy > span { font-size:16px!important; }
+    html body .cam-tm .cam-tm-tees > span { gap:18px!important; }
+  }
+  @media (hover:hover) { html body.cam-agora #mainContent .cam-tm :is(button.cam-tm-card,button.cam-tm-line):hover { background:#123d75!important; } }
+}

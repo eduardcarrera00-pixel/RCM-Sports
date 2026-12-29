@@ -20,7 +20,7 @@
       const css = document.createElement('link'), js = document.createElement('script');
       css.rel = 'stylesheet';
       css.href = 'assets/cam-playoffs.css?v=20261224-1';
-      js.src = 'assets/cam-playoffs.js?v=20261225-telefono-1';
+      js.src = 'assets/cam-playoffs.js?v=20261230-temporada-1';
       css.onload = css.onerror = () => document.head.append(js);
       js.onload = resolve;
       js.onerror = () => { js.remove(); css.remove(); reject(Error('sin cuadro')); };

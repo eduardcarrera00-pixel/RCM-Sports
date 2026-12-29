@@ -512,7 +512,20 @@
   const slots = {};
   function cards() {
     const over = P() ? finished() : null, on = !!P() && (over == null || over < DONE_DAYS * 864e5);
-    for (const [where, place] of [['inicio', slot => document.querySelector('#camHomeJornada > .cam-ag-intro')?.after(slot)], ['hoy', slot => document.getElementById('camHoy')?.prepend(slot)]]) {
+    // En Inicio va en «De temporada» (cam-temporada.js): grande mientras quede por armar o se juegue; si hay
+    // otro evento por hacer que cierra antes, en una línea.
+    const season = window.camTemporada;
+    if (season) {
+      if (!on) season.drop('playoffs');
+      else {
+        const slot = slots.inicio ||= el('div', 'cam-po-slot', null, { 'data-where': 'inicio' }), focused = slot.contains(document.activeElement), text = words();
+        slot.replaceChildren(card('inicio')); if (focused) slot.firstElementChild.focus({ preventScroll: true });
+        const n = isOpen() ? count(draft) : 0, art = el('span', 'cam-tm-medal cam-po-slot'), inner = el('span', 'cam-po-card'); inner.append(trophy(null, 'is-small')); art.append(inner);
+        season.set('playoffs', { closes: isOpen() ? Date.parse(P().closes_at) : null, todo: isOpen() && n < TOTAL, big: () => slot,
+          ...(isOpen() ? { line: () => season.piece('line', { art, title: text.title, note: 'Cierra en ' + left(P().closes_at), go: goBracket }) } : {}) });
+      }
+    }
+    for (const [where, place] of [...(season ? [] : [['inicio', slot => document.querySelector('#camHomeJornada > .cam-ag-intro')?.after(slot)]]), ['hoy', slot => document.getElementById('camHoy')?.prepend(slot)]]) {
       const slot = slots[where] ||= el('div', 'cam-po-slot', null, { 'data-where': where });
       if (!on) { slot.remove(); continue; }
       if (!slot.isConnected) place(slot);

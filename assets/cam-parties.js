@@ -113,15 +113,17 @@ function shortDate(value) {
   if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
   return d.toLocaleDateString('es', opts).replace('.', '');
 }
-function inviteLink(code) { const u = new URL(SITE); u.searchParams.set('party', code); return u.href; }
+// ir=top10: quien entra por la invitación llega a la pestaña desde la que se le invitó.
+function inviteLink(code, go) { const u = new URL(SITE); u.searchParams.set('party', code); if (go === 'top10') u.searchParams.set('ir', go); return u.href; }
 function oddsText(v) { const n = Number(v); return Number.isFinite(n) && n ? (n > 0 ? '+' : '') + n : ''; }
-function savePending(code) { try { sessionStorage.setItem(PENDING_KEY, code); } catch {} }
+function savePending(code, go) { try { sessionStorage.setItem(PENDING_KEY, code); if (go) sessionStorage.setItem(PENDING_KEY + '_ir', go); } catch {} }
 function readPending() { try { return sessionStorage.getItem(PENDING_KEY) || ''; } catch { return ''; } }
-function clearPending() { try { sessionStorage.removeItem(PENDING_KEY); } catch {} }
+function readGo() { try { return sessionStorage.getItem(PENDING_KEY + '_ir') || ''; } catch { return ''; } }
+function clearPending() { try { sessionStorage.removeItem(PENDING_KEY); sessionStorage.removeItem(PENDING_KEY + '_ir'); } catch {} }
 function clearInviteParam() {
   const u = new URL(location.href);
   if (!u.searchParams.has('party')) return;
-  u.searchParams.delete('party');
+  u.searchParams.delete('party'); u.searchParams.delete('ir');
   history.replaceState(history.state, '', u.href);
 }
 
@@ -361,15 +363,16 @@ function choice(label, options, value, name) {
   group.append(seg);
   return {node: group, value: () => current};
 }
-async function createGroup(name, kind, sport, from = null) {
+async function createGroup(name, kind, sport, from = null, tab = '') {
   const r = await rpc('cam_party_create', {p_name: name, p_kind: kind, p_sport: sport});
   changed();
   S.context.kind = kind;
-  openParty(r.id, from, {justCreated: true});
+  openParty(r.id, from, {justCreated: true, tab});
   return r;
 }
 // Sin argumento se conserva la sección de «Mis grupos». Con null el perfil pide elegir.
-function openCreate(kind, sport, given = '') {
+// start: {from, tab, back}, si se llega desde otro sitio que no es «Mis grupos» (el top 10).
+function openCreate(kind, sport, given = '', start = null) {
   const needsKind = kind === null;
   if (KINDS[kind]) S.context.kind = kind;
   if (SPORTS[sport]) S.context.sport = sport;
@@ -419,15 +422,15 @@ function openCreate(kind, sport, given = '') {
     const selectedSport = selectedKind === 'takes' ? 'all' : sportChoice.value();
     submit.disabled = true; showError(status, '');
     try {
-      if (!await currentUser()) { requireLogin(() => openCreate(selectedKind, selectedSport, value), 'Para crear un grupo, inicia sesión o crea una cuenta.'); return; }
-      await createGroup(value, selectedKind, selectedSport, 'hub');
+      if (!await currentUser()) { requireLogin(() => openCreate(selectedKind, selectedSport, value, start), 'Para crear un grupo, inicia sesión o crea una cuenta.'); return; }
+      await createGroup(value, selectedKind, selectedSport, start?.from || 'hub', start?.tab);
     } catch (err) {
       showError(status, message(err));
     } finally {
       submit.disabled = false;
     }
   });
-  mount(frame({title: 'Crear grupo', back: backToHub, body: form}), needsKind ? '.cam-party-seg-btn' : '#camPartyName');
+  mount(frame({title: 'Crear grupo', back: start?.back || backToHub, body: form}), needsKind ? '.cam-party-seg-btn' : '#camPartyName');
 }
 
 /* ---------- unirse con código ---------- */
@@ -454,7 +457,7 @@ function openJoin() {
 /* ---------- invitación ---------- */
 async function openInvite(raw, opts = {}) {
   const code = cleanCode(raw);
-  S.invite = {code, data: null, error: '', from: opts.from || null};
+  S.invite = {code, data: null, error: '', from: opts.from || null, go: opts.go || ''};
   renderInvite();
   if (!CODE_RE.test(code)) { S.invite.error = 'Este enlace de invitación no es válido.'; renderInvite(); return; }
   try {
@@ -481,10 +484,11 @@ function renderInvite() {
     const chips = el('ul', null, 'cam-party-chips', {'aria-label': 'Datos del grupo'});
     for (const text of [KINDS[d.kind] || 'Grupo', d.kind === 'takes' ? '' : sportLabel(d), membersText(d.member_count)].filter(Boolean)) chips.append(el('li', text, 'cam-party-chip'));
     body.push(chips);
-    if (d.kind === 'takes') body.push(line('Aquí publican y comentan Takes que solo ve el grupo.'));
+    if (inv.go === 'top10' && window.camTemporada?.live()) body.push(line('Armen su top 10 de los mejores jugadores del mundo y sumen sus puntos.'));
+    else if (d.kind === 'takes') body.push(line('Aquí publican y comentan Takes que solo ve el grupo.'));
     body.push(status);
     const actions = el('div', null, 'cam-party-actions is-stacked');
-    if (d.is_member && d.id) actions.append(button('Abrir grupo', 'cam-party-btn is-primary is-wide', () => { clearPending(); clearInviteParam(); openParty(d.id, null); }));
+    if (d.is_member && d.id) actions.append(button('Abrir grupo', 'cam-party-btn is-primary is-wide', () => { clearPending(); clearInviteParam(); openParty(d.id, null, {tab: inv.go}); }));
     else if (d.is_full) actions.append(button('Grupo completo', 'cam-party-btn is-wide', null, {disabled: true}));
     else {
       const join = button('Unirme', 'cam-party-btn is-primary is-wide', () => joinInvite(join, status));
@@ -502,8 +506,8 @@ async function joinInvite(btn, status) {
   const inv = S.invite;
   if (!inv?.data) return;
   if (!await currentUser()) {
-    savePending(inv.code);
-    requireLogin(() => openInvite(inv.code, {from: inv.from}), 'Para unirte al grupo, inicia sesión o crea una cuenta. Después volverás a la invitación.');
+    savePending(inv.code, inv.go);
+    requireLogin(() => openInvite(inv.code, {from: inv.from, go: inv.go}), 'Para unirte al grupo, inicia sesión o crea una cuenta. Después volverás a la invitación.');
     return;
   }
   btn.disabled = true; showError(status, '');
@@ -512,7 +516,7 @@ async function joinInvite(btn, status) {
     clearPending(); clearInviteParam();
     changed();
     S.context.kind = inv.data.kind || S.context.kind;
-    openParty(r.id, null);
+    openParty(r.id, null, {tab: inv.go});
   } catch (e) {
     showError(status, message(e));
     btn.disabled = false;
@@ -554,6 +558,7 @@ function partyBack() {
   if (S.from === 'hub') return backToHub;
   if (S.from === 'admin') return () => openAdmin();
   if (S.from === 'takes') return () => window.camGrupoTakes?.openHub();
+  if (S.from === 'top10') return () => void window.camTemporada?.open('listo');
   return null;
 }
 function renderParty() {
@@ -581,7 +586,7 @@ function renderParty() {
     actions.append(invite);
     row.append(actions);
   }
-  // Quiniela y Picks: tabla, Takes y actividad. Takes: solo sus Takes, sin pestañas.
+  // Quiniela y Picks: tabla, Takes y actividad. Takes: solo sus Takes. En su temporada, también el Top 10.
   const views = tabsOf(p), panels = views.map(([key, , panel]) => el('section', null, 'cam-party-panel', views.length > 1 ? {id: panel, role: 'tabpanel', 'aria-labelledby': tabId(key)} : {id: panel}));
   let tabs = null;
   if (views.length > 1) {
@@ -605,7 +610,8 @@ const tabId = key => 'camPartyTab' + key.charAt(0).toUpperCase() + key.slice(1);
    de la web que modera ve la tabla, pero no lo que escribieron. */
 function tabsOf(p) {
   const takes = p.is_member && window.camGrupoTakes ? [['takes', 'Takes', 'camPartyTakes']] : [];
-  return p.kind === 'takes' ? takes : [['ranking', 'Clasificación', 'camPartyBoard'], ...takes, ['activity', 'Actividad', 'camPartyFeed']];
+  const top = p.is_member && window.camTemporada?.live() ? [['top10', 'Top 10', 'camPartyTop10']] : [];
+  return p.kind === 'takes' ? [...takes, ...top] : [['ranking', 'Clasificación', 'camPartyBoard'], ...takes, ...top, ['activity', 'Actividad', 'camPartyFeed']];
 }
 /* Compartir (3 dic 2026): cam-standings-share.js se descarga al tocar el botón. */
 const SHARE_SRC = new URL('cam-standings-share.js?v=20261222-escudos-1', document.currentScript?.src || new URL('assets/', location.href)).href;
@@ -642,6 +648,7 @@ function setTab(tab) {
   }
   if (S.tab === 'takes') { const compose = S.compose; S.compose = false; window.camGrupoTakes.panel($('camPartyTakes'), S.data.party, {compose}); }
   else if (!views.length) return;
+  else if (S.tab === 'top10') void window.camTemporada.panel($('camPartyTop10'), S.data.party);
   else if (S.tab === 'ranking') renderBoard();
   else { renderFeed(); if (!S.act.loaded && !S.act.loading) loadActivity(false); }
 }
@@ -881,14 +888,14 @@ function podium(seats, {label = '', onFree = null} = {}) {
 function openInviteSheet() {
   const p = S.data?.party;
   if (!p?.code) return;
-  const link = inviteLink(p.code);
+  const top = S.view === 'party' && S.tab === 'top10', link = inviteLink(p.code, top ? 'top10' : ''), words = top ? 'Arma tu top 10 de los mejores jugadores del mundo con «' + p.name + '»' : 'Únete a mi grupo «' + p.name + '» en CAM SPORTS';
   const code = el('p', p.code, 'cam-party-code', {'aria-label': 'Código ' + p.code.split('').join(' ')});
   const url = el('p', link, 'cam-party-url');
   const status = el('p', '', 'cam-party-sheet-status', {role: 'status', 'aria-live': 'polite'});
   const actions = el('div', null, 'cam-party-actions');
   if (typeof navigator.share === 'function') {
     const share = button('Compartir', 'cam-party-btn is-primary', async () => {
-      try { await navigator.share({title: p.name + ' · CAM SPORTS', text: 'Únete a mi grupo «' + p.name + '» en CAM SPORTS', url: link}); }
+      try { await navigator.share({title: p.name + ' · CAM SPORTS', text: words, url: link}); }
       catch (e) { if (e?.name !== 'AbortError') copy(); }
     });
     share.prepend(icon('share'));
@@ -1076,10 +1083,11 @@ function mountEntries() {
 /* ---------- arranque ---------- */
 function startFromUrl() {
   const raw = new URL(location.href).searchParams.get('party');
-  if (raw) { openInvite(raw, {from: 'link'}); return; }
+  const go = new URL(location.href).searchParams.get('ir') || '';
+  if (raw) { openInvite(raw, {from: 'link', go}); return; }
   // Volver sola a la invitación si la página se recargó al iniciar sesión.
   const pending = readPending();
-  if (CODE_RE.test(pending)) currentUser().then(user => { if (user && !dialog?.open) openInvite(pending, {from: 'link'}); });
+  if (CODE_RE.test(pending)) currentUser().then(user => { if (user && !dialog?.open) openInvite(pending, {from: 'link', go: readGo()}); });
 }
 function init() {
   mountEntries();

@@ -1,5 +1,28 @@
 # AE SPORTS · Guía visual v1
 
+### De temporada en Inicio y el top 10 de la gente · 29 dic 2026
+
+Pedido de Eduard: eventos de unos días en Inicio, dejando todo lo demás igual. Primero, que cada quien arme su top 10 de los mejores
+jugadores del mundo, solo o con su grupo; después, el cuadro de la NFL. Y «que sea más bonito armar el top 10».
+
+- **«De temporada»** va entre la barra para escribir el Take y «Ejemplo de Take». Un solo evento en grande: el que aún puedes hacer y
+  cierra antes. Los demás, y el que ya hiciste, en una línea. Sin eventos la sección no existe.
+- **Un evento nuevo** llama a `camTemporada.set(id, {closes, todo, big, line})` y usa `camTemporada.piece()` para su tarjeta y su línea.
+  El cuadro de playoffs ya entra por ahí; en NFL › Hoy sigue igual.
+- **Armarlo** (`picker` en `cam-top-jugadores.js`, el mismo de la Redacción): arriba, el Olimpo, cuatro escalones de borde dorado como la
+  escalera de rangos, con una camiseta por puesto; debajo, el vestuario, las camisetas colgadas de una barra. Se pregunta por un puesto
+  cada vez. La camiseta se descuelga, sube y se vuelve dorada; en la barra queda la percha con su número. Con los diez se enciende el
+  laurel. Se arrastran para cambiarlas (con el dedo, manteniéndolas un momento). Sin caras, escudos ni colores de equipos.
+- **Se guarda solo:** en el teléfono desde el primero; con cuenta, en la base al completar los diez. Al entrar no se pierde ni pisa otro.
+- **Con el grupo:** pestaña «Top 10» en cualquier grupo mientras dura. Suma 10 al 1.º … 1 al 10.º, dice en qué no coinciden y enseña el
+  de cada quien. Nadie recibe la lista de otro hasta guardar la suya. No da puntos de rango: es opinión.
+- **Al cerrar** (10 ene 2027, 23:59 de Toronto) y durante siete días: el de todos, con tres listas o más, y el de los admins si se publicó.
+- `transform` y `opacity` van sin `!important` en `cam-top-jugadores.css`: si no, las animaciones no se ven.
+
+`cam-temporada.js/.css` (siempre) y `cam-top10.js/.css` (al abrirlo; al cambiarlos hay que subir su `?v=` en `cam-temporada.js`). Datos:
+`20261230010000_cam_top10_gente.sql`. Otro top 10: una fila en `cam_top10_events` y la fecha `UNTIL` de `cam-temporada.js`.
+Pruebas: `python3 -B tests/top10.py` y `bash tests/top10-sql.sh`.
+
 ### Fútbol › Hoy, con el formato de NFL · 26 dic 2026
 
 Pedido de Eduard, con capturas de los dos deportes. El boleto de «¿Quién gana?» ya era el mismo; ahora también lo que va en el papel.

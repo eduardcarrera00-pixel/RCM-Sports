@@ -1,41 +1,155 @@
-/* CAM SPORTS · Elegir el top 10 de jugadores (29 dic 2026): la pirámide de camisetas y la lista.
-   No depende de la Redacción: los colores salen de las variables de la página y, si no están,
-   de los de la casa. La pirámide es azul marino de día y de noche, como las fotos. */
-.tj{--tj-gold:var(--gold,#ddb66e);--tj-gold-ink:var(--gold-ink,#13283a);--tj-line:var(--line2,rgba(243,235,221,.14));--tj-muted:var(--muted,#a9b9c6);--tj-field:var(--field,rgba(6,18,31,.55));display:grid;gap:12px;min-width:0}
-.tj p{margin:0}
-.tj button{font:inherit;color:inherit;cursor:pointer}
-.tj-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.tj-pyramid{display:grid;gap:1px;padding:10px 6px 6px;border-radius:12px;background:#021b43;color:#f3ebdd}
-.tj-row{display:flex;justify-content:center}
-.tj-tee{flex:0 0 25%;max-width:104px;display:grid;justify-items:center;gap:0;min-height:60px;padding:4px 0 0;border:0;background:none;color:#f3ebdd!important}
-.tj-shirt{position:relative;display:block;width:46px;height:39px}
-.tj-shirt svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:#fabc55;stroke-width:5;stroke-linejoin:round;stroke-dasharray:11 7}
-.tj-shirt b{position:absolute;inset:6px 0 0;display:grid;place-items:center;font:700 16px/1 "Libre Baskerville",Georgia,serif;color:#fabc55}
-.tj-has .tj-shirt svg,.tj-in .tj-shirt svg{fill:#fabc55;stroke-dasharray:none}
-.tj-has .tj-shirt b,.tj-in .tj-shirt b{color:#021b43}
-.tj-on .tj-shirt{outline:2px solid #f3ebdd;outline-offset:2px;border-radius:4px}
-.tj-name{display:block;max-width:100%;min-height:17px;padding:3px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11.5px/1.3 "Libre Baskerville",Georgia,serif}
-.tj-help{color:var(--soft,#d5d2cb);font-size:.95rem}
-.tj-full{color:var(--warn,#ead29c)}
-.tj-open:empty,.tj-filters[hidden]{display:none}
-.tj-card{display:grid;gap:10px;padding:14px;border:1px solid var(--tj-gold);border-radius:12px}
-.tj-title strong{display:block;font:600 1.15rem/1.2 "Playfair Display",Georgia,serif}
-.tj-title small{color:var(--tj-muted)}
-.tj-tools{display:flex;gap:8px}
-.tj-button{flex:1;min-height:44px;padding:8px 10px;border:1px solid var(--tj-line);border-radius:999px;background:none;font-weight:600!important;font-size:.9rem!important}
-.tj-button:disabled{opacity:.4;cursor:default}
-.tj-filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
-.tj-filter{flex:0 0 auto;min-height:40px;padding:6px 13px;border:1px solid var(--tj-line);border-radius:999px;background:none;font-size:.88rem!important}
-.tj-filter[aria-pressed="true"]{background:var(--tj-gold);border-color:var(--tj-gold);color:var(--tj-gold-ink);font-weight:600}
-.tj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
-.tj-player{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:9px;min-height:62px;padding:8px 8px 8px 10px;border:1px solid var(--tj-line);border-radius:12px;background:var(--tj-field);text-align:left;font-size:.9rem!important;font-weight:600!important;line-height:1.2!important}
-.tj-player .tj-shirt{width:36px;height:31px}
-.tj-player .tj-shirt svg{stroke:var(--tj-muted);stroke-dasharray:none;stroke-width:7}
-.tj-player.tj-in{border-color:var(--tj-gold);box-shadow:inset 0 0 0 1px var(--tj-gold)}
-.tj-player.tj-in .tj-shirt svg{stroke:#fabc55}
-.tj-player .tj-shirt b{inset:5px 0 0;font-size:13px}
-.tj-who{overflow-wrap:anywhere}
-.tj-long{font-size:.8rem}
-.tj-who small{display:block;margin-top:3px;font-weight:400;font-size:.76rem;color:var(--tj-muted)}
-.tj-more{grid-column:1/-1;min-height:48px;border:1px dashed var(--tj-gold);border-radius:12px;background:none;color:var(--tj-gold)!important;font-weight:600!important}
-@media (min-width:700px){.tj-pyramid{padding:16px 6px 12px}.tj-pyramid .tj-shirt{width:62px;height:53px}.tj-pyramid .tj-shirt b{font-size:21px}.tj-tee{min-height:78px}.tj-name{font-size:13px}}
+/* CAM SPORTS · Armar el top 10 de jugadores (29 dic 2026; rediseñado el mismo día: «que sea más bonito
+   armar el top 10»). Arriba, el Olimpo: cuatro escalones de borde dorado con una camiseta por puesto.
+   Debajo, el vestuario: las camisetas de todos, colgadas de una barra dorada.
+   Lo usan la Redacción (admins) y la web (cam-top10.js). Los dos cuadros son azul marino de día y de
+   noche, como las fotos; el texto de en medio toma el color de la página.
+   Va en la primera capa con !important porque en la web hay hojas antiguas que también lo usan.
+   transform y opacity van SIN !important: los mueven las animaciones. */
+@layer cam-display-clarity {
+  html body .tj {
+    --tj-navy:#021b43; --tj-step:#0f3566; --tj-gold:#fabc55; --tj-cream:#f3ebdd; --tj-dim:#6d83a1; --tj-soft:#b9c6d6;
+    --tj-ink:var(--t10-ink,var(--ink,var(--tj-cream))); --tj-muted:var(--t10-muted,var(--muted,var(--tj-soft))); --tj-accent:var(--t10-action,var(--gold,var(--tj-gold)));
+    container:tj / inline-size; display:block!important; position:relative!important; min-width:0!important; margin:0!important;
+  }
+  html body .tj :is(p,button,input,span,b,strong,small) { letter-spacing:normal!important; text-transform:none!important; text-shadow:none!important; box-sizing:border-box!important; }
+  html body .tj :is(p,b,strong) { margin:0!important; }
+  html body .tj button { -webkit-tap-highlight-color:transparent!important; box-shadow:none!important; cursor:pointer!important; }
+  html body .tj :is(button,input):focus-visible { outline:3px solid var(--tj-gold)!important; outline-offset:2px!important; }
+  html body .tj .tj-live { position:absolute!important; width:1px!important; height:1px!important; overflow:hidden!important; clip:rect(0 0 0 0)!important; white-space:nowrap!important; }
+
+  /* ---------- la camiseta ---------- */
+  html body .tj .tj-shirt { --w:54px; position:relative!important; display:block!important; flex:none!important; width:var(--w)!important; height:calc(var(--w)*.826)!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
+  html body .tj .tj-shirt svg { display:block!important; width:100%!important; height:100%!important; overflow:visible!important; fill:none!important; stroke-linejoin:round!important; stroke-linecap:round!important; }
+  html body .tj .tj-cloth { fill:none!important; stroke:var(--tj-dim)!important; stroke-width:4!important; stroke-dasharray:10 7!important; }
+  html body .tj .tj-seam { fill:none!important; stroke:none!important; stroke-width:2.6!important; }
+  html body .tj .tj-shirt b { position:absolute!important; inset:22% 0 0!important; display:grid!important; place-items:center!important; color:var(--tj-soft)!important; font:700 calc(var(--w)*.34)/1 "Libre Baskerville",Georgia,serif!important; }
+  html body .tj :is(.tj-has .tj-shirt,.tj-gold) .tj-cloth { fill:var(--tj-gold)!important; stroke:var(--tj-gold)!important; stroke-dasharray:none!important; }
+  html body .tj :is(.tj-has .tj-shirt,.tj-gold) .tj-seam { stroke:rgba(2,27,67,.34)!important; }
+  html body .tj :is(.tj-has .tj-shirt,.tj-gold) b { color:var(--tj-navy)!important; }
+  html body .tj .tj-landing { visibility:hidden!important; }
+  html body .tj .tj-ghost { position:fixed!important; z-index:60!important; pointer-events:none!important; }
+  html body .tj .tj-ghost:not(.tj-gold) .tj-cloth { fill:var(--tj-cream)!important; stroke:var(--tj-cream)!important; stroke-dasharray:none!important; }
+  html body .tj .tj-ghost:not(.tj-gold) .tj-seam { stroke:rgba(2,27,67,.28)!important; }
+
+  /* ---------- el Olimpo: cada escalón es más ancho que el de arriba ---------- */
+  html body .tj .tj-stage { min-width:0!important; margin:0!important; border:0!important; border-radius:22px!important; overflow:hidden!important; background:var(--tj-navy)!important; }
+  html body .tj .tj-pyramid { display:block!important; margin:0!important; padding:22px 0 0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--tj-cream)!important; -webkit-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important; }
+  html body .tj .tj-row { --name:27px; position:relative!important; display:flex!important; justify-content:center!important; margin:0!important; padding:0 2%!important; isolation:isolate; }
+  /* El borde de arriba del escalón y, detrás de las camisetas de la fila siguiente, el cuerpo del anterior. */
+  html body .tj .tj-row::before, html body .tj .tj-row:not(:first-child)::after { content:""!important; display:block!important; position:absolute!important; left:50%!important; box-sizing:border-box!important; border:0 solid var(--tj-gold)!important; border-radius:0!important; background:var(--tj-step)!important; transform:translateX(-50%); }
+  html body .tj .tj-row::before { z-index:-2!important; bottom:0!important; width:var(--step)!important; height:var(--name)!important; border-width:2px 2px 0!important; }
+  html body .tj .tj-row:not(:first-child)::after { z-index:-1!important; top:0!important; width:var(--above)!important; height:calc(100% - var(--name) + 2px)!important; border-width:0 2px!important; }
+  html body .tj .tj-row:nth-child(1) { --step:42%; }
+  html body .tj .tj-row:nth-child(2) { --step:66%; --above:42%; }
+  html body .tj .tj-row:nth-child(3) { --step:90%; --above:66%; }
+  html body .tj .tj-row:nth-child(4) { --step:calc(100% + 4px); --above:90%; --name:34px; }
+  html body .tj :is(button,span).tj-tee { position:relative!important; flex:0 0 25%!important; min-width:0!important; max-width:132px!important; display:flex!important; flex-direction:column!important; align-items:center!important; gap:0!important; min-height:0!important; height:auto!important; margin:0!important; padding:8px 0 0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--tj-cream)!important; touch-action:manipulation!important; }
+  html body .tj .tj-row:first-child .tj-tee.tj-tee { padding-top:4px!important; }
+  html body .tj .tj-name { display:block!important; width:100%!important; height:var(--name)!important; padding:2px 3px 0!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; color:var(--tj-cream)!important; font:600 12.5px/23px Inter,system-ui,sans-serif!important; text-align:center!important; }
+  html body .tj .tj-scored .tj-row { --name:44px; }
+  html body .tj .tj-scored .tj-row:nth-child(4) { --name:52px; }
+  html body .tj .tj-name small { display:block!important; margin:-3px 0 0!important; color:var(--tj-soft)!important; font:500 12px/16px Inter,system-ui,sans-serif!important; }
+  html body .tj button.tj-has .tj-shirt { cursor:grab; }
+  /* El puesto que toca ahora respira; los demás esperan apagados. */
+  html body .tj .tj-next .tj-cloth { fill:rgba(250,188,85,.14)!important; stroke:var(--tj-gold)!important; }
+  html body .tj .tj-next .tj-shirt b { color:var(--tj-gold)!important; }
+  html body .tj .tj-next .tj-shirt { animation:tjBreath 2.6s ease-in-out infinite; }
+  html body .tj .tj-on.tj-has .tj-shirt { transform:translateY(-5px) scale(1.06); }
+  html body .tj .tj-on.tj-has .tj-cloth { stroke:var(--tj-cream)!important; stroke-width:7!important; }
+  html body .tj .tj-over .tj-shirt { transform:scale(1.1); }
+  html body .tj .tj-over .tj-cloth { stroke:var(--tj-cream)!important; stroke-width:7!important; }
+  html body .tj.tj-dragging, html body .tj.tj-dragging * { cursor:grabbing!important; }
+  html body .tj .tj-tee .tj-shirt { transition:transform .18s ease; }
+  html body .tj svg.tj-laurel { position:absolute!important; left:50%!important; top:4px!important; width:112px!important; height:45px!important; overflow:visible!important; fill:var(--tj-dim)!important; stroke:none!important; opacity:.55; transform:translateX(-50%); pointer-events:none!important; }
+  html body .tj .tj-laurel .tj-stem { fill:none!important; stroke:var(--tj-dim)!important; stroke-width:3!important; }
+  html body .tj .tj-has svg.tj-laurel { fill:var(--tj-gold)!important; opacity:1; }
+  html body .tj .tj-has .tj-laurel .tj-stem { stroke:var(--tj-gold)!important; }
+
+  /* ---------- la pregunta ---------- */
+  html body .tj .tj-side { min-width:0!important; margin:0!important; }
+  html body .tj .tj-ask { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; min-height:30px!important; margin:16px 2px 12px!important; }
+  html body .tj .tj-help { flex:1!important; min-width:0!important; color:var(--tj-ink)!important; font:700 23px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.3px!important; font-variant-numeric:lining-nums!important; text-wrap:balance; }
+  html body .tj .tj-help:is(.tj-soft,.tj-full) { color:var(--tj-muted)!important; font:500 15px/1.4 Inter,system-ui,sans-serif!important; letter-spacing:normal!important; }
+  html body .tj .tj-help.tj-full { color:var(--tj-ink)!important; }
+  html body .tj .tj-count { flex:none!important; color:var(--tj-muted)!important; font:500 14px/1.3 Inter,system-ui,sans-serif!important; }
+
+  /* ---------- una camiseta abierta ---------- */
+  html body .tj .tj-open:empty { display:none!important; }
+  html body .tj .tj-card { display:grid!important; gap:12px!important; margin:0 0 12px!important; padding:14px 16px!important; border:1px solid var(--tj-accent)!important; border-radius:16px!important; background:none!important; }
+  html body .tj .tj-title { color:var(--tj-ink)!important; }
+  html body .tj .tj-title strong { display:block!important; color:inherit!important; font:700 20px/1.2 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body .tj .tj-title small { display:block!important; margin-top:3px!important; color:var(--tj-muted)!important; font:400 14px/1.35 Inter,system-ui,sans-serif!important; }
+  html body .tj .tj-tools { display:flex!important; gap:8px!important; }
+  html body .tj button.tj-button { flex:1!important; min-width:0!important; min-height:44px!important; margin:0!important; padding:8px 10px!important; border:1.5px solid var(--tj-accent)!important; border-radius:22px!important; background:none!important; color:var(--tj-accent)!important; font:700 14.5px/1.2 Inter,system-ui,sans-serif!important; }
+  html body .tj button.tj-button:disabled { border-color:var(--tj-dim)!important; color:var(--tj-muted)!important; opacity:.6; cursor:default!important; }
+
+  /* ---------- el vestuario ---------- */
+  html body .tj .tj-locker { min-width:0!important; margin:0!important; padding:12px 0 14px!important; border:0!important; border-radius:22px!important; overflow:hidden!important; background:var(--tj-navy)!important; }
+  html body .tj .tj-find { display:flex!important; align-items:center!important; gap:6px!important; margin:0!important; padding:0 12px 12px!important; overflow-x:auto!important; scrollbar-width:none!important; }
+  html body .tj .tj-find::-webkit-scrollbar { display:none!important; }
+  html body .tj .tj-find[hidden] { display:none!important; }
+  html body .tj input.tj-search { flex:0 0 auto!important; width:124px!important; min-width:0!important; height:44px!important; min-height:44px!important; margin:0!important; padding:0 12px 0 38px!important; border:0!important; border-radius:22px!important; box-shadow:none!important; appearance:none!important; -webkit-appearance:none!important;
+    background:var(--tj-cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23021b43' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.500' cy='10.500' r='6'/%3E%3Cpath d='M15 15l5 5'/%3E%3C/svg%3E") 12px 50%/20px no-repeat!important; color:var(--tj-navy)!important; font:500 16px/1.3 Inter,system-ui,sans-serif!important; }
+  html body .tj input.tj-search::placeholder { color:#3e5068!important; opacity:1; }
+  html body .tj input.tj-search:not(:placeholder-shown) { flex:1 0 190px!important; }
+  html body .tj .tj-filters { display:flex!important; flex:none!important; gap:6px!important; margin:0!important; padding:0!important; }
+  html body .tj button.tj-filter { flex:none!important; min-height:44px!important; margin:0!important; padding:0 13px!important; border:1px solid var(--tj-dim)!important; border-radius:22px!important; background:none!important; color:var(--tj-cream)!important; font:600 14px/1.2 Inter,system-ui,sans-serif!important; }
+  html body .tj button.tj-filter[aria-pressed="true"] { border-color:var(--tj-gold)!important; background:var(--tj-gold)!important; color:var(--tj-navy)!important; }
+  html body .tj button.tj-cancel { display:none!important; flex:none!important; min-height:44px!important; margin:0!important; padding:0 6px!important; border:0!important; background:none!important; color:var(--tj-gold)!important; font:600 15px/1.2 Inter,system-ui,sans-serif!important; }
+  html body .tj .tj-grid { display:grid!important; grid-auto-flow:column!important; grid-template-rows:repeat(2,auto)!important; grid-auto-columns:98px!important; gap:10px 0!important; margin:0!important; padding:0 6px 2px!important; overflow-x:auto!important; overscroll-behavior-x:contain!important; scrollbar-width:none!important; -webkit-overflow-scrolling:touch; }
+  html body .tj .tj-grid::-webkit-scrollbar { display:none!important; }
+  /* Cada una cuelga de su trozo de barra; juntas son una barra seguida. */
+  html body .tj button.tj-player { position:relative!important; display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:flex-start!important; gap:0!important; min-width:0!important; min-height:118px!important; height:auto!important; margin:0!important; padding:0 3px 4px!important; border:0!important; border-top:3px solid var(--tj-gold)!important; border-radius:0!important; background:none!important; color:var(--tj-cream)!important; text-align:center!important; touch-action:manipulation!important; }
+  html body .tj svg.tj-hook { display:block!important; flex:none!important; width:24px!important; height:14px!important; margin:0 0 -4px!important; fill:none!important; stroke:var(--tj-soft)!important; stroke-width:1.8!important; stroke-linecap:round!important; }
+  html body .tj .tj-player .tj-shirt { --w:52px; transform-origin:50% -10px; transition:transform .2s ease; }
+  html body .tj .tj-player:not(.tj-in) .tj-cloth { fill:var(--tj-cream)!important; stroke:var(--tj-cream)!important; stroke-dasharray:none!important; }
+  html body .tj .tj-player:not(.tj-in) .tj-seam { stroke:rgba(2,27,67,.28)!important; }
+  html body .tj .tj-player.tj-in .tj-cloth { stroke:var(--tj-gold)!important; }
+  html body .tj .tj-player.tj-in .tj-shirt b { color:var(--tj-gold)!important; }
+  html body .tj .tj-player.tj-in .tj-who { color:var(--tj-gold)!important; }
+  html body .tj .tj-player:active .tj-shirt { transform:rotate(-5deg); }
+  html body .tj .tj-who { display:block!important; width:100%!important; margin:7px 0 0!important; padding:0!important; color:var(--tj-cream)!important; font:600 13px/1.2 Inter,system-ui,sans-serif!important; text-wrap:balance; }
+  html body .tj .tj-who.tj-long { font-size:12px!important; }
+  html body .tj .tj-who small { display:block!important; margin-top:2px!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; color:var(--tj-soft)!important; font:400 12px/1.3 Inter,system-ui,sans-serif!important; }
+  html body .tj button.tj-more { grid-row:1/-1!important; align-self:center!important; min-height:48px!important; margin:0 6px!important; padding:10px 18px!important; border:1.5px solid var(--tj-gold)!important; border-radius:24px!important; background:none!important; color:var(--tj-gold)!important; font:700 15px/1.25 Inter,system-ui,sans-serif!important; }
+  html body .tj .tj-none { grid-row:1/-1!important; grid-column:1/-1!important; padding:20px 12px!important; color:var(--tj-soft)!important; font:500 15px/1.4 Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
+  html body .tj .tj-locker.tj-shut { padding:0!important; background:none!important; border-radius:0!important; overflow:visible!important; }
+  html body .tj .tj-locker.tj-shut .tj-grid { display:block!important; padding:0!important; overflow:visible!important; }
+  html body .tj .tj-locker.tj-shut button.tj-more { display:block!important; width:100%!important; margin:0!important; border-color:var(--tj-accent)!important; color:var(--tj-accent)!important; }
+
+  /* Buscando con el teclado abierto: solo el buscador y lo que encuentra. */
+  html body .tj.tj-seeking .tj-stage { display:none!important; }
+  html body .tj.tj-seeking .tj-ask { margin-top:4px!important; }
+  html body .tj.tj-seeking .tj-filters { display:none!important; }
+  html body .tj.tj-seeking button.tj-cancel { display:block!important; }
+  html body .tj.tj-seeking input.tj-search { flex:1 1 auto!important; width:auto!important; }
+  html body .tj.tj-seeking .tj-grid { grid-auto-flow:row!important; grid-template-rows:none!important; grid-auto-columns:auto!important; grid-template-columns:repeat(auto-fill,minmax(92px,1fr))!important; overflow:visible!important; }
+  html body .tj.tj-seeking .tj-grid > :is(.tj-more,.tj-none) { grid-row:auto!important; grid-column:1/-1!important; white-space:normal!important; }
+
+  /* ---------- con sitio: el Olimpo a la izquierda y el vestuario a la derecha ---------- */
+  @container tj (min-width:430px) {
+    html body .tj .tj-pyramid { padding-top:28px!important; }
+    html body .tj .tj-tee .tj-shirt { --w:66px; }
+    html body .tj svg.tj-laurel { width:137px!important; height:55px!important; }
+    html body .tj .tj-name { font-size:13.5px!important; }
+    html body .tj .tj-row { --name:30px; }
+    html body .tj .tj-row:nth-child(4) { --name:38px; }
+    html body .tj .tj-scored .tj-row { --name:48px; }
+    html body .tj .tj-scored .tj-row:nth-child(4) { --name:58px; }
+    html body .tj .tj-tee { max-width:none!important; }
+  }
+  @container tj (max-width:310px) {
+    html body .tj .tj-tee .tj-shirt { --w:44px; }
+    html body .tj svg.tj-laurel { width:91px!important; height:36px!important; }
+    html body .tj .tj-name { font-size:11.5px!important; }
+  }
+  @keyframes tjBreath { 0%,100% { opacity:1; } 50% { opacity:.62; } }
+  @media (prefers-reduced-motion:reduce) {
+    html body .tj .tj-next .tj-shirt { animation:none; }
+    html body .tj .tj-shirt { transition:none!important; }
+  }
+  @media (hover:hover) {
+    html body .tj .tj-player:not(.tj-in):hover .tj-shirt { transform:rotate(-4deg); }
+    html body .tj button.tj-button:not(:disabled):hover, html body .tj .tj-shut button.tj-more:hover { background:rgba(250,188,85,.12)!important; }
+  }
+}
