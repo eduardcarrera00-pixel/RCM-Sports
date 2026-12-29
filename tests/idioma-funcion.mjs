@@ -18,17 +18,18 @@ assert.equal(f.sane('Ganó 34-28 el 9 de diciembre', 'They won 34-28 on December
 assert.match(f.sane('Ganó 34-28', 'They won 34-29'), /\+29.*-28/);
 assert.match(f.sane('Lleva doce', 'He has 12'), /\+12/);
 assert.equal(f.sane('', ' '), 'vacío');
-assert.deepEqual(f.readList('```json\n["a","b"]\n```', 2), ['a', 'b']);
-assert.equal(f.readList('["a"]', 2), null);
+assert.deepEqual(f.readList('```json\n{"1": "a", "2": "b"}\n```', 2), ['a', 'b']);
+assert.deepEqual(f.readList('{"1": "a", "2": "se cor', 2), ['a', undefined], 'una respuesta cortada vale hasta donde llegó');
+assert.equal(f.readList('No puedo', 2), null);
 
 // Una nota: el modelo no ve etiquetas y vuelven en su sitio. Un texto malo se intenta con el otro modelo y queda apuntado.
 const calls = [];
-let quota = false;
+let quota = false, tries = 0;
 globalThis.fetch = async (url, init) => {
-  const body = JSON.parse(init.body), list = JSON.parse(body.messages[1].content);
-  calls.push({model: /mistral/.test(url) ? 0 : 1, list});
+  const body = JSON.parse(init.body), list = Object.values(JSON.parse(body.messages[1].content));
+  calls.push({model: /mistral/.test(url) ? 0 : 1, list, system: body.messages[0].content});
   if (quota) return new Response(JSON.stringify({success: false, errors: [{message: 'you have used up your daily free allocation of 10,000 neurons'}]}), {status: 429});
-  const out = list.map(s => /MALO/.test(s) ? s + ' 999' : 'EN ' + s.trim());
+  const out = Object.fromEntries(list.map((s, i) => [i + 1, /MALO/.test(s) || /TERCO/.test(s) && ++tries < 3 ? s.replace('39', '') + ' 999' : 'EN ' + s.trim()]).filter(x => !/PERDIDO/.test(x[1]) || list.length === 1));
   return new Response(JSON.stringify({result: {response: JSON.stringify(out), usage: {prompt_tokens: 100, completion_tokens: 100}}}));
 };
 const item = (texto, queda = 4500) => ({texto, origen: 'nota', intentos: 0, queda});
@@ -39,8 +40,18 @@ assert.equal(by[note].en, '<h3>EN 1. Rams</h3><p>EN Van <strong>EN bien</strong>
 assert.equal(by['Hola a todos'].en, 'EN Hola a todos');
 assert.equal(by['Ya hecho a mano'].en, 'Done by hand'); assert.equal(by['Ya hecho a mano'].coste, 0);
 assert.equal(by['Esto sale MALO'].en, null); assert.match(by['Esto sale MALO'].aviso, /999/);
-assert.equal(calls.length, 2); assert.deepEqual(calls[1].list, ['Esto sale MALO']);
+// Mistral, luego gpt-oss solo con lo que falló y, si sigue mal, una vez más por separado.
+assert.deepEqual(calls.map(c => c.model), [0, 1, 0]); assert.deepEqual(calls[1].list, ['Esto sale MALO']);
 assert.ok(!JSON.stringify(calls).includes('<p>'));
+// Un párrafo terco no tira la nota: se repite solo ese, y se le recuerdan sus cifras.
+calls.length = 0;
+r = await f.work({account: 'a', token: 't'}, [item('<p>Uno va bien.</p><p>Este TERCO dice 39.</p><p>Y este PERDIDO llega tarde.</p>')], {}, Date.now() + 90000);
+assert.equal(r.done[0].en, '<p>EN Uno va bien.</p><p>EN Este TERCO dice 39.</p><p>EN Y este PERDIDO llega tarde.</p>'); assert.equal(r.done[0].aviso, '');
+assert.deepEqual(calls.map(c => c.list.length), [3, 2, 1, 1]); assert.match(calls[1].system, /digits: 39\./); assert.ok(!/digits: 39/.test(calls[0].system));
+// Los códigos de una nota no son cifras, y vuelven a serlo al guardarla.
+calls.length = 0;
+r = await f.work({account: 'a', token: 't'}, [item('<p>Ja&#39;Marr &amp; Joe van 10 de 12</p>&nbsp;')], {}, Date.now() + 90000);
+assert.equal(calls[0].list[0], "Ja'Marr & Joe van 10 de 12"); assert.equal(r.done[0].en, "<p>EN Ja'Marr &amp; Joe van 10 de 12</p>&nbsp;");
 // Sin cupo: para, y lo que no salió no cuenta como intento.
 quota = true;
 r = await f.work({account: 'a', token: 't'}, [item('Uno más'), item('Otro')], {}, Date.now() + 90000);
