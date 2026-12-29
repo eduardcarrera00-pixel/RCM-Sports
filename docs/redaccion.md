@@ -168,29 +168,41 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
   `test_partido_pegar_en_once`.
 
 ## Top 10: los diez mejores jugadores del mundo (29 dic)
-Pedido de Eduard: «vamos a subir una publicación de cuál es nuestro top 10 jugadores del mundo en la
-zona de publicaciones, añade que podamos elegir fácil los 10 mejores del mundo y que el formato sea
-entretenido de compartir para luego añadirlo a la gente».
+Pedidos de Eduard: «añade que podamos elegir fácil los 10 mejores del mundo y que el formato sea
+entretenido de compartir para luego añadirlo a la gente»; «que la publicación sea de los admins, cada
+quien va a tener su top 10»; «un mini sistema de puntos que la votación de cada quien suma puntos y al
+final que salga la lista de los 3».
 
-Pestaña **Top 10** (`kind: 'top_jugadores'`). Sin función ni base nuevas: sale como noticia de Fútbol
-con `cam_redaccion_publicar`, y la lista queda en `publicaciones.slides` (`tipo: 'top_jugadores'`).
+Pestaña **Top 10** (`kind: 'top_jugadores'`). Sale como noticia de Fútbol con `cam_redaccion_publicar`,
+firmada por los tres; listas y suma quedan en `publicaciones.slides` (`tipo: 'top_jugadores'`).
 
+- **Una lista por admin** (`cam_redaccion.top10`, migración `20261229175227_cam_redaccion_top10.sql`):
+  `cam_redaccion_top10()` las lee y `cam_redaccion_top10_guardar(user, lista)` guarda una; solo editores.
+  Los admins son los de la quiniela y, como ahí, uno puede poner la de otro («Guardada por Eduard»). Se
+  guarda sola al tocar; sin conexión se queda en el teléfono (`cam_redaccion_top10`) y se manda al
+  volver. Sin temporizadores: las de los otros se leen al abrir, al volver a la página y al preparar.
+  Después de publicar se quedan, para la próxima.
+- **La suma** (`sum`): 10 puntos al 1.º, 9 al 2.º… 1 al 10.º. Empate: va antes el que está en más listas,
+  luego el que llegó más arriba en una y, si sigue igual, el del Balón de Oro. La tabla se ve en la
+  pestaña desde que hay dos listas empezadas.
+- **Elegir**: diez camisetas en pirámide (1, 2, 3 y 4) y los jugadores debajo. Se toca a diez en orden.
+  Tocar una camiseta la abre (subir, bajar, quitar, su porqué); con una abierta, tocar otra las cambia
+  de sitio; tocar una vacía elige quién va ahí. Se busca por nombre, club o país; quien no está se añade
+  con su nombre. También «Pegar mi lista» y «Dictarla».
+- **8 fotos**: lo que los separa («Un admin dejó fuera a Mbappé · ¿Quién fue?») · el top 10 de cada uno
+  con su número 1 tapado · los números 1 con «¿Con quién te quedas?» · quién fue · la suma con sus
+  puntos · la pirámide vacía para hacer la tuya. El titular sale solo (`versus`): el más sonado del Balón
+  de Oro 2026 que falte en una lista, esté solo en una o en ninguna. Se cambia en «Lo que dicen las fotos».
+- **Nada se adelanta**: ni quién fue, ni los números 1, ni el resultado de la suma salen antes de su
+  foto, ni en la portada, la entradilla o las redes.
+- Si falta alguien, avisa y deja seguir con los que estén o publicar solo el de uno. El de uno tiene su
+  propio carrusel: quién se queda fuera, del 10 al 7, del 6 al 4, el 3, el 2, el 1, los diez y la vacía.
 - **`assets/cam-top-jugadores.js` y `.css` no saben nada de la Redacción**, para poder usarlos en la web
-  con cualquier usuario: jugadores, `picker()`, `story()` y las fotos. `dueno: 'Sofi'` cambia «nuestro
-  top 10» por «el top 10 de Sofi». Lo de los admins está en `cam-redaccion.js` (`showTopSection`…).
-- **Elegir**: diez camisetas en pirámide (1, 2, 3 y 4) y la lista debajo. Se toca a diez en orden. Tocar
-  una camiseta la abre (subir, bajar, quitar, su porqué); con una abierta, tocar otra las cambia de
-  sitio; tocar una vacía elige quién va ahí. Se busca por nombre, club o país; quien no está se añade
-  con su nombre. También «Pegar mi lista» y «Dictarla». Borrador en el teléfono (`cam_redaccion_top10`).
-- **8 fotos**: quién se queda fuera · del 10 al 7 · del 6 al 4 · el 3 · el 2 · el 1 · los diez en
-  pirámide con «¿A quién moverías?» · la pirámide vacía para hacer la tuya. Cada una deja una pista
-  de la siguiente («Pista del 2.º: delantero inglés»). El dorsal es el puesto.
-- **El podio no se dice antes de su foto**, ni en la portada, ni en la entradilla, ni en las redes.
-- **Quién se queda fuera** sale solo: el mejor del Balón de Oro 2026 que no esté. Se cambia en «Lo que
-  dicen las fotos», igual que el titular, la pregunta y la fecha.
+  con cualquier usuario: jugadores, `picker()`, `sum()`, `story()` y las fotos (`dueno: 'Sofi'`).
 - Diseño: plano, sin caras, escudos ni colores de equipos.
-- La nota lleva «1. Nombre» y «top 10» en el título, así que `cam-nota-cierre.js` ya deja al lector
-  mover a un jugador de puesto. Si se cambia el título, conviene que siga diciendo «top 10».
+- La nota empieza por la suma numerada («1. Harry Kane») y lleva «top 10» en el título: por eso
+  `cam-nota-cierre.js` deja al lector mover a un jugador de puesto. Si se cambia el título, conviene que
+  siga diciendo «top 10».
 - **Los clubes están escritos a mano** (`PLAYERS`, al 24 dic 2026): repasarlos al cerrar cada mercado, y el
   Balón de Oro (`BALON` y la última columna) cada octubre.
 - Pruebas: `test_top_*` en `tests/redaccion.py`.

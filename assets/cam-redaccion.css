@@ -364,3 +364,13 @@ select.rd-system{width:auto;min-width:112px}
 .rd-top-panel .rd-pr-why{min-height:118px}
 #rdTopText{min-height:200px;padding-bottom:64px}
 #rdTopPaste{color:var(--gold)}
+.rd-top-who{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.rd-top-who .rd-chip{display:flex;align-items:baseline;justify-content:center;gap:6px;min-height:46px;padding:10px 6px;font-size:1rem}
+.rd-top-who small{font-size:.8rem;opacity:.8}
+.rd-top-sum{width:100%;border-collapse:collapse;margin:12px 0 0;font-variant-numeric:tabular-nums}
+.rd-top-sum th,.rd-top-sum td{padding:9px 4px;border-top:1px solid var(--line2);text-align:center;font-size:.95rem}
+.rd-top-sum thead th{border-top:0;padding-top:0;color:var(--muted);font-weight:600;font-size:.8rem}
+.rd-top-sum tbody th{text-align:left;font-weight:600;overflow-wrap:anywhere}
+.rd-top-sum tbody b{display:inline-block;min-width:1.7em;font:italic 600 1.1rem/1 var(--serif);color:var(--gold)}
+.rd-top-sum td{color:var(--soft)}
+.rd-top-sum .rd-top-points{color:var(--gold);font-weight:700}

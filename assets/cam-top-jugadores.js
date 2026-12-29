@@ -18,6 +18,12 @@
  * pkg = {jugadores: [10 × {id, name, short, country, pos, club, balon, frase}], cuando,
  *        dueno ('' = «nuestro»; con nombre, «el top 10 de Sofi»), fotos: {titulo, fuera, pregunta}}
  *
+ * Varios a la vez (29 dic, Eduard: «que la publicación sea de los admins, cada quien va a
+ * tener su top 10»): en lugar de jugadores y dueno, pkg.listas = [{nombre, jugadores}] (2 o 3).
+ * Sale el de cada uno con su número 1 tapado, los números 1, el que más los separa y, al
+ * final, la suma: 10 puntos al 1.º, 9 al 2.º… 1 al 10.º (Eduard: «un mini sistema de puntos…
+ * y al final que salga la lista de los 3»).
+ *
  * Diseño: las reglas del 21 y el 25 dic. Todo plano (azul marino, dorado y crema), un dibujo
  * grande por foto y poca letra. Sin caras, escudos ni colores de equipos. */
 (() => {
@@ -179,12 +185,55 @@ function missing(pkg) {
   return PLAYERS.filter(p => !ids.has(p.id)).sort((a, b) => (a.balon || 99) - (b.balon || 99));
 }
 function story(pkg) {
+  if (pkg.listas) return versus(pkg);
   const own = pkg.fotos || {}, out = byId(own.fuera) && !pkg.jugadores.some(p => p?.id === own.fuera) ? byId(own.fuera) : missing(pkg)[0];
   return {fuera: out, propio: Boolean(line(own.titulo)), titulo: line(own.titulo, 160) || out.short + ', fuera de' + (line(pkg.dueno) ? 'l top 10 de ' + line(pkg.dueno, 40) : ' ' + mine(pkg)),
     linea: out.balon ? 'Fue ' + ORD(out.balon) + ' en el ' + BALON + '.' : facts(out), pregunta: line(own.pregunta, 160) || '¿A quién moverías?'};
 }
+/* ---------- varias listas: en qué no se ponen de acuerdo ---------- */
+const HOW = ['', 'un', 'dos', 'tres', 'cuatro'];
+const names = list => list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' y ' + list.at(-1);
+// Cada jugador nombrado, con su puesto en cada lista (0 si no está).
+function ranks(pkg) {
+  const seen = new Map();
+  pkg.listas.forEach((l, i) => l.jugadores.forEach((p, k) => { if (!p) return; const e = seen.get(p.id) || {p, at: pkg.listas.map(() => 0)}; e.at[i] = k + 1; seen.set(p.id, e); }));
+  return seen;
+}
+// Los nombres que dan que hablar: 'falta' en una sola lista, 'solo' en una, o en 'nadie'.
+function gaps(pkg) {
+  const seen = ranks(pkg), N = pkg.listas.length;
+  return [...PLAYERS.filter(p => p.balon).sort((a, b) => a.balon - b.balon), ...[...seen.values()].map(e => e.p).filter(p => !p.balon)].map(p => {
+    const at = seen.get(p.id)?.at || pkg.listas.map(() => 0), n = at.filter(Boolean).length;
+    return n === N ? null : {p, at, tipo: !n ? 'nadie' : N - n === 1 ? 'falta' : 'solo', quien: pkg.listas[n === 1 && N > 2 ? at.findIndex(Boolean) : at.indexOf(0)]?.nombre};
+  }).filter(Boolean);
+}
+/* La suma: 10 puntos al 1.º de cada lista, 9 al 2.º… 1 al 10.º. Si empatan, va antes el que está
+ * en más listas, luego el que llegó más arriba en una y, si sigue igual, el del Balón de Oro.
+ * Vale con listas a medias. → [{p, at: [puesto en cada lista], votos: [puntos de cada uno], puntos}] */
+function sum(listas) {
+  const seen = ranks({listas: listas.map(l => ({jugadores: l.jugadores}))}), best = e => Math.min(...e.at.filter(Boolean)), on = e => e.at.filter(Boolean).length;
+  return [...seen.values()].map(e => { const votos = e.at.map(n => n ? 11 - n : 0); return {...e, votos, puntos: votos.reduce((a, b) => a + b, 0)}; })
+    .sort((a, b) => b.puntos - a.puntos || on(b) - on(a) || best(a) - best(b) || (a.p.balon || 99) - (b.p.balon || 99) || a.p.name.localeCompare(b.p.name));
+}
+const RULE = '10 puntos al 1.º, 9 al 2.º… y 1 al 10.º';
+const GAP_TITLE = {falta: s => 'Un admin dejó fuera a ' + s, solo: s => 'Solo un admin puso a ' + s, nadie: s => 'Ningún admin puso a ' + s};
+function versus(pkg) {
+  const own = pkg.fotos || {}, L = pkg.listas, N = L.length, list = gaps(pkg), ones = new Set(L.map(l => l.jugadores[0].id)).size;
+  // El más sonado; si ya es de los de atrás, pesa más que no coincidan en el 1.
+  const pick = list.find(g => g.p.id === own.fuera) || (list[0]?.p.balon && list[0].p.balon <= (ones > 1 ? 8 : 15) ? list[0] : null);
+  const auto = pick ? GAP_TITLE[pick.tipo](pick.p.short) : ones > 1 ? 'No se ponen de acuerdo en el 1' : capital(HOW[N]) + ' admins, ' + HOW[N] + ' top 10';
+  // Quién fue se dice después; si no hay a quién señalar, el que ponen en sitios más distintos.
+  const far = at => { const v = at.map(n => n || 11); return Math.max(...v) - Math.min(...v); };
+  let duda = pick && pick.tipo !== 'nadie' ? {p: pick.p, at: pick.at, titulo: 'Fue ' + pick.quien} : null;
+  if (!duda) { const e = [...ranks(pkg).values()].filter(x => x.at.filter(Boolean).length > 1 || N === 2).sort((a, b) => far(b.at) - far(a.at) || (a.p.balon || 99) - (b.p.balon || 99))[0]; if (e && far(e.at) > 2) duda = {...e, titulo: '¿Dónde va ' + e.p.short + '?'}; }
+  const own1 = line(own.titulo, 160);
+  return {fuera: pick?.p || null, tipo: pick?.tipo || '', propio: Boolean(own1), titulo: own1 || auto, duda, ones,
+    linea: own1 || !pick ? names(L.map(l => l.nombre)) + ', cada uno con el suyo' : pick.tipo === 'nadie' ? (pick.p.balon ? 'Fue ' + ORD(pick.p.balon) + ' en el ' + BALON + '.' : facts(pick.p)) : '¿Quién fue?',
+    pregunta: line(own.pregunta, 160) || '¿Con quién te quedas?'};
+}
 // Lo que falta para poder dibujarlo.
 function problem(pkg) {
+  if (pkg.listas) { for (const l of pkg.listas) { const wrong = problem({jugadores: l.jugadores}); if (wrong) return l.nombre + ': ' + wrong; } return pkg.listas.length < 2 ? 'Hacen falta al menos dos listas.' : ''; }
   const gaps = Array.from({length: 10}, (_, i) => line(pkg.jugadores?.[i]?.name) ? 0 : i + 1).filter(Boolean);
   if (gaps.length) return gaps.length === 10 ? 'Elige a los diez jugadores.' : gaps.length === 1 ? 'Falta el jugador del ' + gaps[0] + '.' : 'Faltan ' + gaps.length + ' jugadores.';
   return new Set(pkg.jugadores.map(p => p.id)).size < 10 ? 'Hay un jugador repetido.' : '';
@@ -220,7 +269,7 @@ function shirt(c, cx, y, w, {name = '', n = '', kind = 'oro', laurel = false} = 
     c.fillText(label, 60, 33 + size * .36);
   }
   if (number) {
-    const word = !/^\d+$/.test(number); let size = word ? 24 : label ? 50 : 54; c.font = FONT.name(size);
+    const word = !/^(\d+|\?)$/.test(number); let size = word ? 24 : label ? 50 : 54; c.font = FONT.name(size);
     while (size > 10 && c.measureText(number).width > 62) { size -= 1; c.font = FONT.name(size); }
     c.fillText(number, 60, (label ? 67 : 60) + size * .36);
   }
@@ -262,12 +311,13 @@ function sheet(F, pkg, known) {
   greca(c, F.l, F.foot - 54 * u, F.r - F.l, 20 * u);
   c.font = FONT.sans(22 * u); c.fillStyle = MUTED; kit.drawSpaced(c, kit.SITE, F.l, F.foot, 2.4 * u, 'left');
   const w = 27 * u, gap = 8 * u, s = w / 120;
-  for (let n = 10; n >= 1; n--) {
+  if (typeof known === 'string') { c.fillStyle = GOLD; kit.drawSpaced(c, known, F.r, F.foot, 2.4 * u, 'right'); }
+  else for (let n = 10; n >= 1; n--) {
     c.save(); c.translate(F.r - n * w - (n - 1) * gap, F.foot - w * TEE_H + 2 * u); c.scale(s, s); c.lineJoin = 'round';
     if (n >= known) { c.fillStyle = GOLD; c.fill(new Path2D(TEE)); } else { c.strokeStyle = MUTED; c.lineWidth = 9; c.stroke(new Path2D(TEE)); }
     c.restore();
   }
-  const y = F.t - 8 * u + kit.drawLogo(c, cx, F.t - 8 * u, 150 * u) + 40 * u, label = ('Top 10 del mundo' + (line(pkg.cuando) ? ' · ' + line(pkg.cuando, 40) : '')).toUpperCase();
+  const y = F.t - 8 * u + kit.drawLogo(c, cx, F.t - 8 * u, 150 * u) + 40 * u, label = ((pkg.listas ? 'El top 10 de los admins' : 'Top 10 del mundo') + (line(pkg.cuando) ? ' · ' + line(pkg.cuando, 40) : '')).toUpperCase();
   let size = 22 * u; c.font = FONT.sans(size); while (size > 12 * u && kit.spacedWidth(c, label, size * .18) > F.r - F.l) { size -= .5 * u; c.font = FONT.sans(size); }
   c.fillStyle = GOLD; kit.drawSpaced(c, label, cx, y, size * .18);
   return {canvas, c, u, cx, width: F.r - F.l, top: y + 34 * u, pill: F.foot - 138 * u, bottom: F.foot - 200 * u};
@@ -341,14 +391,15 @@ function star(F, pkg, n) {
   return S.canvas;
 }
 // 7 y 8. La pirámide: los diez juntos, y la misma vacía para que cada uno haga la suya.
-function pyramid(c, u, cx, y, width, high, pkg) {
-  const {FONT} = kit, step = high / 4, w = Math.min((step - 50 * u) / TEE_H, width / 4 - 30 * u);
+function pyramid(c, u, cx, y, width, high, pkg, secret = false) {
+  const {FONT} = kit, step = high / 4, pts = pkg?.puntos, w = Math.min((step - (pts ? 82 : 50) * u) / TEE_H, width / 4 - 30 * u);
   let n = 1;
   for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++, n++) {
-    const x = cx + (i - r / 2) * width / 4, at = y + r * step, p = pkg?.jugadores[n - 1];
-    shirt(c, x, at, w, {n, kind: p ? 'oro' : 'falta', laurel: Boolean(p) && n === 1});
+    const x = cx + (i - r / 2) * width / 4, at = y + r * step, hide = secret && n === 1, p = hide ? null : pkg?.jugadores[n - 1];
+    shirt(c, x, at, w, {n: hide ? '?' : n, kind: p ? 'oro' : 'falta', laurel: hide || Boolean(p) && n === 1});
     const base = at + w * TEE_H;
-    if (p) one(c, p.short, x, base + 34 * u, width / 4 - 10 * u, FONT.name, 30 * u, 17 * u, INK);
+    if (p) { one(c, p.short, x, base + 34 * u, width / 4 - 10 * u, FONT.name, 30 * u, 17 * u, INK); if (pts) one(c, pts[n - 1] + (pts[n - 1] === 1 ? ' punto' : ' puntos'), x, base + 65 * u, width / 4 - 10 * u, FONT.italic, 28 * u, 17 * u, GOLD); }
+    else if (hide) one(c, 'Su número 1', x, base + 34 * u, width / 2, FONT.italic, 32 * u, 20 * u, GOLD);
     else { c.fillStyle = INK; c.fillRect(x - w * .52, base + 36 * u, w * 1.04, 2.5 * u); }
   }
 }
@@ -359,36 +410,121 @@ function all(F, pkg) {
   button(S, F, 'Ahora haz el tuyo');
   return S.canvas;
 }
-function blank(F, pkg, format) {
-  const S = sheet(F, pkg, 11), {c, u, cx, width} = S, {FONT} = kit;
+function blank(F, pkg, format, page) {
+  const S = sheet(F, pkg, page || 11), {c, u, cx, width} = S, {FONT} = kit;
   let y = block(c, 'Mi top 10 del mundo', cx, S.top + 4 * u, width, FONT.title, 84 * u, 46 * u, 1, 1.12, INK) + 6 * u;
   y = block(c, 'Haz captura y escribe a tus diez', cx, y, width, FONT.serif, 32 * u, 22 * u, 1, 1.4, SOFT) + 20 * u;
   pyramid(c, u, cx, y, width, S.bottom + 12 * u - y, null);
   button(S, F, 'Etiqueta a ' + (HANDLE[format] || HANDLE.post), {last: true});
   return S.canvas;
 }
+/* ---------- las fotos de varios ---------- */
+// 1. Lo que los separa, con la camiseta de cada uno.
+function admins(F, pkg, page) {
+  const S = sheet(F, pkg, page), {c, u, cx, width} = S, {FONT} = kit, t = versus(pkg), N = pkg.listas.length, step = width / N, w = Math.min(step - 26 * u, 360 * u);
+  c.font = FONT.title(104 * u);
+  const f = kit.fitWrap(c, t.titulo, width, FONT.title, 104 * u, 56 * u, 3), high = w * TEE_H + 70 * u + f.lines.length * f.size * 1.12 + 74 * u, y0 = S.top + Math.max(0, (S.bottom + 20 * u - S.top - high) / 2.2);
+  pkg.listas.forEach((l, i) => shirt(c, cx + (i - (N - 1) / 2) * step, y0, w, {name: l.nombre, n: '?'}));
+  const y = block(c, t.titulo, cx, y0 + w * TEE_H + 70 * u, width, FONT.title, 104 * u, 56 * u, 3, 1.12, INK) + 20 * u;
+  one(c, t.linea, cx, y + 36 * u, width, t.linea.startsWith('¿') ? FONT.italic : FONT.serif, (t.linea.startsWith('¿') ? 52 : 34) * u, 24 * u, t.linea.startsWith('¿') ? GOLD : SOFT);
+  button(S, F, 'Mira los ' + HOW[N] + ' swipeando', {first: true});
+  return S.canvas;
+}
+// 2, 3 y 4. El de cada uno, con su número 1 tapado.
+function listOf(F, pkg, i, page) {
+  const S = sheet(F, pkg, page), {c, u, cx, width} = S, l = pkg.listas[i], next = pkg.listas[i + 1];
+  one(c, 'El top 10 de ' + l.nombre, cx, S.top + 66 * u, width, kit.FONT.title, 84 * u, 44 * u, INK);
+  const y = S.top + 104 * u;
+  pyramid(c, u, cx, y, width, S.bottom + 12 * u - y, l, true);
+  button(S, F, next ? 'Swipe para ver el de ' + next.nombre : 'Swipe para ver sus número 1');
+  return S.canvas;
+}
+// 5. El número 1 de cada uno.
+function firsts(F, pkg, page, last) {
+  const S = sheet(F, pkg, page), {c, u, cx, width} = S, {FONT} = kit, L = pkg.listas, same = versus(pkg).ones === 1;
+  one(c, same ? (L.length > 2 ? 'Los tres coinciden' : 'Los dos coinciden') : versus(pkg).pregunta, cx, S.top + 66 * u, width, FONT.title, 84 * u, 44 * u, INK);
+  if (same) {
+    const p = L[0].jugadores[0]; let y = S.top + 150 * u; y += shirt(c, cx, y, 500 * u, {name: p.short, n: 1, laurel: true}) + 60 * u;
+    one(c, p.name, cx, y + 66 * u, width, FONT.title, 88 * u, 46 * u, INK); y += 112 * u;
+    if (facts(p)) one(c, facts(p), cx, y + 26 * u, width, FONT.serif, 34 * u, 22 * u, MUTED);
+  } else {
+    const y0 = S.top + 112 * u, high = (S.bottom + 16 * u - y0) / L.length, w = Math.min(290 * u, (high - 36 * u) / TEE_H), x = F.l + w + 44 * u, room = F.r - x;
+    L.forEach((l, i) => {
+      const p = l.jugadores[0], top = y0 + i * high, text = line(p.frase, 300);
+      if (i) { c.fillStyle = DEEP; c.fillRect(F.l, top, width, 3 * u); }
+      shirt(c, F.l + w / 2, top + (high - w * TEE_H) / 2, w, {name: p.short, n: 1});
+      const n = kit.fitLine(c, p.name, room, FONT.title, 60 * u, 34 * u); let f = {size: 0, lines: []};
+      if (text) f = kit.fitWrap(c, text, room, FONT.serif, 30 * u, 22 * u, 3);
+      let y = top + (high - 44 * u - 74 * u - (text ? f.lines.length * f.size * 1.4 : 40 * u)) / 2;
+      c.textAlign = 'left'; c.font = FONT.sans(24 * u); c.fillStyle = GOLD; kit.drawSpaced(c, ('El 1 de ' + l.nombre).toUpperCase(), x, y + 24 * u, 4 * u, 'left'); y += 44 * u;
+      c.textAlign = 'left'; c.font = FONT.title(n.size); c.fillStyle = INK; c.fillText(n.text, x, y + 52 * u); y += 78 * u;
+      if (text) { c.font = FONT.serif(f.size); c.fillStyle = SOFT; f.lines.forEach((r, k) => c.fillText(r, x, y + f.size * (.9 + k * 1.4))); }
+      else if (facts(p)) { const q = kit.fitLine(c, facts(p), room, FONT.serif, 30 * u, 20 * u); c.font = FONT.serif(q.size); c.fillStyle = MUTED; c.fillText(q.text, x, y + 28 * u); }
+    });
+  }
+  button(S, F, last ? 'Swipe para ver la suma' : versus(pkg).duda.titulo.startsWith('¿') ? 'Swipe: aquí no coinciden' : 'Swipe para ver quién fue');
+  return S.canvas;
+}
+// 6. El jugador que más los separa: su puesto en cada lista.
+function doubt(F, pkg, page) {
+  const S = sheet(F, pkg, page), {c, u, cx, width} = S, {FONT} = kit, d = versus(pkg).duda, N = pkg.listas.length, step = width / N, w = Math.min(step - 26 * u, 360 * u), high = (120 + 60 + 70 + 50 + 120) * u + w * TEE_H;
+  let y = S.top + Math.max(0, (S.bottom - S.top - high) / 2.4);
+  one(c, d.titulo, cx, y + 90 * u, width, FONT.title, 116 * u, 54 * u, INK); y += 180 * u;
+  pkg.listas.forEach((l, i) => {
+    const x = cx + (i - (N - 1) / 2) * step, n = d.at[i];
+    shirt(c, x, y, w, {name: d.p.short, n: n || 'FUERA', kind: n ? 'oro' : 'fuera'});
+    one(c, l.nombre, x, y + w * TEE_H + 56 * u, step - 16 * u, FONT.name, 40 * u, 24 * u, n ? INK : GOLD);
+  });
+  y += w * TEE_H + 120 * u;
+  one(c, '¿Tú dónde lo pondrías?', cx, y + 40 * u, width, FONT.italic, 52 * u, 30 * u, GOLD);
+  if (d.p.balon) one(c, 'En el Balón de Oro fue ' + ORD(d.p.balon), cx, y + 96 * u, width, FONT.serif, 30 * u, 20 * u, MUTED);
+  button(S, F, 'Ahora, sumamos sus puntos');
+  return S.canvas;
+}
+// 7. La suma: el top 10 de todos, con sus puntos.
+function total(F, pkg, page) {
+  const S = sheet(F, pkg, page), {c, u, cx, width} = S, {FONT} = kit, list = sum(pkg.listas).slice(0, 10);
+  one(c, 'El top 10 de los ' + HOW[pkg.listas.length], cx, S.top + 64 * u, width, FONT.title, 84 * u, 44 * u, INK);
+  one(c, RULE, cx, S.top + 114 * u, width, FONT.serif, 31 * u, 20 * u, SOFT);
+  const y = S.top + 142 * u;
+  pyramid(c, u, cx, y, width, S.bottom + 14 * u - y, {jugadores: list.map(e => e.p), puntos: list.map(e => e.puntos)});
+  button(S, F, 'Ahora haz el tuyo');
+  return S.canvas;
+}
 // La foto de la web (sin letra: el título va al lado) y la que sale al compartir y en X. Ninguna dice el podio.
-function cover() {
-  const F = kit.FORMATS.web, {canvas, c} = kit.canvasFor(F);
+function cover(pkg) {
+  const F = kit.FORMATS.web, {canvas, c} = kit.canvasFor(F), L = pkg?.listas;
   c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
-  shirt(c, F.w / 2, 110, 660, {name: '¿Quién?', n: 1, laurel: true});
+  if (L) L.forEach((l, i) => shirt(c, F.w / 2 + (i - (L.length - 1) / 2) * 490, 214, 450, {name: l.nombre, n: '?'}));
+  else shirt(c, F.w / 2, 110, 660, {name: '¿Quién?', n: 1, laurel: true});
   greca(c, 0, 836, F.w, 30);
   return canvas;
 }
 function share(pkg) {
   const F = kit.FORMATS.web, {canvas, c} = kit.canvasFor(F), {FONT} = kit, x = 1195, w = 640, t = story(pkg);
   c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
-  shirt(c, 440, 232, 420, {name: '¿Quién?', n: 1, laurel: true});
+  const L = pkg.listas;
+  if (L) [[440, 96], [252, 436], [628, 436]].slice(L.length > 2 ? 0 : 1).forEach(([sx, sy], i) => L[i] && shirt(c, sx, L.length > 2 ? sy : 290, 350, {name: L[i].nombre, n: '?'}));
+  else shirt(c, 440, 232, 420, {name: '¿Quién?', n: 1, laurel: true});
   let y = 120 + kit.drawLogo(c, x, 120, 170) + 56;
-  c.font = FONT.sans(24); c.fillStyle = GOLD; kit.drawSpaced(c, 'TOP 10 DEL MUNDO', x, y, 4.4); y += 44;
+  c.font = FONT.sans(24); c.fillStyle = GOLD; kit.drawSpaced(c, L ? 'EL TOP 10 DE LOS ADMINS' : 'TOP 10 DEL MUNDO', x, y, 4.4); y += 44;
   c.font = FONT.title(92); block(c, t.titulo, x, y + Math.max(0, (760 - y - 330) / 2), w, FONT.title, 92, 44, 4, 1.12, INK);
   greca(c, x - w / 2, 786, w, 20);
   c.font = FONT.sans(20); c.fillStyle = MUTED; kit.drawSpaced(c, kit.SITE, x, 838, 2.4);
   return canvas;
 }
 const PLAN = ['hook', '10-7', '6-4', '3', '2', '1', 'all', 'blank'];
+const plan = pkg => !pkg?.listas ? [...PLAN] : ['admins', ...pkg.listas.map((_, i) => 'lista:' + i), 'unos', ...(versus(pkg).duda ? ['duda'] : []), 'suma', 'blank'];
 function slide(pkg, kind, format) {
   const F = kit.FORMATS[format];
+  if (pkg.listas) {
+    const kinds = plan(pkg), page = (kinds.indexOf(kind) + 1) + ' / ' + kinds.length;
+    if (kind === 'admins') return admins(F, pkg, page);
+    if (kind.startsWith('lista:')) return listOf(F, pkg, Number(kind.slice(6)), page);
+    if (kind === 'unos') return firsts(F, pkg, page, !kinds.includes('duda'));
+    if (kind === 'duda') return doubt(F, pkg, page);
+    return kind === 'suma' ? total(F, pkg, page) : blank(F, pkg, format, page);
+  }
   if (kind === 'hook') return hook(F, pkg);
   if (kind === '10-7') return group(F, pkg, 10, 7);
   if (kind === '6-4') return group(F, pkg, 6, 4);
@@ -396,7 +532,7 @@ function slide(pkg, kind, format) {
   if (kind === 'blank') return blank(F, pkg, format);
   return star(F, pkg, Number(kind));
 }
-const carousel = (pkg, format = 'post') => PLAN.map(kind => slide(pkg, kind, format));
+const carousel = (pkg, format = 'post') => plan(pkg).map(kind => slide(pkg, kind, format));
 
 /* ---------- elegir a los diez ----------
  * Tocar a diez en orden y ya está: cada uno entra en la siguiente camiseta libre. En la
@@ -435,7 +571,8 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
     if (was >= 0) { list[was] = null; if (open === was) open = -1; say(p.name + ' ya no está'); changed(); return; }
     const free = list.indexOf(null);
     if (free < 0) { say('Ya están los diez. Quita a uno para que entre ' + p.name + '.'); help.textContent = live.textContent; help.classList.add('tj-full'); top.scrollIntoView({block: 'nearest', behavior: 'smooth'}); return; }
-    list[free] = p; query.value = ''; say(p.name + ', puesto ' + (free + 1)); changed();
+    list[free] = p; query.value = ''; more = false; say(p.name + ', puesto ' + (free + 1)); changed();
+    if (count() === 10) top.scrollIntoView({block: 'center', behavior: 'smooth'}); // listos: a la vista, los diez
   }
   function swap(a, b) { [list[a], list[b]] = [list[b], list[a]]; }
   function move(from, to) { if (to < 0 || to > 9) return; swap(from, to); open = to; say(list[to].name + ', puesto ' + (to + 1)); changed(); box.querySelector(to < from ? '.tj-up' : '.tj-down')?.focus({preventScroll: true}); }
@@ -462,6 +599,10 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
     paintList();
   }
   function paintList() {
+    // Con los diez puestos, la lista se recoge.
+    const done = count() === 10 && target < 0 && !more && !filter && !line(query.value);
+    filters.hidden = done;
+    if (done) { grid.replaceChildren(el('button', {type: 'button', class: 'tj-more', onclick: () => { more = true; paintList(); }}, 'Ver a los jugadores')); return; }
     filters.replaceChildren(...[['', 'Todos'], ['DEL', 'Delanteros'], ['MED', 'Medios'], ['DEF', 'Defensas'], ['POR', 'Porteros']].map(([v, label]) => el('button', {type: 'button', class: 'tj-filter', 'aria-pressed': String(filter === v), onclick: () => { filter = v; more = false; paintList(); }}, label)));
     const own = list.filter(p => p?.propio), typed = line(query.value, 40), found = [...(typed ? own.filter(p => flat(p.name).includes(flat(typed))) : []), ...search(typed)].filter(p => !filter || p.pos === filter), shown = more || typed ? found : found.slice(0, FIRST);
     grid.replaceChildren(...shown.map(p => {
@@ -477,5 +618,5 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
   return {node, get: () => list.slice(), set(next) { for (let i = 0; i < 10; i++) list[i] = next[i] || null; open = target = -1; paint(); }, repaint: paint};
 }
 
-window.CamTopJugadores = Object.freeze({PLAYERS, BALON, byId, find, search, custom, facts, clue, missing, story, problem, picker, plan: () => [...PLAN], slide, carousel, cover, share, mine, capital});
+window.CamTopJugadores = Object.freeze({PLAYERS, BALON, byId, find, search, custom, facts, clue, missing, gaps, sum, RULE, names, story, problem, picker, plan, slide, carousel, cover, share, mine, capital});
 })();
