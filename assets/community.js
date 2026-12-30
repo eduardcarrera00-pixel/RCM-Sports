@@ -504,7 +504,10 @@ async function openRankingEditor() {
     const title = node('h2', 'Editar NFL Power Rankings'); title.id = 'rankingEditorTitle';
     const status = node('p', 'Cargando borrador…'); status.id = 'rankingEditorStatus'; status.setAttribute('role','status');
     const close = node('button','Cerrar'); close.type='button'; close.onclick=()=>dialog.close();
-    dialog.append(title, status, close); dialog.addEventListener('close',()=>dialog.remove());
+    // Aquí solo va el orden; el texto de cada equipo se pega o se escribe en la Redacción.
+    const write = node('button','Pegar o escribir el texto de los diez'); write.type='button'; write.id='rankingWriteText';
+    write.onclick=()=>{ window.location.href='redaccion/#power-rankings-nfl'; };
+    dialog.append(title, status, write, close); dialog.addEventListener('close',()=>dialog.remove());
     document.body.append(dialog); dialog.showModal();
     try {
         const [draftResult,publishedResult] = await Promise.all([

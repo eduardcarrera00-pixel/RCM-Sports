@@ -220,10 +220,18 @@ obligaba a cambiar varios, salían repetidos y, si el teléfono recargaba, se pe
 - **Una lista** con los diez del ranking vigente. Se arrastra por el asa (o flechas del
   teclado, o «Subir» / «Bajar») y los demás se recorren: nunca hay repetidos ni huecos. El
   número y el movimiento cambian mientras se arrastra. Debajo dice quién sale.
-- **Tocar un equipo** abre su cuadro: escribir, «Dictar», «Mejorar texto», «Cambiar equipo»
+- **Tocar un equipo** abre su cuadro con el cursor puesto (30 dic, Eduard: «que cuando piquen en San
+  Francisco puedan escribir el texto»): el título («1. San Francisco 49ers») sale solo y el admin pone la
+  explicación. Sin texto, la fila dice «Escribe su explicación». También «Dictar», «Mejorar texto», «Cambiar equipo»
   (solo los que no están) y «Siguiente». El texto es del equipo, no del puesto: se mueve con él.
-- **«Pegar mi texto»** lee lo copiado de un toque (si el teléfono no deja, abre un cuadro) y
-  **«Dictarlo»** abre el mismo cuadro con micrófono. `guided()` entiende además: equipos como
+- **El cuadro de texto** (30 dic, Eduard: «que haya un cuadro de texto y se separe de una vez en el
+  top 10») está siempre a la vista, encima de la lista (`#rdRankText`). **Al pegar se reparte solo**;
+  si se escribe o se dicta, dice a quién va reconociendo y se reparte con «Separar en los diez».
+  «Pegar mi texto» lee lo copiado de un toque. Lo repartido sale del cuadro y cada fila enseña el
+  comienzo de su texto. Lo que quede en el cuadro se guarda con el borrador, y «Ver cómo queda» lo
+  reparte antes de seguir. Con hasta cinco equipos y sin números solo pone su texto, sin tocar el
+  orden; con número, los lleva a ese puesto. En la web, «Editar ranking» (solo el orden) trae aquí
+  con `#power-rankings-nfl` / `-champions`. `guided()` entiende además: equipos como
   título y sin número (`unnumbered`), todo en un renglón (`splitInline`), solo el orden («49ers,
   Bears, Broncos…», sin tocar los textos) y del 10 al 1 sin números (se nota por el vigente).
   Si el texto es del otro deporte, cambia solo. Lo que falte lo ocupan los que ya estaban, con
@@ -270,7 +278,7 @@ Pedido de Eduard (con capturas de su publicación «Power Rankings (Semana 13)»
 Cruz Azul): pegar o dictar el texto y que se llenen los diez; en el carrusel, del 10 al 4
 en una foto y el 3, el 2 y el 1 con su explicación; el azul de las publicaciones nuevas;
 y las fotos del carrusel a mano.
-- **Pestaña Power Rankings** (el cuadro, hoy en «Pegar mi texto» / «Dictarlo»): se pega o dicta el ranking y se llenan los diez.
+- **Pestaña Power Rankings** (el cuadro de «La mesa de los diez»): se pega o dicta el ranking y se llenan los diez.
   Primero el lector propio (`guided`: «10. Steelers (Nuevo): …», en cualquier orden, con
   renglones de explicación debajo); si no salen los diez y hay escritura gratis, la función
   `preparar` en modo literal. Los movimientos escritos («(+1)», «(=)», «(Nuevo)») se quitan:

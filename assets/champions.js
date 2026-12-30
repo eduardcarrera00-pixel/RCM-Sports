@@ -56,7 +56,10 @@
         const title=element('h2','Editar Champions League');
         const status=element('p','Cargando clubes y borrador…');status.id='aeChampionsEditorStatus';status.setAttribute('role','status');
         const close=element('button','Cerrar');close.type='button';close.onclick=()=>dialog.close();
-        dialog.append(title,status,close);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
+        // Aquí solo va el orden; el texto de cada equipo se pega o se escribe en la Redacción.
+        const write=element('button','Pegar o escribir el texto de los diez');write.type='button';write.id='aeChampionsWriteText';
+        write.onclick=()=>{window.location.href='redaccion/#power-rankings-champions';};
+        dialog.append(title,status,write,close);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
         try {
             const [{data:catalog,error:catErr},{data:draft,error:draftErr}]=await Promise.all([
                 db.from('champions_clubs').select('id,name,season,participating').eq('season',SEASON).eq('participating',true).order('name'),

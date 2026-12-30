@@ -302,7 +302,14 @@ select.rd-system{width:auto;min-width:112px}
 .rd-pr-week{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .rd-pr-week label{font-weight:600;font-size:.9rem}
 .rd-pr-week input{flex:1}
-#rdRankPaste{background:var(--gold);color:var(--gold-ink)}
+/* El cuadro de texto que se reparte en los diez (30 dic) */
+.rd-pr-box{margin:0 0 16px}
+.rd-pr-box textarea{height:146px;padding-bottom:64px;resize:none}
+.rd-pr-box textarea:read-only{opacity:.7}
+.rd-pr-box .rd-help{min-height:2.4em}
+.rd-pr-box .rd-wide{margin-top:10px}
+.rd-pr-box .rd-pr-problem{color:var(--bad)}
+.rd-pr-note{scroll-margin-top:84px;outline:0}
 .rd-pr-note .rd-notice{margin:0 0 12px}
 .rd-pr-note .rd-link{padding:4px;min-height:32px}
 .rd-pr{list-style:none;margin:10px 0 0;padding:0}
@@ -321,6 +328,13 @@ select.rd-system{width:auto;min-width:112px}
 [data-theme="light"] .rd-pr-done .rd-pr-crest::after{border-color:#fffcf6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23FFF8EA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.3 5.2 8.4 9 4'/%3E%3C/svg%3E")}
 .rd-pr-name{display:block;min-width:0;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rd-pr-sub{display:block;min-height:1.1rem;font-weight:400;font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.rd-pr-peek{display:block;height:1.1rem;font-weight:400;font-size:.8rem;line-height:1.1rem;color:var(--soft);overflow:hidden;text-overflow:ellipsis}
+.rd-pr-on .rd-pr-peek{display:none}
+/* Sin resultado, el texto ocupa sus dos renglones: todas las filas miden igual (el arrastre cuenta con eso) */
+.rd-pr-row:not(.rd-pr-on) .rd-pr-sub:empty{display:none}
+.rd-pr-row:not(.rd-pr-on) .rd-pr-sub:empty+.rd-pr-peek{display:-webkit-box;height:2.2rem;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rd-pr-row:not(.rd-pr-done) .rd-pr-peek{color:var(--gold)}
+.rd-pr-label{font-weight:600;font-size:.9rem;margin-bottom:-4px}
 .rd-pr-grip{display:grid;place-items:center;width:46px;height:54px;padding:0;border:0;background:none;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rd-pr-grip span{width:20px;height:12px;border:solid var(--muted);border-width:2px 0;position:relative}
 .rd-pr-grip span::after{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:var(--muted)}

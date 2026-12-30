@@ -24,6 +24,8 @@ la función cam-redaccion se responde aquí. Cubre:
     Eduard pero Bears»), redes solas sin canción y «Mejorar texto»;
   · (23 dic) la mesa de los Power Rankings: arrastrar, escribir por equipo, pegar o dictar
     (con números, sin ellos o solo el orden), borrador en el teléfono e ida y vuelta;
+  · (30 dic) el cuadro de texto de los Power Rankings: pegar reparte solo en los diez, unos pocos equipos
+    sin tocar el orden, lo que queda en el cuadro no se pierde y «Editar ranking» de la web trae aquí;
   · (12 dic) secciones: «Power Rankings» (desde el ranking vigente) y
     «Quiniela NFL» (cada admin elige al tocar, por él o por otro admin; imagen 4:5 y
     9:16 con los récords; el total corregido se guarda; publicar en redes);
@@ -762,11 +764,16 @@ def open_ranking(page, champions=False):
 
 
 def fill_ranking(page, text):
-    """Por el cuadro (como cuando el teléfono no deja leer lo copiado)."""
-    page.click('#rdRankDictate')
-    page.fill('#rdRankText', text)
-    page.click('text=Acomodar los diez')
+    """Escrito en el cuadro y repartido con el botón."""
+    write_box(page, text)
+    page.click('text=Separar en los diez')
     page.wait_for_selector('.rd-pr-note .rd-notice')
+
+
+def write_box(page, text):
+    """Como al teclear: poco a poco, sin pegar (pegar reparte solo)."""
+    page.evaluate("""t => { const b = document.querySelector('#rdRankText');
+      for (const v of [t.slice(0, 20), t]) { b.value = v; b.dispatchEvent(new InputEvent('input', {bubbles: true, inputType: 'insertText'})); } }""", text)
 
 
 def drag_team(page, team, to, touch=False):
@@ -991,20 +998,24 @@ def test_ranking_preview_back():
 
 
 def test_ranking_dictate():
-    """«Dictarlo» arranca escuchando y el micrófono se apaga al cerrar, al acomodar y al cambiar de pantalla."""
+    """El micrófono del cuadro se apaga al repartir y al cambiar de pantalla."""
     with page_for(setup() + MIC) as page:
         open_ranking(page)
         off = lambda: page.wait_for_function('window.__micOn === false')
-        for close in ('.rd-dialog [aria-label=Cerrar]', None):
-            page.click('#rdRankDictate')
-            assert page.evaluate('window.__micOn') is True, 'el micrófono arranca solo'
-            page.click(close) if close else page.keyboard.press('Escape')
-            off(); page.wait_for_selector('#rdRankText', state='hidden')
-        page.click('#rdRankDictate')
+        page.click('.rd-pr-box .rd-mic')
+        assert page.evaluate('window.__micOn') is True
         page.evaluate("__say('número uno los Bears van en serio', 'número dos los 49ers', 'número tres los Broncos ganan cerrado')")
-        page.click('text=Acomodar los diez'); off()
+        page.wait_for_selector('text=Reconozco 3 de 10: Bears, 49ers y Broncos.')
+        page.click('text=Separar en los diez'); off()
         page.wait_for_selector('.rd-pr-note .rd-notice')
-        assert page.evaluate(ORDER)[:3] == ['CHI', 'SF', 'DEN'] and page.evaluate(RANK + '.nfl.texts.CHI') == 'Van en serio'
+        assert page.evaluate(ORDER)[:4] == ['CHI', 'SF', 'DEN', 'BUF'] and page.evaluate(RANK + '.nfl.texts.CHI') == 'Van en serio'
+        assert page.inner_text('.rd-pr-note').startswith('Puse a Bears, 49ers y Broncos en su puesto. Los demás siguen en su orden.')
+        # Lo dictado sin repartir sigue en el cuadro al volver.
+        page.click('.rd-pr-box .rd-mic'); page.evaluate("__say('número cuatro Buffalo')")
+        page.click('.rd-sections >> text=Notas'); off()
+        page.click('.rd-sections >> text=Power Rankings')
+        assert page.input_value('#rdRankText') == 'número cuatro Buffalo'
+        page.fill('#rdRankText', '')
         # El de un equipo: se guarda con él y se apaga al pasar al siguiente o a otra sección.
         page.click('[data-id=SF] .rd-pr-open'); page.click('.rd-pr-panel .rd-mic')
         page.evaluate("__say('siguen mandando')"); page.click('.rd-pr-next'); off()
@@ -1014,7 +1025,7 @@ def test_ranking_dictate():
 
 
 def test_ranking_paste_button():
-    """«Pegar mi texto»: un toque lee lo copiado; si no trae equipos, abre el cuadro."""
+    """«Pegar mi texto»: un toque lee lo copiado y lo reparte; si no trae equipos, se queda en el cuadro."""
     with page_for(champions_setup()) as page:
         page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
         open_ranking(page)
@@ -1025,10 +1036,89 @@ def test_ranking_paste_button():
         assert page.inner_text('#rdRankProgress') == 'Los diez con su texto'
         page.click('.rd-pr-note >> text=Deshacer')
         assert page.evaluate(ORDER)[0] == '52747' and page.inner_text('#rdRankProgress') == 'Todavía sin textos'
+        assert page.input_value('#rdRankText').startswith(CHAMPIONS_PASTE.strip()[:40])  # no se pierde: vuelve al cuadro
+        page.fill('#rdRankText', '')
         page.evaluate("navigator.clipboard.writeText('La lista del súper: pan, leche y huevos')")
         page.click('#rdRankPaste')
-        page.wait_for_selector('#rdDialog >> text=no trae equipos')
+        page.wait_for_selector('#rdRankHint >> text=no trae equipos')
         assert page.input_value('#rdRankText').startswith('La lista del súper')
+        assert not page.errors, page.errors
+
+
+def test_ranking_box():
+    """30 dic: un cuadro a la vista; pegar reparte solo, los textos se ven en su fila y nada se queda fuera."""
+    with page_for(setup() + GAMES) as page:
+        page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        open_ranking(page)
+        assert page.is_visible('#rdRankText') and page.is_visible('#rdRankPaste') and not page.is_visible('#rdRankSplit')
+        # Cada equipo invita a escribir; al tocarlo, el cursor ya está en su explicación y el título sale solo.
+        assert page.inner_text('[data-id=SF] .rd-pr-peek') == 'Escribe su explicación'
+        assert page.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('[data-id=SF] .rd-pr-peek'))"), "la invitación sale cortada"
+        page.click('[data-id=SF] .rd-pr-open')
+        assert page.evaluate("document.activeElement.getAttribute('aria-label')") == 'Texto de San Francisco 49ers'
+        assert 'El título sale solo: «1. San Francisco 49ers».' in page.inner_text('.rd-pr-panel')
+        page.keyboard.type('Nadie les mete puntos.'); shot(page, 'redaccion-ranking-equipo-390')
+        page.click('[data-id=SF] .rd-pr-open')
+        assert page.inner_text('[data-id=SF] .rd-pr-peek') == 'Nadie les mete puntos.'
+        page.click('[data-id=SF] .rd-pr-open')  # con texto ya escrito se abre para leerlo, sin teclado
+        assert page.evaluate("document.activeElement.className") == 'rd-pr-open'
+        page.fill('.rd-pr-why', ''); page.click('[data-id=SF] .rd-pr-open')
+        no_overflow(page, 'cuadro vacío 390'); shot(page, 'redaccion-ranking-cuadro-390')
+        # Pegar de verdad (Ctrl+V): sin tocar nada más, los diez con su texto y el cuadro limpio.
+        page.evaluate("t => navigator.clipboard.writeText(t)", PASTE_TEXT.replace('Pittsburgh Steelers', 'Los Angeles Rams'))
+        page.focus('#rdRankText'); page.keyboard.press('Control+V')
+        page.wait_for_selector('text=Listo: los diez en su lugar y con su texto.')
+        assert page.evaluate(ORDER) == ['SF', 'CHI', 'DEN', 'BUF', 'DET', 'KC', 'JAX', 'CIN', 'MIN', 'LAR']
+        assert page.input_value('#rdRankText') == '' and page.inner_text('#rdRankProgress') == 'Los diez con su texto'
+        assert page.inner_text('[data-id=KC] .rd-pr-peek') == 'Mahomes saca agua de las piedras.'
+        top = page.evaluate("document.querySelector('.rd-pr-note').getBoundingClientRect().top")
+        assert 0 < top < 400, top  # queda a la vista
+        no_overflow(page, 'cuadro repartido 390'); shot(page, 'redaccion-ranking-repartido-390')
+        # Solo el texto de unos pocos, sin número: el orden no se toca.
+        fill_ranking(page, 'Lions: Goff no falla en casa.\n\nBears: Caleb manda.')
+        assert page.inner_text('.rd-pr-note').startswith('Puse el texto de Lions y Bears. El orden sigue igual.')
+        assert page.evaluate(ORDER)[:5] == ['SF', 'CHI', 'DEN', 'BUF', 'DET'] and page.evaluate(RANK + '.nfl.texts.DET') == 'Goff no falla en casa.'
+        assert page.evaluate(RANK + '.nfl.texts.KC') == 'Mahomes saca agua de las piedras.'
+        # Con número, va a ese puesto y los demás se recorren.
+        fill_ranking(page, '1. Broncos: nadie les anota.')
+        assert page.evaluate(ORDER)[:4] == ['DEN', 'SF', 'CHI', 'BUF']
+        # Lo del cuadro sobrevive a una recarga y no se queda fuera de la nota.
+        write_box(page, 'Vikings: J. J. McCarthy ya manda.'); page.wait_for_selector('text=Reconozco 1 de 10: Vikings.')
+        page.reload(); page.wait_for_selector('#rdRankList')
+        assert page.input_value('#rdRankText') == 'Vikings: J. J. McCarthy ya manda.'
+        page.click('text=Ver cómo queda')
+        page.wait_for_selector('text=Puse el texto de Vikings.')
+        assert page.evaluate(RANK + '.nfl.texts.MIN') == 'J. J. McCarthy ya manda.'
+        write_box(page, 'Una semana de locos en la liga.'); page.click('text=Ver cómo queda')
+        page.wait_for_selector('#rdRankHint >> text=no trae equipos y no saldría en la nota')
+        page.fill('#rdRankText', ''); page.click('text=Ver cómo queda')
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 6")
+        assert page.evaluate("window.camRedaccion._state().pkg.teams.map(t => t.texto)")[4] == 'Goff no falla en casa.'
+        assert not page.errors, page.errors
+
+
+def test_ranking_box_link():
+    """«Editar ranking» de la web abre la mesa del deporte que tocaba."""
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        page.goto(page.url.split('#')[0] + '?web=1#power-rankings-champions'); page.wait_for_selector('#rdRankList')
+        assert page.inner_text('.rd-chip[aria-checked=true]') == 'Fútbol · Champions' and '#' not in page.url
+        assert 'Real Madrid' in page.get_attribute('#rdRankText', 'placeholder')
+        assert not page.errors, page.errors
+
+
+def test_ranking_box_ai():
+    """La lectura gratis solo entra si el lector propio no puede; unos pocos equipos no la gastan."""
+    def fn(body):
+        ids = ['SF', 'BUF', 'CHI', 'DEN', 'JAX', 'DET', 'KC', 'CIN', 'MIN', 'GB']
+        return 200, {'ok': True, 'paquete': {'kind': 'power_rankings', 'sport': 'nfl', 'edition': '', 'teams': [{'id': i, 'frase': 'Bien.', 'texto': 'Bien.'} for i in ids]}}
+    with page_for(setup(cloudflare=True), function=fn) as page:
+        open_ranking(page)
+        asked = lambda: [c for c in page.calls if c.get('accion') == 'preparar']
+        fill_ranking(page, '1. Broncos: nadie les anota.')
+        assert not asked() and page.evaluate(ORDER)[:2] == ['DEN', 'SF']
+        fill_ranking(page, 'Esta semana me quedo con San Francisco arriba, después Buffalo, luego Chicago y Denver, y así hasta Green Bay.')
+        assert len(asked()) == 1 and page.evaluate(ORDER)[:2] == ['SF', 'BUF']
         assert not page.errors, page.errors
 
 
