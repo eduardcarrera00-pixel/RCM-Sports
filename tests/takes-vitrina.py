@@ -279,8 +279,12 @@ def spines():
                  'Antes de acabar la temporada 2028, un equipo ganará el Super Bowl con su suplente de septiembre': 'Equipo',
                  'El Manchester United estará a una victoria del líder': 'Manchester United', 'Gilberto Mora balón de oro 2030': 'Gilberto Mora',
                  'Mike Danna se quedará en la rotación de Buffalo en 2027': 'Mike Danna', 'Campeón NFL': 'Campeón NFL', 'Messi va a ganar otro Mundial': 'Messi',
-                 'Los Chiefs no ganarán ni un partido más': 'Chiefs', 'La próxima franquicia que estrene su palmarés de Super Bowl será Detroit': 'Próxima franquicia'}
-        got = page.evaluate("cases => cases.map(title => window.camTakesVitrina._test.spineName({ title, sport: 'otros' }))", list(cases))
+                 'Los Chiefs no ganarán ni un partido más': 'Chiefs', 'La próxima franquicia que estrene su palmarés de Super Bowl será Detroit': 'Próxima franquicia',
+                 'Rulli le ganará el puesto a Donnarumma hasta mayo de 2027': 'Rulli', 'Haaland llegara al Barca la temporada (27/28)': 'Haaland', 'Mbappé no se la dará a nadie': 'Mbappé',
+                 'Los 49ers remontan en el último cuarto': '49ers', 'A quarterback from the 2024 draft will win MVP before the 2028 season is over': 'Quarterback',
+                 'An offensive lineman will get a first-place vote for NFL MVP before 2031': 'Offensive lineman', 'The Chiefs will win the Super Bowl this season': 'Chiefs',
+                 "Arbeloa's Fulham will finish the season with four at the back": "Arbeloa's Fulham"}
+        got = page.evaluate("cases => cases.map(title => window.camTakesVitrina._test.spineName({ title, sport: title.includes('49ers') ? 'nfl' : 'otros' }))", list(cases))
         check(got == list(cases.values()), f'nombres de los lomos ({got})')
 
 

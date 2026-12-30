@@ -476,18 +476,22 @@ next: '<path d="M9 5l7 7-7 7"/>',
   // libro: están en la lista. El orden mezcla lo decidido con lo que se juega, para que se vea todo.
   const shelf = { id: null, st: '', x: 0 };
   const SHELF_MAX = 48;
-  const FUTURE_VERB = /^(.+?)\s+(?:no\s+)?(?:se\s+)?(?:(?:va|van)\s+a\s+\p{L}+|\p{L}+r(?:á|án))(?=[^\p{L}]|$)/u;
+  // «Rulli le ganará…»: los pronombres van con el verbo, no con el nombre.
+  const FUTURE_VERB = /^(.+?)\s+(?:no\s+)?(?:(?:se|me|te|nos|le|les|lo|la|los|las)\s+){0,2}(?:(?:va|van)\s+a\s+\p{L}+|\p{L}+r(?:á|án))(?=[^\p{L}]|$)/u;
+  // Sin la tilde («Haaland llegara al Barca») solo si delante hay un nombre propio. En inglés, lo que va antes de «will».
+  const PLAIN_VERB = /^((?:(?:El|La|Los|Las)\s+)?\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}.'’-]*)*)\s+(?:no\s+)?(?:(?:se|le|les)\s+)?\p{Ll}{2,}[aei]ran?(?=[^\p{L}]|$)/u;
+  const WILL = /^(.+?)\s+(?:will|won['’]t|would|(?:is|are)\s+(?:not\s+)?going\s+to)(?=[^\p{L}]|$)/u;
   // El nombre del lomo: de quién habla el Take («Un portero mexicano de 23 años o menos» → «Portero mexicano»).
   function spineName(t) {
     const title = shortTitle(t);
-    const found = FUTURE_VERB.exec(title);
+    const found = FUTURE_VERB.exec(title) || WILL.exec(title) || PLAIN_VERB.exec(title);
     let name = found ? found[1].split(',').pop().trim() : '';
     if (!name) {
       if (title.length <= 18) name = title;
       else name = scan(title, indexFor(t))[0]?.name || /^\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}.'’-]*)*/u.exec(title)?.[0] || title;
     }
-    name = name.replace(/^(?:el|la|los|las|un|una)\s+/i, '').replace(/(.)\s+Bal[oó]n(?:\s+de\s+Oro.*)?$/i, '$1');
-    if (name.length > 18) name = name.split(/\s+(?:de|del|que|con|sin|en|para|por|y|o)\s+/i)[0];
+    name = name.replace(/^(?:el|la|los|las|un|una|the|an?)\s+/i, '').replace(/(.)\s+Bal[oó]n(?:\s+de\s+Oro.*)?$/i, '$1');
+    if (name.length > 18) name = name.split(/\s+(?:de|del|que|con|sin|en|para|por|y|o|from|of|who|that|with|in|on|for|and)\s+/i)[0];
     while (name.length > 18 && name.includes(' ')) name = name.slice(0, name.lastIndexOf(' '));
     if (name.length > 18) name = name.slice(0, 17) + '…';
     return name.charAt(0).toUpperCase() + name.slice(1);
