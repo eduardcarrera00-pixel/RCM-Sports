@@ -121,6 +121,8 @@
     t._decides = when;
     return when;
   }
+  // Con un día escrito, aunque sea el de inicio, el Take predice algo: no es un debate (la Hemeroteca lo pone «En juego»).
+  const dated = t => Boolean(decides(t)) || original(t, 'title').search(DAY_OF) >= 0 || original(t, 'body').slice(0, 400).search(DAY_OF) >= 0;
   /* Lo que se decide en la temporada (26 dic 2026, pedido de Eduard). «Los Chiefs ganarán el Super Bowl
      esta temporada» no trae día, pero se sabe cuándo se decide. Antes salía del mazo a los 14 días;
      ahora se queda hasta que llega su momento. Aquí se calcula ese día, más o menos:
@@ -734,7 +736,7 @@
   function context() {
     return {
       takes: state.takes, sport: state.sport, replies: state.replies, me: state.me,
-      inSport, status, verdictOf, votes, decides, league, openTake,
+      inSport, status, verdictOf, votes, decides, dated, league, openTake,
       seal: (t, outcome, input, button) => seal(t, outcome, input, button),
       reload: () => load(true), rerender: () => render(), publish,
       setSport: key => { state.sport = key; state.index = 0; state.review = false; state.compose = null; state.sealOpen = null; state.opinion = null; state.bridge = null; render(); },

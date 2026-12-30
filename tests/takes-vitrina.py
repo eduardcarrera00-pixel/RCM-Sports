@@ -300,9 +300,23 @@ def english():
         check(not page.errors, f'errores en inglés: {page.errors[:3]}')
 
 
+def running():
+    """Un Take que solo dice desde cuándo cuenta sigue «En juego» en el estante y en la lista: no pasa a debate."""
+    more = "takes.push(T('football', 'premier', 'gunner_norte', 'Tzolis se ganará diez titularidades con el Arsenal hasta mayo', 10, 2, 1, 'Va a empezar al menos diez partidos entre el 1 de enero y el final de la liga.'));\n  F.takes = takes;"
+    with fp.full_page(fake_js=FAKE.replace('F.takes = takes;', more, 1), dark=True, width=390, height=844) as page:
+        open_takes(page)
+        book = page.evaluate("[...document.querySelectorAll('#camTakesPage .cam-tkv-shelf [data-take]')].map(b => b.getAttribute('aria-label')).filter(x => /Tzolis/.test(x || ''))")
+        check(book == ['En juego: Tzolis se ganará diez titularidades con el Arsenal hasta mayo'], f'en el estante, en juego ({book})')
+        page.evaluate("window.camTakesOraculo.openHemeroteca()"); page.fill('#camTkvSearch', 'Tzolis'); page.wait_for_timeout(700)
+        item = page.evaluate("[...document.querySelectorAll('#camTakesPage .cam-tkv-item')].filter(b => /Tzolis/.test(b.textContent)).map(b => [b.className, b.textContent.includes('hasta el')])")
+        check(item and 'is-play' in item[0][0], f'en la lista, en juego ({item})')
+        check(not page.errors, f'errores: {page.errors[:3]}')
+
+
 phone(True)
 phone(False)
 spines()
+running()
 english()
 admin()
 desktop()

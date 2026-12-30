@@ -719,7 +719,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
   function stateOf(t, ctx) {
     const s = ctx.status(t);
     if (s === 'sealed') return ctx.verdictOf(t).outcome === 'hit' ? 'hit' : 'miss';
-    if (s === 'open') return ctx.decides(t) || SEASON.test(String(t.title || '')) ? 'play' : 'debate';
+    if (s === 'open') return ctx.dated(t) || SEASON.test(String(t.title || '')) ? 'play' : 'debate';
     if (s === 'waiting') return 'wait';
     if (s === 'memory') return 'debate';
     return SEASON.test(String(t.title || '')) ? 'play' : 'debate';
@@ -752,7 +752,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
     const m = v?.score ? matchup(t, v) : null;
     if (m && m.hs != null) box.append(make('strong', 'cam-tkv-tile-score', m.hs + '–' + m.as), make('span', null, 'final'));
     else if (d) box.append(make('span', null, DAYS[d.getDay()].toLowerCase()), make('strong', 'cam-tkv-tile-day', d.getDate()), make('span', null, MONTHS[d.getMonth()].toLowerCase()));
-    else box.append(icon((KINDS.find(([k]) => k === kindOf(t, d)) || KINDS[4])[2], 'cam-tkv-icon', 26));
+    else box.append(icon((KINDS.find(([k]) => k === kindOf(t, ctx.dated(t))) || KINDS[4])[2], 'cam-tkv-icon', 26));
     return box;
   }
   function listItem(t, st, ctx) {
@@ -823,7 +823,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
 
     const q = norm(hem.q.replace(/^@/, ''));
     const about = t => [t.title, t.author, ctx.league(t), t.competition === 'premier' ? 'premier league' : '', ctx.verdictOf(t)?.score].join(' ');
-    const rows = withStates(ctx.takes.filter(ctx.inSport).filter(t => (hem.ty === 'todos' || kindOf(t, ctx.decides(t)) === hem.ty) && (!q || norm(about(t)).includes(q))), ctx);
+    const rows = withStates(ctx.takes.filter(ctx.inSport).filter(t => (hem.ty === 'todos' || kindOf(t, ctx.dated(t)) === hem.ty) && (!q || norm(about(t)).includes(q))), ctx);
 
     const top = make('header', 'cam-tkv-hem');
     top.append(back, ctx.heading('La Hemeroteca', 'camTakesTitle', null, null, 'h1'), make('p', 'cam-tkv-sub', 'Todo lo que se dijo, y cómo terminó'),
