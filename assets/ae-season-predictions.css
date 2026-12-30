@@ -1,7 +1,8 @@
-/* CAM SPORTS · «¿Quién será campeón?» (ver assets/ae-season-predictions.js). 23 dic 2026: con el
-   boleto de Hoy (cam-home-olimpo.css): banda, filete dorado y papel, porque siempre te toca a ti.
-   Lleva sus propios colores porque en el ordenador no hay boletos y se ve igual.
-   Va en cam-display-clarity, la primera capa: con !important es la que manda. */
+/* CAM SPORTS · «¿Quién será campeón?» (ver assets/ae-season-predictions.js). 30 dic 2026: una crátera por
+   liga, de pie sobre la banda, con el cielo y los montes del Olimpo; debajo, en papel, los clubes. La copa
+   con club es de oro; al guardar salen los laureles y los rayos. Lleva sus propios colores.
+   Va en cam-display-clarity, la primera capa: con !important es la que manda. transform, opacity y las
+   animaciones van sin !important: si no, no se mueven. */
 @layer cam-display-clarity {
   html body #mainContent #aeSeasonPredictions {
     --camp-ink:#021b43; --camp-link:#7a5229; --camp-paper:#fffbf4; --camp-tile:#f3ebdd; --camp-muted:#3e5068; --camp-chip:#fffbf4; --camp-chip-ink:#465f73;
@@ -15,24 +16,75 @@
   html body #mainContent #aeSeasonPredictions button:focus-visible { outline:3px solid var(--camp-link)!important; outline-offset:2px!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-ticket button:focus-visible { outline-color:#0f3566!important; }
 
-  /* Las ligas, si hay más de una por elegir */
-  html body #mainContent #aeSeasonPredictions .cam-camp-tabs { display:flex!important; gap:8px!important; margin:0 0 14px!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-tab { flex:1 1 0!important; min-width:0!important; min-height:44px!important; padding:4px 6px!important; border:2px solid transparent!important; border-radius:14px!important; background:var(--camp-chip)!important; color:var(--camp-chip-ink)!important; font-size:13px!important; font-weight:600!important; line-height:16px!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-tab[aria-pressed="true"] { border-color:#fabc55!important; background:#0f3566!important; color:#f3ebdd!important; font-weight:700!important; }
+  /* Las copas: el cielo detrás y, encima, un botón por liga */
+  html body #mainContent #aeSeasonPredictions .cam-camp-tabs { position:relative!important; display:grid!important; grid-auto-flow:column!important; grid-auto-columns:minmax(0,132px)!important; justify-content:center!important; align-items:end!important; gap:0!important; min-height:178px!important; margin:0!important; padding:14px 6px 0!important; overflow:hidden!important; border-radius:22px 22px 0 0!important; background:#021b43!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-tabs svg { stroke:none; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-sky { position:absolute!important; inset:0!important; display:block!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-sky > svg { display:block!important; width:100%!important; height:100%!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-sky .is-star { fill:#f3ebdd!important; opacity:.6; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-sky .is-hill { fill:#08244f!important; }
+  html body #mainContent #aeSeasonPredictions button.cam-camp-cup { position:relative!important; z-index:1!important; display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:flex-end!important; gap:12px!important; width:100%!important; min-width:0!important; min-height:160px!important; padding:0 4px!important; border:0!important; border-radius:14px 14px 0 0!important; background:none!important; color:#b9c6d6!important; opacity:1!important; }
+  html body #mainContent #aeSeasonPredictions button.cam-camp-cup[aria-pressed="true"] { z-index:0!important; color:#fabc55!important; }
+  html body #mainContent #aeSeasonPredictions button.cam-camp-cup:disabled { cursor:default!important; }
+  html body #mainContent #aeSeasonPredictions button.cam-camp-cup:focus-visible { outline-color:#fabc55!important; outline-offset:-3px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-name { position:relative!important; z-index:1!important; color:inherit!important; font:600 14px/18px Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art { position:relative!important; display:block!important; width:108px!important; max-width:100%!important; transform:scale(.8); transform-origin:50% 100%; transition:transform .35s cubic-bezier(.3,.7,.25,1); }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup[aria-pressed="true"] .cam-camp-cup-art { transform:none; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art > svg { display:block!important; width:100%!important; height:auto!important; overflow:visible!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art .is-rays { fill:#2c639f!important; opacity:0; transition:opacity .5s ease; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art .is-sun { fill:#0f3566!important; opacity:0; transition:opacity .35s ease; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art .is-laurel path { fill:#fabc55!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art .is-laurel { opacity:0; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art :is(.is-cup,.is-step) { fill:#0f3566!important; stroke:#6d83a1!important; stroke-width:1.6!important; stroke-linejoin:round!important; transition:fill .35s ease,stroke .35s ease!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art .is-handle { fill:none!important; stroke:#6d83a1!important; stroke-width:5!important; stroke-linecap:round!important; transition:stroke .35s ease!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art .is-disc { fill:#021b43!important; transition:fill .35s ease!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art .is-ask { fill:none!important; stroke:#6d83a1!important; stroke-width:4!important; stroke-linecap:round!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup[aria-pressed="true"] .is-sun { opacity:1; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup[aria-pressed="true"] :is(.is-cup,.is-step,.is-handle,.is-ask) { stroke:#fabc55!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup.has-club :is(.is-cup,.is-step) { fill:#fabc55!important; stroke:#b97f22!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup.has-club .is-handle { stroke:#d59f3f!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup.has-club .is-disc { fill:#fffbf4!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup.has-club .is-ask { display:none!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup.is-won .is-laurel { opacity:1; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup.is-won[aria-pressed="true"] .is-rays { opacity:.42; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art > .cam-camp-crest { position:absolute!important; left:32.5%!important; top:24.6%!important; width:35%!important; height:auto!important; aspect-ratio:1!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-cup-art > .cam-camp-crest img { width:100%!important; height:100%!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest.is-landing { visibility:hidden!important; }
+  html body #mainContent #aeSeasonPredictions > .cam-camp-crest.is-flying { position:fixed!important; z-index:40!important; margin:0!important; pointer-events:none!important; }
+  html body #mainContent #aeSeasonPredictions > .cam-camp-crest.is-flying img { width:100%!important; height:100%!important; }
+  html body #mainContent #aeSeasonPredictions .is-crowned .cam-camp-cup-art { animation:cam-camp-win .7s cubic-bezier(.3,1.5,.5,1); }
+  html body #mainContent #aeSeasonPredictions .is-crowned .is-laurel { animation:cam-camp-laurel .8s ease both; }
+  @keyframes cam-camp-win { 0% { transform:scale(.9) } 45% { transform:scale(1.1) } 100% { transform:none } }
+  @keyframes cam-camp-laurel { from { opacity:0 } to { opacity:1 } }
+  @media (prefers-reduced-motion:reduce) {
+    html body #mainContent #aeSeasonPredictions :is(.cam-camp-cup-art,.cam-camp-cup-art *) { transition:none!important; animation:none!important; }
+  }
 
+  /* Debajo, el boleto: la banda es el suelo de las copas */
   html body #mainContent #aeSeasonPredictions .cam-camp-list { display:grid!important; gap:14px!important; margin:0!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-ticket { display:block!important; overflow:hidden!important; margin:0!important; padding:0!important; border:0!important; border-radius:22px!important; background:var(--camp-paper)!important; box-shadow:none!important; color:#021b43!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-band { display:flex!important; justify-content:space-between!important; gap:12px!important; padding:13px 18px!important; border-bottom:2px solid #fabc55!important; border-radius:0!important; background:#0f3566!important; color:#f3ebdd!important; font:600 14px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ticket { display:block!important; margin:0!important; padding:0!important; border:0!important; border-radius:22px!important; background:var(--camp-paper)!important; box-shadow:none!important; color:#021b43!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ticket:first-child { border-radius:0 0 22px 22px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-band { display:flex!important; justify-content:space-between!important; gap:12px!important; padding:12px 18px!important; border:0!important; border-block:2px solid #fabc55!important; border-radius:0!important; background:#0f3566!important; color:#f3ebdd!important; font:600 14px/18px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ticket:not(:first-child) > .cam-camp-band { border-top:0!important; border-radius:22px 22px 0 0!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-band > span + span { flex:none!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-body { padding:18px!important; border-radius:0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-body { padding:16px 18px 18px!important; border-radius:0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ask { margin:0 0 14px!important; color:var(--camp-muted)!important; font:500 14px/19px Inter,system-ui,sans-serif!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ask > * { display:inline-block!important; color:inherit!important; font:inherit!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-ask > strong { color:#021b43!important; font-weight:700!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-question { margin:0 0 14px!important; color:inherit!important; font:italic 700 20px/1.36 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
 
   html body #mainContent #aeSeasonPredictions .cam-camp-options { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:8px!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-option { display:flex!important; flex-direction:column!important; align-items:center!important; gap:4px!important; min-width:0!important; min-height:112px!important; height:auto!important; padding:12px 4px 10px!important; border:1.5px solid transparent!important; border-radius:14px!important; background:var(--camp-tile)!important; color:#021b43!important; text-align:center!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-option:hover { border-color:#0f3566!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-option:disabled { cursor:progress!important; opacity:.6!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option { position:relative!important; display:flex!important; flex-direction:column!important; align-items:center!important; gap:4px!important; min-width:0!important; min-height:118px!important; height:auto!important; padding:12px 4px 10px!important; border:2px solid transparent!important; border-radius:16px!important; background:var(--camp-tile)!important; color:#021b43!important; text-align:center!important; transition:background-color .2s ease,border-color .2s ease!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option[aria-pressed="true"] { border-color:#fabc55!important; background:#0f3566!important; color:#f3ebdd!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option[aria-pressed="true"] .cam-camp-points { color:#fabc55!important; }
+  html body #mainContent #aeSeasonPredictions :is(.cam-camp-option[aria-pressed="true"],.cam-camp-cup-art) .cam-camp-crest { border-radius:50%!important; background:#fffbf4!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option[aria-pressed="true"] .cam-camp-crest { box-shadow:0 0 0 4px #fffbf4!important; }
+  @media (hover:hover) { html body #mainContent #aeSeasonPredictions .cam-camp-option:not([aria-pressed="true"]):hover { border-color:#0f3566!important; } }
+  html body #mainContent #aeSeasonPredictions .cam-camp-option:disabled { cursor:progress!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-crest { display:grid!important; flex:none!important; place-items:center!important; width:48px!important; height:48px!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-crest > * { grid-area:1/1!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest > * { grid-area:1/1!important; min-width:0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest.is-other > svg { display:block!important; width:100%!important; height:100%!important; fill:none!important; stroke:var(--camp-muted)!important; stroke-width:2.4!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-crest > * { position:relative!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-crest img { width:48px!important; height:48px!important; max-width:none!important; object-fit:contain!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-initials { color:var(--camp-muted)!important; font:700 14px/1 Inter,system-ui,sans-serif!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-crest.is-loaded .cam-camp-initials { visibility:hidden!important; }
@@ -42,12 +94,23 @@
   html body #mainContent #aeSeasonPredictions .cam-camp-note { margin:10px 0 0!important; color:var(--camp-muted)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; text-wrap:pretty; }
   html body #mainContent #aeSeasonPredictions .cam-camp-all + .cam-camp-note { margin-top:2px!important; }
 
-  /* Recién elegido */
-  html body #mainContent #aeSeasonPredictions .cam-camp-saved { display:flex!important; align-items:center!important; gap:14px!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-saved-copy { min-width:0!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-saved-title { color:inherit!important; font:italic 700 22px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; outline:none!important; overflow-wrap:anywhere!important; text-wrap:balance; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-saved .cam-camp-note { margin-top:2px!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-actions { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important; gap:10px!important; margin:16px 0 0!important; }
+  /* El club tocado, a falta de confirmar: se queda a la vista aunque la lista sea larga */
+  html body #mainContent #aeSeasonPredictions .cam-camp-foot.is-on { position:sticky!important; bottom:14px!important; z-index:3!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-confirm { display:flex!important; align-items:center!important; gap:12px!important; margin:14px -6px -6px!important; padding:12px 12px 12px 16px!important; border-radius:16px!important; background:#021b43!important; color:#f3ebdd!important; animation:cam-camp-rise .28s ease; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-confirm-copy { display:flex!important; flex:1!important; flex-direction:column!important; gap:2px!important; min-width:0!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-confirm-copy strong { color:#f3ebdd!important; font:700 18px/1.22 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; overflow-wrap:anywhere!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-confirm-copy span { color:#c6d1de!important; font:500 13px/17px Inter,system-ui,sans-serif!important; text-wrap:pretty; }
+  html body #mainContent #aeSeasonPredictions button.cam-camp-go { flex:none!important; min-height:48px!important; padding:6px 18px!important; border:0!important; border-radius:14px!important; background:#fabc55!important; color:#021b43!important; font-size:15px!important; font-weight:700!important; line-height:1.2!important; }
+  html body #mainContent #aeSeasonPredictions button.cam-camp-go:focus-visible { outline-color:#f3ebdd!important; }
+  html body #mainContent #aeSeasonPredictions button.cam-camp-go:disabled { cursor:progress!important; }
+  @keyframes cam-camp-rise { from { transform:translateY(8px); opacity:0 } to { transform:none; opacity:1 } }
+  @media (prefers-reduced-motion:reduce) { html body #mainContent #aeSeasonPredictions .cam-camp-confirm { animation:none!important; } }
+
+  /* Recién elegido: el escudo está arriba, en su copa */
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved { text-align:center!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved-title { color:inherit!important; font:700 25px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; outline:none!important; overflow-wrap:anywhere!important; text-wrap:balance; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved .cam-camp-note { margin-top:4px!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-actions { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important; gap:10px!important; margin:18px 0 0!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-action { min-height:48px!important; padding:6px 10px!important; border:1.5px solid #0f3566!important; border-radius:14px!important; background:#0f3566!important; color:#f3ebdd!important; font-size:15px!important; font-weight:700!important; line-height:1.2!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-action.is-plain { background:none!important; color:#021b43!important; }
 
@@ -59,13 +122,30 @@
   html body #mainContent #aeSeasonPredictions .cam-camp-status { margin:10px 0 0!important; color:var(--camp-ink)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-status:empty { display:none!important; }
 
-  /* Al final: gana a los display de arriba. Solo en Hoy. */
-  html body[data-cam-tabs="sport"]:not([data-cam-tab="hoy"]) #mainContent #aeSeasonPredictions { display:none!important; }
+  /* Al final: gana a los display de arriba. Solo en Hoy y, en Fútbol, al final de Takes. */
+  html body[data-cam-tabs="sport"]:not([data-cam-tab="hoy"],[data-cam-section="futbol"][data-cam-tab="takes"]) #mainContent #aeSeasonPredictions { display:none!important; }
   html body #mainContent #aeSeasonPredictions[hidden], html body #mainContent #aeSeasonPredictions [hidden] { display:none!important; }
 
+  @media (max-width:760px) { html body #mainContent #aeSeasonPredictions .cam-camp-foot.is-on { bottom:calc(var(--cam-bottom-nav-height,72px) + env(safe-area-inset-bottom,0px) + 10px)!important; } }
   @media (min-width:761px) {
     html body #mainContent #aeSeasonPredictions .cam-camp-options { grid-template-columns:repeat(6,minmax(0,1fr))!important; }
-    html body #mainContent #aeSeasonPredictions .cam-camp-tabs { max-width:560px!important; }
+    html body #mainContent #aeSeasonPredictions .cam-camp-tabs { grid-auto-columns:minmax(0,170px)!important; min-height:206px!important; }
+    html body #mainContent #aeSeasonPredictions .cam-camp-cup-art { width:138px!important; }
+  }
+  /* Takes en el ordenador, a lo ancho: las copas a la izquierda y los clubes a la derecha, como el top 10. */
+  @media (min-width:1024px) {
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions:not([hidden]) { display:grid!important; grid-template-columns:minmax(0,46%) minmax(0,1fr)!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions > :is(#aeSeasonTitle,#aeSeasonStatus) { grid-column:1 / -1!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-tabs { grid-auto-columns:minmax(0,190px)!important; min-height:360px!important; padding:28px 14px 0!important; border-radius:22px 0 0 22px!important; border-bottom:20px solid #0f3566!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-sky { top:auto!important; height:min(100%,400px)!important; border-bottom:2px solid #fabc55!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-cup-art { width:160px!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-ticket:first-child { display:flex!important; flex-direction:column!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-body:has(> .cam-camp-saved) { margin-block:auto!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-ticket:first-child { overflow:hidden!important; overflow:clip!important; height:100%!important; border-radius:0 22px 22px 0!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-ticket:first-child > .cam-camp-band { border-top:0!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-body { padding:20px 24px 24px!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-options { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:10px!important; }
+    html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions .cam-camp-options.is-all { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
   }
   @media (max-width:360px) {
     html body #mainContent #aeSeasonPredictions .cam-camp-body { padding:14px 12px!important; }

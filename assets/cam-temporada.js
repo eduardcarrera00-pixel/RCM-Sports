@@ -10,6 +10,8 @@
    2 · EL TOP 10. Pregunta si está abierto (cam_top10_state, incluida en la portada sin cuenta) y pone su
        tarjeta. La pantalla de armarlo, la del grupo y las fotos están en cam-top10.js, que solo baja al
        abrirlas. ?top10 en la dirección lo abre directo.
+   3 · FÚTBOL › TAKES (30 dic 2026, pedido de Eduard). El mismo top 10, entre «Jala la cuerda» y «Te faltan
+       por votar» (#camTakesTemporada). Un evento entra ahí si trae takes: su nodo para ese sitio.
    Un evento nuevo: su fecha en cam_top10_events (o su propia tabla) y, si pasa de UNTIL, cambiar UNTIL. */
 (() => {
   'use strict';
@@ -27,7 +29,7 @@
   }
 
   /* ---------- 1 · El sitio en Inicio ---------- */
-  const events = new Map();
+  const events = new Map(), inFootball = () => document.body.dataset.camSection === 'futbol';
   let section = null;
   /* Las dos formas de un evento. art: dibujo; title y note: qué es y qué toca; go: a dónde lleva. */
   function piece(form, { art, title, note, go }) {
@@ -38,7 +40,31 @@
     b.addEventListener('click', go);
     return b;
   }
+  const heading = id => {
+    const head = el('div', 'cam-ag-head');
+    head.append(el('h2', 'cam-ag-heading', 'De temporada', { id }), el('span', 'cam-tm-until'));
+    return [head, el('div', 'cam-tm-list')];
+  };
+  // Solo toca lo que cambió, y el foco se queda donde estaba.
+  function fill(box, nodes, closes) {
+    box.querySelector('.cam-tm-until').textContent = closes ? 'Hasta el ' + day(closes) : '';
+    const list = box.lastChild, at = [...list.children].indexOf(document.activeElement?.closest?.('.cam-tm-list > *'));
+    if (nodes.length === list.children.length && nodes.every((n, i) => n === list.children[i])) return;
+    list.replaceChildren(...nodes);
+    if (at >= 0) (nodes[at]?.matches('button') ? nodes[at] : nodes[at]?.querySelector('button'))?.focus({ preventScroll: true });
+  }
+  function placeInTakes() {
+    const box = document.getElementById('camTakesTemporada');
+    if (!box) return;
+    const all = [...events.values()].filter(e => e.takes).sort((a, b) => a.closes - b.closes), next = all.find(e => e.closes > Date.now());
+    box.hidden = !all.length || !inFootball();
+    box.classList.toggle('cam-tm', !box.hidden);
+    if (box.hidden) { box.replaceChildren(); return; }
+    if (!box.firstChild) box.append(...heading('camTakesTemporadaTitulo'));
+    fill(box, all.map(e => e.takes), next?.closes);
+  }
   function place() {
+    placeInTakes();
     const all = [...events].map(([id, e]) => ({ id, ...e })), late = e => e.closes > Date.now() ? e.closes : Infinity;   // lo que ya cerró, al final
     const first = all.filter(e => e.todo && e.big).sort((a, b) => late(a) - late(b))[0] || all.filter(e => e.big && !e.line)[0] || null;
     const rest = all.filter(e => e !== first).sort((a, b) => late(a) - late(b));
@@ -48,17 +74,10 @@
     if (!intro) return;
     if (!section) {
       section = el('section', 'cam-tm', null, { 'aria-labelledby': 'camTemporada' });
-      const head = el('div', 'cam-ag-head');
-      head.append(el('h2', 'cam-ag-heading', 'De temporada', { id: 'camTemporada' }), el('span', 'cam-tm-until'));
-      section.append(head, el('div', 'cam-tm-list'));
+      section.append(...heading('camTemporada'));
     }
     const soon = (first && first.todo ? [first] : all).filter(e => e.closes > Date.now()).sort((a, b) => a.closes - b.closes)[0];
-    section.querySelector('.cam-tm-until').textContent = soon ? 'Hasta el ' + day(soon.closes) : '';
-    const list = section.lastChild, at = [...list.children].indexOf(document.activeElement?.closest?.('.cam-tm-list > *'));
-    if (nodes.length !== list.children.length || nodes.some((n, i) => n !== list.children[i])) {
-      list.replaceChildren(...nodes);
-      if (at >= 0) (nodes[at]?.matches('button') ? nodes[at] : nodes[at]?.querySelector('button'))?.focus({ preventScroll: true });
-    }
+    fill(section, nodes, soon?.closes);
     if (section.previousElementSibling !== intro) intro.after(section);
   }
   function set(id, event) { events.set(id, event); place(); }
@@ -72,6 +91,8 @@
   const client = () => { try { return typeof db !== 'undefined' && db ? db : null; } catch { return null; } };
   const viewer = () => { try { return typeof currentUser !== 'undefined' ? currentUser : null; } catch { return null; } };
   const home = () => document.body.classList.contains('ae-is-home');
+  const inTakes = () => inFootball() && document.body.dataset.camTab === 'takes';
+  const shown = () => home() || inTakes();   // los dos sitios donde sale
   const inSeason = () => Date.now() < UNTIL;
   let state = null, loadedAt = 0, loadedFor, loading = null, again = false, module = null, wanted = new URL(location.href).searchParams.has('top10');
 
@@ -167,25 +188,26 @@
     const name = '«' + g.name + '»';
     return !lack ? name + ': ya están todos' : lack === 1 ? 'Falta uno de ' + name : 'Faltan ' + lack + ' de ' + name;
   }
+  const two = make => [make(), make()];   // uno para Inicio y otro para Fútbol › Takes
   function paint() {
     if (!state?.event) { drop('top10'); return; }
     const list = mine(), n = count(list), closes = Date.parse(state.event.closes_at);
     if (!isOpen()) {
       const what = [state.admins?.list?.length && 'El de los admins', state.total?.length && 'El de todos'].filter(Boolean);
       if (!what.length) { drop('top10'); return; }
-      const node = piece('line', { art: medal(10), title: 'Así quedó el top 10', note: what.length > 1 ? 'El de los admins y el de todos' : what[0], go: () => void open('quedo') });
-      set('top10', { closes, todo: false, line: () => node }); return;
+      const [node, takes] = two(() => piece('line', { art: medal(10), title: 'Así quedó el top 10', note: what.length > 1 ? 'El de los admins y el de todos' : what[0], go: () => void open('quedo') }));
+      set('top10', { closes, todo: false, line: () => node, takes }); return;
     }
     if (n === 10) {
       const first = read()?.first, guest = !viewer(), title = first ? 'Tu número 1: ' + first : 'Tu top 10 está listo';
       if (!first) void nameFirst();
-      const node = piece('line', { art: medal(1), title, note: guest ? 'Guárdalo con tu nombre y hazlo con tu grupo' : aboutGroup(), go: () => void open('listo') });
-      set('top10', { closes, todo: false, line: () => node }); return;
+      const [node, takes] = two(() => piece('line', { art: medal(1), title, note: guest ? 'Guárdalo con tu nombre y hazlo con tu grupo' : aboutGroup(), go: () => void open('listo') }));
+      set('top10', { closes, todo: false, line: () => node, takes }); return;
     }
-    const node = piece('card', { art: olympus(n ? list : null), title: n ? 'Termina tu top 10' : '¿Quiénes son los 10 mejores del mundo?',
-      note: n ? 'Llevas ' + n + ' · cierra en ' + left(closes) : 'Arma tu top 10, solo o con tu grupo', go: () => void open('armar') });
+    const [node, takes] = two(() => piece('card', { art: olympus(n ? list : null), title: n ? 'Termina tu top 10' : '¿Quiénes son los 10 mejores del mundo?',
+      note: n ? 'Llevas ' + n + ' · cierra en ' + left(closes) : 'Arma tu top 10, solo o con tu grupo', go: () => void open('armar') }));
     const small = piece('line', { art: medal(1), title: n ? 'Termina tu top 10' : 'Arma tu top 10 del mundo', note: 'Cierra en ' + left(closes), go: () => void open('armar') });
-    set('top10', { closes, todo: true, big: () => node, line: () => small });
+    set('top10', { closes, todo: true, big: () => node, line: () => small, takes });
   }
   // Hecho en otro teléfono: el nombre del número 1 está en la lista de jugadores, que se baja con calma.
   let naming = false;
@@ -200,7 +222,7 @@
 
   function load(force) {
     const c = client();
-    if (!c || !inSeason() || (!force && !home())) return Promise.resolve();
+    if (!c || !inSeason() || (!force && !shown())) return Promise.resolve();
     const who = viewer()?.id || null;
     if (!force && loadedFor === who && Date.now() - loadedAt < STALE) { paint(); return Promise.resolve(); }
     if (loading) { again ||= !!force; return loading; }
@@ -222,12 +244,12 @@
   function dropParam() { const u = new URL(location.href); u.searchParams.delete('top10'); history.replaceState(history.state, '', u.href); }
 
   if (inSeason()) {
-    new MutationObserver(() => { if (home()) void load(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => { placeInTakes(); if (shown()) void load(); }).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-cam-section', 'data-cam-tab'] });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void load(); });
-    document.addEventListener('cam:parties-changed', () => { loadedAt = 0; if (home()) void load(true); });
+    document.addEventListener('cam:parties-changed', () => { loadedAt = 0; if (shown()) void load(true); });
     // index.html avisa así cada vez que sabe quién es la cuenta: al entrar, al salir y al cambiar de vista.
     window.addEventListener('cam:admin-state-change', () => { if (loadedFor !== (viewer()?.id || null)) void load(true); });
-    setInterval(() => { if (!document.hidden && state && home()) paint(); }, 60000);   // la cuenta atrás y el cierre
+    setInterval(() => { if (!document.hidden && state && shown()) paint(); }, 60000);   // la cuenta atrás y el cierre
     void load(wanted);
   }
   window.camTemporada = Object.freeze({ set, drop, piece, open, panel, paint, save, read, write, mine, isOpen, day, left,

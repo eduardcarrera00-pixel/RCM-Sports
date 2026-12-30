@@ -222,7 +222,7 @@
     })();
     </script>
     <!-- Español e inglés (docs/idiomas.md). El diccionario solo se descarga en inglés; estos enlaces le dicen dónde está. -->
-    <link id="camEnDiccionario" rel="cam-idioma" href="assets/cam-idioma-en.js?v=20261230-comentar-1">
+    <link id="camEnDiccionario" rel="cam-idioma" href="assets/cam-idioma-en.js?v=20261230-copas-1">
     <link id="camEnNotas" rel="cam-idioma" href="assets/cam-idioma-en-notas.js?v=20261229-1">
     <style id="cam-idioma-estilo">
       @layer cam-display-clarity{
@@ -541,7 +541,7 @@ html.dark [data-reading-size][aria-pressed="true"] {
      Para actualizar: cambiar la versión y su sha256 (data.jsdelivr.com/v1/packages/npm/<paquete>@<versión>?structure=flat). -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261226-sin-captura-1">
+<link rel="stylesheet" href="assets/ae-editorial-bundle.css?v=20261230-copas-1">
 <style id="cam-liguilla-week-styles">
 /* Integración de la Liguilla en Fútbol → La semana. Un solo recuadro, «Arma tu cuadro»:
    primero «mis 8» y después el cuadro con puntos (estilos en assets/cam-liguilla.css). */
@@ -2783,7 +2783,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
 <script src="assets/ae-site-images.js?v=20261224-carga-2"></script>
 <script src="assets/cam-site-texts.js?v=20261224-carga-2"></script>
 <script defer src="assets/cam-mobile-bottom-nav.js?v=20261218-takes-oraculo-1"></script>
-<link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261223-campeon-hoy-1">
+<link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261230-copas-1">
 
 <script defer src="assets/cam-take-cta.js?v=20261023-take-cta-unificado-1"></script>
 <link rel="stylesheet" href="assets/cam-perf-football-headings.css?v=20261104-css-consolidated-1">
@@ -3313,6 +3313,8 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
           <!-- 23 dic 2026: «Jala la cuerda» (cam-cuerda.js) en vez de las listas de populares e impopulares. -->
           <div id="camLaCuerda" class="cam-cuerda" aria-busy="true"></div>
         </section>
+        <!-- 30 dic 2026: el top 10 del mundo, solo en Fútbol › Takes y mientras dure; lo llena cam-temporada.js. -->
+        <section id="camTakesTemporada" aria-labelledby="camTakesTemporadaTitulo" hidden></section>
 
           <h3 id="aeTakesFeedHeading" class="ae-takes-history-heading">Últimos Takes</h3>
           <!-- Mismo selector que «Últimos Picks» (22 dic 2026); lo mueve free-takes.js. -->
@@ -3424,7 +3426,7 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
             <p id="camSportCommunityStatus" role="status" aria-live="polite"></p>
           </div>
           <div class="ae-takes-head"><h2 id="freeTakesTitle">Demuestra tu conocimiento</h2><p>Tu opinión queda guardada.</p><button id="aeSportTakePublish" onclick="event.stopImmediatePropagation(); if(typeof window.aeOpenTakeComposer==='function'){window.aeOpenTakeComposer();}else{const modal=document.getElementById('aeTakeComposerDialog');if(modal&&!modal.open)modal.showModal();}" type="button" class="ae-participate-cta ae-sport-take-publish cam-take-cta-option7" aria-controls="aeTakeComposerDialog" aria-haspopup="dialog"><span class="cam-take-cta-text">Publicar mi Take</span><span class="cam-take-cta-arrow" aria-hidden="true">→</span></button></div>
-          <!-- ¿Quién será campeón?: en el teléfono va en Hoy, solo mientras se puede elegir. Lo elegido vive en el perfil (23 dic 2026). -->
+          <!-- ¿Quién será campeón?: va en Hoy y, en Fútbol, también al final de Takes (30 dic 2026), solo mientras se puede elegir. Lo elegido vive en el perfil. -->
           <section id="aeSeasonPredictions" class="cam-campeon" aria-labelledby="aeSeasonTitle" hidden>
             <h2 id="aeSeasonTitle">¿Quién será campeón?</h2>
             <div id="aeSeasonTabs" class="cam-camp-tabs" role="group" aria-label="Competiciones"></div>
@@ -6914,7 +6916,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261230-comentar-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261230-copas-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261230-top10-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261226-perfil-1"></script>
@@ -6923,14 +6925,14 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-takes-perfil.js?v=20261226-perfil-1"></script>
 <script src="assets/cam-picks-perfil.js?v=20261226-perfil-1"></script>
 <script src="assets/cam-sport-quiniela-loader.js?v=20261226-futbol-nfl-1"></script>
-<script src="assets/ae-season-predictions.js?v=20261223-campeon-hoy-1"></script>
+<script src="assets/ae-season-predictions.js?v=20261230-copas-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261223-sin-cuenta-1"></script>
 <script src="assets/cam-opinions-section-banners.js?v=20261104-actualidad-1"></script>
 <script src="assets/cam-community-proof.js?v=20261226-orden-1"></script>
 <script src="assets/ae-home-take-discoveries.js?v=20261223-sin-cuenta-1"></script>
 
-<script src="assets/ae-sport-top-takes.js?v=20261223-cuerda-1"></script>
+<script src="assets/ae-sport-top-takes.js?v=20261230-copas-1"></script>
 <script src="assets/ae-take-replies.js?v=20261225-telefono-1"></script>
 <!-- 18 dic 2026: sección Takes «El Oráculo», en el lugar de Actualidad (?s=takes). -->
 <script src="assets/cam-takes-vitrina.js?v=20261230-lomos-1"></script>
@@ -6944,12 +6946,12 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-admin-news-editor-loader.js?v=20261118-power-rankings-cajas-1"></script>
 
 <script src="assets/ae-mobile-compact-home.js?v=20261016-top3-swipe-v1"></script>
-<script src="assets/ae-football-mobile-redesign.js?v=20261223-cuerda-1"></script>
+<script src="assets/ae-football-mobile-redesign.js?v=20261230-copas-1"></script>
 <script src="assets/ae-home-weekly-layout.js?v=20261215-rangos-1"></script>
 <script src="assets/ae-notifications.js?v=20261223-avisos-take-1"></script>
 <script src="assets/cam-analytics.js?v=20261223-panel-admin-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->
-<script src="assets/cam-mobile-sections.js?v=20261225-telefono-1"></script>
+<script src="assets/cam-mobile-sections.js?v=20261230-copas-1"></script>
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->
 <script src="assets/cam-section-swipe.js?v=20261222-hoy-1"></script>
 <!-- Guías opcionales de Inicio, NFL y Fútbol, y tarjeta de primera visita para Actualidad. -->
@@ -6969,7 +6971,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-templo.js?v=20261226-telefono-3"></script>
 <script src="assets/cam-nfl-semana.js?v=20261226-futbol-nfl-1"></script>
 <!-- 29 dic 2026: «De temporada» en Inicio, el sitio de los eventos de unos días: el top 10 de jugadores y el cuadro de la NFL. -->
-<script defer src="assets/cam-temporada.js?v=20261230-gala-1"></script>
+<script defer src="assets/cam-temporada.js?v=20261230-copas-1"></script>
 <!-- 24 dic 2026: el cuadro de playoffs de la NFL. Fuera de temporada este archivo no hace nada. -->
 <script defer src="assets/cam-playoffs-carga.js?v=20261230-temporada-1"></script>
 <script src="assets/cam-football-semana.js?v=20261226-futbol-nfl-1"></script>

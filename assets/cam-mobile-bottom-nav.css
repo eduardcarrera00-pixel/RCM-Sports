@@ -330,7 +330,8 @@ html body nav.ae-sport-nav svg.cam-mobile-nav-symbol {
   html body[data-cam-tabs="sport"] :is(#nflRankings,#championsRankings) {
     display: none !important;
   }
-  html body[data-cam-tabs="sport"][data-cam-tab="takes"] #freeTakes > :is(#camNflQuiniela,#camFootballQuiniela,#aeSeasonPredictions) {
+  html body[data-cam-tabs="sport"][data-cam-tab="takes"] #freeTakes > :is(#camNflQuiniela,#camFootballQuiniela),
+  html body[data-cam-section="nfl"][data-cam-tab="takes"] #freeTakes > #aeSeasonPredictions {
     display: none !important;
   }
   html body[data-cam-tabs="sport"][data-cam-tab="quiniela"] #freeTakes > :not(#camNflQuiniela):not(#camFootballQuiniela) {

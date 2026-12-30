@@ -2,6 +2,7 @@
 
   · Inicio: la sección va entre la barra del Take y «Ejemplo de Take»; sin evento no existe; un solo evento en grande
     (el que cierra antes) y los demás en una línea; hecho el tuyo, se encoge.
+  · Fútbol › Takes (30 dic 2026): la misma tarjeta entre «Jala la cuerda» y «Te faltan por votar»; en NFL no sale.
   · Armar: se pregunta por un puesto cada vez; tocar, arrastrar, buscar y añadir a mano; se guarda solo.
   · Sin cuenta se queda en el teléfono; al entrar se guarda con tu nombre, sin pisar uno que ya hubiera.
   · Grupo: pestaña «Top 10»; sin el tuyo no se ve el de nadie; la suma, en qué no coinciden y el de cada quien.
@@ -124,6 +125,26 @@ if __name__ == '__main__':
         assert 'Tu número 1: Lamine' in page.inner_text('.cam-tm-line') and page.locator('.cam-tm-card').count() == 0; fits(page, 'inicio hecho'); shot(page, 'inicio-hecho')
         assert not page.errors, page.errors
         guest = page.evaluate("localStorage.getItem('cam_top10_v1:anon')")
+
+    # ---------- Fútbol › Takes: entre la cuerda y el carrusel, y cuenta lo mismo que Inicio ----------
+    SLOT = '#camTakesTemporada'
+    takes = lambda page, sport: (page.evaluate("s => { filterByCategory(s); camSectionTabs.select('takes'); }", sport), page.wait_for_timeout(700))
+    around = "() => ['#aeSportTakeLeaders', '#camTakesTemporada', '#aeTakesFeedHeading'].map(s => document.querySelector('#freeTakes > ' + s)).map((n, i, a) => i && a[i - 1].nextElementSibling === n).slice(1)"
+    for width, dark in ((320, True), (390, False), (820, True), (1366, True), (1366, False)):
+        with opened(width=width, dark=dark) as page:
+            takes(page, 'Fútbol'); page.wait_for_selector(SLOT + ' .cam-tm-card'); text = page.inner_text(SLOT); tag = f"takes-{width}-{'noche' if dark else 'dia'}"
+            assert 'De temporada' in text and 'Hasta el 10 de enero' in text and '¿Quiénes son los 10 mejores del mundo?' in text and page.evaluate(around) == [True, True], (tag, text, page.evaluate(around))
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), tag; page.locator(SLOT).scroll_into_view_if_needed(); shot(page, tag)
+            page.click(SLOT + ' .cam-tm-card'); page.wait_for_selector('#camParty[open] .tj-player'); pick(page, *TEN[:3]); page.wait_for_timeout(500); page.click('#camParty [aria-label="Cerrar"]'); page.wait_for_timeout(400)
+            assert 'Termina tu top 10' in page.inner_text(SLOT) and 'Llevas 3' in page.inner_text(SLOT), page.inner_text(SLOT)
+            for tab in ('hoy', 'semana'): page.evaluate('t => camSectionTabs.select(t)', tab); page.wait_for_timeout(200); assert page.locator(SLOT).is_hidden(), (tag, tab)
+            takes(page, 'NFL'); assert page.locator(SLOT).is_hidden() and page.evaluate(around) == [True, True], tag
+            takes(page, 'Fútbol'); assert page.locator(SLOT).is_visible() and page.evaluate(around) == [True, True], tag
+            page.evaluate("filterByCategory('Todos')"); page.wait_for_selector('#camHomeJornada .cam-tm-card'); assert 'Llevas 3' in page.inner_text('#camHomeJornada .cam-tm') and not page.errors, page.errors
+    with opened(ME, lists={ME: LISTS[VALE]}, groups=PARTY) as page:
+        page.goto(page.url.split('?')[0] + '?s=futbol&v=takes'); page.wait_for_selector(SLOT + ' .cam-tm-line:has-text("Tu número 1: Mbappé")', timeout=9000); assert page.locator(SLOT + ' .cam-tm-card').count() == 0 and not page.errors, page.errors
+    with opened(event=False) as page:
+        takes(page, 'Fútbol'); assert page.locator(SLOT).is_hidden() and not page.errors, page.errors
 
     # ---------- entrar: se guarda con tu nombre; nunca pisa el que ya había ----------
     keep = "try{if(!sessionStorage.getItem('puesto')){sessionStorage.setItem('puesto','1');localStorage.setItem('cam_top10_v1:anon',%s)}}catch(e){}" % json.dumps(guest)

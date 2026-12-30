@@ -27,7 +27,7 @@
       else root.parentNode?.insertBefore(nflTakeAnchor,root);
     }
     const takeFeed = byId('freeTakes');
-    const latest = byId('aeTakesFeedHeading');
+    const latest = byId('camTakesTemporada') || byId('aeTakesFeedHeading');
     const nflSection = document.body.classList.contains('ae-is-nfl');
     // Teléfono NFL: «Tu Take», las dos opiniones, los Takes recientes,
     // Savant/Rookie y, al final, «Demuestra tu conocimiento» (12 nov 2026).
@@ -113,7 +113,7 @@
       const footballFeed=byId('freeTakes');
       const history=byId('aeTakesFeedHeading');
       const leaders=byId('aeSportTakeLeaders');
-      const before=history;
+      const before=byId('camTakesTemporada')||history;
       if(footballFeed&&history?.parentElement===footballFeed&&leaders&&before&&
          (leaders.parentElement!==footballFeed||leaders.nextElementSibling!==before)){
         footballFeed.insertBefore(leaders,before);

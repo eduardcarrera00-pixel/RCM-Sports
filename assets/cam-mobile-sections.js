@@ -238,6 +238,8 @@
     const section = sectionOf(cat);
     if (!section || !(element instanceof Element)) return;
     if (tabOf(cat) === 'hoy' && element.closest(HOY)) return;
+    // En Fútbol, «¿Quién será campeón?» sale también al final de Takes.
+    if (section.key === 'futbol' && tabOf(cat) === 'takes' && element.closest('#aeSeasonPredictions')) return;
     const owners = OWNERS[section.owners || section.group];
     for (const [tab, selector] of Object.entries(owners)) {
       if (element.closest(selector)) {

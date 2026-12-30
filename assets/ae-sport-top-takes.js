@@ -64,7 +64,7 @@
    // justo debajo del encabezado y antes del historial, a cualquier ancho.
    if(section==='Fútbol'){
      const feed=$('freeTakes'),history=$('aeTakesFeedHeading');
-     const before=history;
+     const before=$('camTakesTemporada')||history;   // el top 10 del mundo va entre la cuerda y el carrusel
      if(feed&&history?.parentElement===feed&&before&&
         (root.parentElement!==feed||root.nextElementSibling!==before)){
        feed.insertBefore(root,before);
@@ -76,7 +76,7 @@
    // la sección y «Tu Take» la abre. Mover el nodo existente conserva votos,
    // comentarios y escuchas.
    if(section==='NFL'){
-     const feed=$('freeTakes'),anchor=$('aeTakesFeedHeading');
+     const feed=$('freeTakes'),anchor=$('camTakesTemporada')||$('aeTakesFeedHeading');
      if(feed&&anchor?.parentElement===feed&&
         (root.parentElement!==feed||root.nextElementSibling!==anchor)){
        feed.insertBefore(root,anchor);

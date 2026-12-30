@@ -1,5 +1,26 @@
 # AE SPORTS · Guía visual v1
 
+### Fútbol › Takes: el top 10 del mundo y los campeones · 30 dic 2026
+
+Pedido de Eduard: que el evento de temporada también esté en Fútbol › Takes, entre «Jala la cuerda» y «Te faltan por votar», y que al
+final de Takes pueda elegir a sus campeones quien todavía no lo ha hecho. No hay piezas ni colores nuevos.
+
+- **El top 10** es la tarjeta de Inicio, con el mismo título («De temporada · Hasta el 10 de enero») y los mismos estados: por hacer, a
+  medias, hecho (en una línea) y «Así quedó». Hueco `#camTakesTemporada`; un evento sale ahí si su `set()` trae `takes`. En NFL no.
+  `ae-sport-top-takes.js` y `ae-football-mobile-redesign.js` colocan la cuerda delante de ese hueco, no pegada al título del carrusel.
+- **«¿Quién será campeón?»** es el mismo bloque de Hoy y cierra Takes en Fútbol. Solo lo que la persona aún puede elegir. En Hoy sigue.
+- **Las copas** (Eduard: «que elegir campeón sea más bonito»). Una crátera griega por liga, de pie sobre la banda, con el cielo y los
+  montes del Olimpo; son también el cambio de liga. Vacía lleva una interrogación. Tocar un club lleva su escudo volando a la copa, que
+  se vuelve de oro; tocar otro lo cambia y repetirlo la vacía. Al confirmar salen los laureles y los rayos, y la copa sigue encendida
+  mientras no se cambie de pestaña. Después, solo en el perfil, como siempre. Dibujo propio, no el trofeo de ninguna liga.
+- **Confirmar** es una barra azul con el botón dorado, que se queda a la vista aunque la lista sea larga. Sustituye a la ventana del
+  navegador. Sin cuenta se elige igual: se pide al confirmar y al entrar se guarda ese club.
+- **En el ordenador**, en Takes, las copas a la izquierda y los clubes a la derecha; en Hoy, una cosa debajo de la otra.
+- `transform`, `opacity` y las animaciones van sin `!important` en `ae-season-predictions.css`: si no, no se mueven.
+- Las ligas llevan su nombre corto («Premier»), para que tres botones quepan en una línea a 390 px.
+
+Pruebas: `python3 -B tests/top10.py` y `python3 -B tests/season-predictions.py`.
+
 ### De temporada en Inicio y el top 10 de la gente · 29 dic 2026
 
 Pedido de Eduard: eventos de unos días en Inicio, dejando todo lo demás igual. Primero, que cada quien arme su top 10 de los mejores
@@ -753,7 +774,7 @@ Prueba: `python3 -B tests/nfl-futbol-unificado.py`.
 Pedido de Eduard: que la elección salga en Hoy y, una vez elegida, solo en el perfil, no en la
 quiniela.
 
-- **En Hoy**, debajo de «¿Quién gana?», y solo mientras quede algo por elegir: ni lo ya elegido,
+- **En Hoy** (y, desde el 30 dic, al final de Fútbol › Takes), debajo de «¿Quién gana?», y solo mientras quede algo por elegir: ni lo ya elegido,
   ni lo cerrado, ni los resultados. Sin nada por elegir, el bloque no sale. En el ordenador, que
   no tiene Hoy, va después de la quiniela con la misma regla.
 - **El boleto**, entero en papel: en la banda, la competición y cuándo cierra; los seis favoritos
