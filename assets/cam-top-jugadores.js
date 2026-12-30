@@ -419,15 +419,63 @@ function blank(F, pkg, format, page) {
   button(S, F, 'Etiqueta a ' + (HANDLE[format] || HANDLE.post), {last: true});
   return S.canvas;
 }
-// Una sola foto con los diez, para quien comparte el suyo o el de su grupo (con sus puntos).
+/* Una sola foto con los diez, para quien comparte el suyo o el de su grupo (con sus puntos): la misma escena
+   que en la web, ya encendida. */
+const CLOTH = [['#FABC55', 'rgba(150,88,10,.30)', '#FFF1CF'], ['#DCE4EC', 'rgba(52,78,106,.24)', '#8FA4BA'], ['#D99058', 'rgba(104,46,12,.30)', '#F8D9BC'], ['#F3EBDD', 'rgba(112,88,46,.18)', '#E0A53F']];
+function kitShirt(c, cx, y, w, n) {
+  const [cloth, shade, trim] = CLOTH[Math.min(n, 4) - 1], s = w / 120;
+  c.save(); c.translate(cx - w / 2, y); c.scale(s, s); c.lineJoin = 'round';
+  for (const [d, color] of [[TEE, cloth], [SHADE, shade], [NECK, 'rgba(2,27,67,.62)'], [TRIM, trim]]) { c.fillStyle = color; c.fill(new Path2D(d)); }
+  c.strokeStyle = 'rgba(2,27,67,.30)'; c.lineWidth = 2; c.stroke(new Path2D(SEAM));
+  c.fillStyle = NAVY; c.textAlign = 'center'; c.font = kit.FONT.name(n === 10 ? 42 : 46); c.fillText(String(n), 60, 77); c.restore();
+}
 function single(F, pkg) {
-  const S = sheet(F, pkg, ' '), {c, u, cx, width} = S, {FONT} = kit, t = s => window.camIdioma?.t(s) ?? s, who = line(pkg.dueno, 60);
-  const y = block(c, who ? pkg.puntos ? who : t('Los diez de ' + who) : t('Mis diez mejores del mundo'), cx, S.top + 4 * u, width, FONT.title, 84 * u, 40 * u, 2, 1.12, INK) + 2 * u;
-  one(c, pkg.puntos ? RULE : '¿A quién moverías?', cx, y + 34 * u, width, pkg.puntos ? FONT.serif : FONT.italic, (pkg.puntos ? 30 : 42) * u, 20 * u, pkg.puntos ? SOFT : GOLD);
-  const y0 = y + 72 * u;
-  pyramid(c, u, cx, y0, width, S.bottom + 12 * u - y0, pkg);
-  button(S, F, 'Arma el tuyo', {last: true});
-  return S.canvas;
+  // Una historia deja libre menos sitio que TikTok: solo la barra de arriba y la de responder.
+  if (F.h > 1500) F = {...F, l: 84, r: 996, t: 232, foot: 1676};
+  const {canvas, c} = kit.canvasFor(F), {FONT} = kit, u = scaleOf(F), cx = (F.l + F.r) / 2, width = F.r - F.l, t = s => window.camIdioma?.t(s) ?? s, who = line(pkg.dueno, 60), scored = pkg.puntos, STEP = '#0F3566';
+  // Arriba, lo que se lee; debajo, la escena, hasta el borde de la foto.
+  const logoY = F.t - 8 * u, probe = logoY + 150 * u * .51 + 40 * u, titleY = probe + 30 * u;
+  c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
+  const big = (scored ? 66 : 76) * u; c.font = FONT.title(big);
+  const title = who ? scored ? who : t('Los diez de ' + who) : t('Mis diez mejores del mundo'), fit = kit.fitWrap(c, title, width, FONT.title, big, 40 * u, 1), top = titleY + fit.lines.length * fit.size * 1.12 + (scored ? 50 : 62) * u;
+  const label = (scored ? 74 : 52) * u, bottom = F.foot - (scored && F.h < 1500 ? 112 : 128) * u, cell = width / 4, k = width * (scored && F.h < 1500 ? .37 : .43) / 168, temple = 110 * k, room = bottom - top - temple - 3 * (label + 12 * u) - label;
+  const w = Math.min(158 * u, room / (3 * TEE_H)), tall = w * TEE_H, row = tall + label + 12 * u + Math.min(46 * u, Math.max(0, room - 3 * tall) / 4), y0 = bottom - label - tall - 3 * row, sun = y0 + tall - 52 * k, disc = 98 * k;
+  // El cielo: rayos, disco, montes y estrellas.
+  c.save(); c.translate(cx, sun); c.fillStyle = 'rgba(58,118,190,.26)';
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; c.beginPath(); c.moveTo(Math.cos(a) * disc * 1.1, Math.sin(a) * disc * 1.1); c.lineTo(Math.cos(a - .02) * F.h, Math.sin(a - .02) * F.h); c.lineTo(Math.cos(a + .12) * F.h, Math.sin(a + .12) * F.h); c.lineTo(Math.cos(a + .1) * disc * 1.1, Math.sin(a + .1) * disc * 1.1); c.fill(); }
+  c.fillStyle = '#123F78'; c.beginPath(); c.arc(0, 0, disc, 0, 7); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 3 * u; c.stroke(); c.restore();
+  // Detrás del título, liso: los rayos no estorban lo que se lee.
+  const veil = c.createLinearGradient(0, titleY, 0, top + 10 * u); veil.addColorStop(0, NAVY); veil.addColorStop(.72, NAVY); veil.addColorStop(1, 'rgba(2,27,67,0)'); c.fillStyle = veil; c.fillRect(0, 0, F.w, top + 10 * u);
+  c.fillStyle = '#0A2A57'; c.beginPath(); c.moveTo(0, F.h); [[0, .62], [.1, .4], [.17, .56], [.27, .3], [.38, .62], [.62, .62], [.73, .3], [.84, .56], [.91, .4], [1, .62]].forEach(([x, v]) => c.lineTo(x * F.w, y0 + row * (.55 + v * 1.5))); c.lineTo(F.w, F.h); c.fill();
+  const rnd = kit.seeded(10); c.fillStyle = INK; for (let i = 0; i < 46; i++) { const x = rnd() * F.w, y = top + rnd() * row * 1.7; if (Math.abs(x - cx) < disc * 1.15) continue; c.globalAlpha = .35 + rnd() * .55; c.beginPath(); c.arc(x, y, (1.2 + rnd() * 2.2) * u, 0, 7); c.fill(); } c.globalAlpha = 1;
+  // Los escalones, del de abajo al de arriba.
+  c.strokeStyle = GOLD; c.lineWidth = 4 * u;
+  for (let r = 3; r >= 0; r--) { const half = r === 3 ? F.w : width * [.225, .345, .465][r], y = y0 + r * row + tall + 6 * u, h = r === 3 ? F.h - y + 20 : row + 3 * u; c.fillStyle = STEP; c.fillRect(cx - half, y, half * 2, h); c.beginPath(); c.moveTo(cx - half, y + h); c.lineTo(cx - half, y); c.lineTo(cx + half, y); c.lineTo(cx + half, y + h); c.stroke(); }
+  for (const r of [1, 2]) for (const side of [-1, 1]) {
+    const q = 1.25 * u, x = cx + side * width * [0, .285, .405][r], y = y0 + r * row + tall + 4 * u; c.save(); c.translate(x - 15 * q, y - 50 * q); c.scale(q, q);
+    c.fillStyle = '#F28C3A'; c.fill(new Path2D('M15 1C17 8 24 11 24 19A9 9 0 0 1 6 19C6 14 9 13 10 8C12 9 13 11 13 13C15 10 16 6 15 1Z')); c.fillStyle = '#FFE3A3'; c.fill(new Path2D('M15 12C16 16 19 17 19 21A4 4 0 0 1 11 21C11 18 14 17 15 12Z')); c.fillStyle = GOLD; c.fill(new Path2D('M3 27H27C27 34 22 37 18 38V44H22V50H8V44H12V38C8 37 3 34 3 27Z')); c.restore();
+  }
+  { // El templo, sobre el primer escalón.
+    c.save(); c.translate(cx - 84 * k, y0 + tall + 5 * u - 112 * k); c.scale(k, k); c.lineJoin = 'round';
+    c.fillStyle = STEP; c.fill(new Path2D('M4 38 84 4 164 38Z')); c.strokeStyle = GOLD; c.lineWidth = 2.5; c.stroke(new Path2D('M4 38 84 4 164 38Z'));
+    c.fillStyle = INK; c.fill(new Path2D('M6 38H162V46H6ZM12 46H36V51H12ZM132 46H156V51H132ZM15 51H33V106H15ZM135 51H153V106H135ZM11 106H37V112H11ZM131 106H157V112H131Z')); c.strokeStyle = '#C4B48F'; c.lineWidth = 1.4; c.stroke(new Path2D('M20 53V104M24 53V104M28 53V104M140 53V104M144 53V104M148 53V104'));
+    for (const f of [1, -1]) { c.save(); c.translate(84, 27); c.scale(.21 * f, .21); c.translate(-66, -48); c.strokeStyle = c.fillStyle = GOLD; c.lineWidth = 5; c.stroke(new Path2D(STEM)); c.fill(new Path2D(LEAVES)); c.restore(); } c.restore();
+  }
+  let n = 1;
+  for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++, n++) {
+    const x = cx + (i - r / 2) * cell, y = y0 + r * row, p = pkg.jugadores[n - 1]; kitShirt(c, x, y, w, n); if (!p) continue;
+    const base = y + tall + 6 * u; one(c, p.short, x, base + 37 * u, cell - 12 * u, FONT.name, 29 * u, 17 * u, INK);
+    if (scored) one(c, pkg.puntos[n - 1] + (pkg.puntos[n - 1] === 1 ? ' punto' : ' puntos'), x, base + 67 * u, cell - 12 * u, FONT.serif, 23 * u, 15 * u, '#C6D1DE');
+  }
+  kit.drawLogo(c, cx, logoY, 150 * u);
+  c.font = FONT.sans(22 * u); c.fillStyle = GOLD; kit.drawSpaced(c, t('TOP 10 DEL MUNDO'), cx, probe, 4 * u);
+  c.font = FONT.title(fit.size); c.fillStyle = INK; c.textAlign = 'center'; fit.lines.forEach((l, i) => c.fillText(l, cx, titleY + fit.size * (.84 + i * 1.12)));
+  one(c, scored ? RULE : '¿A quién moverías?', cx, titleY + fit.lines.length * fit.size * 1.12 + (scored ? 24 : 30) * u, width, scored ? FONT.serif : FONT.italic, (scored ? 28 : 40) * u, 20 * u, scored ? SOFT : GOLD);
+  // El pie: la greca, la dirección y la invitación.
+  const px = F.r, py = F.foot - 40 * u, f = kit.fitLine(c, t('Arma el tuyo'), width / 2, FONT.name, 30 * u, 20 * u); c.font = FONT.name(f.size); const pw = c.measureText(f.text).width + 56 * u;
+  greca(c, F.l, F.foot - 92 * u, width - pw - 34 * u, 20 * u); c.font = FONT.sans(22 * u); c.fillStyle = '#C6D1DE'; kit.drawSpaced(c, kit.SITE, F.l, F.foot - 18 * u, 2.4 * u, 'left');
+  c.fillStyle = GOLD; kit.rounded(c, px - pw, py - 36 * u, pw, 72 * u, 36 * u); c.fill(); c.fillStyle = NAVY; c.textAlign = 'left'; c.font = FONT.name(f.size); c.fillText(f.text, px - pw + 28 * u, py + f.size * .35);
+  return canvas;
 }
 /* ---------- las fotos de varios ---------- */
 // 1. Lo que los separa, con la camiseta de cada uno.
@@ -547,8 +595,9 @@ function slide(pkg, kind, format) {
 const carousel = (pkg, format = 'post') => plan(pkg).map(kind => slide(pkg, kind, format));
 
 /* ---------- armar a los diez (rediseñado el 29 dic, Eduard: «que sea más bonito armar el top 10») ----------
- * Arriba, el Olimpo: cuatro escalones de borde dorado, como la escalera de rangos de Inicio, y una
- * camiseta por puesto. Debajo, el vestuario: las de todos, colgadas de una barra. La web pregunta por
+ * Arriba, el Olimpo de noche: cuatro escalones de borde dorado, como la escalera de rangos de Inicio, y el
+ * templo para el número 1. Al completar cada escalón se enciende algo: el frontón, los pebeteros de dos en
+ * dos y, con los diez, amanece. El podio va de oro, plata y bronce; las demás, crema con ribete dorado. Debajo, el vestuario: las de todos, colgadas de una barra. La web pregunta por
  * un puesto cada vez («¿Y el 2?»), se descuelga una y sube a su sitio. En la barra queda la percha con
  * su número; tocarla la devuelve.
  *   · Tocar una camiseta del Olimpo la abre (subir, bajar, quitar y lo que ponga `panel`); con una abierta,
@@ -562,11 +611,30 @@ const el = (tag, attrs, ...kids) => {
   n.append(...kids.flat().filter(k => k != null && k !== false)); return n;
 };
 const svg = markup => { const t = document.createElement('template'); t.innerHTML = markup; return t.content.firstChild; };
-const teeSvg = () => svg('<svg viewBox="-3 0 126 104" aria-hidden="true" focusable="false"><path class="tj-cloth" d="' + TEE + '"/><path class="tj-seam" d="M37 7C44 25 76 25 83 7M25 46C25 36 26 29 29 21M95 46C95 36 94 29 91 21"/></svg>');
-const laurelSvg = () => svg('<svg class="tj-laurel" viewBox="-70 0 260 104" aria-hidden="true" focusable="false">' + ['translate(-60 8) scale(1.3)', 'translate(180 8) scale(-1.3 1.3)'].map(t => '<g transform="' + t + '"><path class="tj-stem" d="' + STEM + '"/><path d="' + LEAVES + '"/></g>').join('') + '</svg>');
-const hookSvg = () => svg('<svg class="tj-hook" viewBox="0 0 24 14" aria-hidden="true" focusable="false"><path d="M12 0V6M4 14C6 9 9 7 12 6C15 7 18 9 20 14"/></svg>');
+/* La camiseta: tela, media sombra plana, cuello, puños y costuras. Los colores los pone la hoja de estilo:
+   oro, plata y bronce para el podio y crema con ribete dorado para las demás (los de los rangos, ninguno de
+   equipo). back: el apellido en la espalda, mientras cuelga en el vestuario. */
+const NECK = 'M41 5C52 9 68 9 79 5C74 18 46 18 41 5Z', SHADE = 'M79 5L107 16L120 43L101 53L95 46V99H71C79 72 81 42 77 11Z',
+  TRIM = 'M41 5C46 18 74 18 79 5L85 7.3C78 26 42 26 35 7.3ZM0 43L2.700 37.400L23 48.300L19 53ZM120 43L117.300 37.400L97 48.300L101 53Z', SEAM = 'M25 46C25 36 26 29 29 22M95 46C95 36 94 29 91 22';
+const teeSvg = back => {
+  const n = svg('<svg viewBox="-3 0 126 104" aria-hidden="true" focusable="false"><path class="tj-cloth" d="' + TEE + '"/><path class="tj-shade" d="' + SHADE + '"/><path class="tj-neck" d="' + NECK + '"/><path class="tj-trim" d="' + TRIM + '"/><path class="tj-seam" d="' + SEAM + '"/></svg>');
+  if (back) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'tj-back'); t.setAttribute('x', '60'); t.setAttribute('y', '46'); t.setAttribute('translate', 'no'); t.setAttribute('font-size', String(Math.min(14.5, 80 / Math.max(5, back.length)).toFixed(1))); t.textContent = back.toUpperCase(); n.append(t); }
+  return n;
+};
+// El templo del número 1, el mismo de la quiniela y de Leyenda CAM en Inicio, con el laurel en el frontón.
+const templeSvg = () => svg('<svg class="tj-temple" viewBox="0 0 168 114" aria-hidden="true" focusable="false"><path class="tj-roof" d="M4 38 84 4 164 38Z"/><g class="tj-crest" transform="translate(84 27)">' + ['scale(.21)', 'scale(-.21 .21)'].map(t => '<g transform="' + t + ' translate(-66 -48)"><path class="tj-stem" d="' + STEM + '"/><path d="' + LEAVES + '"/></g>').join('') + '</g>'
+  + '<path class="tj-stone" d="M6 38H162V46H6ZM12 46H36V51H12ZM132 46H156V51H132ZM15 51H33V106H15ZM135 51H153V106H135ZM11 106H37V112H11ZM131 106H157V112H131Z"/><path class="tj-flute" d="M20 53V104M24 53V104M28 53V104M140 53V104M144 53V104M148 53V104"/></svg>');
+const fireSvg = side => svg('<svg class="tj-fire is-' + side + '" viewBox="0 0 30 52" aria-hidden="true" focusable="false"><g class="tj-flame"><path class="tj-flame-out" d="M15 1C17 8 24 11 24 19A9 9 0 0 1 6 19C6 14 9 13 10 8C12 9 13 11 13 13C15 10 16 6 15 1Z"/><path class="tj-flame-in" d="M15 12C16 16 19 17 19 21A4 4 0 0 1 11 21C11 18 14 17 15 12Z"/></g><path class="tj-bowl" d="M3 27H27C27 34 22 37 18 38V44H22V50H8V44H12V38C8 37 3 34 3 27Z"/></svg>');
+const STARS = [[24, 36, 1.4], [58, 18, 1], [44, 78, 1.1], [90, 40, 1], [20, 112, 1], [76, 108, .9], [270, 20, 1.1], [300, 46, 1.5], [326, 24, 1], [286, 84, 1], [322, 92, 1.2], [256, 52, .9], [334, 138, .9], [12, 160, .9]], SPARKS = [[36, 54, 5], [312, 66, 6], [66, 62, 3.5], [282, 30, 4]];
+const skySvg = () => svg('<svg class="tj-sky" viewBox="0 0 344 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false"><g class="tj-rays">' + Array.from({length: 26}, (_, i) => { const a = (i / 26) * Math.PI * 2, b = a + .1, f = (x, q) => (172 + Math.cos(q) * x).toFixed(1) + ' ' + (84 + Math.sin(q) * x).toFixed(1); return '<path d="M' + f(84, a) + 'L' + f(420, a - .02) + 'L' + f(420, b + .02) + 'L' + f(84, b) + 'Z"/>'; }).join('') + '</g>'
+  + '<circle class="tj-moon" cx="172" cy="80" r="78"/><path class="tj-hills" d="M-60 300V196L-6 150L22 176L58 132L96 178L130 158L172 200L214 158L250 180L288 128L322 172L352 146L404 200V300Z"/><g class="tj-stars">' + STARS.map(([x, y, q]) => '<circle cx="' + x + '" cy="' + y + '" r="' + q + '"/>').join('') + SPARKS.map(([x, y, q]) => '<path class="tj-spark" d="M' + x + ' ' + (y - q) + 'Q' + x + ' ' + y + ' ' + (x + q) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + q) + 'Q' + x + ' ' + y + ' ' + (x - q) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - q) + 'Z"/>').join('') + '</g></svg>');
+// Lo que se enciende al completar cada escalón: el frontón, los dos pares de pebeteros y el cielo.
+const light = (node, filled) => { const done = n => filled.slice(0, n).every(Boolean); node.classList.toggle('tj-lit-1', done(1)); node.classList.toggle('tj-lit-2', done(3)); node.classList.toggle('tj-lit-3', done(6)); node.classList.toggle('tj-lit-4', done(10)); };
+const fires = row => row === 1 || row === 2 ? ['left', 'right'].map(fireSvg) : null;
+const place = k => k < 3 ? ' tj-p' + (k + 1) : '';
+const hookSvg = () => svg('<svg class="tj-hook" viewBox="0 0 48 18" aria-hidden="true" focusable="false"><path class="tj-wire" d="M24 0V8"/><path class="tj-wood" d="M7 17C12 11 19 9 24 8C29 9 36 11 41 17"/></svg>');
 // La camiseta es la misma en los dos sitios: solo cambia si está puesta, colgada o por descubrir.
-const jersey = n => el('span', {class: 'tj-shirt'}, teeSvg(), el('b', null, n));
+const jersey = (n, back) => el('span', {class: 'tj-shirt'}, teeSvg(back), el('b', null, n));
 function question(n) { return n === 1 ? '¿Quién es el número 1?' : n === 3 ? '¿Quién completa el podio?' : n === 10 ? '¿Quién cierra el top 10?' : '¿Y el ' + n + '?'; }
 const still = () => !document.body?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function picker({value = [], onchange = () => {}, panel = null} = {}) {
@@ -588,17 +656,17 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
   const cancel = el('button', {type: 'button', class: 'tj-cancel', onclick: () => { leave(); paintList(true); }}, 'Cancelar');
   const filters = el('div', {class: 'tj-filters', role: 'group', 'aria-label': 'Puesto'}), grid = el('div', {class: 'tj-grid'});
   const find = el('div', {class: 'tj-find'}, query, cancel, filters), locker = el('div', {class: 'tj-locker'}, find, grid);
-  const node = el('div', {class: 'tj'}, el('div', {class: 'tj-stage'}, top), el('div', {class: 'tj-side'}, ask, box, locker), live);
+  const stage = el('div', {class: 'tj-stage'}, skySvg(), top), node = el('div', {class: 'tj'}, stage, el('div', {class: 'tj-side'}, ask, box, locker), live);
   function leave() { query.value = ''; query.blur(); node.classList.remove('tj-seeking'); }
 
   /* La camiseta viaja: de la percha a su escalón, o entre dos escalones. Solo es un dibujo encima: lo
      elegido ya está puesto, así que tocar deprisa no se pierde ni espera. */
   const shirtAt = i => top.querySelectorAll('.tj-tee')[i]?.querySelector('.tj-shirt');
   const hangerOf = id => grid.querySelector('.tj-player[data-id="' + CSS.escape(id) + '"] .tj-shirt');
-  function fly(from, to, gold) {
+  function fly(from, to, k = -1) {   // k: de qué puesto sale; -1, del vestuario
     if (!from || !to || still()) return;
     const b = to.getBoundingClientRect(); if (!b.width || !from.width) return;
-    const ghost = el('span', {class: 'tj-shirt tj-ghost' + (gold ? ' tj-gold' : ''), 'aria-hidden': 'true'}, teeSvg());
+    const ghost = el('span', {class: 'tj-shirt tj-ghost' + place(k < 0 ? 9 : k), 'aria-hidden': 'true'}, teeSvg());
     Object.assign(ghost.style, {left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px'});
     node.append(ghost); to.classList.add('tj-landing');
     const dx = from.left + from.width / 2 - b.left - b.width / 2, dy = from.top + from.height / 2 - b.top - b.height / 2, s = from.width / b.width;
@@ -606,10 +674,9 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
     const end = () => { ghost.remove(); to.classList.remove('tj-landing'); };
     run.onfinish = end; run.oncancel = end;
   }
-  function crown() { // Los diez: cada una da un saltito, del 10 al 1, y se enciende el laurel.
+  function crown() { // Los diez: cada una da un saltito, del 10 al 1, mientras amanece detrás del templo.
     if (still()) return;
     [...top.querySelectorAll('.tj-shirt')].reverse().forEach((s, i) => s.animate([{transform: 'translateY(0)'}, {transform: 'translateY(-7px)', offset: .4}, {transform: 'translateY(0)'}], {duration: 420, delay: 380 + i * 55, easing: 'ease-out'}));
-    top.querySelector('.tj-laurel')?.animate([{opacity: .25, transform: 'translateX(-50%) scale(.86)'}, {opacity: 1, transform: 'translateX(-50%) scale(1)'}], {duration: 620, delay: 940, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards'});
   }
 
   function take(p) {
@@ -617,9 +684,9 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
     // Con un hueco elegido, va ahí; si ya estaba en otro puesto, se mueve.
     if (target >= 0) {
       const n = target; if (was >= 0) list[was] = null;
-      list[n] = p; target = -1; open = -1; leave(); say(p.name + ', puesto ' + (n + 1)); changed(); if (!seeking) fly(from, shirtAt(n), was >= 0); if (count() === 10) crown(); return;
+      list[n] = p; target = -1; open = -1; leave(); say(p.name + ', puesto ' + (n + 1)); changed(); if (!seeking) fly(from, shirtAt(n), was); if (count() === 10) crown(); return;
     }
-    if (was >= 0) { const b = shirtAt(was)?.getBoundingClientRect(); list[was] = null; if (open === was) open = -1; say(p.name + ' ya no está'); changed(); fly(b, hangerOf(p.id)); return; }
+    if (was >= 0) { const b = shirtAt(was)?.getBoundingClientRect(); list[was] = null; if (open === was) open = -1; say(p.name + ' ya no está'); changed(); fly(b, hangerOf(p.id), was); return; }
     const free = list.indexOf(null);
     if (free < 0) { say('Ya están los diez. Quita a uno para que entre ' + p.name + '.'); help.textContent = live.textContent; help.classList.add('tj-full'); top.scrollIntoView({block: 'nearest', behavior: 'smooth'}); return; }
     list[free] = p; leave(); more = false; say(p.name + ', puesto ' + (free + 1)); changed();
@@ -629,7 +696,7 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
   function swap(a, b) {
     const A = shirtAt(a)?.getBoundingClientRect(), B = shirtAt(b)?.getBoundingClientRect(), two = Boolean(list[a] && list[b]);
     [list[a], list[b]] = [list[b], list[a]];
-    return () => { if (list[b]) fly(A, shirtAt(b), true); if (two || list[a]) fly(B, shirtAt(a), true); };
+    return () => { if (list[b]) fly(A, shirtAt(b), a); if (two || list[a]) fly(B, shirtAt(a), b); };
   }
   function move(from, to) { if (to < 0 || to > 9) return; const go = swap(from, to); open = to; say(list[to].name + ', puesto ' + (to + 1)); changed(); go(); box.querySelector(to < from ? '.tj-up' : '.tj-down')?.focus({preventScroll: true}); }
   function tap(i) {
@@ -645,7 +712,7 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
   function lift() {
     if (!drag || drag.on) return;
     const s = shirtAt(drag.i), r = s.getBoundingClientRect(); drag.on = true; drag.over = drag.i;
-    drag.ghost = el('span', {class: 'tj-shirt tj-ghost tj-gold tj-lifted', 'aria-hidden': 'true'}, teeSvg(), el('b', null, String(drag.i + 1)));
+    drag.ghost = el('span', {class: 'tj-shirt tj-ghost tj-lifted' + place(drag.i), 'aria-hidden': 'true'}, teeSvg(), el('b', null, String(drag.i + 1)));
     Object.assign(drag.ghost.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'});
     node.append(drag.ghost); s.classList.add('tj-landing'); node.classList.add('tj-dragging'); try { navigator.vibrate?.(8); } catch {}
     follow(drag.x, drag.y);
@@ -659,7 +726,7 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
     if (!drag) return; clearTimeout(drag.timer); const {i, on, over, ghost} = drag; drag = null;
     if (!on) return; const r = ghost.getBoundingClientRect(); ghost.remove(); node.classList.remove('tj-dragging'); dropped = Date.now();
     if (put && over >= 0 && over !== i) { const go = swap(i, over); open = target = -1; say('Cambiados el ' + (i + 1) + ' y el ' + (over + 1)); changed(); go(); return; }
-    paint(); fly(r, shirtAt(i), true);
+    paint(); fly(r, shirtAt(i), i);
   }
   top.addEventListener('pointerdown', ev => {
     const i = [...top.querySelectorAll('.tj-tee')].indexOf(ev.target.closest('.tj-tee')); if (ev.button || drag || i < 0 || !list[i]) return;
@@ -680,13 +747,13 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
     help.classList.remove('tj-full');
     const n = count(), next = target >= 0 ? target : n < 10 ? list.indexOf(null) : -1, focus = top.contains(document.activeElement) ? [...top.querySelectorAll('.tj-tee')].indexOf(document.activeElement) : -1;
     let i = 0;
-    top.replaceChildren(...[1, 2, 3, 4].map(size => el('div', {class: 'tj-row'}, Array.from({length: size}, () => {
+    top.replaceChildren(...[1, 2, 3, 4].map((size, row) => el('div', {class: 'tj-row'}, fires(row), Array.from({length: size}, () => {
       const k = i++, p = list[k];
-      return el('button', {type: 'button', class: 'tj-tee' + (p ? ' tj-has' : '') + (open === k || target === k ? ' tj-on' : '') + (k === next ? ' tj-next' : ''), 'aria-pressed': String(open === k || target === k),
-        'aria-label': 'Puesto ' + (k + 1) + ': ' + (p ? p.name : 'vacío'), onclick: () => tap(k)}, k ? null : laurelSvg(), jersey(String(k + 1)), el('span', {class: 'tj-name'}, p ? p.short : ''));
+      return el('button', {type: 'button', class: 'tj-tee' + place(k) + (p ? ' tj-has' : '') + (open === k || target === k ? ' tj-on' : '') + (k === next ? ' tj-next' : ''), 'aria-pressed': String(open === k || target === k),
+        'aria-label': 'Puesto ' + (k + 1) + ': ' + (p ? p.name : 'vacío'), onclick: () => tap(k)}, k ? null : templeSvg(), jersey(String(k + 1)), el('span', {class: 'tj-name'}, p ? p.short : ''));
     }))));
     if (focus >= 0) top.querySelectorAll('.tj-tee')[focus]?.focus({preventScroll: true});
-    node.classList.toggle('tj-ready', n === 10);
+    node.classList.toggle('tj-ready', n === 10); light(node, list);
     const p = list[open];
     help.textContent = target >= 0 ? '¿Quién va en el ' + (target + 1) + '?' : p ? 'Toca otra camiseta para cambiarlos de sitio.' : n < 10 ? question(list.indexOf(null) + 1) : 'Toca una camiseta para moverla' + (panel ? ' o decir por qué.' : '.');
     help.classList.toggle('tj-soft', target < 0 && (Boolean(p) || n === 10));
@@ -707,7 +774,7 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
     grid.replaceChildren(...found.map(p => {
       const k = at(p.id);
       return el('button', {type: 'button', class: 'tj-player' + (k >= 0 ? ' tj-in' : ''), 'aria-pressed': String(k >= 0), 'data-id': p.id, onclick: () => take(p)},
-        hookSvg(), jersey(k >= 0 ? String(k + 1) : ''), el('span', {class: 'tj-who' + (/\S{12}/.test(p.name) ? ' tj-long' : '')}, p.name, el('small', null, p.club || p.country)));
+        hookSvg(), jersey(k >= 0 ? String(k + 1) : '', k >= 0 ? '' : p.short), el('span', {class: 'tj-who' + (/\S{12}/.test(p.name) ? ' tj-long' : '')}, p.name, el('small', null, p.club || p.country)));
     }),
       // Quien no está, entra con su nombre.
       ...(typed.length > 2 && !filter && !found.some(p => flat(p.name) === flat(typed)) && found.length < 4 ? [el('button', {type: 'button', class: 'tj-more', onclick: () => take(custom(typed))}, 'Añadir a «' + custom(typed).name + '»')] : []));
@@ -722,11 +789,11 @@ function picker({value = [], onchange = () => {}, panel = null} = {}) {
 function board(players, points) {
   const say = players.map((p, i) => (i + 1) + '. ' + p.short + (points ? ', ' + (window.camIdioma?.t(pts(points[i])) ?? pts(points[i])) : '')).join('; ');
   let i = 0;
-  const top = el('div', {class: 'tj-pyramid' + (points ? ' tj-scored' : ''), role: 'img', 'aria-label': say}, [1, 2, 3, 4].map(size => el('div', {class: 'tj-row'}, Array.from({length: size}, () => {
+  const top = el('div', {class: 'tj-pyramid' + (points ? ' tj-scored' : ''), role: 'img', 'aria-label': say}, [1, 2, 3, 4].map((size, row) => el('div', {class: 'tj-row'}, fires(row), Array.from({length: size}, () => {
     const k = i++, p = players[k];
-    return el('span', {class: 'tj-tee' + (p ? ' tj-has' : '')}, k ? null : laurelSvg(), jersey(String(k + 1)), el('span', {class: 'tj-name'}, p ? p.short : '', points && p ? el('small', null, pts(points[k])) : null));
+    return el('span', {class: 'tj-tee' + place(k) + (p ? ' tj-has' : '')}, k ? null : templeSvg(), jersey(String(k + 1)), el('span', {class: 'tj-name'}, p ? p.short : '', points && p ? el('small', null, pts(points[k])) : null));
   }))));
-  return el('div', {class: 'tj tj-ready'}, el('div', {class: 'tj-stage'}, top));
+  const node = el('div', {class: 'tj tj-ready'}, el('div', {class: 'tj-stage'}, skySvg(), top)); light(node, Array.from({length: 10}, (_, k) => players[k])); return node;
 }
 const pts = n => n + (n === 1 ? ' punto' : ' puntos');
 

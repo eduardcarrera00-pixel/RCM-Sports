@@ -13,6 +13,9 @@ jugadores del mundo, solo o con su grupo; después, el cuadro de la NFL. Y «que
   escalera de rangos, con una camiseta por puesto; debajo, el vestuario, las camisetas colgadas de una barra. Se pregunta por un puesto
   cada vez. La camiseta se descuelga, sube y se vuelve dorada; en la barra queda la percha con su número. Con los diez se enciende el
   laurel. Se arrastran para cambiarlas (con el dedo, manteniéndolas un momento). Sin caras, escudos ni colores de equipos.
+- **La escena:** el 1 va dentro de un templo; el 2 y el 3, en plata y bronce; los demás, en crema. A los lados de cada escalón, un
+  pebetero que se enciende al llenar esa fila (`tj-lit-1..4`). Con los diez salen el sol y los rayos. La misma escena, sin nombres, en la
+  tarjeta de Inicio (`olympus()` en `cam-temporada.js`) y, con nombres, en la foto para compartir (`single()`), la propia y la del grupo.
 - **Se guarda solo:** en el teléfono desde el primero; con cuenta, en la base al completar los diez. Al entrar no se pierde ni pisa otro.
 - **Con el grupo:** pestaña «Top 10» en cualquier grupo mientras dura. Suma 10 al 1.º … 1 al 10.º, dice en qué no coinciden y enseña el
   de cada quien. Nadie recibe la lista de otro hasta guardar la suya. No da puntos de rango: es opinión.
@@ -20,7 +23,7 @@ jugadores del mundo, solo o con su grupo; después, el cuadro de la NFL. Y «que
 - `transform` y `opacity` van sin `!important` en `cam-top-jugadores.css`: si no, las animaciones no se ven.
 
 `cam-temporada.js/.css` (siempre) y `cam-top10.js/.css` (al abrirlo; al cambiarlos hay que subir su `?v=` en `cam-temporada.js`). Datos:
-`20261230010000_cam_top10_gente.sql`. Otro top 10: una fila en `cam_top10_events` y la fecha `UNTIL` de `cam-temporada.js`.
+`20261230000732_cam_top10_gente.sql`. Otro top 10: una fila en `cam_top10_events` y la fecha `UNTIL` de `cam-temporada.js`.
 Pruebas: `python3 -B tests/top10.py` y `bash tests/top10-sql.sh`.
 
 ### Fútbol › Hoy, con el formato de NFL · 26 dic 2026

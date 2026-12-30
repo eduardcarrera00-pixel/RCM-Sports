@@ -1,4 +1,4 @@
--- Lo que falta en parties-stub.sql para probar 20261230010000_cam_top10_gente.sql en un PostgreSQL local.
+-- Lo que falta en parties-stub.sql para probar 20261230000732_cam_top10_gente.sql en un PostgreSQL local.
 create schema if not exists cam_rapida; create schema if not exists cam_redaccion;
 create table cam_rapida.lecturas (parte text not null check (parte in ('inicio','deportes')), nombre text not null, consulta text not null, primary key (parte, nombre));
 create table cam_redaccion.top10 (user_id uuid primary key, lista jsonb not null, updated_by uuid not null, updated_at timestamptz not null default now());

@@ -20,17 +20,14 @@
   html body .cam-tm .cam-tm-go { flex:none!important; display:grid!important; place-items:center!important; width:44px!important; height:44px!important; border-radius:50%!important; background:#fabc55!important; color:#021b43!important; }
   html body .cam-tm .cam-tm-go svg { display:block!important; width:20px!important; height:20px!important; fill:none!important; stroke:currentColor!important; stroke-width:2.2!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
 
-  /* Las diez camisetas: 1, 2, 3 y 4. La que toca y las elegidas, doradas. */
-  html body .cam-tm .cam-tm-tees { display:flex!important; flex-direction:column!important; align-items:center!important; gap:5px!important; }
-  html body .cam-tm .cam-tm-tees > span { display:flex!important; gap:14px!important; }
-  html body .cam-tm .cam-tm-tee { position:relative!important; display:block!important; width:40px!important; height:34px!important; }
-  html body .cam-tm .cam-tm-tee svg { display:block!important; width:100%!important; height:100%!important; overflow:visible!important; fill:none!important; stroke:#fabc55!important; stroke-width:5!important; stroke-linejoin:round!important; stroke-dasharray:11 7!important; }
-  html body .cam-tm .cam-tm-tee.is-on svg { fill:#fabc55!important; stroke-dasharray:none!important; }
-  html body .cam-tm .cam-tm-tee b { position:absolute!important; inset:22% 0 0!important; display:grid!important; place-items:center!important; color:#fabc55!important; font:700 15px/1 "Libre Baskerville",Georgia,serif!important; }
-  html body .cam-tm .cam-tm-tee.is-on b { color:#021b43!important; }
+  /* El Olimpo en pequeño, de borde a borde: su último escalón es la propia tarjeta. */
+  html body.cam-agora #mainContent .cam-tm button.cam-tm-card:has(.cam-tm-scene) { padding:0!important; }
+  html body .cam-tm .cam-tm-scene { display:block!important; margin:0!important; }
+  html body .cam-tm :is(.cam-tm-scene,.cam-tm-medal) > svg { display:block!important; width:100%!important; height:auto!important; max-width:none!important; overflow:hidden!important; stroke:none; }
+  html body .cam-tm .cam-tm-medal > svg { overflow:visible!important; }
+  html body .cam-tm :is(.cam-tm-scene,.cam-tm-medal) text { font:700 46px/1 "Libre Baskerville",Georgia,serif!important; }
+  html body .cam-tm .cam-tm-scene + .cam-tm-foot { margin:0!important; padding:4px 16px 16px!important; }
   html body .cam-tm .cam-tm-medal { flex:none!important; display:block!important; width:46px!important; margin:0!important; }
-  html body .cam-tm .cam-tm-medal .cam-tm-tee { width:46px!important; height:39px!important; }
-  html body .cam-tm .cam-tm-medal .cam-tm-tee b { font-size:17px!important; }
   html body #mainContent .cam-tm .cam-tm-medal .cam-po-card { --ag-pill:#6d83a1; --ag-stair:#021b43; --ag-page:#0f3566; display:block!important; }
   html body #mainContent .cam-tm .cam-tm-medal .cam-po-card .cam-po-cup { width:46px!important; }
 
@@ -38,9 +35,11 @@
   @media (min-width:761px) {
     html body.cam-agora #mainContent .cam-tm button.cam-tm-card { display:grid!important; grid-template-columns:260px minmax(0,1fr)!important; align-items:center!important; gap:32px!important; padding:26px 30px!important; }
     html body .cam-tm .cam-tm-card .cam-tm-foot { margin:0!important; }
+    html body.cam-agora #mainContent .cam-tm button.cam-tm-card:has(.cam-tm-scene) { grid-template-columns:minmax(0,46%) minmax(0,1fr)!important; align-items:stretch!important; gap:0!important; }
+    html body .cam-tm .cam-tm-scene > svg { height:100%!important; min-height:230px!important; }
+    html body .cam-tm .cam-tm-scene + .cam-tm-foot { padding:26px 28px!important; }
     html body .cam-tm .cam-tm-card .cam-tm-copy strong { font-size:28px!important; }
     html body .cam-tm .cam-tm-card .cam-tm-copy > span { font-size:16px!important; }
-    html body .cam-tm .cam-tm-tees > span { gap:18px!important; }
   }
   @media (hover:hover) { html body.cam-agora #mainContent .cam-tm :is(button.cam-tm-card,button.cam-tm-line):hover { background:#123d75!important; } }
 }

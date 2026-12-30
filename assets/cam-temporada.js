@@ -115,9 +115,9 @@
   }
   function bring() {
     return module ||= (async () => {
-      const looks = [style('assets/cam-top-jugadores.css?v=20261230-1'), style('assets/cam-top10.css?v=20261230-1')];
+      const looks = [style('assets/cam-top-jugadores.css?v=20261230-2'), style('assets/cam-top10.css?v=20261230-1')];
       if (!window.CamRedaccionSlides) await script('assets/cam-redaccion-slides.js?v=20261229-top-1');   // las letras y el logo de las fotos
-      if (!window.CamTopJugadores) await script('assets/cam-top-jugadores.js?v=20261230-1');
+      if (!window.CamTopJugadores) await script('assets/cam-top-jugadores.js?v=20261230-2');
       await script('assets/cam-top10.js?v=20261230-1'); await Promise.all(looks);
       return window.camTop10;
     })().catch(error => { module = null; throw error; });
@@ -133,13 +133,33 @@
     catch { host.replaceChildren(el('p', 'cam-party-empty', 'No se pudo cargar. Inténtalo de nuevo.')); }
   }
 
-  /* La tarjeta: la pirámide de camisetas que se va llenando. Hecho el tuyo, una línea con tu número 1. */
-  const tee = (n, on) => '<span class="cam-tm-tee' + (on ? ' is-on' : '') + '"><svg viewBox="-3 0 126 104" focusable="false"><path d="' + TEE + '"/></svg><b>' + n + '</b></span>';
-  function pyramid(list) {
-    let n = 0; const next = (list || []).findIndex(p => !p?.id), at = list ? next : 0;
-    return drawing('cam-tm-tees', [1, 2, 3, 4].map(size => '<span>' + Array.from({ length: size }, () => { const k = n++; return tee(k + 1, list?.[k]?.id || k === at); }).join('') + '</span>').join(''));
+  /* La tarjeta: el Olimpo de cam-top-jugadores.js, en pequeño y dibujado de una vez. Sin empezar sale
+     encendido, para invitar; a medias, con las tuyas puestas y las que faltan punteadas. */
+  const SHADE = 'M79 5L107 16L120 43L101 53L95 46V99H71C79 72 81 42 77 11Z', NECK = 'M41 5C52 9 68 9 79 5C74 18 46 18 41 5Z',
+    TRIM = 'M41 5C46 18 74 18 79 5L85 7.3C78 26 42 26 35 7.3ZM0 43L2.7 37.4L23 48.3L19 53ZM120 43L117.3 37.4L97 48.3L101 53Z';
+  const CLOTH = [['#fabc55', '#d99a37', '#fff1cf'], ['#dce4ec', '#b9c6d3', '#8fa4ba'], ['#d99058', '#b86f3a', '#f8d9bc'], ['#f3ebdd', '#dccfb6', '#e0a53f']];
+  // Una camiseta en un SVG: x es su centro, y su base, w su ancho. on: puesta · next: la que toca · si no, por descubrir.
+  function tee(n, x, y, w, on, next) {
+    const s = w / 120, [cloth, shade, trim] = CLOTH[Math.min(n, 4) - 1];
+    return '<g transform="translate(' + (x - w / 2) + ' ' + (y - 99 * s) + ') scale(' + s + ')">' + (on ? '<path fill="' + cloth + '" d="' + TEE + '"/><path fill="' + shade + '" d="' + SHADE + '"/><path fill="#5a5f6e" d="' + NECK + '"/><path fill="' + trim + '" d="' + TRIM + '"/>'
+      : '<path fill="' + (next ? 'rgba(250,188,85,.18)' : 'none') + '" stroke="' + (next ? '#fabc55' : '#7f95b3') + '" stroke-width="5" stroke-linejoin="round" stroke-dasharray="10 8" d="' + TEE + '"/>')
+      + '<text x="60" y="77" text-anchor="middle" fill="' + (on ? '#021b43' : next ? '#fabc55' : '#b9c6d6') + '">' + n + '</text></g>';
   }
-  const medal = n => drawing('cam-tm-medal', tee(n, true));
+  function olympus(list) {
+    const next = (list || []).findIndex(p => !p?.id), on = k => !list || Boolean(list[k]?.id), done = n => Array.from({ length: n }, (_, k) => on(k)).every(Boolean);
+    const step = (half, y) => '<path fill="#0f3566" stroke="#fabc55" stroke-width="1.6" d="M' + (179 - half) + ' ' + (y + 37) + 'V' + y + 'H' + (179 + half) + 'V' + (y + 37) + '"/>';
+    const fire = (x, y, lit) => '<g transform="translate(' + (x - 7.5) + ' ' + (y - 25) + ') scale(.5)">' + (lit ? '<path fill="#f28c3a" d="M15 1C17 8 24 11 24 19A9 9 0 0 1 6 19C6 14 9 13 10 8C12 9 13 11 13 13C15 10 16 6 15 1Z"/><path fill="#ffe3a3" d="M15 12C16 16 19 17 19 21A4 4 0 0 1 11 21C11 18 14 17 15 12Z"/>' : '') + '<path fill="' + (lit ? '#fabc55' : '#5b7397') + '" d="M3 27H27C27 34 22 37 18 38V44H22V50H8V44H12V38C8 37 3 34 3 27Z"/></g>';
+    const rays = done(10) ? '<g fill="#2c639f" opacity=".4">' + Array.from({ length: 22 }, (_, i) => { const a = i / 22 * Math.PI * 2, f = (q, b) => (179 + Math.cos(b) * q).toFixed(1) + ' ' + (50 + Math.sin(b) * q).toFixed(1); return '<path d="M' + f(52, a) + 'L' + f(400, a - .02) + 'L' + f(400, a + .12) + 'L' + f(52, a + .1) + 'Z"/>'; }).join('') + '</g>' : '';
+    const stars = [[26, 28], [60, 14], [84, 46], [40, 66], [18, 92], [300, 16], [330, 36], [276, 40], [318, 70], [344, 98], [100, 20], [258, 14]].map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + (i % 3 ? 1 : 1.5) + '"/>').join('');
+    let n = 0; const Y = [66, 103, 140, 177];
+    const shirts = Y.map((y, r) => Array.from({ length: r + 1 }, (_, i) => { const k = n++; return tee(k + 1, 179 + (i - r / 2) * 62, y - 1, r ? 33 : 34, on(k), k === next); }).join('')).join('');
+    return drawing('cam-tm-scene', '<svg viewBox="0 0 358 192" preserveAspectRatio="xMidYMax slice" focusable="false"><path fill="#021b43" d="M-400-400H800V400H-400Z"/>' + rays
+      + '<circle cx="179" cy="50" r="47" fill="' + (done(10) ? '#123f78' : '#092653') + '"' + (done(10) ? ' stroke="#fabc55" stroke-width="1.2"' : '') + '/><g fill="#f3ebdd" opacity=".7">' + stars + '</g><path fill="#08244f" d="M-400 200V130L-20 118L22 88L52 112L92 74L128 120H230L266 74L306 112L336 88L378 118L760 130V200Z"/>'
+      + step(500, 177) + step(112, 140) + step(81, 103) + step(50, 66) + '<path fill="#0f3566" d="M-400 178H800V400H-400Z"/>'
+      + [[113.5, 103, 3], [244.5, 103, 3], [82.5, 140, 6], [275.5, 140, 6]].map(([x, y, need]) => fire(x, y, done(need))).join('')
+      + '<g transform="translate(131.1 2.5) scale(.57)"><path fill="#0f3566" stroke="#fabc55" stroke-width="3" stroke-linejoin="round" d="M4 38 84 4 164 38Z"/><path fill="#f3ebdd" d="M6 38H162V46H6ZM12 46H36V51H12ZM132 46H156V51H132ZM15 51H33V106H15ZM135 51H153V106H135ZM11 106H37V112H11ZM131 106H157V112H131Z"/></g>' + shirts + '</svg>');
+  }
+  const medal = n => drawing('cam-tm-medal', '<svg viewBox="0 0 46 39" focusable="false">' + tee(n, 23, 38, 46, true) + '</svg>');
   function aboutGroup() {
     const g = [...(state.groups || [])].filter(x => x.members > 1).sort((a, b) => (a.members === a.done) - (b.members === b.done) || b.done - a.done)[0];
     if (!g) return 'Ahora, con tu grupo';
@@ -162,9 +182,9 @@
       const node = piece('line', { art: medal(1), title, note: guest ? 'Guárdalo con tu nombre y hazlo con tu grupo' : aboutGroup(), go: () => void open('listo') });
       set('top10', { closes, todo: false, line: () => node }); return;
     }
-    const node = piece('card', { art: pyramid(n ? list : null), title: n ? 'Termina tu top 10' : '¿Quiénes son los 10 mejores del mundo?',
+    const node = piece('card', { art: olympus(n ? list : null), title: n ? 'Termina tu top 10' : '¿Quiénes son los 10 mejores del mundo?',
       note: n ? 'Llevas ' + n + ' · cierra en ' + left(closes) : 'Arma tu top 10, solo o con tu grupo', go: () => void open('armar') });
-    const small = piece('line', { art: medal(n ? n + 1 : 1), title: n ? 'Termina tu top 10' : 'Arma tu top 10 del mundo', note: 'Cierra en ' + left(closes), go: () => void open('armar') });
+    const small = piece('line', { art: medal(1), title: n ? 'Termina tu top 10' : 'Arma tu top 10 del mundo', note: 'Cierra en ' + left(closes), go: () => void open('armar') });
     set('top10', { closes, todo: true, big: () => node, line: () => small });
   }
   // Hecho en otro teléfono: el nombre del número 1 está en la lista de jugadores, que se baja con calma.
