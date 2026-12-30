@@ -91,7 +91,7 @@ function stateOf(t) {
   if (window.camTakesOraculo?.isMemory?.(t)) return 'debate';
   const when = decides(t);
   if (when) { const today = new Date(); today.setHours(0, 0, 0, 0); return when >= today ? 'play' : 'wait'; }
-  return FUTURE.test(t.title || '') || window.camTakesVitrina?.isSeason?.(t) ? 'play' : 'debate';
+  return FUTURE.test(t.title_es || t.title || '') || window.camTakesVitrina?.isSeason?.(t) ? 'play' : 'debate';
 }
 function stateText(t, st) {
   if (st === 'play') { const when = decides(t); return when ? 'Se decide el ' + shortDate(when) : 'En juego'; }

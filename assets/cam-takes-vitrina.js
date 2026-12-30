@@ -202,12 +202,15 @@ next: '<path d="M9 5l7 7-7 7"/>',
   const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
   // Tipo de Take (21 dic 2026): Quién gana, Goles y puntos, Jugador, Temporada o Debate.
+  // «temporada», «campeón» o «ganará» se buscan en el español: en inglés, title llega traducido y el original va en
+  // title_es (docs/idiomas.md). Con el traducido, nueve Takes en juego pasaban por debate y no tenían libro.
+  const spanish = t => String(t?.title_es ?? t?.title ?? '');
   const SEASON = /temporada|super ?bowl|\bmvp\b|\bafc\b|\bnfc\b|\b\d{4}\/\d{2}\b|m[aá]s lejos|pr[oó]ximos \d+|pr[oó]ximos (?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)|campe[oó]n|descender|el t[ií]tulo/i;
   // (\b no sirve con «á»: los límites de palabra se miran con letras Unicode.)
   const WINNER = /(?:^|[^\p{L}])(?:ganar[aá]n?|vencer[aá]n?|derrotar[aá]n?|empatar[aá]n|ganan|gana|vence)(?=[^\p{L}]|$)/iu;
   function kindOf(t, decides) {
     if (t._kind) return t._kind;
-    const title = String(t.title || '');
+    const title = spanish(t);
     let kind;
     if (!decides) kind = SEASON.test(title) ? 'temporada' : 'debate';
     else {
@@ -723,10 +726,10 @@ next: '<path d="M9 5l7 7-7 7"/>',
   function stateOf(t, ctx) {
     const s = ctx.status(t);
     if (s === 'sealed') return ctx.verdictOf(t).outcome === 'hit' ? 'hit' : 'miss';
-    if (s === 'open') return ctx.dated(t) || SEASON.test(String(t.title || '')) ? 'play' : 'debate';
+    if (s === 'open') return ctx.dated(t) || SEASON.test(spanish(t)) ? 'play' : 'debate';
     if (s === 'waiting') return 'wait';
     if (s === 'memory') return 'debate';
-    return SEASON.test(String(t.title || '')) ? 'play' : 'debate';
+    return SEASON.test(spanish(t)) ? 'play' : 'debate';
   }
   const STATE_LABEL = { hit: 'Se cumplió', miss: 'No se cumplió', play: 'En juego', wait: 'Falta veredicto', debate: 'Debate' };
   const PCT_TEXT = { hit: ' lo firmó', miss: ' lo firmó', play: ' lo firma', wait: ' lo firma', debate: ' lo firma' };
@@ -928,7 +931,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
     return map.get(String(take.id)) || null;
   }
   function decidesFallback(t) {
-    const m = /\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i.exec(t.title || '');
+    const m = /\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i.exec(spanish(t));
     if (!m) return null;
     const created = new Date(t.created_at);
     const month = MONTH_NAMES.indexOf(m[2].toLowerCase());
@@ -988,7 +991,7 @@ next: '<path d="M9 5l7 7-7 7"/>',
 
   window.camTakesVitrina = Object.freeze({
     shortTitle,
-    isSeason: t => SEASON.test(String(t?.title || '')),   // «Jala la cuerda» (cam-cuerda.js)
+    isSeason: t => SEASON.test(spanish(t)),   // «Jala la cuerda» (cam-cuerda.js)
     rows: ctx => { lastCtx = ctx; return rows(ctx); },
     debates: ctx => { lastCtx = ctx; return debates(ctx); },
     entry: ctx => { lastCtx = ctx; return entry(ctx); },

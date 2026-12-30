@@ -302,6 +302,13 @@ def english():
         check(rows and not [r for r in rows if ' el ' in r or 'rá ' in r or ' on ' in r], f'filas en inglés ({rows})')
         if SHOTS: page.screenshot(path=str(SHOTS / 'takes-en-390.png'), full_page=True)
         check(not page.errors, f'errores en inglés: {page.errors[:3]}')
+    # Un Take traducido por la base (title en inglés, title_es en español) tiene su libro igual que en español.
+    more = "takes.push({...T('nfl', 'nfl', 'flock_baltimore', 'Lamar Jackson will throw 40 touchdown passes in a season before 2030', 1, 1, 2, 'x'), title_es: 'Lamar Jackson lanzará 40 pases de touchdown en una temporada antes de 2030'});\n  F.takes = takes;"
+    with fp.full_page(fake_js=FAKE.replace('F.takes = takes;', more, 1), admin_view=False, dark=True, width=390, height=844, lang='en') as page:
+        page.evaluate("filterByCategory('Takes')"); page.wait_for_timeout(1500)
+        book = page.evaluate("[...document.querySelectorAll('#camTakesPage .cam-tkv-shelf [data-take]')].map(b => b.innerText.trim()).filter(x => /Lamar/.test(x))")
+        check(book == ['Lamar Jackson'], f'el Take traducido está en el estante ({book})')
+        check(page.evaluate("window.camTakesVitrina._test.kindOf({ title: 'Buffalo will win', title_es: 'Buffalo ganará en New England', sport: 'nfl' }, true)") == 'quien', 'el tipo de Take se lee del español')
 
 
 def running():
