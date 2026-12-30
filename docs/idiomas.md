@@ -30,6 +30,8 @@ En español solo se carga el motor (los otros dos archivos, solo en inglés).
   siguen devolviendo el español al código: ningún módulo nota el cambio.
 - **Contenido:** `cam-red.js` pasa cada respuesta por `camIdioma.datos`. El original queda al lado, en `title_es` y
   `body_es`: **si un módulo entiende español** (la fecha de un Take, «ganará»), que lea ese campo primero.
+- **Título corto de un Take** (sin la fecha): siempre con `camTakesVitrina.shortTitle(t)`. Traduce el titular entero y
+  después quita la fecha; recortarlo antes lo deja en español, porque las reglas de `titulares` cuentan con ella.
 - **Fechas y números:** los `Intl` y `toLocale…` que piden `es` salen como en Estados Unidos.
 - **Imágenes para compartir:** lo que se escribe en un `<canvas>` también se traduce; si se corta en líneas, hay que
   traducir la frase entera antes (`camIdioma.t(texto)`).

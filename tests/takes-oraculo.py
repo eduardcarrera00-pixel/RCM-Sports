@@ -197,8 +197,22 @@ def desktop():
         check(not page.errors, f'errores ordenador: {page.errors[:3]}')
 
 
+def last_day():
+    """«Se decide el…» es el día en que acaba, no el día desde el que cuenta."""
+    with fp.full_page(fake_js=FAKE, dark=True, width=390, height=844) as page:
+        cases = {'El partido del 5 de enero lo gana el Barça': '2027-01-05', 'Hará diez goles entre el 1 de enero y el final de la liga': None,
+                 'Será titular desde el 1 de marzo': None, 'Hará cuatro goles entre el 1 de enero y el 30 de abril': '2027-04-30',
+                 'Del 1 de enero al 31 de marzo no perderá': '2027-03-31', 'Marcará desde el sábado 2 de enero hasta el 9 de enero': '2027-01-09'}
+        got = page.evaluate("""cases => cases.map(title => window.camTakesOraculo.decides({ title, body: '', sport: 'football', created_at: '2026-12-27T11:10:00Z' })?.toLocaleDateString('sv') ?? null)""", list(cases))
+        check(got == list(cases.values()), f'el día en que se decide ({got})')
+        body = page.evaluate("""() => window.camTakesOraculo.decides({ title: 'Tzolis se ganará diez titularidades con el Arsenal hasta mayo', sport: 'football', created_at: '2026-12-27T11:10:00Z',
+            body: 'Christos Tzolis va a empezar al menos diez partidos entre el 1 de enero y el final de la temporada 2026/27.' })""")
+        check(body is None, f'la fecha de inicio del texto no es el final ({body})')
+
+
 phone(True)
 phone(False)
+last_day()
 admin_fold()
 old_address()
 desktop()

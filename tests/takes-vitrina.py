@@ -14,6 +14,7 @@ escudos no cargan y queda la abreviatura del equipo). Comprueba, a 390 px (noche
   · Hemeroteca: el estante filtra también la lista; buscador, tipo de Take, orden, páginas y Salón;
   · dentro del Take sellado: marcador arriba y qué votó cada quien en su comentario
     (ae_take_comment_sides); los botones de votar se ocultan (lo demás, en tests/take-conversacion.py);
+  · en inglés, los títulos cortos salen en inglés y sin la fecha;
   · plano (sin sombras ni degradados en los boletos), botones de 44 px, sin errores ni desbordamiento.
 
 Uso: python3 -B tests/takes-vitrina.py [--shots DIR]
@@ -283,9 +284,26 @@ def spines():
         check(got == list(cases.values()), f'nombres de los lomos ({got})')
 
 
+def english():
+    """En inglés, los títulos de las tarjetas salen traducidos y sin la fecha, los haya traducido la web o la base."""
+    with fp.full_page(fake_js=FAKE, admin_view=False, dark=True, width=390, height=844, lang='en') as page:
+        cases = {'Carolina vencerá a Pittsburgh el 27 de diciembre': 'Carolina will beat Pittsburgh', 'Carolina derrotará a Cincinnati el 20 de diciembre': 'Carolina will beat Cincinnati',
+                 'Liverpool marcará ante Leeds el 12 de diciembre': 'Liverpool will score against Leeds', 'Aston Villa ganará en Stamford Bridge el 21 de diciembre': 'Aston Villa will win at Stamford Bridge',
+                 'Hull will score at Bournemouth on December 5': 'Hull will score at Bournemouth', 'The 49ers come back in the fourth quarter': 'The 49ers come back in the fourth quarter',
+                 'Un titular que nadie ha traducido todavía': 'Un titular que nadie ha traducido todavía'}
+        got = page.evaluate("cases => cases.map(title => window.camTakesVitrina.shortTitle({ title }))", list(cases))
+        check(got == list(cases.values()), f'títulos cortos en inglés ({got})')
+        page.evaluate("filterByCategory('Takes')"); page.wait_for_timeout(1500)
+        rows = page.evaluate("[...document.querySelectorAll('#camTakesPage .cam-tkl-title')].map(b => b.innerText.trim())")
+        check(rows and not [r for r in rows if ' el ' in r or 'rá ' in r or ' on ' in r], f'filas en inglés ({rows})')
+        if SHOTS: page.screenshot(path=str(SHOTS / 'takes-en-390.png'), full_page=True)
+        check(not page.errors, f'errores en inglés: {page.errors[:3]}')
+
+
 phone(True)
 phone(False)
 spines()
+english()
 admin()
 desktop()
 print('OK' if not failures else f'{len(failures)} fallos')

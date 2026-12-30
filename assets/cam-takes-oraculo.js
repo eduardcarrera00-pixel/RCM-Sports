@@ -95,10 +95,20 @@
   function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
   // En inglés, el Take llega traducido y el original va aparte: las fechas se leen del español (cam-idioma.js).
   const original = (t, key) => String(t[key + '_es'] ?? t[key] ?? '');
+  /* El primer día escrito que sirve de final. «Entre el 1 de enero y el final de la liga» o «desde el 1 de marzo»
+     dicen cuándo empieza a contar, no cuándo se decide (30 dic 2026): esos días se saltan y, si no hay otro,
+     vale el mes o la temporada (horizon). */
+  const DAY_OF = /\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/gi;
+  const STARTS = /(?:\bdesde|\bentre|\ba partir de|\bdespu[eé]s de)(?:l| el)?(?: (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))?\s+$/i;
+  const RUNS_ON = /^(?: de 20\d{2})?,? (?:al|hasta)\b/i;   // «del 1 de enero al 31 de marzo»
+  function lastDay(text) {
+    for (const m of text.matchAll(DAY_OF))
+      if (!STARTS.test(text.slice(0, m.index)) && !RUNS_ON.test(text.slice(m.index + m[0].length))) return m;
+    return null;
+  }
   function decides(t) {
     if (t._decides !== undefined) return t._decides;
-    const re = /\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/i;
-    const m = re.exec(original(t, 'title')) || re.exec(original(t, 'body').slice(0, 400));
+    const m = lastDay(original(t, 'title')) || lastDay(original(t, 'body').slice(0, 400));
     let when = null;
     if (m) {
       const created = new Date(t.created_at);

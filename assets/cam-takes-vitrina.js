@@ -183,7 +183,13 @@ next: '<path d="M9 5l7 7-7 7"/>',
 
   // ---------- Textos ----------
   const DATE_TAIL = /\s+(?:el|del)\s+\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+\d{4})?\s*\.?\s*$/i;
-  const shortTitle = t => String(t.title || 'Take').replace(DATE_TAIL, '').trim() || String(t.title || 'Take');
+  const DATE_TAIL_EN = /\s+on\s+(?:\w+day,\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,?\s+\d{4})?\s*\.?\s*$/;
+  // En inglés, primero se traduce el titular entero (cam-idioma.js lo conoce con su fecha) y después se quita la
+  // fecha; al revés, «Carolina vencerá a Pittsburgh» se quedaba en español (30 dic 2026).
+  function shortTitle(t) {
+    const title = String(t.title || 'Take'), full = window.camIdioma?.t?.(title) ?? title;
+    return full.replace(DATE_TAIL, '').replace(DATE_TAIL_EN, '').trim() || title;
+  }
   function excerpt(t) {
     let text = String(t.body || '').replace(/\r\n/g, '\n').replace(/^NFL(?: · [^\n]*)?\n\n/, '').trim();
     text = text.split(/\n+/)[0] || '';
