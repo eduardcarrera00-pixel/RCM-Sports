@@ -917,6 +917,8 @@
    document.addEventListener('ae:takes-updated',event=>{
      // Los votos y respuestas hechos en la propia tarjeta ya están pintados.
      if(event.detail?.source==='feed')return;
+     // Quien ya dijo por qué dentro del Take (ae-take-replies.js) no lo vuelve a tener pendiente en la tarjeta.
+     if(event.detail?.said){said.add(String(event.detail.takeId));drafts.delete(String(event.detail.takeId));}
      if(activeSection==='NFL'||activeSection==='Fútbol')load({silent:['live','cuerda'].includes(event.detail?.source)});
    });
    // «¿Va a pasar?» lo decide cam-takes-oraculo.js, que carga después: se repasa al terminar.

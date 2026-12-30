@@ -116,7 +116,7 @@ Los cuatro arreglos del audit de experiencia. No cambian colores ni piezas.
 - **La quiniela NFL abre** en el primer día con partidos por elegir, aunque hoy quede uno en juego. El lunes por la noche, si no queda
   otro día en la semana, enseña el partido del lunes.
 - **Un Take largo trae los botones abajo:** si «Burrada» y «Lo firmo» quedan bajo el texto, la barra fija los enseña (`#camTvQuick`)
-  en lugar del campo para comentar, con el mismo alto. Al votar o al bajar hasta ellos, vuelve el campo.
+  en lugar del campo para comentar, con el mismo alto. Al bajar hasta ellos vuelve el campo; al votar, se comenta en el papel.
 
 Prueba: `tests/telefono.py`.
 
@@ -256,6 +256,12 @@ comparte en redes no cambia.
   es este). Abajo, la barra de papel con el botón dorado. Al abrir, el foco va al Take.
 - **Publicar mi Take:** mismos campos y mismo orden. Colores planos, campos de papel, Playfair e Inter, botón dorado de noche
   y azul de día.
+- **Comentar después de votar** (30 dic 2026, pedido de Eduard): con tu voto, bajo la barra de votos sale «¿Por qué no?» /
+  «¿Por qué sí?» (`#camTvWhy`), con el botón dorado; al tocarlo, «Es una burrada porque…» / «Lo firmo porque…». Votar no abre el
+  teclado. Mientras ese cuadro se ve, la barra de abajo se aparta: nunca dos sitios para escribir a la vez. Al bajar a los
+  comentarios vuelve, con lo ya escrito. Responder a alguien es otro texto. Publicado: «Ya dijiste por qué ✓», que se sabe por la
+  propia conversación y también quita la pregunta en la tarjeta de NFL y Fútbol. El propio y el sellado no preguntan. Si se abre
+  con «Comentar» o «Responder», manda la barra de abajo. Prueba: `python3 -B tests/take-dentro.py`.
 - `ae-take-replies.js`, `cam-take-conversacion.css` (capa cam-display-clarity; trae sus colores `--tv-*`), `decorate()` de
   `cam-takes-vitrina.js` y `cam-take-composer.css`. Sin cambios en la base de datos.
 - Prueba: `python3 -B tests/take-conversacion.py`.

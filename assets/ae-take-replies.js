@@ -4,13 +4,20 @@
    23 dic 2026: el mismo boleto que en el resto de la web (cam-take-conversacion.css).
    25 dic 2026: si el texto es largo y los botones de votar quedan más abajo, la barra fija los trae;
    al llegar a ellos, o después de votar, vuelve a ser la de escribir. Un enlace compartido
-   (?s=takes&take=…&autor=…, cam-pick-share.js) abre el Take solo. */
+   (?s=takes&take=…&autor=…, cam-pick-share.js) abre el Take solo.
+   30 dic 2026: con tu voto, el papel pregunta «¿Por qué no?» / «¿Por qué sí?» y se comenta ahí mismo, como en
+   las tarjetas de NFL y Fútbol (free-takes.js). Mientras ese cuadro se ve, la barra fija se aparta. */
 (() => {
   'use strict';
   let dialog, current = null, parentId = null, sequence = 0, sending = false, voting = false, writing = false, replyVoting = false, viewerId = null, viewerReady = false;
+  // told: Takes en los que ya dijiste por qué. asked: se abrió para comentar, así que manda la barra de abajo.
+  // loading: aún no se sabe si ya comentaste; con tu voto, la barra espera para no salir y quitarse.
+  let asked = false, loading = false;
+  const told = new Set();
   // Con quién iba cada comentarista (user_id → 1 «Va a pasar» / -1 «No va a pasar»).
   let sides = new Map();
   const ASK = '¿Lo firmas o es una burrada?';
+  const SEND = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
   // Las competiciones se guardan con su clave: aquí se leen como en el resto de la web.
   const LEAGUES = {nfl:'NFL',football:'Fútbol',futbol:'Fútbol',champions:'Champions','champions league':'Champions',laliga:'LaLiga',premier:'Premier','premier league':'Premier',ligamx:'Liga MX','liga mx':'Liga MX'};
   const leagueName = value => { const text=String(value||'').trim(); return LEAGUES[text.toLowerCase()]||text; };
@@ -64,6 +71,9 @@
                 <p class="cam-tv-legend"><span class="is-no"><strong></strong><span></span></span><span class="is-first"></span><span class="is-yes"><strong></strong><span></span></span></p>
                 <div class="cam-tv-track" aria-hidden="true"><i class="is-no"></i><i class="is-yes"></i></div>
               </div>
+              <form id="camTvWhy" class="cam-tv-why" novalidate hidden><textarea name="body" rows="1" maxlength="900"></textarea><button type="submit" class="cam-tv-send" aria-label="Publicar mi razón">${SEND}</button></form>
+              <p id="camTvSaid" class="cam-tv-said" tabindex="-1" hidden>Ya dijiste por qué ✓</p>
+              <p id="camTvWhyNote" class="cam-tv-why-note" role="alert"></p>
             </section>
           </article>
           <section class="ae-discussion-thread" aria-labelledby="aeDiscussionCount">
@@ -72,13 +82,13 @@
             <div id="aeDiscussionList" class="ae-discussion-list" aria-live="polite"></div>
           </section>
         </div>
-        <div class="cam-tv-composer">
+        <div id="camTvComposer" class="cam-tv-composer">
           <div id="camTvQuick" class="ae-discussion-votes cam-tv-quick" role="group" aria-label="${ASK}" hidden>
             <button type="button" data-vote="down">Burrada</button>
             <button type="button" data-vote="up">Lo firmo</button>
           </div>
           <div class="ae-discussion-reply-target" id="aeDiscussionTarget" hidden><span id="aeDiscussionTargetName"></span><button id="aeDiscussionCancel" type="button" aria-label="Cancelar respuesta"><span aria-hidden="true">×</span></button></div>
-          <form id="aeDiscussionForm"><label for="aeDiscussionText" class="cam-tv-sr">Tu opinión</label><textarea id="aeDiscussionText" name="body" required minlength="2" maxlength="900" rows="1" placeholder="Escribe tu opinión…"></textarea><button type="submit" id="aeDiscussionSubmit" aria-label="Publicar comentario" title="Publicar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
+          <form id="aeDiscussionForm"><label for="aeDiscussionText" class="cam-tv-sr">Tu opinión</label><textarea id="aeDiscussionText" name="body" required minlength="2" maxlength="900" rows="1" placeholder="Escribe tu opinión…"></textarea><button type="submit" id="aeDiscussionSubmit" aria-label="Publicar comentario" title="Publicar">${SEND}</button></form>
         </div>
       </div>`;
     document.body.append(dialog);
@@ -106,16 +116,47 @@
     for(const button of $('camTvQuick').children)button.addEventListener('click',()=>quickVote(button.dataset.vote==='up'?1:-1));
     dialog.querySelector('.cam-tv-scroll').addEventListener('scroll',bar,{passive:true});
     // El marcador de un Take sellado llega después (cam-takes-vitrina.js): entonces ya no se vota.
-    new MutationObserver(bar).observe(dialog,{attributes:true,attributeFilter:['data-sealed']});
+    new MutationObserver(()=>{paper();bar();}).observe(dialog,{attributes:true,attributeFilter:['data-sealed']});
     dialog.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
-    dialog.addEventListener('close',()=>{current=null;sequence++;setParent(null);delete dialog.dataset.takeId;forgetLink();});
+    // El aviso de cierre llega un instante después: si ya se abrió otro Take, no lo borra.
+    dialog.addEventListener('close',()=>{if(dialog.open)return;current=null;sequence++;setParent(null);delete dialog.dataset.takeId;forgetLink();});
     $('aeDiscussionForm').addEventListener('submit',post);
     const text=$('aeDiscussionText');
-    text.addEventListener('input',()=>grow(text));
-    text.addEventListener('keydown',event=>{
-      if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();$('aeDiscussionForm').requestSubmit?.();}
+    const why=$('camTvWhy'),reason=why.elements.body;
+    why.addEventListener('submit',post);
+    // Lo escrito es uno solo: pasa del papel a la barra y al revés. Responder a alguien es otro texto.
+    text.addEventListener('input',()=>{grow(text);if(!parentId)reason.value=text.value;});
+    reason.addEventListener('input',()=>{grow(reason);if(!parentId)text.value=reason.value;});
+    for(const [field,form] of [[text,$('aeDiscussionForm')],[reason,why]])field.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();form.requestSubmit?.();}
     });
+    reason.addEventListener('focus',()=>{paper();bar();});
+    // Un momento después: el botón que se está tocando no se mueve bajo el dedo.
+    why.addEventListener('focusout',()=>setTimeout(()=>{paper();bar();},250));
+    $('aeDiscussionForm').addEventListener('focusout',()=>setTimeout(bar,250));
   }
+  // El cuadro del papel: con tu voto, hasta que digas por qué. En el Take propio o sellado no sale.
+  function paper(){
+    const form=$('camTvWhy'),field=form.elements.body,vote=Number(current?.my_vote)||0;
+    const live=form.contains(document.activeElement);
+    const mine=Boolean(vote)&&viewerReady&&!asked&&!dialog.dataset.sealed&&$('aeDiscussionVotes').dataset.own!=='true';
+    const done=mine&&told.has(String(current.id))&&!live;
+    form.hidden=!mine||done;
+    $('camTvSaid').hidden=!done;
+    if(form.hidden){$('camTvWhyNote').textContent='';return;}
+    const question=vote===1?'¿Por qué sí?':'¿Por qué no?';
+    field.placeholder=live?(vote===1?'Lo firmo porque…':'Es una burrada porque…'):question;
+    field.setAttribute('aria-label',question+' Comenta el Take: '+(current.title||''));
+    grow(field);
+  }
+  // ¿Se ve entero, contando el sitio que deja libre la barra? No depende de si la barra está puesta.
+  function paperInView(){
+    const form=$('camTvWhy');
+    if(form.hidden)return false;
+    const box=form.getBoundingClientRect(),area=dialog.querySelector('.cam-tv-scroll').getBoundingClientRect(),end=dialog.querySelector('.ae-take-discussion-inner').getBoundingClientRect().bottom;
+    return box.top+box.height/2>=area.top&&box.bottom<=end-8;
+  }
+  const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
   // El cuadro de respuesta crece con el texto (hasta unas cinco líneas).
   function grow(field){
     if(!field)return;
@@ -123,6 +164,13 @@
     field.style.height=Math.min(field.scrollHeight+2,132)+'px';
   }
   function setParent(reply) {
+    // La respuesta a alguien se escribe aparte de tu razón, que espera en el papel.
+    const why=$('camTvWhy');
+    if(why&&!why.hidden){
+      const text=$('aeDiscussionText'),reason=why.elements.body;
+      if(reply&&!parentId)text.value='';
+      else if(!reply&&parentId){if(reason.value.trim())text.value=reason.value;else{reason.value=text.value;grow(reason);}}
+    }
     parentId=reply?.id||null;
     if(reply)writing=true;
     bar();
@@ -142,6 +190,10 @@
     const below=can&&votes.getBoundingClientRect().bottom>area.getBoundingClientRect().bottom+1;
     const show=below&&!writing&&!parentId&&!$('aeDiscussionText').value.trim();
     quick.hidden=!show;form.hidden=show;
+    // Nunca dos sitios para escribir a la vez: con el cuadro del papel a la vista, la barra se aparta.
+    const composer=$('camTvComposer'),why=$('camTvWhy');
+    const away=!show&&!parentId&&!form.contains(document.activeElement)&&(why.contains(document.activeElement)||paperInView()||loading&&!asked&&Boolean(Number(current?.my_vote)));
+    if(composer.hidden!==away){composer.hidden=away;if(!away)grow($('aeDiscussionText'));}
     for(const button of quick.children)button.disabled=voting||!viewerReady;
   }
   // Al votar desde la barra se baja al papel: ahí se ve cómo queda la votación.
@@ -150,7 +202,7 @@
     await vote(value);
     if(!take||current?.id!==take.id||Number(take.my_vote)!==value)return;
     const papel=dialog.querySelector('.cam-tv-verdict');
-    papel.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+    papel.scrollIntoView({block:'center',behavior:calm()});
     $(value===1?'aeDiscussionUp':'aeDiscussionDown').focus({preventScroll:true});
   }
   // Los Takes de NFL guardan su contexto (división, equipo, tema) en la primera línea.
@@ -173,7 +225,7 @@
     $('aeDiscussionCount').textContent=comments.length===1?'1 comentario':comments.length?comments.length+' comentarios':'Conversación';
     if(!comments.length) {
       const empty=el('div',undefined,'ae-discussion-empty');
-      empty.append(el('strong','Todavía nadie ha comentado'),el('span','Abre la conversación: escribe abajo lo que piensas.'));
+      empty.append(el('strong','Todavía nadie ha comentado'),el('span','Abre la conversación: di lo que piensas.'));
       list.append(empty);
       return;
     }
@@ -312,27 +364,33 @@
       sides=new Map((sideRows&&!sideRows.error&&Array.isArray(sideRows.data)?sideRows.data:[]).map(x=>[String(x.user_id),Number(x.value)]));
       viewerId=session.data?.user?.id||null;
       viewerReady=true;
+      if(viewerId&&(result.data||[]).some(r=>!r.parent_id&&String(r.author_id||r.user_id)===String(viewerId)))told.add(String(takeId));
       showVotes(current);
       render(result.data||[],counts.data||[]);
       $('aeDiscussionStatus').textContent='';
     } catch(err) {
       if(token===sequence)$('aeDiscussionStatus').textContent='No se pudieron cargar los comentarios. '+(err.message||'');
+    } finally {
+      if(token===sequence){loading=false;bar();}
     }
   }
   async function post(event) {
     event.preventDefault();
     if(!current||sending)return;
-    const takeId=current.id, text=$('aeDiscussionText').value.trim();
-    if(text.length<2||text.length>900)return;
-    sending=true;$('aeDiscussionSubmit').disabled=true;
+    const why=$('camTvWhy'),fromPaper=event.currentTarget===why,field=fromPaper?why.elements.body:$('aeDiscussionText');
+    const takeId=current.id, text=field.value.trim(), replyTo=fromPaper?null:parentId;
+    if(text.length<2||text.length>900){field.focus();return;}
+    const busy=on=>{sending=on;$('aeDiscussionSubmit').disabled=on;why.querySelector('.cam-tv-send').disabled=on;field.readOnly=on;};
+    busy(true);$('camTvWhyNote').textContent='';
     try {
       const session=await db.auth.getUser();
       if(!session.data?.user) {
-        const take=current,replyTo=parentId,draft=text;
+        const take=current,draft=text;
         if(typeof aeRequestPublication==='function'){
           await aeRequestPublication('reply',()=>{
             show(take,{focusComposer:true});
             $('aeDiscussionText').value=draft;
+            grow($('aeDiscussionText'));
             if(replyTo){parentId=replyTo;$('aeDiscussionTarget').hidden=false;}
           },()=>{if(dialog?.open)dialog.close();});
         }else{
@@ -341,17 +399,32 @@
         }
         return;
       }
-      const result=await db.rpc('ae_post_take_reply',{p_take_id:takeId,p_body:text,p_parent_id:parentId});
+      const result=await db.rpc('ae_post_take_reply',{p_take_id:takeId,p_body:text,p_parent_id:replyTo});
       if(result.error)throw result.error;
-      $('aeDiscussionText').value='';
-      grow($('aeDiscussionText'));
-      setParent(null);
+      if(!replyTo){told.add(String(takeId));why.elements.body.value='';}
+      document.dispatchEvent(new CustomEvent('ae:takes-updated',{detail:{source:'thread',takeId:String(takeId),said:!replyTo}}));
+      if(current?.id!==takeId)return;
+      if(fromPaper){
+        if(!parentId)$('aeDiscussionText').value='';
+        // Se recoge el teclado y el foco se queda donde estaba el cuadro.
+        const here=why.contains(document.activeElement);
+        if(here)document.activeElement.blur();
+        paper();
+        if(here&&!$('camTvSaid').hidden)$('camTvSaid').focus({preventScroll:true});
+      }else{
+        $('aeDiscussionText').value='';
+        grow($('aeDiscussionText'));
+        setParent(null);
+        asked=false;
+        paper();
+      }
+      bar();
       await load();
-      document.dispatchEvent(new Event('ae:takes-updated'));
     } catch(err) {
-      $('aeDiscussionStatus').textContent='No se pudo publicar el comentario. '+(err.message||'');
+      const problem='No se pudo publicar el comentario. '+(err.message||'');
+      if(current?.id===takeId)$(fromPaper?'camTvWhyNote':'aeDiscussionStatus').textContent=problem;
     } finally {
-      sending=false;$('aeDiscussionSubmit').disabled=false;
+      busy(false);
     }
   }
   function showVotes(take){
@@ -376,7 +449,7 @@
     const meter=$('camTvMeter');
     meter.dataset.empty=String(!total);
     meter.parentElement.querySelector('.cam-sc')?.remove();
-    if(Number(take.my_vote)&&window.camSinCuenta?.has(take.id))meter.after(window.camSinCuenta.offer('voto'));
+    if(Number(take.my_vote)&&window.camSinCuenta?.has(take.id))$('camTvWhyNote').after(window.camSinCuenta.offer('voto'));
     meter.querySelector('.is-first').textContent=total?'':own?'Nadie ha votado todavía':'Sé el primero en votar';
     for(const [side,share,count,word] of [['is-no',no,down,down===1?'burrada':'burradas'],['is-yes',yes,up,up===1?'firma':'firmas']]){
       const label=meter.querySelector('.cam-tv-legend .'+side);
@@ -387,6 +460,7 @@
       part.hidden=!count;
       part.style.setProperty('flex-grow',String(share),'important');
     }
+    paper();
     bar();
   }
   async function vote(value){
@@ -405,6 +479,7 @@
         return;
       }
       voting=true;
+      asked=false;
       // Se pinta al momento; votar dos veces lo mismo retira el voto (como en el servidor).
       const prev=Number(take.my_vote)||0;
       const expected=prev===value?0:value;
@@ -418,6 +493,8 @@
       };
       apply(expected);
       showVotes(take);
+      // Si el cuadro sale por debajo de lo que se ve, se acerca; el teclado no se abre solo.
+      if(!$('camTvWhy').hidden&&!paperInView())$('camTvWhy').scrollIntoView({block:'nearest',behavior:calm()});
       try{
         const result=await db.rpc('ae_vote_free_take',{p_take_id:take.id,p_value:value});
         if(result.error)throw result.error;
@@ -473,7 +550,9 @@
     sides=new Map();
     dialog.dataset.takeId=String(take.id);
     setParent(null);
-    writing=Boolean(options.focusComposer);
+    writing=asked=Boolean(options.focusComposer);
+    $('camTvWhy').elements.body.value='';
+    $('camTvWhyNote').textContent='';
     displaySport(take);
     // El título de cada conversación pertenece al autor del Take abierto.
     // La etiqueta "Mis Takes" queda reservada al perfil personal.
@@ -504,6 +583,7 @@
     $('aeDiscussionBody').textContent=text;
     viewerReady=false;
     viewerId=null;
+    loading=true;
     delete dialog.dataset.sealed;
     showVotes(take);
     $('aeDiscussionText').value='';

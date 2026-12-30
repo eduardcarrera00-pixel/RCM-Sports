@@ -138,7 +138,7 @@ textos: {
 "Abierto": "Open",
 "ABR": "APR",
 "Abre cada conversación para participar.": "Open any conversation to join in.",
-"Abre la conversación: escribe abajo lo que piensas.": "Start the conversation: write what you think below.",
+"Abre la conversación: di lo que piensas.": "Start the conversation: say what you think.",
 "Abres el debate.": "You're opening the debate.",
 "abril": "April",
 "Abrir el grupo": "Open the group",
