@@ -60,7 +60,7 @@ STATE = """() => {
     ids: cards.map(c => Number(c.dataset.takeId.slice(0, 8))),
     // En el teléfono el Take es un boleto: barra con «25 % 2 burradas» y «6 firmas 75 %», y «5 respuestas ›».
     up: cards.map(c => count(c, 'up', / firmas?/)), down: cards.map(c => count(c, 'down', / burradas?/)),
-    replies: cards.length ? (cards[0].querySelector('.ae-take-reply-count') || cards[0].querySelector('.cam-tkb-talk')).textContent.replace(/ respuestas? ›/, '') : '',
+    replies: cards.length ? (cards[0].querySelector('.ae-take-reply-count') || cards[0].querySelector('.cam-tkb-talk'))?.textContent.replace(/ respuestas? ›/, '') : '',
     // Texto cortado: el contenido no puede ser más ancho que su botón ni partirse en dos líneas.
     cut: [...bar.querySelectorAll('button')].filter(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), c = b.getBoundingClientRect(); return t.width > c.width - 4 || t.height > 24; }).map(b => b.textContent.trim()),
     boxes: {heading: box(q('#aeTakesFeedHeading')), bar: box(bar), hint: box(q('#aeTakesOrderHint')), feed: box(q('#freeTakesFeed'))},

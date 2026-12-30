@@ -27,7 +27,11 @@
  // para que una recarga (p. ej. tras iniciar sesión) no lo borre.
  let openReply=null;
  const drafts=new Map(), notes=new Map(), pendingVotes=new Set(), posting=new Set();
+ // Boleto (30 dic 2026): Takes que ya comentaste en esta visita, y si quedó un repintado por hacer mientras escribías.
+ const said=new Set();
+ let repaintLater=false;
  const SVG={
+   send:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20V5M5 12l7-7 7 7"/></svg>',
    up:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5 5 13.5h4.4V19h5.2v-5.5H19z"/></svg>',
    down:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 18.5 19 10.5h-4.4V5H9.4v5.5H5z"/></svg>',
    reply:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11.5c0 4-3.6 7-8 7-1.2 0-2.3-.2-3.3-.6L4 19.5l1.3-3.6C4.5 14.7 4 13.2 4 11.5c0-4 3.6-7 8-7s8 3 8 7Z"/></svg>',
@@ -89,6 +93,7 @@
    return rows.sort((a,b)=>place(a)-place(b));
  }
  function turnOf(t){
+   if(Number(t.my_vote)&&hasDraft(t))return 0;   // lo que dejaste a medio escribir (p. ej. para crear la cuenta), a la vista
    if(isOwn(t))return Date.now()-new Date(t.created_at).getTime()<36e5?0:4;   // el tuyo recién publicado, a la vista
    if(Number(t.my_vote))return 4;
    if(!canHappen(t))return 3;
@@ -150,7 +155,7 @@
      $('freeTakesFeed')?.querySelectorAll('article[data-take-id]').forEach(card=>{
        const take=byId.get(card.dataset.takeId);
        if(take)showReplyCount(card.querySelector('.cam-tk-reply'),take);
-       if(take)card.querySelector('.cam-tkb-row')?.replaceWith(boletoRow(take));
+       if(take)refreshRow(card,take);
      });
    }catch(_){
      // El fallo de los contadores no debe ocultar los Takes ni inventar ceros.
@@ -159,6 +164,10 @@
  function render(){
    const area=$('freeTakesFeed');if(!area)return;
    const phone=onPhone();
+   // Con el cuadro de comentar en uso no se repinta: cerraría el teclado. Se hace al salir de él.
+   if(phone&&typing()){repaintLater=true;return;}
+   repaintLater=false;
+   area.classList.remove('is-writing');
    // Al repintar (un Take nuevo, entrar en la cuenta…) se sigue en el mismo Take.
    const at=phone?carousel():null,kept=at&&at.index?at.cards[at.index].dataset.takeId:'';
    area.replaceChildren();
@@ -258,27 +267,139 @@
    return meter;
  }
  function votesOf(value){return Math.max(0,Number(value)||0);}
+ /* ---------- Comentar después de votar (30 dic 2026, pedido de Eduard) ----------
+    Con tu voto, donde iba el total de votos sale el cuadro para decir por qué. En reposo ocupa lo mismo
+    que esa línea: ni los botones ni las demás tarjetas cambian de sitio. Al tocarlo se abre a todo lo ancho.
+    Publica un comentario normal del Take (ae_post_take_reply). Se puede escribir sin cuenta; se pide al publicar. */
+ const hasDraft=t=>Boolean((drafts.get(String(t.id))||'').trim());
+ const typing=()=>Boolean(document.activeElement?.closest?.('#freeTakesFeed .cam-tkb-why'));
  function boletoRow(t){
-   const count=replyCount(t);
-   const total=votesOf(t.upvotes)+votesOf(t.downvotes);
+   const id=String(t.id),total=votesOf(t.upvotes)+votesOf(t.downvotes);
    const row=el('div',null,'cam-tkb-row');
-   const guest=Number(t.my_vote)&&window.camSinCuenta?.has(t.id);
-   row.append(el('span',total&&!guest?total+(total===1?' voto':' votos'):'','cam-tkb-votes'));
+   const mine=isOwn(t)?0:Number(t.my_vote)||0;
+   row.classList.toggle('is-voted',Boolean(mine));
+   if(mine&&said.has(id))row.append(el('span','Ya dijiste por qué ✓','cam-tkb-votes is-said'));
+   else if(mine)row.append(whyForm(t));
+   else row.append(el('span',total?total+(total===1?' voto':' votos'):'','cam-tkb-votes'));
    if(window.CamPickShare&&t.author_id){
      const share=button(null,()=>window.CamPickShare.open(t,{kind:'take',opener:share}),'cam-tkb-share');
      share.setAttribute('aria-label','Compartir Take: '+t.title);
      share.innerHTML=SVG.share;
      row.append(share);
    }
-   // Sin cuenta, en el sitio de «Responder»: el boleto no cambia de alto y el título abre la conversación.
-   if(guest){
-     row.append(button('Guárdalo con tu nombre ›',window.camSinCuenta.enter,'cam-tkb-talk'));
-     return row;
+   const talk=boletoTalk(t);
+   if(talk)row.append(talk);
+   row.classList.toggle('is-guest',Boolean(talk?.matches('.is-guest')));
+   row.classList.toggle('is-writing',Boolean(mine)&&!said.has(id)&&hasDraft(t));
+   return row;
+ }
+ // A la derecha: las respuestas o, sin cuenta y ya votado, guardar el voto. El título abre la conversación.
+ function boletoTalk(t){
+   const count=replyCount(t),mine=!isOwn(t)&&Number(t.my_vote);
+   if(mine&&window.camSinCuenta?.has(t.id)){
+     const short=matchMedia('(max-width:374px)').matches;   // en los más estrechos no cabe junto al cuadro
+     const keep=button(short?'Guárdalo ›':'Guárdalo con tu nombre ›',window.camSinCuenta.enter,'cam-tkb-talk is-guest');
+     if(short)keep.setAttribute('aria-label','Guárdalo con tu nombre');
+     return keep;
    }
+   if(mine&&!count)return null;   // para responder ya está el cuadro
    const talk=button(count?count+(count===1?' respuesta ›':' respuestas ›'):'Responder ›',()=>window.aeTakeReplies?.open(t,{focusComposer:!count}),'cam-tkb-talk');
    talk.setAttribute('aria-label',(count?'Ver '+talk.textContent.replace(' ›','')+' del Take: ':'Responder al Take: ')+t.title);
-   row.append(talk);
-   return row;
+   return talk;
+ }
+ const whyAsk=t=>Number(t.my_vote)===1?'¿Por qué sí?':'¿Por qué no?';
+ const whyStart=t=>Number(t.my_vote)===1?'Lo firmo porque…':'Es una burrada porque…';
+ function whyForm(t){
+   const id=String(t.id),form=el('form',null,'cam-tkb-why'),field=el('textarea');
+   form.noValidate=true;
+   field.name='body';field.rows=1;field.maxLength=900;field.enterKeyHint='enter';
+   field.placeholder=whyAsk(t);
+   field.setAttribute('aria-label',whyAsk(t)+' Comenta el Take: '+t.title);
+   field.value=drafts.get(id)||'';
+   field.addEventListener('focus',()=>{
+     field.placeholder=whyStart(t);
+     openWhy(form);
+   });
+   field.addEventListener('input',()=>{drafts.set(id,field.value);growWhy(field);});
+   field.addEventListener('keydown',event=>{
+     if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();form.requestSubmit();}
+     if(event.key==='Escape'){event.preventDefault();field.blur();}
+   });
+   // Se cierra solo si no hay nada escrito, y un momento después: el botón que se está tocando no se mueve bajo el dedo.
+   form.addEventListener('focusout',()=>setTimeout(()=>closeWhy(form,t),250));
+   const send=el('button',null,'cam-tkb-send');
+   send.type='submit';send.innerHTML=SVG.send;
+   send.setAttribute('aria-label','Publicar mi razón');
+   send.disabled=posting.has(id);
+   form.append(field,send);
+   form.addEventListener('submit',event=>{event.preventDefault();void postWhy(t,form);});
+   if(hasDraft(t))requestAnimationFrame(()=>growWhy(field));
+   return form;
+ }
+ function growWhy(field){
+   field.style.setProperty('height','auto','important');
+   field.style.setProperty('height',Math.min(field.scrollHeight,132)+'px','important');
+ }
+ function openWhy(form){
+   const row=form.closest('.cam-tkb-row'),area=$('freeTakesFeed');
+   if(!row||row.classList.contains('is-writing'))return;
+   // La tarjeta crece hacia abajo: los títulos conservan su alto y los botones no se mueven.
+   if(!area.classList.contains('is-writing')){
+     area.style.setProperty('--tkb-title',row.closest('article').querySelector('.cam-boleto-title').getBoundingClientRect().height+'px');
+     area.classList.add('is-writing');
+   }
+   row.classList.add('is-writing');
+   growWhy(form.elements.body);
+ }
+ function closeWhy(form,t){
+   if(form.contains(document.activeElement))return;
+   const area=$('freeTakesFeed'),field=form.elements.body;
+   if(form.isConnected&&!field.value.trim()){
+     drafts.delete(String(t.id));
+     field.value='';field.placeholder=whyAsk(t);field.style.removeProperty('height');
+     form.closest('.cam-tkb-row').classList.remove('is-writing');
+     if(!area.querySelector('.cam-tkb-row.is-writing'))area.classList.remove('is-writing');
+   }
+   if(repaintLater&&!typing()){render();void loadReplyCounts(request);}
+ }
+ // Pone al día la fila sin quitar el cuadro si se está usando.
+ function refreshRow(card,t){
+   const row=card.querySelector('.cam-tkb-row');if(!row)return;
+   if(!row.querySelector('.cam-tkb-why')?.contains(document.activeElement)){row.replaceWith(boletoRow(t));return;}
+   row.querySelector('.cam-tkb-talk')?.remove();
+   const talk=boletoTalk(t);if(talk)row.append(talk);
+ }
+ async function postWhy(t,form){
+   const id=String(t.id),field=form.elements.body,text=field.value.trim();
+   if(posting.has(id))return;
+   if(text.length<2){field.focus();return;}
+   drafts.set(id,field.value);
+   const busyNow=on=>{form.querySelector('.cam-tkb-send').disabled=on;field.readOnly=on;};
+   try{
+     if(typeof db==='undefined'||!db)throw Error('No hay conexión.');
+     posting.add(id);busyNow(true);note(t,'');
+     const user=(await db.auth.getSession())?.data?.session?.user;
+     if(!user){
+       // Lo escrito se queda: al entrar, este Take sale el primero, con el cuadro abierto.
+       posting.delete(id);busyNow(false);
+       if(typeof aeRequestPublication==='function')void aeRequestPublication('reply',()=>{});
+       else if(typeof openUserAuthModal==='function')openUserAuthModal();
+       return;
+     }
+     const r=await db.rpc('ae_post_take_reply',{p_take_id:t.id,p_body:text,p_parent_id:null});
+     if(r.error)throw r.error;
+     const focused=form.contains(document.activeElement);
+     drafts.delete(id);said.add(id);posting.delete(id);
+     if(replyCounts)replyCounts.set(id,(replyCounts.get(id)||0)+1);
+     if(focused)document.activeElement.blur();
+     const card=replaceCard(items.find(x=>String(x.id)===id)||t);
+     if(focused)card?.querySelector('.cam-tkb-talk,.cam-tkb-open')?.focus({preventScroll:true});
+     if(repaintLater){render();void loadReplyCounts(request);}
+     document.dispatchEvent(new CustomEvent('ae:takes-updated',{detail:{source:'feed',takeId:id}}));
+   }catch(e){
+     posting.delete(id);busyNow(false);
+     note(t,'No se publicó tu razón. '+(e?.message||'Inténtalo otra vez.'));
+   }
  }
  function buildBoleto(t){
    const id=String(t.id),own=isOwn(t);
@@ -487,7 +608,18 @@
    const old=area?.querySelector('article[data-take-id="'+cssId(String(t.id))+'"]');
    if(!old)return null;
    const fresh=buildCard(t);
+   // Votar y tocar el cuadro antes de que conteste el servidor, o cambiar el voto mientras se escribe (el iPhone no
+   // quita el foco del texto al tocar un botón): cambia todo menos el cuadro.
+   const why=old.querySelector('.cam-tkb-why');
+   if(why?.contains(document.activeElement)&&fresh.querySelector('.cam-tkb-why')){
+     for(const part of ['.cam-boleto-choices','.cam-tkb-meter','.cam-tk-note'])old.querySelector(part)?.replaceWith(fresh.querySelector(part));
+     const field=why.elements.body;
+     field.placeholder=whyStart(t);field.setAttribute('aria-label',fresh.querySelector('.cam-tkb-why textarea').getAttribute('aria-label'));
+     paintPhoneHeading(sortedSectionTakes());
+     return old;
+   }
    old.replaceWith(fresh);
+   if(!area.querySelector('.cam-tkb-row.is-writing'))area.classList.remove('is-writing');
    if(onPhone())paintPhoneHeading(sortedSectionTakes());
    if(focusSelector)fresh.querySelector(focusSelector)?.focus({preventScroll:true});
    return fresh;

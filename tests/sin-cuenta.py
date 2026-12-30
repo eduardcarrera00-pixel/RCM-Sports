@@ -110,7 +110,7 @@ for width, dark in ((390, True), (390, False), (320, True), (1366, True), (1366,
         card = page.locator('#freeTakesFeed article').first
         card.locator('[data-vote="up"]').click(); page.wait_for_timeout(600)
         card = page.locator(f'#freeTakesFeed article:has([data-vote="up"][aria-pressed="true"])').first
-        assert 'Guárdalo con tu nombre' in card.inner_text() and not page.evaluate(SENT), f'{where}: {card.inner_text()}'
+        assert ('Guárdalo ›' if width < 375 else 'Guárdalo con tu nombre ›') in card.inner_text() and card.locator('.cam-tkb-why').is_visible() and not page.evaluate(SENT), f'{where}: {card.inner_text()}'
         card.scroll_into_view_if_needed(); fits(page, where + ' tarjetas'); shot(page, f'tarjetas-{tag}')
         # Dentro del Take abierto.
         card.locator('.cam-tk-open').click(); page.wait_for_timeout(700)

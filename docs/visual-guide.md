@@ -799,11 +799,17 @@ en `cam-sport-quiniela-takes.css`, con las piezas y los colores de `cam-home-oli
   izquierda («20 % 2 en contra») y azul a la derecha («8 a favor 80 %»), cada color bajo su botón.
   Debajo, el total («10 votos»), compartir y las respuestas. Sin votos: barra vacía,
   «Sé el primero en votar» en el sitio de los porcentajes (así los botones no se mueven al votar).
+- **Comentar después de votar** (30 dic 2026, pedido de Eduard): con tu voto, donde iba el total («10 votos») sale el cuadro
+  «¿Por qué no?» / «¿Por qué sí?» (`.cam-tkb-why`). En reposo mide lo mismo que esa línea. Al tocarlo se abre a todo lo ancho con
+  «Es una burrada porque…» / «Lo firmo porque…» y el botón dorado; la tarjeta crece hacia abajo y los botones de votar no se
+  mueven. Se cierra solo si está vacío. Publicado: «Ya dijiste por qué ✓» y una respuesta más. Votar no abre el teclado. Sin
+  cuenta se escribe igual; se pide al publicar y, al entrar, ese Take sale el primero con lo escrito. Mientras se escribe, los
+  datos nuevos esperan (repintar cerraría el teclado). Con cuadro no hace falta «Responder ›»; «2 respuestas ›» se queda.
 - **Nombres enteros** en la lista del templo desde 320 px, también «Bournemouth» y
   «Commanders» (`cam-templo.css`). Nunca una palabra partida.
 
 Pruebas: `python3 -B tests/quiniela-takes-unificado.py`, `tests/templo.py`,
-`tests/quiniela-tabla.py` y `tests/takes-ultimos-orden.py`.
+`tests/quiniela-tabla.py`, `tests/takes-ultimos-orden.py` y `tests/takes-comentar.py`.
 
 ### Últimos Takes · mismo selector que Últimos Picks · 22 dic 2026
 
