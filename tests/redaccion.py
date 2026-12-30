@@ -33,7 +33,7 @@ la función cam-redaccion se responde aquí. Cubre:
   · (21 dic) el deporte lo dice el texto, y el balón de la portada es el suyo;
   · (29 dic) Top 10 de jugadores: elegir tocando, cambiar de sitio, buscar, añadir a mano, pegar y
     dictar; una lista por admin guardada en la base, sin conexión, la suma de puntos y sus desempates,
-    las 8 fotos sin adelantar nada, ida y vuelta y publicar;
+    las 8 fotos (del 10 al 4, 3, 2, 1 y los puntos al final) sin adelantar nada, ida y vuelta y publicar;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -1993,6 +1993,7 @@ ADMINS = [(ME, 'Eduard'), ('4380c777-7bc5-4b6c-846d-408070701e3a', 'Adrián'), (
 TOP_E = 'lamine-yamal kylian-mbappe harry-kane pedri vitinha raphinha lionel-messi erling-haaland rodri michael-olise'.split()
 TOP_A = 'harry-kane lamine-yamal rodri jude-bellingham erling-haaland kylian-mbappe ousmane-dembele declan-rice pedri vitinha'.split()
 TOP_M = 'cristiano-ronaldo harry-kane lamine-yamal lionel-messi khvicha-kvaratskhelia michael-olise vinicius-junior rodri erling-haaland achraf-hakimi'.split()
+TOP_PLAN = ['gala', '10-7', '6-4', '3', '2', '1', 'puntos', 'blank']
 top_list = lambda page: page.evaluate("(t => t.admins.find(a => a.id === t.who).lista.map(p => p && p.short))(window.camRedaccion._state().top)")
 top_base = lambda page, who: page.evaluate("who => window.__fake.top10[who]?.lista", who)
 
@@ -2104,9 +2105,9 @@ def test_top_cada_uno_el_suyo():
         page.evaluate("([id, ids]) => { window.__fake.top10[id] = {lista: ids.map(id => ({id})), cuando: new Date(Date.now() + 1000).toISOString(), por: null}; window.camRedaccion._state().top.at = 0; document.dispatchEvent(new Event('visibilitychange')); }", [ADMINS[2][0], TOP_M])
         page.wait_for_function("document.querySelectorAll('.tj-has').length === 10"); assert top_list(page)[1] == 'Kane'
         # Falta Eduard: se puede seguir con dos.
-        page.click('text=Ver cómo queda'); page.click('text=Seguir con Adrián y Marco'); ready(page, 7)
+        page.click('text=Ver cómo queda'); page.click('text=Seguir con Adrián y Marco'); ready(page, 8)
         pkg = 'window.camRedaccion._state().pkg'
-        assert page.evaluate(f"window.CamTopJugadores.plan({pkg})") == ['admins', 'lista:0', 'lista:1', 'unos', 'duda', 'suma', 'blank']
+        assert page.evaluate(f"window.CamTopJugadores.plan({pkg})") == TOP_PLAN
         # O solo el de uno, con su propio formato.
         page.click('text=Cambiar las listas'); page.wait_for_selector('.tj-pyramid'); page.click('text=Ver cómo queda'); page.click('text=Solo el de Marco'); ready(page, 8)
         assert page.input_value('#rdTopHook') == 'Mbappé, fuera del top 10 de Marco' and page.input_value('#rdTitle') == 'El top 10 de Marco: los mejores jugadores del mundo'
@@ -2122,25 +2123,23 @@ def test_top_borrador_de_antes():
 
 
 def test_top_publicar():
-    """Los tres juntos: ocho fotos, la suma al final, nada de lo que se descubre sale en los textos, y se publica como noticia de Fútbol."""
+    """Los tres juntos, como una gala: ocho fotos, 3, 2, 1 y los puntos al final; los textos no dicen quién gana, y se publica como noticia de Fútbol."""
     with page_for(top_setup(eduard=TOP_E, adrian=TOP_A, marco=TOP_M)) as page:
         open_top(page); assert page.inner_text('#rdTopProgress') == 'Los 3, listos' and page.inner_text('#rdTopSum h2') == 'El top 10 de los tres'
         page.wait_for_timeout(200); shot(page, 'redaccion-top-suma')
         page.click('.tj-tee >> nth=0'); page.fill('.rd-pr-why', 'Decide partidos grandes. Nadie hace lo que hace él.\nY acaba de empezar.')
         page.click('text=Ver cómo queda'); ready(page, 8); no_overflow(page, 'top 10 vista previa'); shot(page, 'redaccion-top-previa')
         pkg = 'window.camRedaccion._state().pkg'
-        assert page.evaluate(f"window.CamTopJugadores.plan({pkg})") == ['admins', 'lista:0', 'lista:1', 'lista:2', 'unos', 'duda', 'suma', 'blank']
-        # Mbappé está en dos listas: se dice que falta en una, no en cuál, ni quién gana.
-        assert page.input_value('#rdTopHook') == 'Un admin dejó fuera a Mbappé' and page.input_value('#rdTopWhen')
+        assert page.evaluate(f"window.CamTopJugadores.plan({pkg})") == TOP_PLAN
+        # Ni el titular ni los textos dicen el podio o los puntos.
+        assert page.input_value('#rdTopHook') == '¿Quién gana nuestro Balón de Oro?' and page.input_value('#rdTopWhen') and not page.locator('#rdTopOut, #rdTopAsk').count()
         def said(): return page.evaluate(f"(p => [p.title, p.summary, p.texts.twitter, p.texts.instagram, p.texts.tiktok].join(' '))({pkg})")
-        assert '¿Quién fue?' in said() and 'Eduard, Adrián y Marco' in said() and not re.search('Lamine|Kane|Cristiano|Fue Marco', said()), said()
-        assert page.evaluate(f"window.CamTopJugadores.story({pkg}).duda.titulo") == 'Fue Marco'
+        assert '3, 2, 1' in said() and 'Eduard, Adrián y Marco' in said() and not re.search(r'Lamine|Kane|Mbapp|Cristiano|\d puntos|Empate', said()), said()
         assert len(page.input_value('#rdTextX').replace('{enlace}', 'x' * 23)) <= 280
-        page.select_option('#rdTopOut', 'cristiano-ronaldo'); assert page.input_value('#rdTopHook') == 'Solo un admin puso a Cristiano' and 'Mbappé' not in said()
-        page.fill('#rdTopHook', 'Tres listas y una sorpresa'); assert 'Tres listas y una sorpresa.' in said() and '¿Quién fue?' not in said()
+        page.fill('#rdTopHook', 'Tres admins y un solo ganador'); assert 'Tres admins y un solo ganador.' in said() and '¿Quién gana' not in said()
         # Lo que escribe el admin en un texto ya no se rehace.
-        page.click('#rdFoldTexts summary'); page.fill('#rdTextX', 'Mi texto {enlace}'); page.fill('#rdTopAsk', '¿Quién sabe más?')
-        assert page.evaluate(pkg + '.texts.twitter') == 'Mi texto {enlace}' and '¿Quién sabe más?' in page.evaluate(pkg + '.texts.instagram')
+        page.click('#rdFoldTexts summary'); page.fill('#rdTextX', 'Mi texto {enlace}'); page.fill('#rdTopHook', 'Tres listas y una sorpresa')
+        assert page.evaluate(pkg + '.texts.twitter') == 'Mi texto {enlace}' and 'Tres listas y una sorpresa.' in page.evaluate(pkg + '.texts.instagram')
         # Volver a las listas y regresar conserva todo.
         page.click('text=Cambiar las listas'); page.wait_for_selector('.tj-pyramid'); page.click('text=Ver cómo queda'); ready(page, 8)
         assert page.input_value('#rdTopHook') == 'Tres listas y una sorpresa' and page.evaluate(pkg + '.texts.twitter') == 'Mi texto {enlace}'
@@ -2149,13 +2148,17 @@ def test_top_publicar():
         assert sizes == [','.join(['1080x1350'] * 8), ','.join(['1080x1920'] * 8)], sizes
         page.click('.rd-bar >> text=Publicar'); page.wait_for_selector('text=Publicado', timeout=30000)
         p = page.evaluate('window.__fake.published')
-        assert p['kind'] == 'noticia' and p['category'] == 'Fútbol' and p['ranking'] is None and p['title'] == 'El top 10 de los admins: los mejores jugadores del mundo' and p['author'] == 'Eduard, Adrián y Marco'
+        assert p['kind'] == 'noticia' and p['category'] == 'Fútbol' and p['ranking'] is None and p['title'] == 'Nuestro Balón de Oro: el top 10 de los admins' and p['author'] == 'Eduard, Adrián y Marco'
         assert len(p['images']['instagram']) == 8 and len(p['images']['tiktok']) == 8 and p['images']['twitter'][0].endswith('/compartir.jpg') and p['cover_url'].endswith('/nota.jpg')
-        s = p['slides']; assert [l['nombre'] for l in s['listas']] == ['Eduard', 'Adrián', 'Marco'] and s['fuera'] == 'cristiano-ronaldo'
+        s = p['slides']; assert [l['nombre'] for l in s['listas']] == ['Eduard', 'Adrián', 'Marco'] and s['fuera'] is None
         # 8 + 10 + 9 = 27 y 10 + 9 + 8 = 27: empate, y va antes el del Balón de Oro.
         assert [(x['nombre'], x['puntos'], x['votos']) for x in s['suma']][:3] == [('Harry Kane', 27, [8, 10, 9]), ('Lamine Yamal', 27, [10, 9, 8]), ('Kylian Mbappé', 14, [9, 5, 0])], s['suma']
-        heads = re.findall(r'<h3>(.*?)</h3>', p['body']); assert heads[0] == '1. Harry Kane' and heads[9].startswith('10. ') and heads[10:] == ['El top 10 de Eduard', 'El top 10 de Adrián', 'El top 10 de Marco'], heads
-        assert '<strong>27 puntos</strong><br>Eduard 8 · Adrián 10 · Marco 9' in p['body'].replace('\u00a0', ' ') and '<p><strong>Lamine Yamal.</strong> Decide partidos grandes. Nadie hace lo que hace él.</p><p>Y acaba de empezar.</p>' in p['body'], p['body']
+        # La nota, igual: del 10 al 1, después los puntos y la lista de cada uno.
+        body = p['body'].replace('\u00a0', ' '); heads = re.findall(r'<h3>(.*?)</h3>', body)
+        assert heads[0].startswith('10. ') and heads[8:] == ['2. Lamine Yamal', '1. Harry Kane', 'Los puntos', 'El top 10 de Eduard', 'El top 10 de Adrián', 'El top 10 de Marco'], heads
+        assert 'puntos</strong>' not in body[:body.index('<h3>Los puntos')] and 'Empate a 27 puntos. Va antes Kane: quedó mejor en el Balón de Oro.' in body, body
+        assert '1. Harry Kane: <strong>27 puntos</strong> (Eduard 8 · Adrián 10 · Marco 9)<br>2. Lamine Yamal' in body, body
+        assert '<p><strong>Eduard:</strong> Decide partidos grandes. Nadie hace lo que hace él.</p><p>Y acaba de empezar.</p>' in body and body.count('Decide partidos') == 1, body
         # Las listas se quedan para la próxima.
         assert len(top_base(page, ME)) == 10
         assert not page.errors, page.errors
@@ -2175,16 +2178,17 @@ def test_top_datos():
           const all = T.sum([L(e), L(a), L(m)]), half = T.sum([L(['pedri', null, 'rodri']), L(['rodri'])]);
           // Empate a 10: uno en dos listas (5.º y 7.º) va antes que un 1.º en una sola.
           const tie = T.sum([L(['pedri', null, null, null, 'rodri']), L([null, null, null, null, null, null, 'rodri'])]);
-          const story = (...x) => T.story({listas: x.map((ids, i) => ({nombre: 'ABC'[i], jugadores: L(ids).jugadores}))});
-          return {total: all.reduce((n, x) => n + x.puntos, 0), half: half.map(x => [x.p.id, x.puntos]), tie: tie.map(x => [x.p.id, x.puntos]), same: story(e, e, e).titulo, sameOnes: story(e, e, e).ones, two: story(e, m).titulo}; }""", [TOP_E, TOP_A, TOP_M])
+          const win = (...x) => T.verdict(T.sum(x.map(L)));
+          return {total: all.reduce((n, x) => n + x.puntos, 0), half: half.map(x => [x.p.id, x.puntos]), tie: tie.map(x => [x.p.id, x.puntos]), gold: win(e, a, m), more: win(['pedri', null, null, null, 'rodri'], [null, null, null, null, null, null, 'rodri']), high: win(['pedri', null, null, null, 'rodri'], [null, null, null, null, 'rodri', null, null, null, null, 'pedri']), clear: win(e, e, e)}; }""", [TOP_E, TOP_A, TOP_M])
         assert sums['total'] == 165 and sums['half'] == [['rodri', 18], ['pedri', 10]] and sums['tie'] == [['rodri', 10], ['pedri', 10]], sums
-        assert sums['same'] == 'Ningún admin puso a Kvara' and sums['sameOnes'] == 1 and sums['two'] == 'Un admin dejó fuera a Mbappé', sums
+        assert sums['gold'] == {'titulo': 'Empate a 27 puntos', 'linea': 'Va antes Kane: quedó mejor en el Balón de Oro'} and sums['more']['linea'] == 'Va antes Rodri: está en más listas' and sums['high']['titulo'] == 'Rodri ganó por 1 punto', sums
+        assert sums['clear'] == {'titulo': 'Lamine ganó por 3 puntos', 'linea': '10 puntos al 1.º, 9 al 2.º… y 1 al 10.º'}, sums
         n = page.evaluate("""(async e => { const T = window.CamTopJugadores, S = window.CamRedaccionSlides; await S.prepare({kind: 'x'});
           const long = k => Array.from({length: 10}, (_, i) => ({...T.custom('Maximiliano Echeverrigaray-Goikoetxea ' + k + i), frase: i < 3 ? 'Una frase larguísima que no se acaba nunca. '.repeat(9) : ''}));
           const listas = ['Eduard', 'Maximiliano', 'Marco'].map((nombre, k) => ({nombre, jugadores: long(k)})), same = ['Eduard', 'Adrián', 'Marco'].map(nombre => ({nombre, jugadores: e.map(T.byId)}));
           const count = pkg => T.carousel(pkg, 'post').length + T.carousel(pkg, 'tiktok').length + [T.cover(pkg), T.share(pkg)].length;
           return [count({jugadores: long(1), dueno: 'Sofi'}), count({listas}), count({listas: same})]; })""", TOP_E)
-        assert n[0] == 18 and n[2] == 16 and page.evaluate("window.CamTopJugadores.story({jugadores: [], dueno: 'Sofi'}).titulo") == 'Kane, fuera del top 10 de Sofi', n
+        assert n == [18, 18, 18] and page.evaluate("window.CamTopJugadores.story({jugadores: [], dueno: 'Sofi'}).titulo") == 'Kane, fuera del top 10 de Sofi', n
         assert not page.errors, page.errors
 
 if __name__ == '__main__':

@@ -189,19 +189,24 @@ firmada por los tres; listas y suma quedan en `publicaciones.slides` (`tipo: 'to
   Tocar una camiseta la abre (subir, bajar, quitar, su porqué); con una abierta, tocar otra las cambia
   de sitio; tocar una vacía elige quién va ahí. Se busca por nombre, club o país; quien no está se añade
   con su nombre. También «Pegar mi lista» y «Dictarla».
-- **8 fotos**: lo que los separa («Un admin dejó fuera a Mbappé · ¿Quién fue?») · el top 10 de cada uno
-  con su número 1 tapado · los números 1 con «¿Con quién te quedas?» · quién fue · la suma con sus
-  puntos · la pirámide vacía para hacer la tuya. El titular sale solo (`versus`): el más sonado del Balón
-  de Oro 2026 que falte en una lista, esté solo en una o en ninguna. Se cambia en «Lo que dicen las fotos».
-- **Nada se adelanta**: ni quién fue, ni los números 1, ni el resultado de la suma salen antes de su
-  foto, ni en la portada, la entradilla o las redes.
+- **8 fotos, como una gala** (30 dic, Eduard: «que sea un poco nuestro balón de oro, pon los puntos que
+  decidieron al mejor hasta el final y que haya un 3, 2, 1»): «¿Quién gana nuestro Balón de Oro?» con el
+  podio por descubrir · del 10 al 7 · del 6 al 4 · el 3 · el 2 · el 1 · los puntos (lo que dio cada admin y
+  por cuánto ganó) · la pirámide vacía para hacer la tuya. El podio sube por una escalera que sigue de una
+  foto a otra (`podium`): bronce, plata y, en el 1, oro con laurel y rayos. Si alguien escribió su porqué,
+  sale en la foto del podio con su nombre (el del admin que más arriba lo puso).
+- En los empates la foto de los puntos dice por qué va antes uno (`verdict`, el mismo orden de `sum`).
+- **Nada se adelanta**: ni el podio ni los puntos salen antes de su foto, ni en la portada, la entradilla
+  o las redes. Del 1 no se da ni una pista. El titular y la fecha se cambian en «Lo que dicen las fotos».
+- El rótulo de las fotos sigue siendo «El top 10 de los admins», para que una foto suelta no se confunda con
+  el premio de verdad.
 - Si falta alguien, avisa y deja seguir con los que estén o publicar solo el de uno. El de uno tiene su
   propio carrusel: quién se queda fuera, del 10 al 7, del 6 al 4, el 3, el 2, el 1, los diez y la vacía.
 - **`assets/cam-top-jugadores.js` y `.css` no saben nada de la Redacción**, para poder usarlos en la web
   con cualquier usuario: jugadores, `picker()`, `sum()`, `story()` y las fotos (`dueno: 'Sofi'`).
 - Diseño: plano, sin caras, escudos ni colores de equipos.
-- La nota empieza por la suma numerada («1. Harry Kane») y lleva «top 10» en el título: por eso
-  `cam-nota-cierre.js` deja al lector mover a un jugador de puesto. Si se cambia el título, conviene que
+- La nota también va del 10 al 1; después, los puntos y la lista de cada admin. Lleva «top 10» en el título:
+  por eso `cam-nota-cierre.js` (que lee los puestos en los dos sentidos) deja al lector mover a un jugador. Si se cambia el título, conviene que
   siga diciendo «top 10».
 - **Los clubes están escritos a mano** (`PLAYERS`, al 24 dic 2026): repasarlos al cerrar cada mercado, y el
   Balón de Oro (`BALON` y la última columna) cada octubre.

@@ -1097,7 +1097,8 @@ function rankFromPkg(pkg) {
 /* ---------- Sección Top 10: los diez mejores jugadores del mundo (29 dic) ----------
  * Eduard: «añade que podamos elegir fácil los 10 mejores del mundo y que el formato sea
  * entretenido de compartir», «que la publicación sea de los admins, cada quien va a tener su
- * top 10» y «un mini sistema de puntos… y al final que salga la lista de los 3».
+ * top 10» y «un mini sistema de puntos… y al final que salga la lista de los 3». El 30 dic: «que sea
+ * un poco nuestro balón de oro»: se cuenta del 10 al 1 y los puntos salen al final.
  * La pirámide para elegir, la suma y las fotos están en cam-top-jugadores.js, que no depende
  * de la Redacción (después será para la gente); aquí, lo de los admins. Cada lista se guarda
  * sola en la base (cam_redaccion_top10_guardar), para que cada uno la haga en su teléfono y se
@@ -1273,7 +1274,7 @@ function showTopSection() {
     why.value = a.frases[p.id] || '';
     const fact = (key, label) => { const n = h('input', {value: p[key] || '', maxlength: 40, placeholder: label, 'aria-label': label + ' de ' + p.name}); n.addEventListener('input', () => { p[key] = oneLine(n.value, 40); saveTop(a); paint(); }); return n; };
     return h('div', {class: 'rd-top-panel'}, p.propio ? h('div', {class: 'rd-top-facts'}, fact('country', 'País'), fact('club', 'Club')) : null,
-      h('div', {class: 'rd-input'}, why, micButton(why, change)), h('p', {class: 'rd-help'}, rank === 1 ? 'Sale en la foto de los número 1 y en la nota.' : 'Sale en la nota de la web.'));
+      h('div', {class: 'rd-input'}, why, micButton(why, change)), h('p', {class: 'rd-help'}, 'Sale en la nota de la web y, si queda en el podio, en su foto.'));
   };
   const picker = Top.picker({value: a.lista, panel, onchange: list => { a.lista = list; if (t.note) { t.note = null; paintNote(); } status.replaceChildren(); saveTop(a); paint(); }});
   const open = async list => { state.texto = ''; t.note = null; state.pkg = topPkg(list); await showPreview(); };
@@ -1317,45 +1318,49 @@ function topPkg(list) {
   return pkg;
 }
 // El título, la entradilla y los textos de redes siguen a las listas mientras el admin no los toque.
-// Como en los rankings: quién falta, sí; el podio y el resultado de la suma, no.
+// Como en los rankings, nunca adelantan el podio ni los puntos.
 function syncTop(pkg) {
   const t = Top.story(pkg), lead = t.titulo.replace(/[.\s]+$/, ''), end = /[!?…]$/.test(lead) ? lead : lead + '.', all = pkg.firma;
   // Sin la foto delante, el texto tiene que decir de qué top 10 se habla.
-  const said = all ? end + (t.linea.startsWith('¿') ? ' ' + t.linea : '') + '\n\n' + all + ', cada uno con su top 10 de jugadores del mundo. Al final sumamos los puntos.'
+  const said = all ? end + '\n\n' + all + ' votaron a los diez mejores jugadores del mundo. Del 10 al 4, y luego: 3, 2, 1. Al final, los puntos que lo decidieron.'
     : end + ' El top 10 de jugadores del mundo de ' + pkg.dueno + ', del 10 al 1.';
-  if (!pkg.titleTouched) pkg.title = 'El top 10 de ' + (all ? 'los admins' : pkg.dueno) + ': los mejores jugadores del mundo';
-  if (!pkg.summaryTouched) pkg.summary = end + ' ' + (all ? all + ' eligen a sus diez y suman los puntos.' : 'Estos son los diez mejores del mundo para ' + pkg.dueno + '.');
+  if (!pkg.titleTouched) pkg.title = all ? 'Nuestro Balón de Oro: el top 10 de los admins' : 'El top 10 de ' + pkg.dueno + ': los mejores jugadores del mundo';
+  if (!pkg.summaryTouched) pkg.summary = end + ' ' + (all ? all + ' votan a los diez mejores del mundo. Del 10 al 1 y, al final, los puntos.' : 'Estos son los diez mejores del mundo para ' + pkg.dueno + '.');
   for (const [id, value] of [['#rdTitle', pkg.title], ['#rdSummary', pkg.summary]]) { const box = $(id); if (box && document.activeElement !== box) box.value = value; }
   pkg.pregunta = t.pregunta;
-  const long = said + '\n\n' + t.pregunta + '\n\nEn la última foto está la pirámide vacía: haz la tuya y etiquétanos.\n\n' + (all ? 'Los puntos de cada uno' : 'La lista completa') + ', en ' + SITE + '\n\n#CAMSports #Fútbol #Top10';
+  const long = said + '\n\n' + t.pregunta + '\n\nEn la última foto está la pirámide vacía: haz la tuya y etiquétanos.\n\n' + (all ? 'La lista de cada uno' : 'La lista completa') + ', en ' + SITE + '\n\n#CAMSports #Fútbol #Top10';
   const fresh = {twitter: said + ' ' + t.pregunta + '\n\n{enlace}', instagram: long, tiktok: long};
   for (const net of Object.keys(fresh)) if (!pkg.touched[net]) pkg.texts[net] = fresh[net];
   pkg.paintTexts?.();
 }
 function topPhotoFields(pkg) {
   const again = () => { syncTop(pkg); paint(); scheduleRender(); }, own = pkg.fotos, first = Top.story(pkg).fuera;
+  // El de los admins va del 10 al 1: solo se cambian el titular y la fecha.
   const title = h('textarea', {rows: 2, id: 'rdTopHook'}), ask = h('input', {id: 'rdTopAsk'}), when = h('input', {id: 'rdTopWhen', maxlength: 40, value: pkg.cuando});
   const label = p => p.name + (p.balon ? ' · ' + p.balon + '.º en el Balón de Oro' : '');
-  // Con varias listas: quien falta en una, está solo en una o no está en ninguna.
-  const options = pkg.listas ? Top.gaps(pkg).filter(g => g.tipo !== 'nadie' || g.p.balon && g.p.balon < 13).slice(0, 24).map(g => [g.p.id, g.p.name + ' · ' + (g.tipo === 'falta' ? 'falta en el de ' + g.quien : g.tipo === 'solo' ? 'solo en el de ' + g.quien : 'en ninguno')])
-    : Top.missing(pkg).slice(0, 20).map(p => [p.id, label(p)]);
-  const out = h('select', {id: 'rdTopOut', onchange: () => { own.fuera = out.value; own.titulo = ''; again(); }}, first ? null : h('option', {value: ''}, 'Nadie en concreto'), options.map(([id, text]) => h('option', {value: id, selected: id === first?.id}, text)));
+  const options = pkg.listas ? [] : Top.missing(pkg).slice(0, 20).map(p => [p.id, label(p)]);
+  const out = h('select', {id: 'rdTopOut', onchange: () => { own.fuera = out.value; own.titulo = ''; again(); }}, options.map(([id, text]) => h('option', {value: id, selected: id === first?.id}, text)));
   const paint = () => { const t = Top.story(pkg); if (document.activeElement !== title) title.value = t.titulo; if (document.activeElement !== ask) ask.value = t.pregunta; };
   title.addEventListener('input', () => { own.titulo = oneLine(title.value, 160); again(); });
   ask.addEventListener('input', () => { own.pregunta = oneLine(ask.value, 160); again(); });
   when.addEventListener('input', () => { pkg.cuando = when.value; again(); });
   paint();
-  return [field(pkg.listas ? 'De quién habla la primera foto' : 'Quién se queda fuera (primera foto)', out), field('Titular de la primera foto', title), field(pkg.listas ? 'Pregunta de los número 1' : 'Pregunta de los diez juntos', ask), field('Fecha', when)];
+  return pkg.listas ? [field('Titular de la primera foto', title), field('Fecha', when)]
+    : [field('Quién se queda fuera (primera foto)', out), field('Titular de la primera foto', title), field('Pregunta de los diez juntos', ask), field('Fecha', when)];
 }
 function topHtml(pkg, paras) {
   const about = p => [p.pos ? {POR: 'Portero', DEF: 'Defensa', MED: 'Medio', DEL: 'Delantero'}[p.pos] : '', p.country, p.club].filter(v => oneLine(v)).join(', ');
   const head = (p, i) => '<h3>' + (i + 1) + '. ' + esc(oneLine(p.name, 80)) + '</h3>', pts = n => n + (n === 1 ? ' punto' : ' puntos');
   if (pkg.listas) {
-    // Primero la suma, numerada: el final de la nota deja mover a cada uno de puesto.
-    return (pkg.intro ? paras(pkg.intro) : '') + '<p>Cada admin eligió a sus diez. ' + Top.RULE + '. Esta es la suma:</p>'
-      + Top.sum(pkg.listas).slice(0, 10).map((e, i) => head(e.p, i) + '<p><strong>' + pts(e.puntos) + '</strong><br>' + esc(pkg.listas.map((l, k) => l.nombre + '\u00a0' + (e.votos[k] || '–')).join(' · ')) + '</p>').join('')
-      + pkg.listas.map(l => '<h3>El top 10 de ' + esc(l.nombre) + '</h3><p>' + l.jugadores.map((p, i) => (i + 1) + '. ' + esc(oneLine(p.name, 80))).join('<br>') + '</p>'
-        + l.jugadores.filter(p => oneLine(p.texto)).map(p => '<p><strong>' + esc(oneLine(p.name, 80)) + '.</strong> ' + paras(p.texto).slice(3)).join('')).join('');
+    // Del 10 al 1, con lo que dijo cada uno; después, los puntos y la lista de cada admin. El final de
+    // la nota (cam-nota-cierre.js) lee los puestos también al revés, para mover a uno de sitio.
+    const ten = Top.sum(pkg.listas).slice(0, 10), win = Top.verdict(ten), top = p => p.balon ? p.balon + '.º en el ' + Top.BALON : '';
+    return (pkg.intro ? paras(pkg.intro) : '') + '<p>' + esc(pkg.firma) + ' eligieron cada uno a sus diez. Aquí van del 10 al 1; los puntos que lo decidieron, al final.</p>'
+      + ten.map((e, i) => head(e.p, i) + '<p><em>' + esc([about(e.p), top(e.p)].filter(Boolean).join('. ') || 'Elegido por los admins') + '.</em></p>'
+        + pkg.listas.map(l => [l.nombre, l.jugadores.find(p => p.id === e.p.id)?.texto]).filter(x => oneLine(x[1])).map(([who, texto]) => '<p><strong>' + esc(who) + ':</strong> ' + paras(texto).slice(3)).join('')).reverse().join('')
+      + '<h3>Los puntos</h3><p>' + esc(win.titulo + '. ' + (win.linea === Top.RULE ? '' : win.linea + '. ') + 'Cada admin dio ' + Top.RULE) + '.</p><p>'
+      + ten.map((e, i) => (i + 1) + '. ' + esc(oneLine(e.p.name, 80)) + ': <strong>' + pts(e.puntos) + '</strong> (' + esc(pkg.listas.map((l, k) => l.nombre + '\u00a0' + (e.votos[k] || '–')).join(' · ')) + ')').join('<br>') + '</p>'
+      + pkg.listas.map(l => '<h3>El top 10 de ' + esc(l.nombre) + '</h3><p>' + l.jugadores.map((p, i) => (i + 1) + '. ' + esc(oneLine(p.name, 80))).join('<br>') + '</p>').join('');
   }
   const out = Top.missing(pkg).filter(p => p.balon && p.balon <= 11).slice(0, 3);
   return (pkg.intro ? paras(pkg.intro) : '') + pkg.jugadores.map((p, i) => {
@@ -2848,7 +2853,7 @@ async function showPreview() {
   const question = folded ? null : field(pkg.kind === 'partido' ? 'Pregunta del final (sale en la pizarra)' : 'Pregunta del cierre', bind(h('input', {value: pkg.pregunta}), v => { pkg.pregunta = v; }));
   if (question) content.append(question);
   const photos = ranking ? card('Lo que dicen las fotos', 'El titular, las frases del podio y la polémica', {id: 'rdFoldPhotos', open: true}, ...rankPhotoFields(pkg))
-    : top ? card('Lo que dicen las fotos', 'La primera, el titular y la pregunta', {id: 'rdFoldPhotos', open: true}, ...topPhotoFields(pkg)) : null;
+    : top ? card('Lo que dicen las fotos', pkg.listas ? 'El titular de la primera y la fecha' : 'La primera, el titular y la pregunta', {id: 'rdFoldPhotos', open: true}, ...topPhotoFields(pkg)) : null;
 
   const tabs = h('div', {class: 'rd-tabs', role: 'tablist'},
     [['post', 'Instagram 4:5'], ['tiktok', 'TikTok 9:16']].map(([f, label]) => h('button', {type: 'button', role: 'tab', 'aria-selected': String(state.format === f), class: 'rd-tab',
@@ -2955,7 +2960,7 @@ function paintArtBar(art) {
   let content;
   if (pkg.kind === 'power_rankings') content = [h('span', null, 'El ranking lleva los escudos de los equipos.')];
   else if (pkg.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado, con tres notas sin nombre.')];
-  else if (pkg.kind === 'top_jugadores') content = [h('span', null, pkg.listas ? 'La portada lleva la camiseta de cada uno. Ni aquí ni en las redes se dice quién gana la suma.' : 'La portada pregunta quién es el 1. Ni aquí ni en las redes se dice el podio antes de su foto.')];
+  else if (pkg.kind === 'top_jugadores') content = [h('span', null, pkg.listas ? 'La portada es el podio por descubrir. Ni aquí ni en las redes se dice quién gana.' : 'La portada pregunta quién es el 1. Ni aquí ni en las redes se dice el podio antes de su foto.')];
   else if (state.photo) content = [h('span', null, 'En la portada va tu foto.')];
   else if (!state.useArt) content = [h('span', null, 'Solo el título, sin dibujo.'), button('Poner el dibujo', again(() => { state.useArt = true; }))];
   else content = [h('span', null, 'Dibujo de CAM Sports, hecho con el título.'),

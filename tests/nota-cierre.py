@@ -217,6 +217,10 @@ def run():
                 ('Power Rankings Champions', '<p>POWER RANKINGS EUROPA<br>5 de noviembre de 2026</p>' + ''.join(f'<p>{i}. {e.upper()}<br>Texto largo del equipo, con su resultado de la semana y lo que viene.</p>' for i, e in enumerate(EQUIPOS, 1)), [f'{i}{e}' for i, e in enumerate(EQUIPOS, 1)]),
                 ('Power Rankings NFL Semana 7', ''.join(f'<p>{e}</p><p>Texto largo del equipo, con lo que hizo esta semana y con lo que le espera en la próxima.</p>' for e in ('San Francisco', 'Buffalo Bills', 'Kansas City Chiefs', 'Jacksonville Jaguars')), ['1San Francisco', '2Buffalo Bills', '3Kansas City Chiefs', '4Jacksonville Jaguars']),
                 ('Frenkie revive al Barça', '<p>Las notas del Barça</p><ul><li>Joan García — 8 Seguridad.</li><li>Fermín López, «Ferminator» — 9,95 Hambre.</li><li>João Cancelo — 2 Mal.</li><li>Karim Adeyemi — Sin calificar.</li></ul>', ['Fermín López9.95', 'Joan García8', 'João Cancelo2']),
+                # El de los admins, contado del 10 al 1, con los puntos y la lista de cada uno después (30 dic).
+                ('Nuestro Balón de Oro: el top 10 de los admins', '<p>Aquí van del 10 al 1.</p>' + ''.join(f'<h3>{i}. {e}</h3><p><em>Texto. {i}.º en el Balón de Oro 2026.</em></p>' for i, e in reversed(list(enumerate(EQUIPOS, 1))))
+                    + '<h3>Los puntos</h3><p>' + '<br>'.join(f'{i}. {e}: <strong>{30 - i} puntos</strong> (Eduard 9 · Adrián 10)' for i, e in enumerate(EQUIPOS, 1)) + '</p><h3>El top 10 de Eduard</h3><p>' + '<br>'.join(f'{i}. {e}' for i, e in enumerate(reversed(EQUIPOS), 1)) + '</p>',
+                    [f'{i}{e}' for i, e in enumerate(EQUIPOS, 1)]),
                 ('El calendario del United', '<p>Forest — 11 puntos</p><p>Brighton — 3</p><p>Chelsea — 9</p><p>Newcastle — 7</p>', []),   # sin decir «notas» no son notas
             ]
             with fp.full_page(fake_js=fake(), width=390, height=844, dark=True) as page:

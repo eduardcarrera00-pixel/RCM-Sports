@@ -71,10 +71,13 @@
   function ranking(body, article) {
     const marked = body.querySelector('[data-cam-rank]');
     if (!marked && !/rankings?\b|\btop\s*\d/i.test(article.title || '')) return [];
-    const all = lines(body), listed = [];
+    const all = lines(body), listed = [], down = [];   // down: contado al revés, «10. … 1. …»
     for (const line of all) {
       const m = /^(\d{1,2})\s*[.)]\s+(\D{2,36})$/.exec(line) || /^(\d{1,2})\s*[.)]\s+([^.:;]{2,36})$/.exec(line);
-      if (m && Number(m[1]) === listed.length + 1) listed.push({ name: calm(m[2].trim()), n: listed.length + 1 });
+      if (!m) continue;
+      const n = Number(m[1]), item = { name: calm(m[2].trim()), n };
+      if (!listed.length && (down.length ? n === down[0].n - 1 : n >= 4 && n <= 10)) { down.unshift(item); if (n === 1) return down; }
+      else if (n === listed.length + 1) listed.push(item);
     }
     if (listed.length >= 4) return listed;
     const names = all.filter((line, k) => line.length <= 28 && line.split(' ').length <= 4 && /^\p{Lu}/u.test(line)
