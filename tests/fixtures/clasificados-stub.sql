@@ -1,4 +1,4 @@
--- Lo que falta en parties-stub.sql para probar 20261231140000_cam_clasificados.sql en un PostgreSQL local.
+-- Lo que falta en parties-stub.sql para probar 20261231160230_cam_clasificados.sql en un PostgreSQL local.
 create schema if not exists extensions; create schema if not exists cam_rapida; create schema if not exists cron;
 create table cam_rapida.lecturas (parte text not null check (parte in ('inicio','deportes')), nombre text not null, consulta text not null, primary key (parte, nombre));
 create table cron.job (jobid bigint generated always as identity primary key, jobname text, schedule text, command text);

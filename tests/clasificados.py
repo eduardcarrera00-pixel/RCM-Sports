@@ -111,7 +111,7 @@ if __name__ == '__main__':
 
     # ---------- sin cuenta, en el teléfono ----------
     with opened(width=390, touch=True) as page:
-        assert '¿Quiénes llegan a los playoffs?' in text(page) and 'Ya hay 7 dentro. Elige a los 7 que faltan.' in text(page), text(page)
+        assert '¿Quiénes llegan a los playoffs?' in text(page) and 'dentro.' not in text(page) and page.locator(f'{BOX} .cam-cf-lead').count() == 0, text(page)
         assert seats(page, 'AFC') == ['in BUF', 'in DEN', 'in JAX'] + ['empty '] * 4 and 'Quedan 4 lugares' in text(page); fits(page, 'vacío'); shot(page, '1-vacio')
         pick(page, 'CIN'); page.wait_for_timeout(180); shot(page, '2-volando'); page.wait_for_timeout(500)
         assert seats(page, 'AFC')[3] == 'mine CIN' and 'Te faltan 3.' in text(page) and 'Guardado en este' in text(page) and page.locator(f'{BOX} > .is-flying').count() == 0
@@ -147,7 +147,7 @@ if __name__ == '__main__':
         page.click(f'{BOX} .cam-cf-tab >> text=NFC'); assert seats(page, 'NFC')[4:] == ['hit MIN', 'miss LAR', 'mine NYG'] and page.locator(f'{BOX} .is-active .cam-cf-team').count() == 4; shot(page, '9-columna-caida')
     # Entra uno que no estaba y le queda un sitio: lo ocupa.
     with opened(user=ME, mine={'base': base, 'picks': ['CIN']}, table=teams(MIN='in'), today='2027-01-05T17:00:00Z', width=390) as page:
-        page.click(f'{BOX} .cam-cf-tab >> text=NFC'); assert 'in MIN' in seats(page, 'NFC') and seats(page, 'NFC').count('empty ') == 2 and 'Ya hay 8 dentro. Elige a los 6 que faltan.' in text(page), text(page)
+        page.click(f'{BOX} .cam-cf-tab >> text=NFC'); assert 'in MIN' in seats(page, 'NFC') and seats(page, 'NFC').count('empty ') == 2 and 'Quedan 2 lugares' in text(page), text(page)
     with opened(user=ME, mine=mine, table=teams(**FINAL), today='2027-01-12T17:00:00Z', width=390) as page:
         assert 'Acertaste 5 de 7' in text(page); shot(page, '10-final-linea'); page.click(f'{BOX} .cam-tm-line'); assert 'También entraron: Browns, Seahawks' in text(page).replace('Seahawks, Browns', 'Browns, Seahawks') and page.locator(f'{BOX} .cam-cf-team').count() == 0; fits(page, 'final'); shot(page, '11-final')
 

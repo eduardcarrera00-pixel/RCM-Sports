@@ -1,4 +1,4 @@
--- Comprobaciones de 20261231140000_cam_clasificados.sql. Cualquier fallo corta la prueba.
+-- Comprobaciones de 20261231160230_cam_clasificados.sql. Cualquier fallo corta la prueba.
 create function pg_temp.ok(p boolean, m text) returns void language plpgsql as $$ begin if p is not true then raise exception 'FALLA: %', m; end if; end $$;
 create function pg_temp.como(p uuid, extra jsonb default '{}') returns void language sql as $$ select set_config('request.jwt.claims', case when p is null then '' else (jsonb_build_object('sub', p, 'role', 'authenticated') || extra)::text end, false) $$;
 create function pg_temp.falla(q text, espera text) returns void language plpgsql as $$ begin

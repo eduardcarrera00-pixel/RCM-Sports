@@ -9,6 +9,7 @@ Pedido de Eduard: en Takes de NFL, después de la cuerda y antes de los Takes po
 - **Debajo, los que siguen en la pelea,** con su récord. Se toca uno y su escudo sube a su columna; tocarlo otra vez lo quita.
 - **En el teléfono, una conferencia cada vez** (AFC · NFC en la banda) y «Ahora la NFC ›» al completar la primera. En el ordenador, las dos.
 - El templo es siempre de noche, como el Olimpo del top 10; las fichas usan los colores del tema.
+- **Sin entradilla bajo el título** (Eduard: «quita el texto de ya hay 7 adentro»): los que faltan ya se leen en las pestañas y sobre las fichas.
 - **Quién está dentro o fuera lo dice ESPN,** cada hora. Lo ya decidido no se cambia: ✓ si entró, **columna caída** (teja) si quedó fuera.
 - No deja llenar una conferencia sin nadie de una división (siempre entra su campeón): lo dice y marca de quién falta.
 - **Sale y se va solo:** desde una semana antes de la semana 17 hasta el primer partido de la 18. Después, siete días de «Acertaste 5 de 7»,
@@ -17,7 +18,7 @@ Pedido de Eduard: en Takes de NFL, después de la cuerda y antes de los Takes po
 - El `id` del hueco es `#camQuienLlega`, no `#camClasificados`: un `id` igual que la variable de `window` tapa el módulo.
 
 `cam-clasificados.js/.css`, que trae `cam-playoffs-carga.js` al entrar en la pestaña (al cambiarlos, subir su `?v=` ahí). Datos:
-`20261231140000_cam_clasificados.sql`. Pruebas: `python3 -B tests/clasificados.py` y `bash tests/clasificados-sql.sh`.
+`20261231160230_cam_clasificados.sql`. Pruebas: `python3 -B tests/clasificados.py` y `bash tests/clasificados-sql.sh`.
 
 ### Fútbol › Takes: el top 10 del mundo y los campeones · 30 dic 2026
 

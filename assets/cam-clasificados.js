@@ -210,9 +210,9 @@
   const until = () => window.camTemporada?.day?.(state.closes_at) || '';
   const names = ids => ids.map(nick).join(', ');
   function words() {
-    const { all, hits, lost } = tally(), left = all - hits - lost, inside = draft.base.length, open = 14 - inside;
+    const { all, hits, lost } = tally(), left = all - hits - lost;
     const score = all === 1 ? (hits ? 'Acertaste el que faltaba' : 'No entró el que elegiste') : 'Acertaste ' + hits + ' de ' + all;
-    if (canChoose() && !done()) return { title: '¿Quiénes llegan a los playoffs?', lead: (inside === 1 ? 'Ya hay uno dentro. ' : inside ? 'Ya hay ' + inside + ' dentro. ' : '') + (open === 1 ? 'Elige al que falta.' : 'Elige a los ' + open + ' que faltan.') };
+    if (canChoose() && !done()) return { title: '¿Quiénes llegan a los playoffs?' };   // sin entradilla (Eduard, 31 dic): cuántos faltan ya lo dicen el techo y la línea de debajo
     if (left && !hits && !lost) return { title: 'Ya elegiste a tus 14', lead: isOpen() ? 'Puedes cambiarlos hasta el ' + until() + '.' : 'Se decide en la semana 18.' };
     if (left) return { title: 'Llevas ' + hits + (hits === 1 ? ' acierto de ' : ' aciertos de ') + (hits + lost), lead: left === 1 ? 'Falta uno por decidirse.' : 'Faltan ' + left + ' por decidirse.' };
     return { title: score, lead: 'Ya están los 14 de los playoffs.' };
@@ -249,7 +249,7 @@
       const b = window.camTemporada?.piece('line', { art: drawing('cam-tm-medal', TEMPLE), title: text.title, note: text.lead.replace(/\.$/, ''), go: () => { opened = true; paint(); root.querySelector('h2')?.focus({ preventScroll: true }); } });
       if (b) { b.dataset.key = 'open'; b.setAttribute('aria-expanded', 'false'); root.replaceChildren(b); if (keyed) b.focus({ preventScroll: true }); return; }
     }
-    const head = el('header', 'cam-cf-head'); head.append(el('h2', 'cam-cf-title', text.title, { id: 'camQuienLlegaTitulo', tabindex: '-1' }), el('p', 'cam-cf-lead', text.lead));
+    const head = el('header', 'cam-cf-head'); head.append(el('h2', 'cam-cf-title', text.title, { id: 'camQuienLlegaTitulo', tabindex: '-1' })); if (text.lead) head.append(el('p', 'cam-cf-lead', text.lead));
     const card = el('div', 'cam-cf-card'), tabs = el('div', 'cam-cf-tabs', null, { role: 'group', 'aria-label': 'Conferencia' }), confs = el('div', 'cam-cf-confs'), choosing = canChoose();
     for (const conf of CONFS) {
       const tab = button('cam-cf-tab', null, () => show(conf), { 'aria-pressed': active === conf, 'data-key': 'tab' + conf });

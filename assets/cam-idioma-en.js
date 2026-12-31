@@ -10,8 +10,6 @@ textos: {
 "De temporada": "In season",
 "¿Quiénes llegan a los playoffs?": "Who makes the playoffs?",
 "Quiénes llegan a los playoffs": "Who makes the playoffs",
-"Ya hay uno dentro.": "One is already in.",
-"Elige al que falta.": "Pick the last one.",
 "Ya elegiste a tus 14": "Your 14 are set",
 "falta 1": "1 to go",
 "completa": "full",
@@ -3738,8 +3736,6 @@ textos: {
 "✕ No se cumplió": "✕ Didn't come true",
 },
 reglas: [
-["Ya hay {#} dentro.", "{#} are already in."],
-["Elige a los {#} que faltan.", "Pick the {#} still missing."],
 ["Quedan {#} lugares. Toca a los que entran.", "{#} spots left. Tap who gets in."],
 ["Te faltan {#}.", "{#} to go."],
 ["faltan {#}", "{#} to go"],
