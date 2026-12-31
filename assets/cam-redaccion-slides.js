@@ -16,7 +16,8 @@
  * 24 dic las dibuja cam-redaccion-portadas.js: una escena que sale del título.
  * Notas del partido (21 dic): las dibuja cam-redaccion-partido.js con las piezas de `kit`.
  * Top 10 de jugadores (29 dic): cam-top-jugadores.js, también con `kit`.
- * Sin colores de equipos ni verdes/rojos (regla del 3 dic): las subidas en dorado,
+ * Sin colores de equipos ni verdes/rojos (regla del 3 dic; desde el 31 dic las notas del partido
+ * sí llevan las camisetas de los dos equipos): las subidas en dorado,
  * las bajadas atenuadas. Si un escudo no llega, se dibuja su abreviatura.
  */
 (() => {

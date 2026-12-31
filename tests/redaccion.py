@@ -36,6 +36,7 @@ la función cam-redaccion se responde aquí. Cubre:
   · (29 dic) Top 10 de jugadores: elegir tocando, cambiar de sitio, buscar, añadir a mano, pegar y
     dictar; una lista por admin guardada en la base, sin conexión, la suma de puntos y sus desempates,
     las 8 fotos (del 10 al 4, 3, 2, 1 y los puntos al final) sin adelantar nada, ida y vuelta y publicar;
+  · (31 dic) las camisetas de los dos equipos en las notas del partido;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -1922,6 +1923,48 @@ def test_partido_portada():
           return [bad.length, bad.slice(0, 25)];
         }""")
         assert bad[0] == 0, bad
+        assert not page.errors, page.errors
+
+
+def test_partido_camisetas():
+    """31 dic: cada equipo con su camiseta. Todos los de la lista la tienen, dos rivales nunca salen iguales y el uniforme de ESPN llega a la foto."""
+    def con_uniforme(path):
+        out = espn(path)
+        if out and 'summary?event=401882762' in path:
+            out['boxscore'] = {'teams': [{'homeAway': 'home', 'team': {'id': '83', 'color': '990000', 'uniform': {'type': 'home', 'color': '0b4ea2', 'alternateColor': 'a50044'}}},
+                                         {'homeAway': 'away', 'team': {'id': '89', 'color': '0067b1', 'alternateColor': 'ffffff', 'uniform': {'type': 'third', 'color': '222222', 'alternateColor': 'ffcc00'}}}]}
+        return out
+    with page_for(setup(), espn=con_uniforme) as page:
+        r = page.evaluate("""() => {
+          const K = window.CamCamisetas, names = [...new Set([...'abcdefghijklmnopqrstuvwxyz'].flatMap(l => window.CamRedaccionOnce.clubs(l, 999)).map(c => c.name))];
+          const none = names.filter(n => !K.known(n)), same = [];
+          for (const home of names) for (const away of names) { if (home === away) continue; const [a, b] = K.pair({home, away}); if (K.alike(a, b)) same.push(home + ' - ' + away); }
+          const [, levante] = K.pair({home: 'Barça', away: 'Levante'}, {away: {type: 'away', color: '#f2f2f2', alt: '0f4c9c'}}), [casa] = K.pair({home: 'Levante', away: 'Barça'});
+          const [raro, nada] = K.pair({home: 'Tudelano', away: 'Un equipo sin datos'}, {home: {type: '', color: 'ff7700', alt: '000000'}});
+          return {total: names.length, none, same: same.slice(0, 20), levante: levante.uno, casa: casa.dibujo, raro: raro.uno, nada: nada.uno, forest: K.kitOf('Nottingham Forest', {type: 'third', color: '68b4df'}).uno};
+        }""")
+        assert r['total'] > 120 and r['none'] == ['Sabah'], (r['total'], r['none'])
+        assert not r['same'], r['same']
+        # La de siempre manda, aunque ese día jugara con otra; el visitante cambia solo si se parecen.
+        assert r['levante'] == '#F2F2F2' and r['casa'] == 'rayas' and r['raro'] == '#FF7700' and r['nada'] == '#F3EBDD' and r['forest'] == '#D8101C', r
+        page.click('.rd-section-tab:has-text("Partido")')
+        page.click('.rd-chip:has-text("Barça")')
+        page.wait_for_selector('.rd-pitch input.rd-tee-grade')
+        wear = page.evaluate('window.camRedaccion._state().partido.wear')
+        assert wear['away'] == {'type': 'third', 'color': '222222', 'alt': 'ffcc00'} and wear['home']['type'] == 'home', wear
+        # Llega al paquete; si se escribe otro rival, el uniforme de antes ya no vale.
+        page.focus('[aria-label="Nota de Joan García"]'); page.keyboard.type('87591592098075' + '825985800550950')
+        page.click('text=Preparar publicación')
+        if page.query_selector('text=Seguir y dejarlos sin calificar'): page.click('text=Seguir y dejarlos sin calificar')
+        page.wait_for_selector('.rd-slide', timeout=20000)
+        assert page.evaluate('window.camRedaccion._state().pkg.uniforms.away.color') == '222222'
+        page.click('text=Volver'); page.wait_for_selector('.rd-pitch')
+        page.evaluate("document.querySelector('#rdMatch-away').closest('details').open = true")
+        page.fill('#rdMatch-away', 'Getafe')
+        page.click('text=Preparar publicación')
+        if page.query_selector('text=Seguir y dejarlos sin calificar'): page.click('text=Seguir y dejarlos sin calificar')
+        page.wait_for_selector('.rd-slide', timeout=20000)
+        assert page.evaluate('window.camRedaccion._state().pkg.uniforms') == {'home': wear['home'], 'away': None}
         assert not page.errors, page.errors
 
 

@@ -113,8 +113,8 @@ una línea, el texto debajo; «Suplentes» a media lista; el entrenador al final
 la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia de Fútbol con `cam_redaccion_publicar`.
 - **Fotos** (desde el 23 dic · Eduard: «que hasta la última foto la gente siga con la
   curiosidad», «de ahora en adelante cuando subamos las notas que sea este formato»; `plan`):
-  1. Quién jugó («FC Barcelona vs Real Sociedad»), el resultado muy grande, sin cancha, y tres
-     camisetas con nota y sin nombre: una del medio, la más alta y la más baja (7 · 10 · 4 en
+  1. Quién jugó («FC Barcelona vs Real Sociedad»), cada equipo con su camiseta y el resultado en
+     medio (`scoreboard`), sin cancha, y tres camisetas de ese equipo con nota y sin nombre: una del medio, la más alta y la más baja (7 · 10 · 4 en
      el Barça 3-0). Son notas de verdad de ese partido (`teaserOf`). «¿Quiénes fueron las
      claves del partido?» (`ASK`) y «Swipe para ver las notas». Sin goleadores: delatan al mejor.
   2. La nota más baja, sola. 3. Portero y defensas. 4. Suplentes. 5. Medios y delanteros.
@@ -125,6 +125,20 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
     propia o sin entrenador, esa foto no sale; con más de cinco medios y delanteros se parten
     en dos. `spread` separa nombres y camisetas en la pizarra final.
   - En las fotos y en los textos, el nombre completo del equipo (`FULL`).
+- **Las camisetas de los equipos** (31 dic · Eduard: «que sean más obvios qué equipo son, pon las camisas
+  de los equipos… para que se vea fácil quién juega contra quién»; `assets/cam-camisetas.js`):
+  - Grandes en la primera foto y en la de X; en las demás y en la portada de la web, en el renglón de
+    arriba (`matchLine`: nombre, camiseta, resultado, camiseta, nombre).
+  - Las tres notas de la primera foto van en la camiseta del equipo, como un dorsal (`teamShirt`); en las
+    demás fotos siguen en la dorada. Los nombres, en uno o dos renglones, lo que los deje más grandes
+    (`teamNames`); la pregunta, en un renglón y más pequeña (Eduard, 31 dic, 15:20).
+  - Dibujadas con código, planas, sin escudos, marcas ni publicidad. `LIST` tiene 172 equipos, un renglón
+    por equipo con sus otros nombres; para añadir uno basta otro renglón. Un club nuevo en `CLUBS`
+    (`cam-redaccion-once.js`) necesita el suyo: `test_partido_camisetas` avisa.
+  - Va la de casa de siempre, aunque ese día jugara con otra. Si las dos se parecen (`alike`: Barça–Levante,
+    Liverpool–United), cambia la del visitante: la que usó según ESPN (`boxscore.teams[].team.uniform`,
+    en `partido.wear` → `pkg.uniforms`) o, sin ese dato, otra de sus colores.
+  - Un equipo que no está en la lista sale liso con los colores de ESPN; escrito a mano y sin datos, crema.
 - **Textos** (`syncPartido`): la misma pregunta y las notas, sin decir de quién son.
 - **Diseño** (Eduard: «que no se sienta tan Claude, que sea más CAM Sports»): plano, azul
   noche, dorado y crema; camiseta con la nota (menos de 6, solo contorno), laurel para los
@@ -135,7 +149,7 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
   le falta el subtítulo o sale larguísimo, se queda el original. Tiene «Deshacer».
 - **Portada de la web** (22 dic · Eduard: «que la primera foto sea la foto con las notas ya
   puestas… al menos en la página»): la cancha tumbada en 16:9 con el once, su nota y su
-  nombre (`cover`, puestos en `WIDE`). `wideLayout` separa las líneas si un laurel o un
+  nombre (`cover`, puestos en `WIDE`). Desde el 31 dic lleva encima el renglón del partido. `wideLayout` separa las líneas si un laurel o un
   nombre largo pisa a otro y, si no caben, encoge las camisetas.
 - A X van el resultado (`resultCover`, `x-1.jpg`) y la pizarra (`x-2.jpg`); a Instagram y
   TikTok, todas, con el resultado primero. En X las dos fotos se ven juntas: ahí no hay intriga.

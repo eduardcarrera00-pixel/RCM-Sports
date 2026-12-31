@@ -231,13 +231,17 @@ Pedido de Eduard («Aplica el 1», del diagnóstico de participación): el prime
 Pedido de Eduard: que la curiosidad dure hasta la última foto. Es el formato fijo de cada partido; solo cambian los
 equipos, el resultado y las notas.
 
-- **Primera foto sin cancha:** los dos equipos arriba con «vs», cada nombre encima de su número y del mismo color (el
-  nuestro dorado, el rival crema), el balón en medio y los dos números al mismo alto. Debajo, la barra del vestuario con
-  tres camisetas colgadas, con nota y sin nombre, y «¿Quiénes fueron las claves del partido?».
+- **Primera foto sin cancha:** los dos equipos arriba con «vs», en grande, cada nombre encima de su camiseta y del color de sus goles
+  (el nuestro dorado, el rival crema), el balón en medio y los dos números al mismo alto. Debajo, la barra del vestuario con
+  tres camisetas de ese equipo colgadas, con nota y sin nombre, y «¿Quiénes fueron las claves del partido?» en pequeño.
+- **Las camisetas de los equipos** (31 dic, Eduard: «que se vea fácil quién juega contra quién»): en esa primera foto, cada
+  equipo con su camiseta, en sus colores y con un filo crema, y el resultado con el balón en medio. En las demás fotos y en la portada de la
+  web, el mismo partido en un renglón con las dos camisetas en pequeño. Única excepción a «sin colores de equipos» en las
+  fotos de la Redacción. El resultado nunca va dentro de una camiseta: parecería una nota.
 - **Las demás** conservan la cancha de trazo plano y la pizarra. El renglón que corta la línea de abajo dice lo que falta.
 - **Al pie**, once camisetas pequeñas que se van llenando, en lugar de «3 / 7».
 - En títulos en Playfair, las notas enteras van en letra («El diez, para Raphinha»): sus cifras parecen «1o».
-- `assets/cam-redaccion-partido.js`. Prueba: `test_partido_intriga` en `tests/redaccion.py`.
+- `assets/cam-redaccion-partido.js`, `assets/cam-camisetas.js`. Pruebas: `test_partido_intriga` y `test_partido_camisetas` en `tests/redaccion.py`.
 
 ### Publicar un Take: primero la frase · 25 dic 2026
 

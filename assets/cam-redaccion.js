@@ -1454,7 +1454,7 @@ const partidoWork = d => d.players.some(p => p.grade || oneLine(p.texto));
 function partidoDraft() {
   if (!state.partido) {
     const prefs = partidoPrefs(), saved = readLocal(PARTIDO_DRAFT);
-    state.partido = {match: {home: '', away: '', hg: '', ag: '', ours: 'home', comp: '', goals: ''}, headline: '', club: null, games: null, game: null, sides: null, squad: [], players: [], intro: '',
+    state.partido = {match: {home: '', away: '', hg: '', ag: '', ours: 'home', comp: '', goals: ''}, headline: '', club: null, games: null, game: null, sides: null, wear: null, squad: [], players: [], intro: '',
       formation: Partido.formations.includes(prefs.sistema) ? prefs.sistema : '4-3-3', text: '', read: '', sel: null, run: 0};
     if (saved?.v === 1 && Date.now() - saved.at < 36 * 3600000 && Array.isArray(saved.players)) Object.assign(state.partido, saved.d, {players: saved.players, restored: true});
   }
@@ -1465,8 +1465,8 @@ function keepPartido() {
   clearTimeout(partidoTimer);
   partidoTimer = setTimeout(() => {
     const d = state.partido; if (!d) return;
-    const {match, headline, club, game, sides, squad, intro, formation, text, read} = d;
-    writeLocal(PARTIDO_DRAFT, partidoWork(d) || oneLine(text) ? {v: 1, at: Date.now(), players: d.players.map(({name, role, slot, grade, texto, mvp, frase, auto, doubt}) => ({name, role, slot, grade, texto, mvp, frase, auto, doubt, code: ''})), d: {match, headline, club, game, sides, squad, intro, formation, text, read}} : null);
+    const {match, headline, club, game, sides, wear, squad, intro, formation, text, read} = d;
+    writeLocal(PARTIDO_DRAFT, partidoWork(d) || oneLine(text) ? {v: 1, at: Date.now(), players: d.players.map(({name, role, slot, grade, texto, mvp, frase, auto, doubt}) => ({name, role, slot, grade, texto, mvp, frase, auto, doubt, code: ''})), d: {match, headline, club, game, sides, wear, squad, intro, formation, text, read}} : null);
   }, 400);
 }
 const spotLabel = (formation, p) => p.role === 'dt' ? 'Entrenador' : p.role === 'suplente' ? 'Suplente' : Partido.slotsOf(formation).find(s => s.code === p.slot)?.label || 'Titular';
@@ -1509,7 +1509,7 @@ function showPartidoSection() {
   async function pickClub(c) {
     if (d.club?.id !== c.id && partidoWork(d) && !confirm('Se borran las notas que llevas. ¿Cambiar de equipo?')) return;
     const run = ++d.run;
-    Object.assign(d, {club: c, games: null, game: null, sides: null, squad: [], players: [], loading: true, allGames: false}); finder.hidden = true; search.value = ''; found.replaceChildren(); tell();
+    Object.assign(d, {club: c, games: null, game: null, sides: null, wear: null, squad: [], players: [], loading: true, allGames: false}); finder.hidden = true; search.value = ''; found.replaceChildren(); tell();
     const p = partidoPrefs(); writeLocal(PARTIDO_PREFS, {...p, clubs: [c.id, ...p.clubs.filter(x => x !== c.id)].slice(0, 4)});
     paintTeams(); paintGames(); paintAll();
     Once.squad(c).then(list => { if (run === d.run) { d.squad = Once.mergeSquad(d.squad, list); names(); keepPartido(); } }).catch(() => {});
@@ -1522,13 +1522,13 @@ function showPartidoSection() {
   async function pickGame(g, asked) {
     if (asked && d.game?.id !== g.id && partidoWork(d) && !confirm('Se borran las notas que llevas. ¿Cambiar de partido?')) return;
     const run = d.run;
-    Object.assign(d, {game: g, sides: null, players: [], loading: true}); Object.assign(m, {home: g.home, away: g.away, hg: g.hg, ag: g.ag, ours: g.ours, comp: g.comp, goals: ''});
+    Object.assign(d, {game: g, sides: null, wear: null, players: [], loading: true}); Object.assign(m, {home: g.home, away: g.away, hg: g.hg, ag: g.ag, ours: g.ours, comp: g.comp, goals: ''});
     paintGames(); fillMatch(); paintAll(); tell();
     let info = null;
     try { info = await Once.lineup(g); } catch {}
     if (run !== d.run || d.game?.id !== g.id) return;
     d.loading = false;
-    if (info) { d.sides = info.sides; if (info.goals) m.goals = info.goals; if (info.hg !== '') { m.hg = info.hg; m.ag = info.ag; } }
+    if (info) { d.sides = info.sides; d.wear = info.wear; if (info.goals) m.goals = info.goals; if (info.hg !== '') { m.hg = info.hg; m.ag = info.ag; } }
     takeSide(); paintGames(); fillMatch(); paintAll(); keepPartido();
     if (!d.players.some(p => p.role === 'titular')) tell('Este partido todavía no tiene alineación. Díctala o escribe los nombres en la cancha.');
   }
@@ -1717,7 +1717,9 @@ function partidoPackage(d) {
   const m = Object.fromEntries(Object.entries(d.match).map(([k, v]) => [k, oneLine(v, 160)]));
   // Un suplente o un entrenador sin número ni texto no sale.
   const players = Once.order(d).filter(p => p.role === 'titular' || p.grade || oneLine(p.texto));
-  const pkg = {kind: 'partido', sport: 'futbol', category: 'Fútbol', kicker: 'Notas', missing: [], body: [], puntos: [], author: oneLine(state.author || state.name, 80),
+  // El uniforme de ESPN vale mientras el equipo siga siendo el mismo.
+  const uniforms = Object.fromEntries(['home', 'away'].map(k => [k, d.game && oneLine(d.game[k]) === m[k] ? d.wear?.[k] || null : null]));
+  const pkg = {kind: 'partido', uniforms, sport: 'futbol', category: 'Fútbol', kicker: 'Notas', missing: [], body: [], puntos: [], author: oneLine(state.author || state.name, 80),
     match: m, headline: oneLine(d.headline, 120), formation: d.formation, players, intro: d.intro || '', pregunta: '¿A quién le cambias la nota?', title: '', summary: '', texts: {}};
   pkg.players.forEach(p => { if (p.frase == null || p.auto) { p.frase = Partido.phrase(p.texto, PHOTO_MAX(pkg, p)); p.auto = true; } });
   pkg.summary = 'Las notas de ' + (m.ours === 'away' ? m.away : m.home) + ', línea por línea: ' + (Partido.subs(pkg).length ? 'suplentes, ' : '') + 'defensa, medio y ataque, y los tres mejores.';
@@ -3008,7 +3010,7 @@ function paintArtBar(art) {
   const again = fn => () => { fn(); renderSlides(); };
   let content;
   if (pkg.kind === 'power_rankings') content = [h('span', null, 'El ranking lleva los escudos de los equipos.')];
-  else if (pkg.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado, con tres notas sin nombre.')];
+  else if (pkg.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado con las camisetas de los dos equipos y tres notas sin nombre.')];
   else if (pkg.kind === 'top_jugadores') content = [h('span', null, pkg.listas ? 'La portada es el podio por descubrir. Ni aquí ni en las redes se dice quién gana.' : 'La portada pregunta quién es el 1. Ni aquí ni en las redes se dice el podio antes de su foto.')];
   else if (state.photo) content = [h('span', null, 'En la portada va tu foto.')];
   else if (!state.useArt) content = [h('span', null, 'Solo el título, sin dibujo.'), button('Poner el dibujo', again(() => { state.useArt = true; }))];

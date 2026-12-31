@@ -4,7 +4,7 @@
  * pueda dictar también, sobre todo las alineaciones».
  *
  * · clubs(texto) → equipos que se parecen · matches(id) → sus últimos partidos
- * · lineup(partido) → once con su sistema, cambios, goles y resultado (ESPN, público)
+ * · lineup(partido) → once con su sistema, cambios, goles, resultado y uniforme (ESPN, público)
  * · squad(club) → la plantilla, para reconocer los nombres al dictar
  * · hearLineup(texto, plantilla) / hearNotes(texto, plantilla, once) → lo que se dictó
  * · applyLineup / applyNotes / applyPaste → lo ponen en el borrador
@@ -124,8 +124,11 @@ function readSummary(j) {
     sides[t.homeAway] = {formation: a?.formation || '', starters: a ? once.map(p => ({name: p.name, slot: a.slots.get(p.name)})) : [], subs: a ? list.filter(p => p.in).sort((x, y) => order(x.name) - order(y.name)).map(p => p.name) : [],
       squad: list.map(p => ({name: p.name, num: p.num, pos: p.starter ? kindOf(p.pos) : ''}))};
   }
+  // Con qué uniforme jugó cada uno; si no lo dice, los colores del club.
+  const wear = {};
+  for (const {homeAway, team} of j?.boxscore?.teams || []) if (homeAway && team) wear[homeAway] = {type: team.uniform?.type || '', color: team.uniform?.color || team.color || '', alt: team.uniform?.alternateColor || team.alternateColor || ''};
   const score = k => goalsOf(comp?.competitors?.find(x => x.homeAway === k)?.score);
-  return {sides, goals: goalsText(j?.keyEvents), hg: score('home'), ag: score('away'), comp: LEAGUES[league] || ''};
+  return {sides, wear, goals: goalsText(j?.keyEvents), hg: score('home'), ag: score('away'), comp: LEAGUES[league] || ''};
 }
 const lineup = async m => readSummary(await get(m.league + '/summary?event=' + m.id));
 async function squad(c) {
