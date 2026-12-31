@@ -21,6 +21,15 @@
     border:0!important; background:var(--av-page)!important; background-image:none!important; box-shadow:none!important; color:var(--av-ink)!important;
   }
   html body #aeNotificationsDialog::backdrop { background:rgba(3,12,24,.72)!important; }
+  /* Con el panel abierto, la página de detrás se queda quieta: fuera de las columnas y los
+     boletos, arrastrar el dedo no mueve nada (31 dic 2026). El body deja de recortar para que
+     no se vuelva él la caja que se desplaza y la cabecera fija no salte. */
+  html:has(#aeNotificationsDialog[open]) { overflow:hidden!important; }
+  html:has(#aeNotificationsDialog[open]) body { overflow:visible!important; }
+  html body #aeNotificationsDialog, html body #aeNotificationsDialog::backdrop { touch-action:pinch-zoom!important; }
+  html body #aeNotificationsList .cam-av-tickets { touch-action:pan-x pinch-zoom!important; }
+  html body #aeNotificationsList .cam-av-scroll { touch-action:pan-y pinch-zoom!important; }
+  html body #aeNotificationsList .cam-av-scroll:has(> .cam-av-empty) { touch-action:pinch-zoom!important; }
   /* Teléfono: hoja desde abajo, siempre igual de alta para que nada salte al cargar. */
   html body #aeNotificationsDialog[open] {
     top:auto!important; right:0!important; bottom:0!important; left:0!important; width:100%!important; max-width:100%!important;

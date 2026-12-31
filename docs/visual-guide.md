@@ -394,6 +394,8 @@ Sustituye a la nota del 3 dic, cuya versión en columnas quedaba apilada por otr
   (arriba, a favor; abajo y en teja, en contra), y quiénes.
 - **Nuevo** = fondo propio y un punto dorado mientras el panel está abierto. Al abrir, el foco va al título, sin aro en la ×.
 - **Dónde:** hoja desde abajo en el teléfono; panel lateral de 660 px en el ordenador. La campana sigue en el perfil propio.
+- **La página de detrás no se mueve** con el panel abierto (31 dic 2026): solo se desplazan las dos columnas y, de lado, los
+  boletos. Antes, arrastrar en el título, los boletos o los nombres de las columnas movía la página tapada.
 - Pinta `ae-notifications.js`; estilos en `cam-avisos.css` (capa cam-display-clarity). Sin cambios en la base de datos.
 - Prueba: `python3 -B tests/avisos-columnas.py`.
 

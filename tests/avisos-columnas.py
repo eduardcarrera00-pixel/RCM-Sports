@@ -12,7 +12,9 @@ y 1366 px, de día y de noche:
   · tres respuestas a la vista por publicación y «Ver N más»;
   · lo nuevo queda resaltado; al abrir no hay aro en la ×; sin avisos, cada columna
     dice para qué sirve;
-  · un aviso lleva a su publicación; refrescar no mueve la lista ni la repinta.
+  · un aviso lleva a su publicación; refrescar no mueve la lista ni la repinta;
+  · con el panel abierto, la página de detrás no se mueve: ni con el dedo (título, boletos,
+    nombres de las columnas, fondo) ni con la rueda. Las columnas y los boletos, sí.
 
 Uso: python3 -B tests/avisos-columnas.py [--shots DIR] [--only 390-noche]
 """
@@ -178,9 +180,56 @@ def run(width, dark):
             check(all(r['text'] == 'Te respondió.' for g in s['groups'] for r in g['rows']), f'{tag}: sin textos, el aviso no sale')
             check(not page.errors, f'{tag} sin textos: errores {page.errors[:2]}')
 
+HITS = """window.__fake.rpc.cam_my_hits=()=>({data:[1,2,3].map(i=>({kind:'quiniela',key:'q'+i,sport:'nfl',round:17-i,hits:11,resolved:16,total:16,points:22,
+ at:new Date(Date.now()-i*2*864e5).toISOString(),fresh:false})),error:null});"""
+SPOTS = """() => { const mid = s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + Math.min(r.height / 2, innerHeight / 2)]; };
+  const p = document.getElementById('aeNotificationsDialog').getBoundingClientRect();
+  return {'título': mid('#aeNotificationsTitle'), boletos: mid(".cam-av-ticket"), banda: mid('.is-replies .cam-av-band'), fondo: p.y > 20 ? [innerWidth / 2, p.y / 2] : [p.x / 2, innerHeight / 2],
+    izquierda: mid('[data-side=replies]'), derecha: mid('[data-side=reactions]')}; }"""
+WHERE = "[scrollY,document.querySelector('[data-side=replies]').scrollTop,document.querySelector('[data-side=reactions]').scrollTop,document.querySelector('.cam-av-tickets')?.scrollLeft||0]"
+
+def still(width, mode='normal'):
+    """La página de detrás se queda quieta con el panel abierto y vuelve a moverse al cerrarlo."""
+    phone, tag = width < 761, f'{width} quieto{"" if mode == "normal" else " " + mode}'
+    print(tag)
+    with fp.full_page(fake_js=model(mode) + HITS, dark=True, width=width, height=780 if phone else 700, touch=phone) as page:
+        cdp = page.context.new_cdp_session(page)
+        def drag(x, y, dx, dy):
+            if not phone:
+                page.mouse.move(x, y); page.mouse.wheel(-dx, -dy); page.wait_for_timeout(350); return
+            touch = lambda kind, *at: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': at[0], 'y': at[1]}] if at else []})
+            touch('touchStart', x, y)
+            for i in range(1, 13): touch('touchMove', x + dx * i / 12, y + dy * i / 12); page.wait_for_timeout(16)
+            page.wait_for_timeout(120); touch('touchEnd'); page.wait_for_timeout(450)
+        # Abrir el perfil deja la página arriba: se baja con el panel ya abierto.
+        open_panel(page); spots = page.evaluate(SPOTS)
+        page.evaluate("scrollTo({top:100,behavior:'instant'})"); page.wait_for_timeout(200); start = page.evaluate('scrollY')
+        check(start == 100, f'{tag}: la página de prueba no tiene desplazamiento')
+        for name, (x, y) in spots.items():
+            page.evaluate("document.querySelectorAll('.cam-av-scroll').forEach(n=>n.scrollTop=0)")
+            before = page.evaluate(WHERE); drag(x, y, 0, -200); after = page.evaluate(WHERE)
+            check(after[0] == before[0] == start, f'{tag}: arrastrar en {name} mueve la página de detrás {before[0]} → {after[0]}')
+            if mode == 'normal' and name in ('izquierda', 'derecha'):
+                at = 1 if name == 'izquierda' else 2
+                check(after[at] > 50 and after[3 - at] == before[3 - at], f'{tag}: la columna {name} no se desplaza sola {before} → {after}')
+        if mode == 'normal':
+            for name in ('izquierda', 'derecha'):
+                page.evaluate("document.querySelectorAll('.cam-av-scroll').forEach(n=>n.scrollTop=99999)"); drag(*spots[name], 0, -200)
+                check(page.evaluate('scrollY') == start, f'{tag}: al llegar al final de la columna {name}, se mueve la página de detrás')
+        if phone:
+            drag(*spots['boletos'], -200, 0); check(page.evaluate(WHERE)[3] > 50, f'{tag}: los boletos no pasan de lado')
+        shot(page, tag.replace(' ', '-'))
+        page.evaluate("document.getElementById('aeNotificationsClose').click();window.closeAeProfile?.()"); page.wait_for_timeout(500)
+        check(page.evaluate('scrollY') == start, f'{tag}: al cerrar, la página no está donde estaba')
+        page.evaluate('scrollBy({top:80,behavior:"instant"})'); check(page.evaluate('scrollY') == start + 80, f'{tag}: al cerrar, la página ya no se desplaza')
+        check(not page.errors, f'{tag}: errores {page.errors[:2]}')
+
 for w in (320, 390, 1366):
     for d in (True, False):
         run(w, d)
+if not ONLY:
+    for w in (320, 390, 1366): still(w)
+    still(390, 'vacio')
 print('FALLAS:' if failures else 'PASA: notificaciones en dos columnas.')
 for f in failures: print(' -', f)
 sys.exit(1 if failures else 0)
