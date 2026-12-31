@@ -48,12 +48,27 @@ def llamar(cuerpo, intentos=4):
         time.sleep(10 * (i + 1))
 
 
-def textos(semana):
+# El hashtag de cada equipo, como en la Redacción (NFL_TAGS de assets/cam-redaccion.js).
+EQUIPO = {'ARI': 'AZCardinals', 'ATL': 'Falcons', 'BAL': 'Ravens', 'BUF': 'BuffaloBills', 'CAR': 'Panthers', 'CHI': 'ChicagoBears', 'CIN': 'Bengals', 'CLE': 'Browns',
+          'DAL': 'Cowboys', 'DEN': 'Broncos', 'DET': 'DetroitLions', 'GB': 'Packers', 'HOU': 'Texans', 'IND': 'Colts', 'JAX': 'Jaguars', 'KC': 'Chiefs', 'LAC': 'Chargers',
+          'LAR': 'LARams', 'LV': 'Raiders', 'MIA': 'MiamiDolphins', 'MIN': 'Vikings', 'NE': 'Patriots', 'NO': 'Saints', 'NYG': 'NYGiants', 'NYJ': 'NYJets', 'PHI': 'Eagles',
+          'PIT': 'Steelers', 'SEA': 'Seahawks', 'SF': '49ers', 'TB': 'Buccaneers', 'TEN': 'Titans', 'WAS': 'Commanders'}
+
+
+def etiquetas(semana, partidos=()):
+    """Cinco hashtags como mucho (el tope de Instagram y TikTok): la liga, la quiniela y los equipos que abren la jornada."""
+    abre = min((g for g in partidos if g['status'] == 'scheduled' and g['home_id'] in EQUIPO and g['away_id'] in EQUIPO), key=lambda g: g['kickoff'], default=None)
+    ronda = ['SuperBowl'] if semana >= 22 else ['NFLPlayoffs'] if semana >= 19 else []
+    lista = ['NFL', *ronda, 'QuinielaNFL', *([EQUIPO[abre['away_id']], EQUIPO[abre['home_id']]] if abre else []), 'NFLMexico', 'FutbolAmericano']
+    return ' '.join('#' + t for t in lista[:5])
+
+
+def textos(semana, partidos=()):
     """Los mismos textos que pone la Redacción (assets/cam-redaccion.js); tests/quiniela-jueves.py lo comprueba."""
     ronda = RONDAS.get(semana)
     pron = 'Pronósticos ' + (ronda or f'jornada {semana}')
     en = {19: 'en la ronda de Wild Card', 20: 'en la ronda divisional', 21: 'en las finales de conferencia', 22: 'en el Super Bowl'}.get(semana, f'en la jornada {semana}')
-    tags = '#CAMSports #NFL #QuinielaNFL'
+    tags = etiquetas(semana, partidos)
     desliza = 'Desliza para ver si les ganas a los admins'
     return {
         'pill': pron, 'groupPill': 'Quiniela NFL · ' + (ronda[0].upper() + ronda[1:] if ronda else f'Jornada {semana}'),
@@ -96,7 +111,7 @@ class Archivos(http.server.SimpleHTTPRequestHandler):
 
 def dibujar(d, exigir_escudos=True):
     from playwright.sync_api import sync_playwright
-    t = textos(d['week'])
+    t = textos(d['week'], d['games'])
     rec = lambda r: f"{r['won']}-{r['lost']}"
     src = {'week': d['week'], 'games': d['games'], 'teams': d['teams'], 'pill': t['pill'], 'groupPill': t['groupPill'],
            'admins': [{'label': a['label'], 'picks': a['picks']} for a in d['admins']],

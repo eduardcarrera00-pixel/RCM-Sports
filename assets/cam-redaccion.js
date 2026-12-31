@@ -1377,7 +1377,7 @@ function syncTop(pkg) {
   if (!pkg.summaryTouched) pkg.summary = end + ' ' + (all ? all + ' votan a los diez mejores del mundo. Del 10 al 1 y, al final, los puntos.' : 'Estos son los diez mejores del mundo para ' + pkg.dueno + '.');
   for (const [id, value] of [['#rdTitle', pkg.title], ['#rdSummary', pkg.summary]]) { const box = $(id); if (box && document.activeElement !== box) box.value = value; }
   pkg.pregunta = t.pregunta;
-  const long = said + '\n\n' + t.pregunta + '\n\nEn la última foto está la pirámide vacía: haz la tuya y etiquétanos.\n\n' + (all ? 'La lista de cada uno' : 'La lista completa') + ', en ' + SITE + '\n\n#CAMSports #Fútbol #Top10';
+  const long = said + '\n\n' + t.pregunta + '\n\nEn la última foto está la pirámide vacía: haz la tuya y etiquétanos.\n\n' + (all ? 'La lista de cada uno' : 'La lista completa') + ', en ' + SITE + '\n\n' + tagList(all ? ['BalonDeOro', 'BallonDor', 'Futbol', 'Top10', 'Football'] : ['Futbol', 'BalonDeOro', 'Top10', 'Football', 'Soccer']);
   const fresh = {twitter: said + ' ' + t.pregunta + '\n\n{enlace}', instagram: long, tiktok: long};
   for (const net of Object.keys(fresh)) if (!pkg.touched[net]) pkg.texts[net] = fresh[net];
   pkg.paintTexts?.();
@@ -1930,8 +1930,7 @@ function syncPartido(pkg) {
   const mine = m.ours === 'away' ? [m.away, m.ag, m.hg, m.home] : [m.home, m.hg, m.ag, m.away], gap = Number(mine[1]) - Number(mine[2]);
   const marcador = nfl ? mine[0] + ', ' + mine[1] + '-' + mine[2] + (gap > 0 ? ' a los ' : ' con los ') + mine[3] : Partido.score(m), del = nfl ? 'de los ' : 'del ';
   if (!pkg.titleTouched) { pkg.title = line ? line.replace(/[.\s]+$/, '') + ': las notas ' + del + marcador : 'Las notas ' + del + marcador; const t = $('#rdTitle'); if (t && document.activeElement !== t) t.value = pkg.title; }
-  const tag = s => '#' + String(s || '').replace(/[^\p{L}\p{N}]+/gu, '');
-  const tags = [...new Set(['#CAMSports', nfl ? '#NFL' : '#Fútbol', tag(m.ours === 'away' ? m.away : m.home), tag(m.comp.split(/[,·]/)[0])])].filter(t => t.length > 2).join(' ');
+  const tags = matchTags(m, nfl);
   let fight = '', clue = '';
   if (Partido.bestOf(pkg).length === 3) {
     const [mid, hi, lo] = Partido.teaserOf(pkg), tops = Partido.topsOf(pkg), top = Partido.gradeOf(hi.grade), un = p => 'un ' + Partido.gradeText(p.grade);
@@ -2019,6 +2018,75 @@ function partidoEditor(pkg) {
   return card;
 }
 
+/* ---------- Hashtags (31 dic) ----------
+ * Eduard: «que los hashtags lleguen mejor a la gente, quita CAM Sports e intenta poner algo
+ * que atraiga a gente». Instagram y TikTok solo aceptan cinco: van los que la gente sigue y
+ * busca (el equipo, su afición, el rival, la liga y el deporte), nunca la marca. Sin acentos:
+ * «#futbol» y «#fútbol» son páginas distintas y la grande es la primera. */
+const TAGS_MAX = 5;
+// id: [como se le nombra, su hashtag, el de su afición]
+const NFL_TAGS = {ARI: ['Cardinals', 'AZCardinals', 'BirdGang'], ATL: ['Falcons', 'Falcons', 'DirtyBirds'], BAL: ['Ravens', 'Ravens', 'RavensFlock'], BUF: ['Bills', 'BuffaloBills', 'BillsMafia'],
+  CAR: ['Panthers', 'Panthers', 'KeepPounding'], CHI: ['Bears', 'ChicagoBears', 'DaBears'], CIN: ['Bengals', 'Bengals', 'WhoDey'], CLE: ['Browns', 'Browns', 'DawgPound'], DAL: ['Cowboys', 'Cowboys', 'DallasCowboys'],
+  DEN: ['Broncos', 'Broncos', 'BroncosCountry'], DET: ['Lions', 'DetroitLions', 'OnePride'], GB: ['Packers', 'Packers', 'GoPackGo'], HOU: ['Texans', 'Texans', 'HoustonTexans'], IND: ['Colts', 'Colts', 'ForTheShoe'],
+  JAX: ['Jaguars', 'Jaguars', 'DUUUVAL'], KC: ['Chiefs', 'Chiefs', 'ChiefsKingdom'], LAC: ['Chargers', 'Chargers', 'BoltUp'], LAR: ['Rams', 'LARams', 'RamsHouse'], LV: ['Raiders', 'Raiders', 'RaiderNation'],
+  MIA: ['Dolphins', 'MiamiDolphins', 'FinsUp'], MIN: ['Vikings', 'Vikings', 'SKOL'], NE: ['Patriots', 'Patriots', 'PatsNation'], NO: ['Saints', 'Saints', 'WhoDat'], NYG: ['Giants', 'NYGiants', 'BigBlue'], NYJ: ['Jets', 'NYJets', 'JetUp'],
+  PHI: ['Eagles', 'Eagles', 'FlyEaglesFly'], PIT: ['Steelers', 'Steelers', 'SteelersNation'], SEA: ['Seahawks', 'Seahawks', 'GoHawks'], SF: ['49ers', '49ers', 'FTTB'], TB: ['Buccaneers', 'Buccaneers', 'GoBucs'], TEN: ['Titans', 'Titans', 'TitanUp'], WAS: ['Commanders', 'Commanders', 'RaiseHail']};
+const tagList = (list, max = TAGS_MAX) => {
+  const seen = new Set(['camsports']);
+  return list.map(t => String(t || '').replace(/^#/, '')).filter(t => {
+    const key = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return /\p{L}/u.test(t) && !seen.has(key) && seen.add(key);
+  }).slice(0, max).map(t => '#' + t).join(' ');
+};
+// La quiniela: el partido que abre la jornada trae a esas dos aficiones; en playoffs, la ronda.
+function quinielaTags(week, games) {
+  const next = [...(games || [])].filter(g => g.status === 'scheduled' && NFL_TAGS[g.home_id] && NFL_TAGS[g.away_id]).sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)))[0];
+  const round = week >= 22 ? ['SuperBowl'] : week >= 19 ? ['NFLPlayoffs'] : [];
+  return tagList(['NFL', ...round, 'QuinielaNFL', ...(next ? [NFL_TAGS[next.away_id][1], NFL_TAGS[next.home_id][1]] : []), 'NFLMexico', 'FutbolAmericano']);
+}
+/* ---------- fin de los hashtags de la quiniela ---------- */
+// Los clubes con hashtag propio; los demás llevan su nombre junto («#AstonVilla»).
+const CLUB_TAGS = [[/\bbarcelona\b(?! sc\b)|\bbarca\b/, 'FCBarcelona', 'Barça'], [/\breal madrid\b/, 'RealMadrid', 'HalaMadrid'], [/\batletico (?:de )?madrid\b|\batleti\b/, 'AtleticoMadrid', 'Atleti'], [/\bbetis\b/, 'RealBetis', 'Betis'],
+  [/\bmanchester united\b|\bman united\b|\bel united\b/, 'ManchesterUnited', 'MUFC'], [/\bmanchester city\b|\bman city\b|\bel city\b/, 'ManchesterCity', 'ManCity'], [/\bliverpool\b/, 'Liverpool', 'LFC'], [/\barsenal\b/, 'Arsenal', 'COYG'],
+  [/\bchelsea\b/, 'Chelsea', 'CFC'], [/\btottenham\b|\bspurs\b/, 'Tottenham', 'COYS'], [/\bnewcastle\b/, 'NewcastleUnited', 'NUFC'], [/\bbayern\b/, 'BayernMunich', 'MiaSanMia'], [/\bdortmund\b/, 'BorussiaDortmund', 'BVB'],
+  [/\bpsg\b|\bparis saint germain\b/, 'PSG', 'ParisSaintGermain'], [/\bjuventus\b|\bla juve\b/, 'Juventus', 'ForzaJuve'], [/\binter\b(?! miami)/, 'InterMilan', 'ForzaInter'], [/(?<!\binter )(?<!\binter de )\bmilan\b/, 'ACMilan', 'ForzaMilan'], [/\bnapoli\b|\bnapoles\b/, 'Napoli', 'ForzaNapoli'],
+  [/(?<!\bcopa )(?<!\ben )\bamerica\b(?! latina)/, 'ClubAmerica', 'Aguilas'], [/\bchivas\b/, 'Chivas', 'RebañoSagrado'], [/\bcruz azul\b/, 'CruzAzul', 'LaMaquina'], [/\bpumas\b/, 'Pumas', 'PumasUNAM'], [/\btigres\b/, 'Tigres', 'TigresUANL'],
+  [/\bmonterrey\b|\brayados\b/, 'Rayados', 'Monterrey'], [/\btoluca\b/, 'Toluca', 'DiablosRojos'], [/\binter miami\b/, 'InterMiami', 'MLS']];
+const COMP_TAGS = [[/\bchampions\b/, 'ChampionsLeague'], [/\bpremier\b/, 'PremierLeague'], [/\bla ?liga\b(?! mx)/, 'LaLiga'], [/\bliga mx\b/, 'LigaMX'], [/\bserie a\b/, 'SerieA'], [/\bbundesliga\b/, 'Bundesliga'], [/\beuropa league\b/, 'EuropaLeague'],
+  [/\bcopa del rey\b/, 'CopaDelRey'], [/\bbalon de oro\b/, 'BalonDeOro'], [/\bsuper bowl\b/, 'SuperBowl'], [/\bplayoffs?\b/, 'NFLPlayoffs'], [/\bmvp\b/, 'MVP']];
+const SPORT_TAGS = {nfl: ['NFL', 'NFLMexico', 'FutbolAmericano', 'Football'], futbol: ['Futbol', 'Football', 'Soccer'], colegial: ['CollegeFootball', 'CFB', 'NCAA', 'FutbolAmericano'], tenis: ['Tenis', 'Tennis'],
+  ciclismo: ['Ciclismo', 'Cycling'], basquet: ['NBA', 'Basquetbol', 'Basketball'], picks: ['Pronosticos', 'Picks']};
+const tagWord = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
+const compTag = comp => { const c = oneLine(comp).split(/[,·]/)[0]; return /^amistoso/i.test(c) ? '' : COMP_TAGS.find(([re]) => re.test(norm(c)))?.[1] || tagWord(c); };
+// Los equipos que nombra un texto, en el orden en que salen: [hashtag, el de su afición].
+function teamTagsIn(text, nfl) {
+  const t = norm(text), all = nfl ? Object.values(NFL_TAGS).map(([nick, ...tags]) => [RegExp('\\b' + norm(nick) + '\\b'), ...tags]) : CLUB_TAGS;
+  return all.map(([re, ...tags]) => ({at: t.search(re), tags})).filter(x => x.at >= 0).sort((a, b) => a.at - b.at).map(x => x.tags);
+}
+// De un equipo, el suyo y el de su afición; de dos o más, el de cada uno.
+const teamTags = found => found.length > 1 ? found.slice(0, 2).map(t => t[0]) : found.flat();
+function matchTags(m, nfl) {
+  const [ours, rival] = m.ours === 'away' ? [m.away, m.home] : [m.home, m.away], of = name => teamTagsIn(name, nfl)[0] || [tagWord(name)];
+  return tagList([...of(ours), of(rival)[0], ...(nfl ? [] : [compTag(m.comp)]), ...SPORT_TAGS[nfl ? 'nfl' : 'futbol']]);
+}
+function storyTags(pkg) {
+  const nfl = pkg.sport === 'nfl' && pkg.kind === 'power_rankings';
+  // En un ranking, solo los equipos que ya nombra la primera frase: el podio no se adelanta.
+  if (pkg.kind === 'power_rankings') return [...teamTags(teamTagsIn(pkg.titleTouched ? pkg.title : pkg.gancho?.titulo, nfl)), ...(nfl ? ['NFL', 'PowerRankings', 'NFLMexico', 'FutbolAmericano', 'Football'] : ['ChampionsLeague', 'PowerRankings', 'UCL', 'Futbol', 'Football'])];
+  const picks = pkg.category === 'Picks', sport = Object.keys(SPORT_CATEGORY).find(k => SPORT_CATEGORY[k] === pkg.category) || (picks ? pkg.artSport : pkg.sport) || pkg.artSport || '';
+  const said = [pkg.title, pkg.summary].join('. '), teams = sport === 'nfl' || sport === 'futbol' ? teamTags(teamTagsIn(said, sport === 'nfl')) : [];
+  const comps = sport === 'nfl' || sport === 'futbol' ? COMP_TAGS.filter(([re, tag]) => re.test(norm(said)) && /^(?:NFLPlayoffs|SuperBowl|MVP)$/.test(tag) === (sport === 'nfl')).map(([, tag]) => tag).slice(0, 2) : [];
+  return [...teams, ...comps, ...(picks ? SPORT_TAGS.picks : []), ...(SPORT_TAGS[sport] || [])];
+}
+/* Cierra un texto de Instagram o TikTok: los hashtags que ya trae al final van primero (sin la
+ * marca) y se completan hasta cinco con los de la nota. */
+function withTags(text, extra) {
+  const word = /#[\p{L}\p{N}_]+/gu, tail = text.match(/(?:\s*#[\p{L}\p{N}_]+)+\s*$/u);
+  const body = (tail ? text.slice(0, tail.index) : text).replace(/[ \t]*#CAM_?Sports\b/gi, '').trim(), inside = body.match(word) || [];
+  const tags = tagList([...inside, ...(tail?.[0].match(word) || []), ...extra]).split(' ').filter(t => t && !inside.includes(t)).slice(0, Math.max(0, TAGS_MAX - inside.length)).join(' ');
+  return tags ? body + '\n\n' + tags : body;
+}
+
 /* ---------- Sección Quiniela de los admins (12 dic) ----------
  * Cada admin elige el ganador de cada partido de la jornada (se guarda al tocar,
  * en la quiniela de la web) y se genera la imagen de Instagram «Quiniela NFL ·
@@ -2031,7 +2099,7 @@ function quinielaMode(data) {
 }
 function quinielaTexts(data) {
   const label = (quinielaMode(data) === 'resultados' ? 'Resultados' : 'Pronósticos') + ' jornada ' + data.week;
-  const tags = '#CAMSports #NFL #QuinielaNFL';
+  const tags = quinielaTags(data.week, data.games);
   return {
     instagram: 'Quiniela NFL · ' + label + ' 🏈\n\nAsí vamos los admins esta semana. ¿Con quién vas tú?\n\nParticipa con tus amigos para competir contra los Admins en ' + SITE + '\n\n' + tags,
     // TikTok ya muestra el título de la jornada encima de la descripción.
@@ -2045,7 +2113,7 @@ function quinielaTexts(data) {
 const GROUP_DELAY = 5 * 60000, GROUP_KEY = 'cam_redaccion_quiniela_grupo';
 const groupTitle = data => '¿Ya creaste tu grupo? Quiniela NFL · Jornada ' + data.week;
 function groupTexts(data) {
-  const done = quinielaMode(data) === 'resultados', tags = '#CAMSports #NFL #QuinielaNFL';
+  const done = quinielaMode(data) === 'resultados', tags = quinielaTags(data.week, data.games);
   const swipe = done ? 'Desliza para ver si les ganaste a los admins' : 'Desliza para ver si les ganas a los admins';
   return {
     instagram: '¿Ya creaste tu grupo y estás participando con tus amigos? 🏈\n\n' + swipe + ' en la jornada ' + data.week + '.\n\n¿Todavía no tienes grupo? Entra a tu perfil en ' + SITE + ', abre Grupo, ponle nombre e invita a los tuyos.\n\n' + tags,
@@ -2940,19 +3008,12 @@ function normalize(raw) {
   pkg.texts = socialTexts(pkg, raw);
   return pkg;
 }
-function hashtags(pkg) {
-  const tags = ['#CAMSports'];
-  if (pkg.kind === 'power_rankings') tags.push('#PowerRankings', pkg.sport === 'champions' ? '#ChampionsLeague' : '#NFL');
-  else if ((pkg.category || pkg.sport) === 'Fútbol' || pkg.sport === 'futbol') tags.push('#Fútbol');
-  else tags.push('#NFL');
-  return tags.join(' ');
-}
 function socialTexts(pkg, raw) {
   const withSite = (t, max) => {
     let text = clean(t, max);
-    if (!/camsports\.github\.io/i.test(text)) text = text.replace(/\s*$/, '') + '\n\n👉 Lee todo en ' + SITE;
-    if (!/#CAMSports/i.test(text)) text += '\n\n' + hashtags(pkg);
-    return text;
+    // El enlace va antes de los hashtags, que cierran el texto.
+    if (!/camsports\.github\.io/i.test(text)) text = text.replace(/((?:\s*#[\p{L}\p{N}_]+)*)\s*$/u, (_, tags) => '\n\n👉 Lee todo en ' + SITE + (tags.trim() ? '\n\n' + tags.trim() : ''));
+    return withTags(text, storyTags(pkg));
   };
   if (pkg.kind === 'power_rankings') {
     // La noticia y la invitación, sin decir quién está en el podio (24 dic).

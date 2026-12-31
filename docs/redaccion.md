@@ -486,13 +486,27 @@ colores de equipos (regla del 3 dic). Las de noticia y opinión las dibuja
   con `title`); `capture()` no duplica el aviso automático cuando publica la Redacción.
 - `{enlace}` en los textos se cambia por el enlace de la nota (X lo cuenta como 23).
 
+## Hashtags (31 dic 2026)
+Eduard: «que los hashtags lleguen mejor a la gente, quita CAM Sports e intenta poner algo que
+atraiga a gente». Instagram y TikTok solo aceptan **cinco** por publicación.
+- Nunca `#CAMSports` (el enlace ya lleva la marca). Van, en este orden: el equipo, el de su
+  afición, el rival, la competición y el deporte. Sin acentos (`#Futbol`). X sigue sin hashtags.
+- Partido: `matchTags` («#ManchesterUnited #MUFC #Sunderland #PremierLeague #Futbol»). Power
+  Rankings: solo los equipos que ya nombra la primera frase, para no adelantar el podio.
+  Top 10: `#BalonDeOro #BallonDor #Futbol #Top10 #Football`. Quiniela: `quinielaTags`, con los
+  dos equipos que abren la jornada; en playoffs, `#NFLPlayoffs` y `#SuperBowl`. La misma regla
+  está en `scripts/quiniela-jueves.py` (`etiquetas`); la prueba comprueba que digan lo mismo.
+- Notas: primero los que propone la IA (`TAG_RULE` en la función) y se completan con `storyTags`.
+  Listas en `cam-redaccion.js`: `NFL_TAGS`, `CLUB_TAGS`, `COMP_TAGS`, `SPORT_TAGS`.
+- Lo que un admin escriba a mano en la vista previa no se toca.
+
 ## Función `cam-redaccion` (verify_jwt = false; comprueba la sesión y `editors`)
 - `preparar`: Claude (`claude-sonnet-5-5`, con respaldo) con la herramienta `paquete`
   si su clave está; si no, los modelos gratis de Cloudflare en orden (`CF_WRITERS`):
   Mistral Small 3.1 24B → gpt-oss-120b → Llama 4 Scout, **sin modo JSON** (la forma va
   escrita en el prompt), 45 s como mucho cada uno y 80 s en total; lo que devuelven se
   lee con tolerancia (`looseJson`: ```, saltos de línea dentro de textos, comas de más,
-  JSON cortado) y se ordena (`tidyPackage`: cuerpo en párrafos, 6/5 hashtags como mucho
+  JSON cortado) y se ordena (`tidyPackage`: cuerpo en párrafos, 5 hashtags como mucho
   en Instagram/TikTok, «falta» solo si es una pregunta). Si ninguno sirve: 502 con
   `respaldo: true` y la página prepara con el texto del admin. El prompt gratis solo
   lleva la lista de equipos de la liga del ranking (en notas, ninguna). Log por llamada:

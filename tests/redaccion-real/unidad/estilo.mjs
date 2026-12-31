@@ -97,12 +97,12 @@ globalThis.fetch = async () => chat(JSON.stringify({ kind: 'opinion', title: 'Ch
 const q2 = console.log; console.log = () => {};
 const real = await m.prepararGratis({ account: 'a'.repeat(32), token: 't' }, { ...base, estilo_casa: 'Frases cortas y directas. Tuteamos al lector. En Instagram y TikTok cerramos siempre con «Nos leemos en CAM Sports, Raza Dorada».' }, 'Los Chiefs ya no son los de antes, Mahomes está solo.');
 console.log = q2;
-ok(/Raza Dorada\n\n#Chiefs #NFL #CAMSports$/.test(real.paquete.tiktok) && /Raza Dorada\n\n#NFL #CAMSports$/.test(real.paquete.instagram) && !real.paquete.x.includes('Raza'), 'Instagram y TikTok cierran con la frase; X no (no se pidió)');
+ok(/Raza Dorada\n\n#Chiefs #NFL$/.test(real.paquete.tiktok) && /Raza Dorada\n\n#NFL$/.test(real.paquete.instagram) && !real.paquete.x.includes('Raza'), 'Instagram y TikTok cierran con la frase; X no (no se pidió)');
 
 // 10. «Mejorar texto» de Instagram también la añade.
 globalThis.fetch = async (url, init) => String(url).includes('cam_redaccion_secret')
   ? reply(200, JSON.parse(init.body).p_name === 'cam_cloudflare_ai' ? 'a'.repeat(32) + ':tok' : null) : chat('Texto pulido.\n\n#NFL #CAMSports');
 const mj3 = await m.mejorar({ para: 'instagram', texto: 'texto feo de prueba' }, { estilo_casa: casa });
-ok(mj3.texto === 'Texto pulido.\nNos leemos en la próxima, Raza Dorada\n\n#NFL #CAMSports', '«Mejorar texto» de Instagram añade el cierre');
+ok(mj3.texto === 'Texto pulido.\nNos leemos en la próxima, Raza Dorada\n\n#NFL', '«Mejorar texto» de Instagram añade el cierre');
 const mj4 = await m.mejorar({ para: 'frase', texto: 'texto feo de prueba' }, { estilo_casa: casa });
 ok(!mj4.texto.includes('Raza'), 'en una frase del carrusel no se añade');

@@ -225,7 +225,11 @@ def test_guided_power_rankings():
         assert len(p['images']['instagram']) == 6 and len(p['images']['tiktok']) == 6 and len(p['images']['twitter']) == 1
         assert no_podium(p), p['texts']
         assert all(re.match(r'^https://zahuhmvmqvxaunqebqaa\.supabase\.co/storage/v1/object/public/article-images/redaccion/[0-9a-f-]{36}/(web|ig-\d|tt-\d)\.jpg$', u) for u in p['images']['instagram'] + p['images']['tiktok'] + [p['cover_url']])
-        assert p['texts']['twitter'].endswith('{enlace}') and '#CAMSports' in p['texts']['instagram']
+        assert p['texts']['twitter'].endswith('{enlace}')
+        # 31 dic: cinco hashtags como mucho y nunca el de la marca.
+        for red in ('instagram', 'tiktok'):
+            etiquetas = re.findall(r'#\w+', p['texts'][red])
+            assert 3 <= len(etiquetas) <= 5 and '#NFL' in etiquetas and '#CAMSports' not in etiquetas, etiquetas
         assert '<h3 data-cam-rank-team="SF" data-cam-rank="1">1. San Francisco 49ers</h3>' in p['body']
         assert '<p>Lo hicieron sin Purdy, que es lo que más dice de este equipo.</p>' in p['body']
         assert p['social_at'] is None and p['author'] == 'Eduard Carrera'
@@ -304,7 +308,9 @@ def test_claude_opinion():
         assert page.calls[-1]['accion'] == 'preparar' and page.calls[-1]['autor'] == 'Eduard Carrera'
         assert page.calls[-1]['modo'] == 'nota'
         assert page.input_value('#rdTextX') == 'Mahomes no está en declive: está solo.\n\n{enlace}'
-        assert 'camsports.github.io' in page.input_value('#rdTextIg')
+        # 31 dic: sin el hashtag de la marca; los de la nota primero y hasta cinco.
+        assert page.input_value('#rdTextIg').endswith('camsports.github.io\n\n#NFL #NFLMexico #FutbolAmericano #Football'), page.input_value('#rdTextIg')
+        assert page.input_value('#rdTextTt').startswith('Mahomes está solo\n\n👉') and 'CAMSports' not in page.input_value('#rdTextTt')
         no_overflow(page, 'opinión 1280')
         shot(page, 'redaccion-opinion-preview-1280')
         page.click('.rd-bar >> text=Publicar')
@@ -2039,7 +2045,7 @@ def test_partido_nfl():
         assert pkg['sport'] == 'nfl' and pkg['category'] == 'NFL' and pkg['title'] == 'Las notas de los Bears, 21-19 a los Packers', pkg['title']
         for t in pkg['texts'].values():
             assert t.startswith('Bears 21, Packers 19.') and not any(n in t for n in ('Thieneman', 'Swift', 'Sweat', 'Johnson')), t
-        assert '#NFL' in pkg['texts']['instagram'] and '#Fútbol' not in pkg['texts']['instagram'], pkg['texts']['instagram']
+        assert '#NFL' in pkg['texts']['instagram'] and '#Futbol ' not in pkg['texts']['instagram'] and '#CAMSports' not in pkg['texts']['instagram'], pkg['texts']['instagram']
         page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 7", timeout=20000)
         no_overflow(page, 'partido nfl vista previa')
         page.click('text=TikTok 9:16')

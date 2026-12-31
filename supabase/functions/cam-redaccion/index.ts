@@ -209,13 +209,16 @@ const PACKAGE_TOOL = {
         required: ["escena", "heroe"],
       },
       x: { type: "string", description: "Texto para X sin el enlace, máx. 200 caracteres." },
-      instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 3–6 hashtags. Máx. 1200 caracteres." },
-      tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 3–5 hashtags. Máx. 600 caracteres." },
+      instagram: { type: "string", description: "Pie para Instagram: gancho, 2–4 frases cortas, llamada a entrar a CAM Sports y 5 hashtags. Máx. 1200 caracteres." },
+      tiktok: { type: "string", description: "Texto para TikTok: corto, gancho y 5 hashtags. Máx. 600 caracteres." },
     },
     required: ["kind", "title", "summary", "pregunta", "x", "instagram", "tiktok"],
   },
 };
 
+// 31 dic, Eduard: «quita CAM Sports e intenta poner algo que atraiga a gente». Instagram y
+// TikTok solo aceptan cinco por publicación.
+const TAG_RULE = "Hashtags: cinco como mucho, los que la gente sigue y busca sobre ESTE tema: el equipo o los equipos, el jugador del que se habla, la competición (#PremierLeague, #LigaMX, #NFL…) y el deporte (#Futbol, #NFLMexico, #FutbolAmericano…). Sin acentos. Nunca #CAMSports, ni genéricos como #fyp, #viral, #parati o #deportes, ni equipos o jugadores que no salgan en el texto.";
 function systemPrompt(ctx: Json): string {
   return [
     "Eres la mesa de redacción de CAM Sports (camsports.github.io), una web deportiva en español con tono sereno, cercano y con criterio.",
@@ -231,7 +234,8 @@ function systemPrompt(ctx: Json): string {
       ? "- MODO LITERAL: el administrador quiere su texto tal cual. En «body» (y en «texto» de cada equipo) copia sus palabras exactas, en su orden; solo puedes separar párrafos, quitar muletillas evidentes del dictado («eh», «este…») y poner la puntuación que falte. No resumas ni reescribas. El título, la entradilla, las frases del carrusel y los textos de redes sí los escribes tú."
       : "- MODO NOTA: redacta una nota periodística con el estilo de CAM Sports: un primer párrafo que enganche y diga lo esencial, párrafos cortos y claros, subtítulos solo si ayudan, y un cierre con criterio. Conserva la opinión, el tono y todos los datos del administrador; mejora la forma, no el fondo.",
     ideasRule(String(ctx.texto ?? "")),
-    "- Textos de redes: X directo (sin enlace, se añade solo); Instagram y TikTok con un gancho al inicio y hashtags al final (siempre #CAMSports). Sin emojis en exceso (máx. 2).",
+    "- Textos de redes: X directo (sin enlace, se añade solo); Instagram y TikTok con un gancho al inicio y hashtags al final. Sin emojis en exceso (máx. 2).",
+    `- ${TAG_RULE}`,
     "- Nada de avisos sobre automatización ni de mencionar que lo escribió una IA.",
     "",
     `Hoy es ${ctx.hoy} (hora de Toronto). Firma: ${ctx.autor || "el administrador"}.`,
@@ -505,7 +509,7 @@ function looseJson(input: unknown): any {
 }
 const str = (v: unknown, max: number) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "")
   .replace(/\r/g, "").replace(/\\n/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max).trim();
-// Como mucho `max` hashtags (siempre #CAMSports) y sin repetir.
+// Como mucho `max` hashtags, sin repetir y sin el de la marca (31 dic).
 function tidyTags(text: string, max: number): string {
   const seen = new Set<string>();
   const tags: string[] = [];
@@ -514,8 +518,8 @@ function tidyTags(text: string, max: number): string {
     if (!seen.has(key)) { seen.add(key); tags.push(tag); }
     return "";
   }).replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  const keep = tags.filter((t) => t.toLowerCase() !== "#camsports").slice(0, max - 1);
-  return `${body}\n\n${[...keep, "#CAMSports"].join(" ")}`.trim();
+  const keep = tags.filter((t) => !/^#cam_?sports$/i.test(t)).slice(0, max);
+  return `${body}\n\n${keep.join(" ")}`.trim();
 }
 // El dibujo que propone el modelo: una escena de la lista y nombres cortos. Que los nombres
 // estén en la nota lo comprueba la página (cam-redaccion-portadas.js).
@@ -537,7 +541,7 @@ function tidyPackage(o: any, ranking: boolean): any {
   }
   if (!out.title) return null;
   out.x = str(o.x, 260).replace(/\s*\bX directo\b\.?/gi, "").replace(/\s*#CAMSports\b/gi, "").trim();
-  out.instagram = tidyTags(str(o.instagram, 1400), 6);
+  out.instagram = tidyTags(str(o.instagram, 1400), 5);
   out.tiktok = tidyTags(str(o.tiktok, 700), 5);
   if (!str(o.x, 10)) delete out.x;
   if (!str(o.instagram, 10)) delete out.instagram;
@@ -805,7 +809,8 @@ function freePrompt(ctx: Json, ranking: boolean, champions: boolean): string {
     literal
       ? "- MODO LITERAL: el texto de la nota son las palabras exactas del administrador, en su orden; solo separa párrafos, quita muletillas del dictado («eh», «este…») y pon la puntuación que falte. El título, la entradilla, las ideas y los textos de redes sí los escribes tú."
       : "- MODO NOTA: redacta una nota con el estilo de CAM Sports: un primer párrafo que enganche y diga lo esencial, párrafos cortos y claros, subtítulos solo si ayudan, y un cierre con criterio. Conserva la opinión, el tono y todos los datos del administrador; mejora la forma, no el fondo.",
-    "- Redes: Instagram y TikTok empiezan con un gancho y terminan con 3 a 5 hashtags (siempre #CAMSports), nunca más. Máximo 2 emojis. Nada de avisos sobre automatización ni de decir que lo escribió una IA.",
+    "- Redes: Instagram y TikTok empiezan con un gancho y terminan con 5 hashtags, nunca más. Máximo 2 emojis. Nada de avisos sobre automatización ni de decir que lo escribió una IA.",
+    `- ${TAG_RULE}`,
     `- Hoy es ${ctx.hoy} (hora de Toronto). Firma: ${ctx.autor || "el administrador"}.`,
   ];
   const estilo = styleBlock(ctx);
@@ -1008,8 +1013,8 @@ async function ilustrar(args: Json) {
 // ── Mejorar texto ─────────────────────────────────────────────────────────
 const MEJORAR: Record<string, { max: number; rule: string }> = {
   nota: { max: MODEL_MAX, rule: "Es el texto de una nota u opinión para la web. Corrige ortografía, acentos y puntuación, ordena las ideas y hazlo más claro y fluido, con párrafos cortos. Conserva los párrafos (separados por una línea en blanco) y los subtítulos que empiezan por «## »." },
-  instagram: { max: 1500, rule: "Es el pie de una publicación de Instagram. Empieza con un gancho, frases cortas, una llamada a entrar a CAM Sports y los hashtags al final (siempre #CAMSports). Máximo 1200 caracteres y 2 emojis." },
-  tiktok: { max: 800, rule: "Es el texto de un TikTok: corto y directo, con gancho y 3–5 hashtags al final (siempre #CAMSports). Máximo 500 caracteres y 2 emojis." },
+  instagram: { max: 1500, rule: "Es el pie de una publicación de Instagram. Empieza con un gancho, frases cortas, una llamada a entrar a CAM Sports y los hashtags al final. Máximo 1200 caracteres y 2 emojis. " + TAG_RULE },
+  tiktok: { max: 800, rule: "Es el texto de un TikTok: corto y directo, con gancho y los hashtags al final. Máximo 500 caracteres y 2 emojis. " + TAG_RULE },
   twitter: { max: 400, rule: "Es un post de X. Directo, con gancho, máximo 220 caracteres sin contar «{enlace}». Si el texto trae «{enlace}», déjalo tal cual al final en su propia línea." },
   frase: { max: 20000, rule: "Es una frase corta para una foto del carrusel. Máximo 110 caracteres." },
 };
@@ -1078,6 +1083,7 @@ async function mejorar(args: Json, estilo: Json = {}) {
   if (out.length < 3) throw new Problem("No salió el texto mejorado. Inténtalo otra vez.", 502);
   if (para === "twitter" && texto.includes("{enlace}") && !out.includes("{enlace}")) out = out.replace(/\s*$/, "") + "\n\n{enlace}";
   const red = para === "twitter" ? "x" : para;
+  if (para === "instagram" || para === "tiktok") out = tidyTags(out, 5);
   for (const c of closingsOf(estilo)) if (c.donde.includes(red)) out = withClosing(out, c.frase);
   return { ok: true, para, texto: out.slice(0, spec.max) };
 }

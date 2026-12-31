@@ -7,7 +7,7 @@ los 32 equipos NFL y los 36 clubes reales) y se comprueba, en el teléfono (390 
   · que llega a la vista previa o, si faltan puestos del ranking, que pregunta solo eso;
   · portada y carrusel dibujados (6 fotos en rankings, 4–6 en notas) sin errores;
   · que «Publicar» manda el título, el cuerpo y, en rankings, los 10 ids en orden;
-  · que el texto de X lleva {enlace} y el de Instagram/TikTok #CAMSports y el enlace.
+  · que el texto de X lleva {enlace} y el de Instagram/TikTok el enlace y hasta cinco hashtags, sin el de la marca.
 Uso: python3 -B tests/redaccion-real/pagina.py [--shots DIR]
 """
 import json, pathlib, re, sys
@@ -63,7 +63,7 @@ def probar(r):
         assert page.input_value('#rdTextX').rstrip().endswith('{enlace}'), nombre
         for sel in ('#rdTextIg', '#rdTextTt'):
             v = page.input_value(sel)
-            assert '#CAMSports' in v and 'camsports.github.io' in v, f'{nombre} {sel}: {v}'
+            assert '#CAMSports' not in v and 1 <= v.count('#') <= 5 and 'camsports.github.io' in v, f'{nombre} {sel}: {v}'
         R.no_overflow(page, nombre)
         R.shot(page, f'real-{nombre}')
         page.click('.rd-bar >> text=Publicar')

@@ -8,11 +8,11 @@ assert(o && o.body[0].texto === 'uno\ndos' && o.instagram.includes('#A'), 'salto
 o = m.looseJson('{"x":"Nota","body":[{"tipo":"parrafo","texto":"Los Chiefs ya no"}],"kind":"opinion","title":"Los Chiefs","instagram":"#NFL #Chiefs #DeportesEnCan');
 assert(o && o.title === 'Los Chiefs' && o.body.length === 1, 'cortado al final');
 const pk = m.tidyPackage(o, false);
-assert(pk && pk.instagram.endsWith('#CAMSports') && (pk.instagram.match(/#/g) || []).length <= 6, 'hashtags recortados: ' + pk.instagram);
+assert(pk && /#NFL #Chiefs/.test(pk.instagram) && !/#CAMSports/i.test(m.tidyTags('a #CAMSports #NFL', 5)) && (pk.instagram.match(/#/g) || []).length <= 5, 'hashtags recortados: ' + pk.instagram);
 // 3. Cuerpo como lista de textos (Llama 4 Scout) y «X directo» colado.
 o = m.tidyPackage({ kind: 'opinion', title: 'T', body: ['Primero.', 'Segundo.'], x: 'Los Chiefs en crisis. X directo', falta: 'Adrian Mendoza', tiktok: 'a #uno #dos #tres #cuatro #cinco #seis #siete' }, false);
 assert(o.body.length === 2 && o.body[1].texto === 'Segundo.' && o.x === 'Los Chiefs en crisis.' && o.falta === null, 'cuerpo en textos, X limpio, falta sin pregunta');
-assert((o.tiktok.match(/#/g) || []).length === 5 && o.tiktok.includes('#CAMSports'), 'tiktok 5 hashtags: ' + o.tiktok);
+assert((o.tiktok.match(/#/g) || []).length === 5 && o.tiktok.endsWith('#cinco'), 'tiktok 5 hashtags: ' + o.tiktok);
 // 4. Ranking con ids numéricos.
 o = m.tidyPackage({ kind: 'power_rankings', title: 'PR', teams: [{ id: 52747, frase: 'a', texto: 'b' }, { id: 'SF', frase: 'c' }] }, true);
 assert(o.teams.length === 2 && o.teams[0].id === '52747' && o.teams[1].texto === 'c', 'ranking ids y texto');

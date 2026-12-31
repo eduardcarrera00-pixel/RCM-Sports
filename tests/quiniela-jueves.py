@@ -10,13 +10,13 @@ spec = importlib.util.spec_from_file_location('qj', ROOT / 'scripts/quiniela-jue
 qj = importlib.util.module_from_spec(spec); spec.loader.exec_module(qj)
 
 
-def textos_redaccion(semana):
+def textos_redaccion(semana, partidos):
     """Saca de cam-redaccion.js las funciones que escriben los textos y las corre en Node."""
     js = (ROOT / 'assets/cam-redaccion.js').read_text(encoding='utf8')
     trozo = lambda ini, fin: js[js.index(ini):js.index(fin, js.index(ini))]
-    codigo = (re.search(r"^const SITE = .*$", js, re.M).group(0) + '\n' + trozo('function quinielaMode', '/* La publicación del grupo')
+    codigo = (re.search(r"^const SITE = .*$", js, re.M).group(0) + '\n' + trozo('const TAGS_MAX', '/* ---------- fin de los hashtags') + trozo('function quinielaMode', '/* La publicación del grupo')
               + trozo('const groupTitle', 'async function showQuinielaSection')
-              + f"\nconst d = {{week: {semana}, games: [{{status: 'scheduled'}}]}};console.log(JSON.stringify([quinielaTexts(d), groupTitle(d), groupTexts(d)]));")
+              + f"\nconst d = {{week: {semana}, games: {json.dumps(partidos)}}};console.log(JSON.stringify([quinielaTexts(d), groupTitle(d), groupTexts(d)]));")
     return json.loads(subprocess.run(['node', '-e', codigo], check=True, capture_output=True, text=True).stdout)
 
 
@@ -28,13 +28,19 @@ def tam(jpg):
         i += 2 + largo
 
 
-for semana in (16, 17):
-    t = qj.textos(semana); quiniela, titulo, grupo = textos_redaccion(semana)
+JUEVES = [dict(status='scheduled', kickoff='2027-01-03T18:00:00+00:00', home_id='TB', away_id='LAR'), dict(status='scheduled', kickoff='2027-01-01T01:15:00+00:00', home_id='CIN', away_id='BAL')]
+assert qj.etiquetas(17, JUEVES) == '#NFL #QuinielaNFL #Ravens #Bengals #NFLMexico', qj.etiquetas(17, JUEVES)
+for semana, partidos in ((16, [dict(status='scheduled')]), (17, JUEVES)):
+    t = qj.textos(semana, [g for g in partidos if 'home_id' in g]); quiniela, titulo, grupo = textos_redaccion(semana, partidos)
     assert t['quiniela']['textos'] == quiniela, (t['quiniela']['textos'], quiniela)
     assert t['grupo']['titulo'] == titulo and t['grupo']['textos'] == grupo, (t['grupo'], titulo, grupo)
 for semana in range(1, 23):
-    t = qj.textos(semana)
-    for parte in ('quiniela', 'grupo'): assert len(t[parte]['textos']['twitter'].replace('{enlace}', 'x' * 23)) <= 280
+    t = qj.textos(semana, JUEVES)
+    for parte in ('quiniela', 'grupo'):
+        assert len(t[parte]['textos']['twitter'].replace('{enlace}', 'x' * 23)) <= 280
+        for red in ('instagram', 'tiktok'):
+            etiquetas = re.findall(r'#\w+', t[parte]['textos'][red])
+            assert len(etiquetas) == len(set(etiquetas)) == 5 and '#CAMSports' not in etiquetas, etiquetas
     assert ('jornada' in t['pill']) == (semana < 19), t['pill']
 
 IDS = ['PHI', 'HOU', 'DAL', 'WAS', 'KC', 'DEN', 'SF', 'CHI']
