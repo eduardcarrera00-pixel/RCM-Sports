@@ -609,7 +609,7 @@ html body #mainContent #footballTakes #communityPicks .cam-plato-meta {
   font: 400 13px/1.35 var(--pk-sans) !important;
   color: var(--pk-muted) !important;
 }
-html body #mainContent #footballTakes #communityPicks .cam-plato-meta > span + span::before { content: " · " !important; color: var(--pk-muted) !important; }
+html body #mainContent #footballTakes #communityPicks .cam-plato-meta > span ~ span::before { content: " · " !important; color: var(--pk-muted) !important; }
 html body #mainContent #footballTakes #communityPicks .cam-plato-odds { font-variant-numeric: tabular-nums !important; }
 html body #mainContent #footballTakes #communityPicks .cam-plato-state { font-weight: 700 !important; }
 html body #mainContent #footballTakes #communityPicks .cam-plato-state.is-won { color: var(--pk-up) !important; }

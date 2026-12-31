@@ -49,7 +49,8 @@ async function account(resumePublishing=false){
 // Votos que esperan en el teléfono de quien no tiene cuenta (cam-sin-cuenta.js).
 const withGuestVotes=rows=>window.camSinCuenta?.mergePicks?.(rows)??rows;
 // La oferta de guardar el voto con tu nombre, solo en el Pick que acabas de votar.
-let guestVoted=null;
+// Votado desde un plato, sale en ese plato y no se repite en «Últimos Picks».
+let guestVoted=null,guestInPlate=false;
 const guestOffer=p=>guestVoted===p.id&&window.camSinCuenta?.hasPick(p.id)?window.camSinCuenta.offer('voto'):null;
 function link(id){const u=new URL(location.href);u.searchParams.delete('article');u.searchParams.delete('comment');u.searchParams.set('pick',id);u.hash='';return u.href;}
 function open(id,options={}){history.pushState({},'',link(id));showDetail(id,options);}
@@ -349,6 +350,61 @@ function userName(author){
  author.split('_').forEach((part,i)=>{if(i)n.append('_',document.createElement('wbr'));n.append(part);});
  return n;
 }
+// Las selecciones de un Pick, cada una con su partido y, en los parlays, su cuota.
+function pickLegList(p,choices){
+ const legList=el('ol',null,'cam-pk-legs'),combo=choices.length>1;
+ let previous='';
+ choices.forEach(({leg,selection})=>{
+   const li=el('li',null,'cam-pk-leg');
+   const display=pickSelectionDisplay(selection,leg.sport);
+   const text=el('div',null,'cam-pk-leg-text');
+   text.append(el('strong',display.choice||'Consultar pronóstico','cam-pk-choice'));
+   const key=normalizeText(leg.event);
+   const meta=[key&&key!==previous?String(leg.event).trim():'',display.market].filter(Boolean).join(' · ');
+   previous=key;
+   if(meta)text.append(el('span',meta,'cam-pk-meta'));
+   const outcome=legOutcome(p,leg,choices.length);
+   li.dataset.outcome=outcome||'pending';
+   if(outcome&&outcome!=='pending'&&combo)text.append(el('span',ticketStates[outcome].join(' '),'cam-pk-leg-state'));
+   li.append(text);
+   // Cuota de la selección solo cuando el precio es de un único mercado.
+   const legOdds=Number(leg.odds);
+   if(combo&&splitPickSelections(leg.selection).length===1&&Number.isFinite(legOdds)&&Math.abs(legOdds)>=100){
+     const price=el('span',momioText(leg.odds),'cam-pk-leg-odds');
+     price.setAttribute('aria-label','Cuota de esta selección '+momioText(leg.odds));
+     li.append(price);
+   }
+   legList.append(li);
+ });
+ return legList;
+}
+const votingOpen=p=>['pending','approved'].includes(p.moderation_status)&&isActive(p);
+const isOwn=(p,viewerId)=>Boolean(viewerId&&p.user_id&&String(viewerId)===String(p.user_id));
+function pickVoteButtons(p,author){
+ const votes=el('span',null,'cam-pk-votes'),canVote=votingOpen(p);
+ for(const [value,arrow,count] of [[1,'▲',p.upvotes],[-1,'▼',p.downvotes]]){
+   const b=button(arrow+' '+Number(count||0),()=>vote(p,value,b));
+   b.classList.add(value===1?'cp-upvote':'cp-downvote');
+   b.setAttribute('aria-label',(value===1?'Voto positivo':'Voto negativo')+' para el Pick de '+author+' ('+Number(count||0)+')');
+   b.setAttribute('aria-pressed',String(Number(p.my_vote)===value));
+   b.disabled=!canVote;
+   if(!canVote)b.title='La votación de este Pick está cerrada';
+   votes.append(b);
+ }
+ return votes;
+}
+// El enlace a la ficha del Pick, con sus comentarios.
+function pickPageLink(p,text,cls){
+ const full=el('a',null,cls);
+ full.href=link(p.id);
+ full.append(el('span',text),el('span','→','cam-pk-arrow'));
+ full.lastChild.setAttribute('aria-hidden','true');
+ full.onclick=event=>{
+   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+   event.preventDefault();open(p.id);
+ };
+ return full;
+}
 function streamCard(p,viewerId){
  const n=el('article',null,'cp-card cam-pk cam-pk-fold');
  const choices=ticketChoices(p),legs=Array.isArray(p.legs)?p.legs:[],first=legs[0]||null;
@@ -397,30 +453,7 @@ function streamCard(p,viewerId){
    const t=normalizeText(title),e=normalizeText(l?.event);
    return e&&(t===e||t.includes(e));
  });
- const legList=el('ol',null,'cam-pk-legs');
- let previous='';
- choices.forEach(({leg,selection})=>{
-   const li=el('li',null,'cam-pk-leg');
-   const display=pickSelectionDisplay(selection,leg.sport);
-   const text=el('div',null,'cam-pk-leg-text');
-   text.append(el('strong',display.choice||'Consultar pronóstico','cam-pk-choice'));
-   const key=normalizeText(leg.event);
-   const meta=[key&&key!==previous?String(leg.event).trim():'',display.market].filter(Boolean).join(' · ');
-   previous=key;
-   if(meta)text.append(el('span',meta,'cam-pk-meta'));
-   const outcome=legOutcome(p,leg,choices.length);
-   li.dataset.outcome=outcome||'pending';
-   if(outcome&&outcome!=='pending'&&combo)text.append(el('span',ticketStates[outcome].join(' '),'cam-pk-leg-state'));
-   li.append(text);
-   // Cuota de la selección solo cuando el precio es de un único mercado.
-   const legOdds=Number(leg.odds);
-   if(combo&&splitPickSelections(leg.selection).length===1&&Number.isFinite(legOdds)&&Math.abs(legOdds)>=100){
-     const price=el('span',momioText(leg.odds),'cam-pk-leg-odds');
-     price.setAttribute('aria-label','Cuota de esta selección '+momioText(leg.odds));
-     li.append(price);
-   }
-   legList.append(li);
- });
+ const legList=pickLegList(p,choices);
  if(!choices.length)legList.append(el('li',title||'Pronóstico','cam-pk-leg cam-pk-choice'));
  // Un título escrito por el Chef se conserva; los automáticos repiten el partido.
  if(combo){
@@ -452,33 +485,11 @@ function streamCard(p,viewerId){
    analysis.append(el('span','Análisis del Chef','cam-pk-label'),el('p',p.explanation,'cp-explanation'));
    inner.append(analysis);
  }
- const full=el('a',null,'cam-pk-full');
- full.href=link(p.id);
- full.append(el('span','Ver Pick y comentarios'),el('span','→','cam-pk-arrow'));
- full.lastChild.setAttribute('aria-hidden','true');
- full.onclick=event=>{
-   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-   event.preventDefault();open(p.id);
- };
- inner.append(full);
+ inner.append(pickPageLink(p,'Ver Pick y comentarios','cam-pk-full'));
  panel.append(inner);
  n.append(panel);
  const actions=el('div',null,'cp-actions cam-pk-actions');
- const canVote=['pending','approved'].includes(p.moderation_status)&&isActive(p);
- const own=Boolean(viewerId&&p.user_id&&String(viewerId)===String(p.user_id));
- if(!own){
-   const votes=el('span',null,'cam-pk-votes');
-   for(const [value,arrow,count] of [[1,'▲',p.upvotes],[-1,'▼',p.downvotes]]){
-     const b=button(arrow+' '+Number(count||0),()=>vote(p,value,b));
-     b.classList.add(value===1?'cp-upvote':'cp-downvote');
-     b.setAttribute('aria-label',(value===1?'Voto positivo':'Voto negativo')+' para el Pick de '+author+' ('+Number(count||0)+')');
-     b.setAttribute('aria-pressed',String(Number(p.my_vote)===value));
-     b.disabled=!canVote;
-     if(!canVote)b.title='La votación de este Pick está cerrada';
-     votes.append(b);
-   }
-   actions.append(votes);
- }
+ if(!isOwn(p,viewerId))actions.append(pickVoteButtons(p,author));
  const replies=button('',()=>requestPickReply(p.id));
  replies.classList.add('cp-replies-button','cam-pk-replies');
  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -502,7 +513,7 @@ function streamCard(p,viewerId){
  toggle.setAttribute('aria-controls',panel.id);
  toggle.append(toggleLabel,chevronIcon());
  actions.append(toggle);
- const offer=guestOffer(p);if(offer)actions.append(offer);
+ const offer=guestInPlate?null:guestOffer(p);if(offer)actions.append(offer);
  n.append(actions);
  function setOpen(value){
    n.dataset.open=String(value);
@@ -523,7 +534,36 @@ function streamCard(p,viewerId){
  return n;
 }
 /* Platos de la semana: ranking de una línea por Pick (número, pronóstico,
-   @usuario · momio y saldo de votos con su barra). Abre el Pick al tocarlo. */
+   @usuario · momio y saldo de votos con su barra). Al tocarla se abre ahí mismo
+   (31 dic 2026, pedido de Eduard: como los Últimos Picks, pero más sutil): el
+   partido o las selecciones, la razón del Chef, ▲ ▼ y «Ver Pick». Sin papel ni
+   botón de más: la única señal es la flecha pequeña junto al momio.
+   Mientras haya un plato abierto su lista no se recoloca: el que acabas de votar
+   se queda donde estaba, aunque cambie de puesto o salga de la clasificación. */
+const openPlates=new Map();    // Pick → lista donde está abierto
+const shownPlates=new Map();   // lista → Picks, en el orden en que se ven
+function keepPlates(list,rows){
+ const before=shownPlates.get(list)||[],fresh=new Map(rows.map(p=>[p.id,p]));
+ const isOpen=p=>openPlates.get(p.id)===list;
+ let next=rows;
+ if(before.some(isOpen)){
+   const known=new Set(before.map(p=>p.id));
+   // Solo se conserva lo que ya no llega si es por el voto recién dado (justVoted).
+   next=[...before.map(p=>fresh.get(p.id)||(p.justVoted&&isOpen(p)?p:null)).filter(Boolean),...rows.filter(p=>!known.has(p.id))];
+ }
+ // El que se conserva abierto en una lista no se repite en la otra.
+ next=next.filter(p=>isOpen(p)||!shownPlates.get(openPlates.get(p.id))?.some(r=>r.id===p.id&&r.justVoted));
+ shownPlates.set(list,next);
+ return next;
+}
+// El voto con cuenta, ya sumado, por si el servidor deja de incluir el Pick en su lista.
+function rememberPlateVote(p,value){
+ const rows=shownPlates.get(openPlates.get(p.id)),at=rows?rows.findIndex(r=>r.id===p.id):-1;
+ if(at<0)return;
+ const before=Number(p.my_vote)||0,now=before===value?0:value;
+ rows[at]={...p,justVoted:true,my_vote:now,score:Number(p.score||0)+now-before,
+  upvotes:Number(p.upvotes||0)+Number(now===1)-Number(before===1),downvotes:Number(p.downvotes||0)+Number(now===-1)-Number(before===-1)};
+}
 const PLATOS_VISIBLE=3;
 function plateName(p,choices){
  if(choices.length>1){
@@ -534,19 +574,15 @@ function plateName(p,choices){
  const only=choices[0];
  return only?pickSelectionDisplay(only.selection,only.leg.sport).choice||p.title||'Pronóstico':p.title||'Pronóstico';
 }
-function plateRow(p,index){
+function plateRow(p,index,list){
  const li=el('li',null,'cam-plato');
  const choices=ticketChoices(p);
  const author=String(p.author||'Aficionado').replace(/^@+/,'');
  const name=plateName(p,choices);
  const up=Math.max(0,Number(p.upvotes||0)),down=Math.max(0,Number(p.downvotes||0));
  const score=Number.isFinite(Number(p.score))?Number(p.score):up-down;
- const a=el('a',null,'cam-plato-link');
- a.href=link(p.id);
- a.addEventListener('click',event=>{
-   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;
-   event.preventDefault();open(p.id);
- });
+ const a=button('',()=>setOpen(li.dataset.open!=='true'));
+ a.className='cam-plato-link';
  const state=['won','lost','void'].includes(p.outcome)?{won:'Acertó',lost:'Falló',void:'Anulado'}[p.outcome]:'';
  a.setAttribute('aria-label',(index+1)+'. '+name+', de '+author+', momio '+momioText(p.american_odds)+
    (state?', '+state:'')+'. '+up+' a favor y '+down+' en contra.');
@@ -554,9 +590,11 @@ function plateRow(p,index){
  text.append(el('strong',name,'cam-plato-name'));
  const meta=el('span',null,'cam-plato-meta');
  // «Equipo A + Equipo B» ya dice que es combinada: el pie solo lleva @usuario y momio.
- meta.append(el('span','@'+author,'cam-plato-user'),el('span',momioText(p.american_odds),'cam-plato-odds'));
+ meta.append(el('span','@'+author,'cam-plato-user'),document.createElement('wbr'),el('span',momioText(p.american_odds),'cam-plato-odds'));
  // El resultado va como símbolo (✓ ✕ —); el nombre completo está en el aria-label del enlace.
  if(state){const mark=el('span',ticketStates[p.outcome][0],'cam-plato-state is-'+p.outcome);mark.title=state;meta.append(mark);}
+ // La flecha va pegada al último dato: nunca se queda sola en otra línea.
+ meta.lastChild.append(chevronIcon());
  text.append(meta);
  const votes=el('span',null,'cam-plato-score');
  votes.append(el('strong',(score>0?'+':score<0?'−':'')+Math.abs(score),'cam-plato-net '+(score>0?'is-up':score<0?'is-down':'is-even')));
@@ -568,8 +606,49 @@ function plateRow(p,index){
  votes.append(bar);
  a.append(el('span',String(index+1),'cam-plato-rank'),text,votes);
  for(const node of [a.children[0],text,votes])node.setAttribute('aria-hidden','true');
- li.append(a);
+ const panel=platePanel(p,choices,author,up,down);
+ panel.id='camPlato-'+list+'-'+String(p.id).replace(/[^a-zA-Z0-9_-]/g,'');
+ a.setAttribute('aria-controls',panel.id);
+ li.append(a,panel);
+ function setOpen(value){
+   li.dataset.open=String(value);
+   a.setAttribute('aria-expanded',String(value));
+   panel.inert=!value;
+   panel.setAttribute('aria-hidden',String(!value));
+   if(value)openPlates.set(p.id,list);else if(openPlates.get(p.id)===list)openPlates.delete(p.id);
+ }
+ setOpen(openPlates.get(p.id)===list);
  return li;
+}
+function platePanel(p,choices,author,up,down){
+ const panel=el('div',null,'cam-plato-panel'),inner=el('div',null,'cam-plato-panel-in');
+ // El pronóstico ya está arriba: en un Pick directo basta con el partido.
+ if(choices.length>1)inner.append(pickLegList(p,choices));
+ else if(choices.length){
+   const {leg,selection}=choices[0],{choice,market}=pickSelectionDisplay(selection,leg.sport);
+   // «Jaguars y Commanders más de 43.5 puntos» ya nombra a los dos.
+   const event=String(leg.event||'').trim(),named=normalizeText(choice);
+   const teams=event.split(/\s+(?:vs\.?|@)\s+/i).map(normalizeText),known=teams.length>1&&teams.every(team=>team&&named.includes(team));
+   const game=[known?'':event,market].filter(Boolean).join(' · ');
+   if(game)inner.append(el('p',game,'cam-plato-game'));
+ }
+ if(p.explanation)inner.append(el('p',p.explanation,'cam-plato-why'));
+ const foot=el('div',null,'cam-plato-foot');
+ if(votingOpen(p)&&!isOwn(p,currentViewerId))foot.append(pickVoteButtons(p,author));
+ else{
+   // Ya decidido, o tuyo: los votos se leen, sin botones apagados.
+   const tally=el('span',null,'cam-plato-tally');
+   tally.append(el('span','▲ '+up,'is-up'),el('span','▼ '+down,'is-down'));
+   if(!votingOpen(p))tally.append(el('span','Votación cerrada'));
+   foot.append(tally);
+ }
+ const full=pickPageLink(p,'Ver Pick','cam-plato-full');
+ full.setAttribute('aria-label','Ver Pick y comentarios');
+ foot.append(full);
+ inner.append(foot);
+ const offer=guestInPlate?guestOffer(p):null;if(offer)inner.append(offer);
+ panel.append(inner);
+ return panel;
 }
 window.renderCamPickCard=(pick,options={})=>card(pick,Boolean(options.compact),false,
  options.viewerId===undefined?currentViewerId:options.viewerId,options.variant||'feed');
@@ -580,11 +659,11 @@ async function castVote(p,value,user){
  else q=db.from('ae_pick_votes').insert({pick_id:p.id,value});
  const r=await q;if(r.error)throw r.error;
 }
-async function vote(p,value,b){if(!['pending','approved'].includes(p.moderation_status)||!isActive(p))return;b.disabled=true;try{const user=await member();
+async function vote(p,value,b){if(!['pending','approved'].includes(p.moderation_status)||!isActive(p))return;b.disabled=true;const inPlate=Boolean(b.closest('.cam-plato'));try{const user=await member();
  // Sin cuenta el voto se queda en el teléfono (26 dic 2026), como en los Takes. Sin dónde guardarlo, se pide la cuenta.
- if(!user){if(!window.camSinCuenta?.votePick(p,value)){await account();return;}guestVoted=p.id;}
+ if(!user){if(!window.camSinCuenta?.votePick(p,value)){await account();return;}guestVoted=p.id;guestInPlate=inPlate;}
  else if(user.id===p.user_id)throw Error('No puedes votar tu propio Pick.');
- else await castVote(p,value,user);
+ else{await castVote(p,value,user);if(inPlate)rememberPlateVote(p,value);}
  await load();if($('cpDialog')?.open)await showDetail(p.id);
  }catch(e){notifyCommunity(message(e),true);}finally{b.disabled=false;}}
 // Picks moderno (9 nov 2026): el feed ya no tiene ventana con scroll propio.
@@ -905,19 +984,21 @@ function paintChefList(id,result,kind){
    target.append(row('No se pudo cargar esta clasificación.','ae-chef-empty'));
    return;
  }
- const picks=Array.isArray(result?.data)?result.data:[];
+ const picks=keepPlates(id,Array.isArray(result?.data)?result.data:[]);
  target.dataset.camContentState=picks.length?'ready':'empty';
  if(!picks.length){
    target.append(row('Aún sin votos esta semana.','ae-chef-empty'));
    return;
  }
  // Picks moderno: ranking de una línea por Pick, sin scroll propio. Se ven
- // PLATOS_VISIBLE y «Ver los N» despliega el resto en el sitio.
+ // PLATOS_VISIBLE y «Ver los N» despliega el resto en el sitio. Al recargar
+ // (un voto, volver a la página) la lista sigue como estaba.
+ const expanded=target.classList.contains('is-expanded')&&picks.length>PLATOS_VISIBLE;
  target.classList.add('cam-platos-list');
- target.classList.remove('is-expanded');
+ target.classList.toggle('is-expanded',expanded);
  target.setAttribute('aria-label',(good?'Mejores platos':'Peores platos')+' de la semana, '+picks.length+(picks.length===1?' Pick':' Picks'));
  // Keep the server's score order; only replace the visual renderer.
- picks.forEach((p,i)=>target.append(plateRow(p,i)));
+ picks.forEach((p,i)=>target.append(plateRow(p,i,id)));
  const board=target.closest('.ae-chef-board');
  let more=board?.querySelector(':scope > .cam-platos-more');
  if(board&&!more){
@@ -933,8 +1014,8 @@ function paintChefList(id,result,kind){
  }
  if(more){
    more.dataset.label='Ver los '+picks.length;
-   more.textContent=more.dataset.label;
-   more.setAttribute('aria-expanded','false');
+   more.textContent=expanded?'Ver menos':more.dataset.label;
+   more.setAttribute('aria-expanded',String(expanded));
    more.hidden=picks.length<=PLATOS_VISIBLE;
  }
 }

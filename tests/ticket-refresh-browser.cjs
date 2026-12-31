@@ -75,7 +75,9 @@ const server=http.createServer((req,res)=>{
   }
  }
  await page.evaluate(()=>{document.documentElement.style.scrollBehavior='auto';document.body.style.scrollBehavior='auto';document.querySelector('#picksPopular .cam-plato').scrollIntoView({behavior:'instant',block:'center'});});
+ // Desde el 31 dic 2026 la fila se abre ahí mismo; la ficha, en «Ver Pick».
  await page.locator('#picksPopular .cam-plato-link').first().click({timeout:3000});
+ await page.locator('#picksPopular .cam-plato-full').first().click({timeout:3000});
  await page.locator('#cpDialog .cp-recipe-card').waitFor();
  for(const width of [390,1366])for(const dark of [false,true]){
   await page.setViewportSize({width,height:1000});await page.evaluate(d=>document.documentElement.classList.toggle('dark',d),dark);

@@ -513,6 +513,12 @@ leer y papel crema solo donde te toca a ti; colores planos, Playfair e Inter.
 - **Picks.** «Cocina tu Pick» (el ejemplo se lee, la acción va en el papel) → Pick del editor →
   «Platos de la semana»: Mejores y Peores siguen en dos boletos, con su plato ✓ / ✕ en la banda;
   se ven 3 y «Ver los N» → «¿Eres Chef?» → Últimos Picks.
+- **Un plato se abre ahí mismo** (31 dic 2026, pedido de Eduard: como los Últimos Picks, pero mucho
+  más sutil). Se toca la fila; la única señal es una flecha pequeña tras el momio. Dentro, sin papel
+  ni cajas: el partido (si el pronóstico no lo dice ya) o las selecciones, la razón del Chef, ▲ ▼ y
+  «Ver Pick →», que lleva a la ficha y sus comentarios. Ya decidido, los votos se leen y pone
+  «Votación cerrada». Mientras haya un plato abierto la lista no se recoloca, y «Ver los N» sigue
+  desplegado al votar. Prueba: `tests/platos-abiertos.py`.
 - **Cada Pick:** quién a la izquierda de la banda y qué es a la derecha («Directa · NFL»,
   «Parlay de 2 · NFL»); pronóstico, partido y la frase del Chef en cursiva; en el papel, votar,
   comentar, compartir y «Detalles». Tu voto se rellena: azul a favor, teja en contra.

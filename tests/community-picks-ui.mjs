@@ -172,9 +172,13 @@ assert.equal(d.querySelectorAll('#cpPublishCta').length,1);
 assert.equal(d.querySelector('#homeRankingList,#homeChampionsList'),null,'Home no longer contains team ranking previews');
 
 assert.equal(bestPick.parentElement.classList.contains('cam-plato'),true,'Platos are one-line ranking rows');
-assert.ok(bestPick.href.includes('pick='),'Mejores Platos has a working Pick permalink');
+const bestLink=bestPick.parentElement.querySelector('.cam-plato-full');
+assert.ok(bestLink.href.includes('pick='),'Mejores Platos has a working Pick permalink');
 assert.match(bestPick.getAttribute('aria-label'),/^1\. .*momio \+150/,'The row announces rank, Pick and momio');
 user=null;w.authOpened=false;bestPick.click();await settle();
+assert.equal(bestPick.getAttribute('aria-expanded'),'true','A plate opens in place');
+assert.equal(d.querySelector('#cpDialog')?.open||false,false,'Opening a plate does not open the Pick');
+bestLink.click();await settle();
 assert.equal(w.authOpened,false,'Reading Mejores platos is public');
 assert.ok(d.querySelector('#cpDialog .cp-login-to-reply'),'Guest has an authenticated reply action');
 d.querySelector('#cpDialog .cp-login-to-reply').click();await settle();
