@@ -1268,14 +1268,12 @@ async function loadResultTops(){
 /* ---------- Los tuyos: sobre papel, porque es lo único que va contigo ---------- */
 async function loadResultMine(){
  const turn=++resultTurn.mine,viewer=currentViewerId,columns=HISTORY_COLUMNS+',user_id,my_vote';
- let rows=[];
- if(viewer)rows=(await resultRead(db.from('ae_pick_feed').select(columns).eq('moderation_status','approved').or('my_vote.neq.0,user_id.eq.'+viewer).order('event_date',{ascending:false}).order('id',{ascending:false}).limit(200))).data||[];
- else{
-  // Sin cuenta, los votos que esperan en este teléfono (cam-sin-cuenta.js).
-  const ids=window.camSinCuenta?.pickVotes?.()||[];
-  if(ids.length)rows=withGuestVotes((await resultRead(db.from('ae_pick_feed').select(columns).in('id',ids.slice(0,100)).order('event_date',{ascending:false}).order('id',{ascending:false}))).data||[]);
- }
- rows=rows.filter(p=>Number(p.my_vote)||viewer&&p.user_id===viewer);
+ // Lo de la cuenta y lo de este teléfono: los votos sin cuenta y, con ella, los de antes de crearla (cam-sin-cuenta.js).
+ const ids=(window.camSinCuenta?.pickVotes?.()||[]).slice(0,100),reads=[];
+ if(viewer)reads.push(db.from('ae_pick_feed').select(columns).eq('moderation_status','approved').or('my_vote.neq.0,user_id.eq.'+viewer).order('event_date',{ascending:false}).order('id',{ascending:false}).limit(200));
+ if(ids.length)reads.push(db.from('ae_pick_feed').select(columns).in('id',ids));
+ const found=(await Promise.all(reads.map(resultRead))).flatMap(r=>r.data||[]);
+ const rows=withGuestVotes([...new Map(found.map(p=>[p.id,p])).values()]).sort((a,b)=>String(b.event_date||'').localeCompare(String(a.event_date||''))||(a.id<b.id?1:-1)).filter(p=>Number(p.my_vote)||viewer&&p.user_id===viewer);
  const settled=await resultScored(resultSettled(rows));
  return ()=>{if(turn!==resultTurn.mine)return;resultMine={rows:settled,waiting:rows.filter(isActive).length,open:resultMine.open};paintResultMine();};
 }

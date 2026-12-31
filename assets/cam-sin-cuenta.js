@@ -8,11 +8,13 @@
    Los Takes no necesitan nada más en cada pantalla: aquí se envuelve db.rpc, así que votar
    (ae_vote_free_take) y leer (FEEDS) dan lo mismo con cuenta que sin ella. Las quinielas leen y
    guardan con picks() y pick(). Los votos de los Picks (26 dic 2026), con votePick(), que guarda, y
-   mergePicks(), que los suma a lo que se acaba de leer. Publicar, comentar y los grupos piden cuenta. */
+   mergePicks(), que los suma a lo que se acaba de leer. Publicar, comentar y los grupos piden cuenta.
+   Los votos a Picks que ya cerraron no los acepta el servidor: al entrar se quedan en este teléfono, a
+   nombre de esa cuenta (CLOSED), para que «Los tuyos» no los pierda (31 dic 2026, pedido de Eduard). */
 (() => {
   'use strict';
   if (window.camSinCuenta) return;
-  const KEY = 'cam_sin_cuenta_v1', KNOWN = 'cam_tuvo_cuenta_v1', LIMIT = 400;
+  const KEY = 'cam_sin_cuenta_v1', CLOSED = 'cam_votos_cerrados_v1', KNOWN = 'cam_tuvo_cuenta_v1', LIMIT = 400;
   const VOTE = 'ae_vote_free_take', FEEDS = new Set(['ae_public_take_feed', 'ae_public_take_profile']);
   const SAVE = { nfl: ['cam_nfl_save_pick', 'p_team_id'], football: ['cam_football_save_pick', 'p_pick'] };
   const client = () => { try { return typeof db !== 'undefined' && db ? db : null; } catch { return null; } };
@@ -88,11 +90,20 @@
     if (all.votos[id]?.v === value) delete all.votos[id]; else all.votos[id] = { v: value, d: p.event_date || '', at: Date.now() };
     return write(all);
   }
+  // Los de Picks cerrados, por cuenta: {cuenta:{pick:{v,at}}}. Nunca suman para los demás.
+  function closed() { try { return group(JSON.parse(localStorage.getItem(CLOSED) || 'null')); } catch { return {}; } }
+  const closedOf = id => id ? group(closed()[String(id)]) : {};
+  function keepClosed(user, id, { v, at }) {
+    const all = closed(), rows = { ...group(all[user]), [id]: { v, at: at || Date.now() } };
+    all[user] = Object.fromEntries(Object.entries(rows).sort((a, b) => b[1].at - a[1].at).slice(0, LIMIT));
+    try { localStorage.setItem(CLOSED, JSON.stringify(all)); return true; } catch { return false; }
+  }
+  const openPick = p => p.outcome === 'pending' && p.event_date >= today();
   function mergePicks(rows) {
     if (!on || !Array.isArray(rows)) return rows;
-    const { votos } = read(), me = viewer()?.id;
+    const { votos } = read(), me = viewer()?.id, past = closedOf(me);
     return rows.map(p => {
-      const mine = votos[String(p?.id)]?.v;
+      const id = String(p?.id), mine = votos[id]?.v || (past[id] && !openPick(p) ? past[id].v : 0);
       if (!mine || Number(p.my_vote) || (me && String(p.user_id) === String(me))) return p;
       const key = mine === 1 ? 'upvotes' : 'downvotes';
       return { ...p, my_vote: mine, [key]: (Number(p[key]) || 0) + 1, score: (Number(p.score) || 0) + mine };
@@ -100,7 +111,7 @@
   }
   const hasPick = id => on && !viewer() && Boolean(read().votos[String(id)]);
   // Los Picks votados en este teléfono, el último primero (Picks › Resultados, «Los tuyos»).
-  const pickVotes = () => on && !viewer() ? Object.entries(read().votos).sort((a, b) => b[1].at - a[1].at).map(([id]) => id) : [];
+  const pickVotes = () => on ? Object.entries({ ...closedOf(viewer()?.id), ...read().votos }).sort((a, b) => b[1].at - a[1].at).map(([id]) => id) : [];
 
   /* ---------- Quinielas ---------- */
   const picks = kind => on ? new Map(Object.entries(read()[kind]).map(([id, row]) => [id, row.v])) : new Map();
@@ -170,17 +181,23 @@
     });
     const votos = Object.entries(all.votos);
     if (votos.length) {
-      const feed = await c.from('ae_pick_feed').select('id,user_id,my_vote,event_date,outcome').in('id', votos.map(([id]) => id).slice(0, 100));
-      const rows = new Map((feed?.data || []).map(p => [String(p.id), p]));
-      if (!feed?.error) await inGroups(votos, async ([id, { v }]) => {
-        const p = rows.get(id);
-        // Ya resuelto, tuyo o votado igual con la cuenta: no hay nada que guardar.
-        if (!p || String(p.user_id) === String(user.id) || Number(p.my_vote) === v || p.outcome !== 'pending' || !(p.event_date >= today())) { drop('votos', id); return; }
-        const table = c.from('ae_pick_votes');
-        const r = Number(p.my_vote) ? await table.update({ value: v }).eq('pick_id', id).eq('user_id', user.id) : await table.insert({ pick_id: id, value: v });
-        if (!r?.error) votes++;
-        if (!r?.error || refused(r.error)) drop('votos', id);
-      });
+      // De cien en cien: la lista de Picks viaja en la dirección.
+      for (let i = 0; i < votos.length; i += 100) {
+        const part = votos.slice(i, i + 100), feed = await c.from('ae_pick_feed').select('id,user_id,my_vote,event_date,outcome').in('id', part.map(([id]) => id));
+        const rows = new Map((feed?.data || []).map(p => [String(p.id), p]));
+        if (!feed?.error) await inGroups(part, async ([id, row]) => {
+          const p = rows.get(id), { v } = row;
+          // Quitado, anulado, tuyo o votado igual con la cuenta: no hay nada que guardar.
+          if (!p || p.outcome === 'void' || String(p.user_id) === String(user.id) || Number(p.my_vote) === v) { drop('votos', id); return; }
+          // Ya cerrado: se queda aquí, a nombre de la cuenta. Si la cuenta ya votó otra cosa, manda la cuenta.
+          if (!openPick(p)) { if (Number(p.my_vote) || keepClosed(user.id, id, row)) drop('votos', id); return; }
+          const table = c.from('ae_pick_votes');
+          const r = Number(p.my_vote) ? await table.update({ value: v }).eq('pick_id', id).eq('user_id', user.id) : await table.insert({ pick_id: id, value: v });
+          if (!r?.error) votes++;
+          // El servidor puede cerrarlo antes que la fecha: tampoco se pierde.
+          if (!r?.error || refused(r.error) && (Number(p.my_vote) || keepClosed(user.id, id, row))) drop('votos', id);
+        });
+      }
       document.dispatchEvent(new CustomEvent('cam:pick-publicado'));
     }
     // También si la cuenta ya lo había votado: el número que se veía contaba los dos.

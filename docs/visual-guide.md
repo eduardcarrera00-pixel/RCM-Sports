@@ -468,6 +468,9 @@ cada uno con ejemplos a la vista.
   combinada dice qué tenía que pasar («Ganan Saints y Panthers») y debajo los marcadores.
 - **Los tuyos**, sobre papel crema: lo que votaste (a favor y sale, o en contra y falla = acertaste)
   y lo que publicaste. Funciona sin cuenta con los votos del teléfono. Sin votos, invita a votar.
+  Al crear la cuenta, los votos de Picks abiertos se guardan en ella; los de Picks ya cerrados, que
+  el servidor no acepta, se quedan en ese teléfono a nombre de la cuenta (`cam_votos_cerrados_v1`,
+  `cam-sin-cuenta.js`). Solo los ve su dueño y no suman para nadie más.
 - **Partido por partido:** cada partido una vez, con quién lo vio (✓) y quién no (✕). Primero, donde
   unos acertaron y otros no. Una combinada que acertó este partido y se rompió en otro lo dice. Días
   plegados, el último abierto; filtros Todos · NFL · Fútbol (y Míos con sesión).

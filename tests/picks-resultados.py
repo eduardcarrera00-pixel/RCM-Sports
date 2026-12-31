@@ -2,7 +2,7 @@
 
   · la pestaña se llama Resultados y su dirección sigue siendo ?s=picks&v=historial;
   · Contra todo pronóstico y Parecía seguro: lo mejor de los últimos siete días y el récord, y «Ver todos»;
-  · Los tuyos: sin votar invita, con votos cuenta los aciertos, sin cuenta y con ella;
+  · Los tuyos: sin votar invita, con votos cuenta los aciertos, sin cuenta y con ella, y crear la cuenta no pierde ninguno;
   · Partido por partido: cada partido una vez, con quién lo vio y quién no; días, deportes y «Míos»;
   · en Inicio no se pide nada de esto; varias cargas a la vez no repiten nada; un fallo de red se dice y se recupera;
   · contraste, controles de 44 px, sin desbordes (320–1366 px, día y noche) y sin español a la vista en inglés.
@@ -100,6 +100,25 @@ local = "try{localStorage.setItem('cam_sin_cuenta_v1',JSON.stringify({votos:%s})
 with fp.full_page(fake(extra=local), height=844, touch=True, admin_view=False) as page:
     s = show(page)
     check('Acertaste 2 de 3' in s['mine'] and [r[0] for r in s['mineRows']] == ['won', 'won', 'lost'] and 'Votaste en contra de @colchonero_sur · Gana Sunderland' in s['mineRows'][0][1], f'votos sin cuenta {s["mine"]}')
+# Al crear la cuenta, los votos de Picks ya cerrados no se pierden: el servidor no los acepta, así que siguen en este
+# teléfono a nombre de esa cuenta. El de un Pick abierto sí se guarda, y otra cuenta no ve los de nadie.
+OLD = pick(91, 'fly_eagles', 1, 140, 'pending', [('g7', 'Leeds United')]); VOID = pick(92, 'fly_eagles', 2, 140, 'void', [('g7', 'Leeds United')])
+before = {**votes, WAIT['id']: 1, OLD['id']: -1, VOID['id']: 1}
+local = "try{if(!sessionStorage.sembrado){sessionStorage.sembrado=1;localStorage.setItem('cam_sin_cuenta_v1',JSON.stringify({votos:%s}))}}catch(e){}" % json.dumps({k: {'v': v, 'd': '', 'at': 1} for k, v in before.items()})
+with fp.full_page(fake(ROWS + [WAIT, OLD, VOID], extra=local), height=844, touch=True, admin_view=False) as page:
+    s = show(page); check('Acertaste 2 de 3' in s['mine'] and '1 en juego' in s['mine'], f'antes de la cuenta {s["mine"]}')
+    STORE = "() => [JSON.parse(localStorage.getItem('cam_sin_cuenta_v1')), JSON.parse(localStorage.getItem('cam_votos_cerrados_v1'))]"
+    page.evaluate("id => window.__fake.signIn({id, email: 'a@b.c'})", ME); page.wait_for_timeout(1200); s = page.evaluate(READ); left, kept = page.evaluate(STORE)
+    sent = page.evaluate("window.__fake.calls.filter(c => c.table === 'ae_pick_votes' && c.op === 'insert').map(c => [c.table, JSON.stringify(c.row ?? c.rows ?? c.value ?? c.args ?? c)])")
+    check(len(sent) == 1 and WAIT['id'] in sent[0][1], f'votos mandados {sent}')
+    check(not (left or {}).get('votos') and sorted((kept or {}).get(ME, {})) == sorted([*votes, OLD['id']]), f'guardados aparte {left} {kept}')
+    check('Acertaste 2 de 3' in s['mine'] and [r[0] for r in s['mineRows']] == ['won', 'won', 'lost'], f'después de crear la cuenta {s["mine"]}')
+    page.evaluate("id => { window.__fake.tables.ae_pick_feed.find(p => p.id === id).outcome = 'lost'; window.updateAePicksAdmin(); }", OLD['id']); page.wait_for_timeout(900); s = page.evaluate(READ)
+    check('Acertaste 3 de 4' in s['mine'], f'el que se resolvió después {s["mine"]}'); check(not page.errors, f'errores {page.errors[:2]}')
+closed = "try{localStorage.setItem('cam_votos_cerrados_v1',JSON.stringify({%s:%s}))}catch(e){}" % (json.dumps(ME), json.dumps({k: {'v': v, 'at': 1} for k, v in votes.items()}))
+for who, want in ((ME, 'Acertaste 2 de 3'), ('b0000000-0000-4000-8000-000000000002', 'Vota un Pick'), (None, 'Vota un Pick')):
+    with fp.full_page(fake(user={'id': who, 'email': 'a@b.c'} if who else None, extra=closed), height=844, touch=True, admin_view=False) as page:
+        s = show(page); check(want in s['mine'], f'al volver, {who}: {s["mine"]}')
 rows = [{**r, 'my_vote': votes.get(r['id'], 0), **({'user_id': ME, 'author': 'eduard'} if r is ROWS[0] else {})} for r in ROWS] + [WAIT]
 with fp.full_page(fake(rows, {'id': ME, 'email': 'a@b.c'}), dark=True, height=844, touch=True, admin_view=False) as page:
     s = show(page)
