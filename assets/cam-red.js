@@ -30,7 +30,7 @@
     ae_public_take_reply_counts ae_public_take_verdicts ae_sport_take_historic ae_take_comment_sides
     ae_take_comment_thread ae_take_leaderboard ae_take_legendary ae_take_participation_yesterday
     ae_take_prestige ae_take_reply_vote_totals ae_take_result_ranking_details ae_take_result_ranking_rookies
-    cam_chef_table cam_league_board cam_league_form cam_league_identities cam_league_profile
+    cam_chef_table cam_clasificados_state cam_league_board cam_league_form cam_league_identities cam_league_profile
     cam_liguilla_candidates cam_liguilla_leaderboard cam_liguilla_state cam_nfl_expert_duel
     cam_nfl_expert_picks cam_nfl_pick_split cam_playoffs_leaderboard cam_playoffs_state cam_profile_overview cam_profile_party cam_public_profile_card
     cam_quiniela_table cam_sport_tables_get cam_top10_state cam_weekly_pick_result rcm_community_leaders`.split(/\s+/));
@@ -41,7 +41,7 @@
     cam_track_site_visit cam_username_available cam_username_status`.split(/\s+/));
   const PRIVATE_TABLES = new Set(['ae_notifications']); // Siempre en directo.
   // Lo de NFL, Fútbol y Takes viene en una segunda entrega, solo si se entra en esas secciones.
-  const SPORTS = /^(?:GET (?:cam_nfl_games\?select=\*|cam_football_games\?select=\*|cam_football_teams|nfl_teams|ae_take_questions|ae_take_options)|RPC (?:ae_sport_take_historic|ae_take_participation_yesterday|cam_nfl_expert_duel|cam_nfl_expert_picks|cam_nfl_pick_split|cam_quiniela_table|cam_sport_tables_get)|RPC ae_public_take_feed \{"p_sport":"nfl"\})/;
+  const SPORTS = /^(?:GET (?:cam_nfl_games\?select=\*|cam_football_games\?select=\*|cam_football_teams|nfl_teams|ae_take_questions|ae_take_options)|RPC (?:cam_clasificados_state|ae_sport_take_historic|ae_take_participation_yesterday|cam_nfl_expert_duel|cam_nfl_expert_picks|cam_nfl_pick_split|cam_quiniela_table|cam_sport_tables_get)|RPC ae_public_take_feed \{"p_sport":"nfl"\})/;
 
   const native = (...args) => window.fetch(...args);
   const shared = new Map();   // Peticiones en curso y recién contestadas.

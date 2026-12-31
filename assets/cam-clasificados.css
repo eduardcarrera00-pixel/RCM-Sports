@@ -1,0 +1,130 @@
+/* CAM SPORTS · «¿Quiénes llegan a los playoffs?», en NFL › Takes (31 dic 2026). Lo dibuja cam-clasificados.js y se
+   carga con él, solo en su temporada: no va en los paquetes. Un templo por conferencia, siempre de noche como el
+   Olimpo del top 10; debajo, los equipos en la pelea, con los colores del tema (--ag-*). En una columna estrecha,
+   una conferencia cada vez; con sitio, las dos. Va en cam-display-clarity, la primera capa: con !important manda. */
+@layer cam-display-clarity {
+  html body #mainContent #freeTakes > #camQuienLlega { box-sizing:border-box!important; display:flex!important; flex-direction:column!important; gap:0!important; width:100%!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; color:var(--ag-ink)!important; font-family:Inter,system-ui,sans-serif!important; }
+  html body #mainContent #freeTakes > #camQuienLlega[hidden][hidden][hidden] { display:none!important; }
+  html body #camQuienLlega :is(.cam-cf-head,.cam-cf-card,.cam-cf-card *,.cam-cf-foot,.cam-cf-foot *) { box-sizing:border-box!important; }
+  html body #camQuienLlega :is(h2,h3,p,ul,li,header,section) { margin:0!important; padding:0!important; border:0!important; background:none!important; letter-spacing:normal!important; text-transform:none!important; list-style:none!important; }
+  html body #camQuienLlega :is(.cam-cf-card,.cam-cf-foot) button { font-family:Inter,system-ui,sans-serif!important; cursor:pointer!important; -webkit-tap-highlight-color:transparent!important; touch-action:manipulation!important; transform:none!important; box-shadow:none!important; text-shadow:none!important; letter-spacing:normal!important; text-transform:none!important; }
+  html body #camQuienLlega button:focus-visible { outline:3px solid var(--ag-action)!important; outline-offset:2px!important; }
+  html body #camQuienLlega .cam-cf-sr { position:absolute!important; width:1px!important; height:1px!important; overflow:hidden!important; clip-path:inset(50%)!important; white-space:nowrap!important; }
+
+  html body #mainContent #camQuienLlega .cam-cf-title { color:var(--ag-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.4px!important; text-align:left!important; text-wrap:balance; outline:none!important; }
+  html body #mainContent #camQuienLlega .cam-cf-lead { margin:6px 0 0!important; color:var(--ag-muted)!important; font:400 15px/1.45 Inter,system-ui,sans-serif!important; text-align:left!important; text-wrap:pretty; }
+
+  /* ---------- La tarjeta ---------- */
+  html body #camQuienLlega .cam-cf-card { container:clasif / inline-size; margin:16px 0 0!important; }
+  html body #camQuienLlega .cam-cf-tabs { display:grid!important; grid-template-columns:1fr 1fr!important; gap:0!important; overflow:hidden!important; border:0!important; border-radius:22px 22px 0 0!important; background:var(--ag-band)!important; }
+  html body #camQuienLlega button.cam-cf-tab {
+    position:relative!important; display:flex!important; align-items:baseline!important; justify-content:center!important; gap:7px!important; width:auto!important; min-width:0!important; min-height:50px!important; margin:0!important; padding:13px 8px 11px!important;
+    border:0!important; border-radius:0!important; background:none!important; color:#c6d1de!important; opacity:1!important; font:500 14px/20px Inter,system-ui,sans-serif!important; white-space:nowrap!important;
+  }
+  html body #camQuienLlega button.cam-cf-tab strong { color:inherit!important; font:700 19px/22px "Playfair Display",Georgia,serif!important; }
+  html body #camQuienLlega button.cam-cf-tab[aria-pressed="true"] { color:#f3ebdd!important; box-shadow:inset 0 -4px 0 #fabc55!important; }
+  html body #camQuienLlega button.cam-cf-tab[aria-pressed="true"] strong { color:#fabc55!important; }
+  html body #camQuienLlega button.cam-cf-tab:focus-visible { outline-color:#fabc55!important; outline-offset:-5px!important; border-radius:18px!important; }
+  html body #camQuienLlega .cam-cf-confs { display:block!important; }
+  html body #camQuienLlega .cam-cf-conf { overflow:hidden!important; min-width:0!important; border-radius:0 0 22px 22px!important; background:var(--ag-body)!important; color:var(--ag-body-ink)!important; }
+  html body #camQuienLlega .cam-cf-conf:not(.is-active), html body #camQuienLlega .cam-cf-band { display:none!important; }
+
+  /* ---------- El templo ---------- */
+  html body #camQuienLlega .cam-cf-scene { position:relative!important; overflow:hidden!important; isolation:isolate; padding:18px 14px 0!important; border-radius:0!important; background:#021b43!important; }
+  html body #camQuienLlega .cam-cf-sky { position:absolute!important; inset:0!important; z-index:-1!important; }
+  html body #camQuienLlega :is(.cam-cf-sky,.cam-cf-roof,.cam-cf-column,.cam-cf-check,.cam-cf-hit) > svg { display:block!important; width:100%!important; height:auto!important; max-width:none!important; stroke:none; }
+  html body #camQuienLlega .cam-cf-sky > svg { height:100%!important; }
+  html body #camQuienLlega .cam-cf-sky .is-stars { fill:#f3ebdd; opacity:.7; }
+  html body #camQuienLlega .cam-cf-sky .is-hills { fill:#08244f; }
+  html body #camQuienLlega .cam-cf-sky .is-rays { fill:#2c639f; opacity:0; transition:opacity .6s ease; }
+  html body #camQuienLlega .cam-cf-scene.is-lit .is-rays { opacity:.42; }
+  html body #camQuienLlega .cam-cf-temple { width:100%!important; max-width:400px!important; margin:0 auto!important; }
+  html body #camQuienLlega .cam-cf-top { position:relative!important; }
+  html body #camQuienLlega .cam-cf-roof { display:block!important; }
+  html body #camQuienLlega .cam-cf-roof .is-roof { fill:#0f3566; stroke:#fabc55; stroke-width:2.4; stroke-linejoin:round; transition:fill .4s ease; }
+  html body #camQuienLlega .cam-cf-roof .is-beam { fill:#f3ebdd; }
+  html body #camQuienLlega .cam-cf-roof .is-notch { fill:none; stroke:#b39a63; stroke-width:1.4; }
+  html body #camQuienLlega .is-lit .cam-cf-roof .is-roof { fill:#fabc55; }
+  html body #camQuienLlega .cam-cf-count { position:absolute!important; left:0!important; right:0!important; bottom:23%!important; color:#fabc55!important; font:700 19px/24px "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:center!important; }
+  html body #camQuienLlega .is-lit .cam-cf-count { color:#021b43!important; }
+  html body #camQuienLlega .cam-cf-seats { display:grid!important; grid-template-columns:repeat(7,minmax(0,1fr))!important; gap:0!important; padding:7px 2.4% 0!important; border-radius:0!important; background:linear-gradient(#0f3566,#0f3566) 50% 100%/calc(100% - 3.4%) 29px no-repeat!important; }
+  html body #camQuienLlega .cam-cf-seat { position:relative!important; display:flex!important; flex-direction:column!important; align-items:center!important; gap:5px!important; min-width:0!important; }
+  html body #camQuienLlega .cam-cf-crest { position:relative!important; display:grid!important; place-items:center!important; flex:none!important; width:38px!important; height:38px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:inherit!important; }
+  html body #camQuienLlega .cam-cf-crest > * { grid-area:1/1!important; }
+  html body #camQuienLlega .cam-cf-crest img { display:block!important; width:100%!important; height:100%!important; max-width:none!important; margin:0!important; object-fit:contain!important; border-radius:0!important; }
+  html body #camQuienLlega .cam-cf-initials { color:inherit!important; font:700 11px/1 Inter,system-ui,sans-serif!important; }
+  html body #camQuienLlega .cam-cf-crest.is-loaded .cam-cf-initials { visibility:hidden!important; }
+  html body #camQuienLlega .cam-cf-crest.is-landing { visibility:hidden!important; }
+  html body #mainContent #camQuienLlega > .cam-cf-crest.is-flying { position:fixed!important; z-index:40!important; pointer-events:none!important; }
+  html body #camQuienLlega .cam-cf-seat { color:#f3ebdd!important; }
+  html body #camQuienLlega .cam-cf-column { display:block!important; width:31px!important; }
+  html body #camQuienLlega .cam-cf-column .is-stone { fill:#f3ebdd; }
+  html body #camQuienLlega .cam-cf-column .is-flute { fill:none; stroke:#cdbd98; stroke-width:1.6; stroke-linecap:round; }
+  html body #camQuienLlega :is(.is-mine,.is-hit) .cam-cf-column .is-stone { fill:#fabc55; }
+  html body #camQuienLlega :is(.is-mine,.is-hit) .cam-cf-column .is-flute { stroke:#c98f2c; }
+  html body #camQuienLlega .is-miss .cam-cf-column .is-stone { fill:#c8553f; }
+  html body #camQuienLlega .is-miss .cam-cf-column .is-flute { stroke:#8a2f1f; }
+  html body #camQuienLlega .is-miss > .cam-cf-crest { opacity:.5!important; }
+  html body #camQuienLlega .is-empty .cam-cf-column .is-stone { fill:none; stroke:#7f95b3; stroke-width:1.6; stroke-dasharray:4 3.4; stroke-linejoin:round; }
+  html body #camQuienLlega .is-empty .cam-cf-column .is-flute { display:none; }
+  html body #camQuienLlega .is-empty > .cam-cf-crest { width:34px!important; height:34px!important; margin:2px!important; border:1.6px dashed #7f95b3!important; border-radius:50%!important; color:#b9c6d6!important; font:700 17px/1 "Playfair Display",Georgia,serif!important; }
+  html body #camQuienLlega .cam-cf-abbr { width:100%!important; margin-top:-5px!important; padding:6px 0 7px!important; border-radius:0!important; background:#0f3566!important; color:#f3ebdd!important; font:700 12px/16px Inter,system-ui,sans-serif!important; text-align:center!important; }
+  html body #camQuienLlega :is(.is-mine,.is-hit) .cam-cf-abbr { color:#fabc55!important; }
+  html body #camQuienLlega .is-miss .cam-cf-abbr { color:#f0907c!important; }
+  html body #camQuienLlega .cam-cf-step { display:block!important; height:9px!important; margin:0 -400px!important; border-top:2px solid #fabc55!important; background:#0f3566!important; }
+  html body #camQuienLlega .cam-cf-hit { position:absolute!important; top:25px!important; left:calc(50% + 6px)!important; display:grid!important; place-items:center!important; width:17px!important; height:17px!important; padding:2.5px!important; border-radius:50%!important; background:#fabc55!important; color:#021b43!important; box-shadow:0 0 0 2px #021b43!important; }
+  html body #camQuienLlega :is(.cam-cf-check,.cam-cf-hit) > svg { fill:none!important; stroke:currentColor!important; stroke-width:3.6!important; stroke-linecap:round!important; stroke-linejoin:round!important; }
+
+  /* ---------- Los que siguen en la pelea ---------- */
+  html body #camQuienLlega .cam-cf-choices { padding:14px 14px 16px!important; }
+  html body #camQuienLlega .cam-cf-line { min-height:22px!important; color:var(--ag-body-ink)!important; font:600 15px/22px Inter,system-ui,sans-serif!important; text-align:center!important; text-wrap:balance; }
+  html body #camQuienLlega .cam-cf-line.is-note { color:var(--ag-action)!important; }
+  html body #camQuienLlega .cam-cf-grid { display:flex!important; flex-wrap:wrap!important; justify-content:center!important; gap:8px!important; margin:12px 0 0!important; }
+  html body #camQuienLlega button.cam-cf-team {
+    position:relative!important; display:flex!important; flex:0 0 calc((100% - 16px)/3)!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:2px!important; width:auto!important; min-width:0!important; min-height:94px!important; margin:0!important; padding:9px 2px 8px!important;
+    border:0!important; border-radius:14px!important; background:var(--ag-stair)!important; color:var(--ag-body-ink)!important; opacity:1!important; transition:background-color .18s ease,color .18s ease!important;
+  }
+  html body #camQuienLlega .cam-cf-team > .cam-cf-crest { width:40px!important; height:40px!important; margin:0 0 3px!important; }
+  html body #camQuienLlega .cam-cf-name { max-width:100%!important; color:inherit!important; font:700 14px/18px Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
+  html body #camQuienLlega .cam-cf-rec { color:inherit!important; font:500 13px/16px Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; opacity:.82!important; }
+  html body #camQuienLlega button.cam-cf-team.is-on { background:#fabc55!important; color:#021b43!important; }
+  html body #camQuienLlega button.cam-cf-team.is-out > * { opacity:.6!important; }
+  html body #camQuienLlega button.cam-cf-team.is-hint { box-shadow:inset 0 0 0 2.5px var(--ag-gold)!important; }
+  html body #camQuienLlega .cam-cf-check { position:absolute!important; top:7px!important; right:8px!important; width:15px!important; height:15px!important; color:#021b43!important; }
+  @media (hover:hover) { html body #camQuienLlega button.cam-cf-team:not(.is-on):hover { background:var(--ag-band)!important; color:var(--ag-band-ink)!important; } }
+  html body #camQuienLlega button.cam-cf-next { display:flex!important; align-items:center!important; justify-content:center!important; width:max-content!important; max-width:100%!important; min-height:46px!important; margin:14px auto 0!important; padding:0 22px!important; border:0!important; border-radius:23px!important; background:#fabc55!important; color:#021b43!important; font:700 15px/20px Inter,system-ui,sans-serif!important; }
+
+  /* ---------- Guardado ---------- */
+  html body #camQuienLlega .cam-cf-foot { display:block!important; }
+  html body #camQuienLlega .cam-cf-foot:empty { display:none!important; }
+  html body #mainContent #camQuienLlega .cam-cf-saved { margin:12px 0 0!important; color:var(--ag-muted)!important; font:500 14px/20px Inter,system-ui,sans-serif!important; text-align:center!important; text-wrap:balance; }
+  html body #camQuienLlega .cam-cf-saved > span { display:inline-block!important; color:inherit!important; font:inherit!important; }
+  html body #mainContent #camQuienLlega .cam-cf-saved.is-error { color:var(--ag-error,#9e2a1c)!important; }
+  html body #camQuienLlega button.cam-cf-link { display:inline!important; width:auto!important; min-height:0!important; margin:-12px 0!important; padding:12px 0!important; border:0!important; border-radius:6px!important; background:none!important; color:var(--ag-action)!important; font:700 14px/20px Inter,system-ui,sans-serif!important; }
+
+  /* Ya elegidos: una línea, la de «De temporada» (cam-temporada.css). */
+  html body #camQuienLlega.cam-tm .cam-tm-medal > svg { width:46px!important; }
+
+  @container clasif (max-width:319px) {
+    html body #camQuienLlega .cam-cf-scene { padding:16px 8px 0!important; }
+    html body #camQuienLlega .cam-cf-choices { padding:14px 8px!important; }
+    html body #camQuienLlega .cam-cf-grid { gap:6px!important; }
+    html body #camQuienLlega button.cam-cf-team { flex-basis:calc((100% - 12px)/3)!important; }
+    html body #camQuienLlega .cam-cf-name { font-size:12.5px!important; letter-spacing:-.3px!important; }
+    html body #camQuienLlega .cam-cf-seat .cam-cf-crest { width:33px!important; height:33px!important; }
+    html body #camQuienLlega .is-empty > .cam-cf-crest { width:29px!important; height:29px!important; }
+    html body #camQuienLlega .cam-cf-count { font-size:16px!important; line-height:20px!important; }
+  }
+  /* Con sitio (ordenador, tableta), las dos conferencias a la vez. */
+  @container clasif (min-width:640px) {
+    html body #camQuienLlega .cam-cf-tabs { display:none!important; }
+    html body #camQuienLlega .cam-cf-confs { display:grid!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important; gap:20px!important; }
+    html body #camQuienLlega .cam-cf-conf:is(.is-active,:not(.is-active)) { display:block!important; border-radius:22px!important; }
+    html body #camQuienLlega .cam-cf-band { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:12px!important; padding:11px 18px!important; border-radius:0!important; background:var(--ag-band)!important; color:var(--ag-band-ink)!important; font:500 14px/20px Inter,system-ui,sans-serif!important; }
+    html body #camQuienLlega .cam-cf-band h3 { color:#fabc55!important; font:700 21px/24px "Playfair Display",Georgia,serif!important; }
+    html body #camQuienLlega .cam-cf-scene { padding-top:22px!important; }
+    html body #camQuienLlega .cam-cf-choices { padding:16px 18px 20px!important; }
+    html body #camQuienLlega button.cam-cf-next:not(.is-always) { display:none!important; }
+  }
+  @media (max-width:360px) { html body #mainContent #camQuienLlega .cam-cf-title { font-size:21px!important; } }
+}

@@ -1,5 +1,24 @@
 # AE SPORTS · Guía visual v1
 
+### NFL › Takes: ¿Quiénes llegan a los playoffs? · 31 dic 2026
+
+Pedido de Eduard: en Takes de NFL, después de la cuerda y antes de los Takes por votar, elegir quiénes llegan a los playoffs.
+
+- **Un templo por conferencia, siete columnas:** los siete que entran. Crema, los que ya están dentro; dorada, la que levantas tú;
+  punteada, la que falta. El escudo va encima, sosteniendo el techo, que dice «5 de 7». Con los siete se enciende, con sus rayos.
+- **Debajo, los que siguen en la pelea,** con su récord. Se toca uno y su escudo sube a su columna; tocarlo otra vez lo quita.
+- **En el teléfono, una conferencia cada vez** (AFC · NFC en la banda) y «Ahora la NFC ›» al completar la primera. En el ordenador, las dos.
+- El templo es siempre de noche, como el Olimpo del top 10; las fichas usan los colores del tema.
+- **Quién está dentro o fuera lo dice ESPN,** cada hora. Lo ya decidido no se cambia: ✓ si entró, **columna caída** (teja) si quedó fuera.
+- No deja llenar una conferencia sin nadie de una división (siempre entra su campeón): lo dice y marca de quién falta.
+- **Sale y se va solo:** desde una semana antes de la semana 17 hasta el primer partido de la 18. Después, siete días de «Acertaste 5 de 7»,
+  solo a quien eligió. Con los catorce puestos, al volver a la pestaña queda en una línea, la de «De temporada».
+- **Sin puntos:** quien elige más tarde sabe más. Los puntos de playoffs son los del cuadro, y al abrirse, desde aquí se va a él.
+- El `id` del hueco es `#camQuienLlega`, no `#camClasificados`: un `id` igual que la variable de `window` tapa el módulo.
+
+`cam-clasificados.js/.css`, que trae `cam-playoffs-carga.js` al entrar en la pestaña (al cambiarlos, subir su `?v=` ahí). Datos:
+`20261231140000_cam_clasificados.sql`. Pruebas: `python3 -B tests/clasificados.py` y `bash tests/clasificados-sql.sh`.
+
 ### Fútbol › Takes: el top 10 del mundo y los campeones · 30 dic 2026
 
 Pedido de Eduard: que el evento de temporada también esté en Fútbol › Takes, entre «Jala la cuerda» y «Te faltan por votar», y que al

@@ -129,7 +129,7 @@ if __name__ == '__main__':
     # ---------- Fútbol › Takes: entre la cuerda y el carrusel, y cuenta lo mismo que Inicio ----------
     SLOT = '#camTakesTemporada'
     takes = lambda page, sport: (page.evaluate("s => { filterByCategory(s); camSectionTabs.select('takes'); }", sport), page.wait_for_timeout(700))
-    around = "() => ['#aeSportTakeLeaders', '#camTakesTemporada', '#aeTakesFeedHeading'].map(s => document.querySelector('#freeTakes > ' + s)).map((n, i, a) => i && a[i - 1].nextElementSibling === n).slice(1)"
+    around = "() => ['#aeSportTakeLeaders', '#camTakesTemporada', '#aeTakesFeedHeading'].map(s => document.querySelector('#freeTakes > ' + s)).map((n, i, a) => { let p = i && a[i - 1].nextElementSibling; if (p?.id === 'camQuienLlega' && p.hidden) p = p.nextElementSibling; return i && p === n; }).slice(1)"   # en medio, el hueco de los playoffs, que en Fútbol no sale
     for width, dark in ((320, True), (390, False), (820, True), (1366, True), (1366, False)):
         with opened(width=width, dark=dark) as page:
             takes(page, 'Fútbol'); page.wait_for_selector(SLOT + ' .cam-tm-card'); text = page.inner_text(SLOT); tag = f"takes-{width}-{'noche' if dark else 'dia'}"

@@ -2,7 +2,9 @@
    Este archivo es lo único que se carga siempre. De diciembre a febrero pregunta si hay cuadro
    (cam_playoffs_state, incluida en la portada sin cuenta) y, solo si lo hay, trae cam-playoffs.js y su
    estilo: la pestaña «Cuadro» de NFL y la tarjeta de Inicio y de Hoy. El resto del año no hace nada.
-   Los admins, en vista de admin, tienen la pestaña antes: ahí se abre. */
+   Los admins, en vista de admin, tienen la pestaña antes: ahí se abre.
+   Antes del cuadro, en diciembre y enero, trae también «¿Quiénes llegan a los playoffs?» al entrar en
+   NFL › Takes (cam-clasificados.js, 31 dic 2026), que pregunta por su cuenta si toca enseñarlo. */
 (() => {
   'use strict';
   const today = new Date(), month = today.getMonth();
@@ -14,6 +16,20 @@
   const isAdmin = () => { try { return typeof currentAdmin !== 'undefined' && !!currentAdmin; } catch { return false; } };
   const here = () => ['ae-is-home', 'ae-is-nfl'].some(name => document.body.classList.contains(name));
   let state = null, loadedAt = 0, loadedFor, loading = null, again = false, module = null;
+
+  let race = false;
+  function bringRace() {
+    const { camSection, camTab } = document.body.dataset;
+    if (race || month === 1 || camSection !== 'nfl' || camTab !== 'takes') return;
+    race = true;
+    const css = document.createElement('link'), js = document.createElement('script');
+    css.rel = 'stylesheet'; css.href = 'assets/cam-clasificados.css?v=20261231-1'; js.src = 'assets/cam-clasificados.js?v=20261231-1';
+    css.onload = css.onerror = () => document.head.append(js);
+    js.onerror = () => { js.remove(); css.remove(); race = false; };
+    document.head.append(css);
+  }
+  new MutationObserver(bringRace).observe(document.body, { attributes: true, attributeFilter: ['data-cam-section', 'data-cam-tab'] });
+  bringRace();
 
   function bring() {
     return module ||= new Promise((resolve, reject) => {
