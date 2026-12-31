@@ -168,7 +168,7 @@ function loadCrest(url) {
   return task;
 }
 async function prepare(pkg) {
-  await Promise.all([prepareFonts(), prepareLogo(), pkg?.kind === 'partido' ? window.CamRedaccionPartido.prepare() : null]);
+  await Promise.all([prepareFonts(), prepareLogo(), pkg?.kind === 'partido' ? window.CamRedaccionPartido.prepare(pkg) : null]);
   if (pkg?.kind === 'power_rankings') {
     await Promise.all([...(pkg.teams || []), pkg.gancho?.equipo].filter(Boolean).map(async t => { t.crest = trimCrest(await loadCrest(t.logo)); }));
   }

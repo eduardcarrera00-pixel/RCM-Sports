@@ -18,6 +18,8 @@
  * tercero · el mejor, con el once en la pizarra. Cada foto cierra con lo que falta y al pie
  * se va llenando el once. Los tres mejores no salen en su línea: ahí va una camiseta con «?».
  *
+ *  · pkg.sport = 'nfl': lo mismo con un campo de NFL y jerseys (Eduard, 31 dic: «tanto fútbol como NFL»). Cada
+ *    jugador lleva su posición en `code` (NFL_SPOTS) y sale con el ataque o con la defensa; no hay once fijo
  *  · pkg.uniforms = {home, away}: el uniforme de ese día según ESPN, por si dos camisetas se parecen
  *  · parse(texto)            → {intro, players: [{name, grade, texto, role, code, mvp}]}
  *  · carousel(pkg, formato)  → [canvas]   · cover(pkg) → canvas 16:9 de la web: la
@@ -57,6 +59,15 @@ const FORMATIONS = {
 };
 const SLOTS = Object.fromEntries(Object.entries(FORMATIONS).map(([k, list]) => [k, list.map(([code, label, x, y, line]) => ({code, label, x, y, line}))]));
 const slotsOf = f => SLOTS[f] || SLOTS['4-3-3'];
+/* NFL: posición, nombre y con quién sale: ataque, defensa o equipos especiales. */
+const NFL_SPOTS = [['QB', 'Quarterback', 'ata'], ['RB', 'Corredor', 'ata'], ['WR', 'Receptor', 'ata'], ['TE', 'Ala cerrada', 'ata'], ['OL', 'Línea ofensiva', 'ata'],
+  ['DL', 'Línea defensiva', 'def'], ['LB', 'Linebacker', 'def'], ['CB', 'Esquinero', 'def'], ['S', 'Safety', 'def'], ['K', 'Pateador', 'esp'], ['P', 'Despejador', 'esp'], ['KR', 'Regresador', 'esp']]
+  .map(([code, label, line]) => ({code, label, line}));
+const isNfl = pkg => pkg.sport === 'nfl';
+const unitOf = p => p.role === 'dt' ? 'dt' : NFL_SPOTS.find(s => s.code === p.code)?.line || 'ata';
+const offense = pkg => pkg.players.filter(p => unitOf(p) === 'ata');
+const defense = pkg => pkg.players.filter(p => /^(def|esp)$/.test(unitOf(p)));
+const rosterNfl = pkg => [...defense(pkg), ...offense(pkg)];
 
 /* ---------- notas ---------- */
 const flat = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -100,6 +111,8 @@ const howMany = (n, grade) => MANY[n] + ' ' + (n > 1 ? PLURAL[grade] || gradeTex
 const starters = pkg => pkg.players.filter(p => p.role === 'titular');
 const subs = pkg => pkg.players.filter(p => p.role === 'suplente');
 const coach = pkg => pkg.players.find(p => p.role === 'dt') || null;
+// En la NFL «Chiefs 20-9 49ers» no se entiende: cada equipo con sus puntos.
+const scoreText = pkg => isNfl(pkg) ? pkg.match.home + ' ' + pkg.match.hg + ', ' + pkg.match.away + ' ' + pkg.match.ag : score({...pkg.match, home: fullName(pkg.match.home), away: fullName(pkg.match.away)});
 const score = m => [m.home, m.hg + '-' + m.ag, m.away].map(s => String(s ?? '').trim()).join(' ');
 // La frase para la foto: el texto entero si es corto; si no, las primeras frases que
 // quepan o la primera hasta una coma. Con las palabras del admin.
@@ -126,13 +139,14 @@ const COACH_TEXT = /\b(tecnico|entrenador|mister|director tecnico|planteamiento|
 const SUBS = /^(los )?(suplentes|cambios|banquillo|banca|entraron|desde el banquillo)\b[:.]?$/;
 const STARTERS = /^(los )?(titulares|once( inicial| titular)?|porteros?|defensas?|portero y defensas|medios|mediocampistas|centrocampistas|delanteros|medios y delanteros|ataque|notas)\b[:.]?$/;
 const COACH = /^(el )?(entrenador|tecnico|dt|mister|director tecnico)\b\s*[:.\-–—]?\s*/;
+const NFL_CODES = Object.fromEntries('QB RB WR TE OL DL LB CB S K P KR HB:RB FB:RB OT:OL T:OL G:OL OG:OL C:OL DE:DL DT:DL NT:DL EDGE:DL ED:DL OLB:LB ILB:LB MLB:LB FS:S SS:S DB:CB PK:K PR:KR'.split(' ').map(t => { const [a, b] = t.split(':'); return [a.toLowerCase(), b || a]; }));
 const CODES = {por: 'POR', po: 'POR', ld: 'LD', li: 'LI', dfc: '', mcd: 'MCD', mc: '', mco: 'MP', mp: 'MP', ed: 'ED', ei: 'EI', dc: 'DC', md: 'MD', mi: 'MI'};
 function nameCase(s) {
   if (s !== s.toLowerCase() && s !== s.toUpperCase()) return s;
   return s.toLowerCase().split(' ').map((w, i) => i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 // «Joan García: 8.75», «Eric García 9.00», «• Pedri — 8,5 La pausa…», «Flick: 10 MVP».
-function readHead(raw) {
+function readHead(raw, nfl) {
   const line = raw.replace(/\*\*|^#+\s*|^[\s•·▪◦*\-–—]+|^\d{1,2}[.)]\s+/g, '').trim();
   const m = line.match(/^(\p{L}[\p{L}.'’\- ]{0,38}?)\s*(?:\(([^)]{1,24})\))?\s*([:=—–-])?\s*(\d{1,2}(?:[.,]\d{1,2})?|s\/c|sin calificar|sin nota)(?![\d%'’])\s*(?:\/\s*10\b)?\s*(.*)$/iu);
   if (!m) return null;
@@ -147,28 +161,31 @@ function readHead(raw) {
   // Sin dos puntos ni guion, solo vale si es «Nombre 9» a secas y parece un nombre.
   if (!sep && (rest || !words.every(w => /^\p{Lu}/u.test(w) || SMALL.has(flat(w))))) return null;
   if (sep === '-' && /^\d/.test(rest)) return null;
-  const code = paren ? CODES[flat(paren)] || '' : '';
+  const code = paren ? (nfl ? NFL_CODES : CODES)[flat(paren)] || '' : '';
   return {name: nameCase(name), grade: none ? '' : gradeText(grade), rest, mvp, code};
 }
-function parse(text) {
+function parse(text, {nfl = false} = {}) {
   const players = [], intro = [];
-  let role = 'titular', current = null, sawSubs = false;
+  let role = 'titular', current = null, sawSubs = false, unit = '';
   for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
     const line = raw.trim();
     if (!line) { if (current?.texto && !/\n$/.test(current.texto)) current.gap = true; continue; }
     if (/^[-–—_=*\s]{3,}$/.test(line)) { current = null; continue; }
     const f = flat(line.replace(/\*\*|^#+\s*/g, ''));
+    // NFL: «Ataque», «Defensa» y «Especiales» dicen con quién va quien no trae su posición.
+    const block = nfl && f.match(/^(?:la |el |los )?(ataque|ofensiva|ofensivos|defensa|defensiva|defensivos|(?:equipos )?especiales)[:.]?$/);
+    if (block) { unit = /^(ataque|ofens)/.test(block[1]) ? 'WR' : /^defen/.test(block[1]) ? 'LB' : 'K'; role = 'titular'; current = null; continue; }
     if (SUBS.test(f)) { role = 'suplente'; sawSubs = true; current = null; continue; }
     if (STARTERS.test(f)) { role = 'titular'; current = null; continue; }
     let one = role, body = line;
     if (COACH.test(f)) {
       const tail = line.replace(/\*\*|^#+\s*/g, '').slice(f.match(COACH)[0].length).trim();
       if (!tail) { role = 'dt'; current = null; continue; }
-      if (readHead(tail)) { one = 'dt'; body = tail; }
+      if (readHead(tail, nfl)) { one = 'dt'; body = tail; }
     }
-    const head = readHead(body);
+    const head = readHead(body, nfl);
     if (head) {
-      current = {name: head.name, grade: head.grade, texto: head.rest, role: one, code: head.code, mvp: head.mvp};
+      current = {name: head.name, grade: head.grade, texto: head.rest, role: one, code: head.code || unit, mvp: head.mvp};
       players.push(current);
       if (role === 'dt') role = 'suplente';
     } else if (current) { current.texto = (current.texto ? current.texto + (current.gap ? '\n\n' : ' ') : '') + line; current.gap = false; }
@@ -182,7 +199,7 @@ function parse(text) {
     if (it) it.role = 'dt';
   }
   // Sin el renglón «Suplentes», a partir del 12.º son suplentes.
-  if (!sawSubs) players.filter(p => p.role === 'titular').slice(11).forEach(p => { p.role = 'suplente'; });
+  if (!sawSubs && !nfl) players.filter(p => p.role === 'titular').slice(11).forEach(p => { p.role = 'suplente'; });
   if (players.filter(p => p.mvp).length > 1) players.forEach((p, i) => { p.mvp = p.mvp && players.findIndex(x => x.mvp) === i; });
   return {intro: intro.join('\n\n'), players};
 }
@@ -198,6 +215,13 @@ function problem(pkg) {
   const m = pkg.match, once = starters(pkg);
   if (!m.home.trim() || !m.away.trim()) return 'Escribe los dos equipos.';
   if (!/^\d{1,2}$/.test(m.hg) || !/^\d{1,2}$/.test(m.ag)) return 'Escribe el resultado.';
+  if (isNfl(pkg)) {
+    if (pkg.players.some(p => !p.name.trim())) return 'Falta el nombre de un jugador.';
+    if (pkg.players.filter(p => p.role !== 'dt' && gradeOf(p.grade) != null).length < 5) return 'Pon nota al menos a cinco jugadores.';
+    if (offense(pkg).length > 8) return 'Caben hasta 8 del ataque: quita ' + (offense(pkg).length - 8) + '.';
+    if (defense(pkg).length > 8) return 'Caben hasta 8 entre defensa y especiales: quita ' + (defense(pkg).length - 8) + '.';
+    return '';
+  }
   if (once.length !== 11) return 'Hay ' + once.length + ' titulares: tienen que ser 11. Cambia quién es titular o suplente en la lista.';
   if (subs(pkg).length > 8) return 'Caben hasta 8 suplentes en la foto.';
   if (pkg.players.filter(p => p.role === 'dt').length > 1) return 'Hay más de un entrenador.';
@@ -248,8 +272,8 @@ function meander(c, x, y, w, hgt) {
 }
 const scaleOf = F => (F.r - F.l) / 912;
 // El once en pequeño: dorada la camiseta que ya se vio, punteada la que falta.
-function onceStrip(c, F, u, known, total = 11) {
-  const w = 25 * u, gap = 9 * u, s = w / 120, y = F.foot - w * TEE_H + 2 * u;
+function onceStrip(c, F, u, known, total = known.length) {
+  const w = (total > 12 ? 21 : 25) * u, gap = (total > 12 ? 6 : 9) * u, s = w / 120, y = F.foot - w * TEE_H + 2 * u;
   for (let i = 0; i < total; i++) {
     c.save(); c.translate(F.r - (total - i) * w - (total - 1 - i) * gap, y); c.scale(s, s); c.lineJoin = 'round';
     if (known[i]) { c.fillStyle = GOLD; c.fill(P.tee); } else { c.strokeStyle = MUTED; c.lineWidth = 9; c.stroke(P.tee); }
@@ -370,13 +394,14 @@ const FULL = {'barça': 'FC Barcelona', 'barcelona': 'FC Barcelona', 'betis': 'R
 const fullName = t => FULL[String(t || '').trim().toLowerCase()] || String(t || '').trim();
 function lineSlide(F, pkg, index, total, kind) {
   const {canvas, c, u, cx, bottom} = base(F, index, total, knownAt(pkg, kind)), best = hidden(pkg);
-  const titles = {bench: 'Los suplentes', back: 'Portero y defensas', front: 'Medios y delanteros', mid: 'Los medios', att: 'Los delanteros'};
+  const titles = {def: defense(pkg).every(p => unitOf(p) === 'esp') ? 'Equipos especiales' : defense(pkg).some(p => unitOf(p) === 'esp') ? 'Defensa y especiales' : 'La defensa', off: 'El ataque', bench: 'Los suplentes', back: 'Portero y defensas', front: 'Medios y delanteros', mid: 'Los medios', att: 'Los delanteros'};
   const y0 = top(c, F, u, cx, pkg, titles[kind]);
-  const rows = kind === 'bench' ? benchRows(subs(pkg), best) : kind === 'back' ? backRows(pkg, best) : frontRows(pkg, best, kind);
+  const rows = kind === 'def' || kind === 'off' ? benchRows(kind === 'def' ? defense(pkg) : offense(pkg), best) : kind === 'bench' ? benchRows(subs(pkg), best) : kind === 'back' ? backRows(pkg, best) : frontRows(pkg, best, kind);
   const x0 = F.l - 38 * u, x1 = F.r + 38 * u, hint = hintOf(pkg, kind), yEnd = bottom - 6 * u;
   const placed = layoutRows(c, rows, F, u, y0 + 16 * u, yEnd - (hint ? 36 : 16) * u);
   pen(c, u);
-  if (kind === 'bench') {
+  if (kind === 'def' || kind === 'off') gridiron(c, u, x0, x1, y0, yEnd);
+  else if (kind === 'bench') {
     line(c, [[x0, y0], [x0, yEnd], [x1, yEnd], [x1, y0]]);
     // El medio campo pasa por la primera fila de dos; el círculo, en el hueco del centro.
     const r = placed.find(p => p.row.cells.length === 2);
@@ -394,6 +419,17 @@ function lineSlide(F, pkg, index, total, kind) {
   if (hint) hook(c, hint, cx, yEnd, u, F);
   return canvas;
 }
+// El campo de la NFL: el borde con las yardas marcadas a los lados.
+function gridiron(c, u, x0, x1, y0, y1, step = 46) {
+  line(c, [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]);
+  const n = Math.round((y1 - y0) / (step * u)), long = 26 * u, w = c.lineWidth; c.lineWidth = w * .75; c.lineCap = 'butt';
+  for (let i = 1; i < n; i++) { const y = y0 + (y1 - y0) * i / n, l = i % 5 ? long * .6 : long; line(c, [[x0, y], [x0 + l, y]]); line(c, [[x1, y], [x1 - l, y]]); }
+  c.lineWidth = w;
+}
+// Los postes, alrededor de lo que va en el centro.
+function goalPost(c, u, cx, top, bar, half, foot) {
+  line(c, [[cx - half, top], [cx - half, bar], [cx + half, bar], [cx + half, top]]); line(c, [[cx, bar], [cx, foot]]);
+}
 // El renglón que corta la línea de abajo: lo que falta por saber.
 function hook(c, text, cx, y, u, F) {
   let size = 23 * u; c.font = FONT.sans(size);
@@ -406,6 +442,7 @@ const hidden = pkg => { const list = bestOf(pkg); list.low = lowOf(pkg); return 
 function knownAt(pkg, kind) {
   const kinds = plan(pkg), upto = kinds.indexOf(kind), best = bestOf(pkg), low = lowOf(pkg), slots = slotsOf(pkg.formation);
   const seen = k => kinds.indexOf(k) >= 0 && kinds.indexOf(k) <= upto;
+  if (isNfl(pkg)) return rosterNfl(pkg).map(p => p === best[0] ? seen('final') : best.includes(p) ? seen('podium') : p === low && seen('low') || seen(unitOf(p) === 'ata' ? 'off' : 'def'));
   return slots.map(s => {
     const p = starters(pkg).find(x => x.slot === s.code);
     if (!p) return false;
@@ -421,10 +458,11 @@ function hintOf(pkg, kind) {
   const word = n => (n === 1 ? 'EL ' + gradeText(top) : 'LOS ' + howMany(n, gradeOf(top))).toUpperCase();
   const missing = knownAt(pkg, kind).filter(k => !k).length;
   if (kind === 'low') return (tops.length > 1 ? 'FALTAN ' : 'FALTA ') + word(tops.length) + go;
+  if (kind === 'def' && plan(pkg).includes('off')) return tops.some(p => defense(pkg).includes(p)) ? 'AQUÍ FALTA ALGUIEN' + go : 'AQUÍ NO HAY NINGÚN ' + gradeText(top) + go;
   if (kind === 'back') return tops.some(p => p.role === 'titular' && slotsOf(pkg.formation).find(s => s.code === p.slot)?.line === 'def') ? 'AQUÍ FALTA ALGUIEN' + go : 'AQUÍ NO HAY NINGÚN ' + gradeText(top) + go;
   if (kind === 'bench') return missing > 1 ? 'FALTAN ' + MANY[missing].toUpperCase() + ' TITULARES' + go : 'FALTA UN TITULAR' + go;
   if (kind === 'mid') return 'FALTAN LOS DE ARRIBA' + go;
-  if (kind === 'front' || kind === 'att') return 'FALTAN LAS CLAVES DEL PARTIDO' + go;
+  if (kind === 'front' || kind === 'att' || kind === 'off' || kind === 'def') return 'FALTAN LAS CLAVES DEL PARTIDO' + go;
   if (kind === 'coach') return dt && tops.includes(dt) ? (tops.length > 2 ? 'QUEDAN ' : 'QUEDA ') + (tops.length > 2 ? howMany(tops.length - 1, gradeOf(top)) : 'el otro ' + gradeText(top)).toUpperCase() + go : 'FALTAN LOS TRES MEJORES' + go;
   if (kind === 'podium') return '¿DE QUIÉN ES EL ' + gradeText(top) + '? · ÚLTIMA FOTO';
   return '';
@@ -438,8 +476,11 @@ function lowSlide(F, pkg, index, total) {
   const words = 92 * u + lines.length * t.size * 1.46, high = yEnd - 40 * u - y0, r = Math.min(236 * u, (high - words - 40 * u) / 2);
   const gap = (high - words - r * 2) / 3, cy = y0 + gap * .9 + r;
   pen(c, u, 9);
-  line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]); line(c, [[x0, cy], [cx - r, cy]]); line(c, [[cx + r, cy], [x1, cy]]);
-  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+  if (isNfl(pkg)) { gridiron(c, u, x0, x1, y0, yEnd); goalPost(c, u, cx, cy - r * .92, cy + r * .72, r * 1.02, cy + r * 1.06); }
+  else {
+    line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]); line(c, [[x0, cy], [cx - r, cy]]); line(c, [[cx + r, cy], [x1, cy]]);
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+  }
   const w = r * 1.22; shirt(c, cx, cy - w * TEE_H * .5, w, gradeText(p.grade), isLow(p) ? 'baja' : 'oro');
   let y = cy + r + gap;
   const n = fitLine(c, p.name, W - 40 * u, FONT.title, 74 * u, 44 * u); c.font = FONT.title(n.size); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(n.text, cx, y + 56 * u); y += 92 * u;
@@ -454,8 +495,10 @@ function podiumSlide(F, pkg, index, total) {
   const y0 = top(c, F, u, cx, pkg, strict ? 'Segundo y tercero' : 'Dos de los tres mejores'), x0 = F.l - 38 * u, x1 = F.r + 38 * u, yEnd = bottom - 6 * u, W = F.r - F.l;
   const big = 268 * u, yBig = y0 + 74 * u, rows = [{cells: rest.map(p => ({p, laurel: true, big: 176, name: 44, text: 32}))}];
   const placed = layoutRows(c, rows, F, u, yBig + big * TEE_H + 92 * u, yEnd - 40 * u);
-  pen(c, u); line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]);
-  const y = yBig + big * TEE_H * .8; line(c, [[cx - 330 * u, y0], [cx - 330 * u, y], [cx + 330 * u, y], [cx + 330 * u, y0]]);
+  pen(c, u); if (isNfl(pkg)) gridiron(c, u, x0, x1, y0, yEnd); else line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]);
+  const y = yBig + big * TEE_H * .8;
+  if (isNfl(pkg)) goalPost(c, u, cx, y0 + 26 * u, yBig + big * TEE_H + 26 * u, 330 * u, yBig + big * TEE_H + 62 * u);
+  else line(c, [[cx - 330 * u, y0], [cx - 330 * u, y], [cx + 330 * u, y], [cx + 330 * u, y0]]);
   shirt(c, cx, yBig, big, '?', 'falta', true);
   drawRows(c, placed, F, u);
   hook(c, hintOf(pkg, 'podium'), cx, yEnd, u, F);
@@ -472,7 +515,7 @@ function coachSlide(F, pkg, index, total) {
   const {canvas, c, u, cx, bottom} = base(F, index, total, knownAt(pkg, 'coach')), p = coach(pkg), W = F.r - F.l, tops = topsOf(pkg);
   const title = !tops.includes(p) ? 'El entrenador' : tops.length > 1 ? 'El primer ' + inWords(p.grade) + ' no jugó' : 'El ' + inWords(p.grade) + ' no jugó';
   const y0 = top(c, F, u, cx, pkg, title), yEnd = bottom - 6 * u, avail = yEnd - 30 * u - y0, x0 = F.l - 38 * u, x1 = F.r + 38 * u;
-  pen(c, u); line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]); hook(c, hintOf(pkg, 'coach'), cx, yEnd, u, F);
+  pen(c, u); if (isNfl(pkg)) gridiron(c, u, x0, x1, y0, yEnd); else line(c, [[x0, y0], [x1, y0], [x1, yEnd], [x0, yEnd], [x0, y0]]); hook(c, hintOf(pkg, 'coach'), cx, yEnd, u, F);
   const t = p.frase ? fitWrap(c, p.frase, W - 120 * u, FONT.serif, 40 * u, 26 * u, 8) : {size: 0, lines: []};
   c.font = FONT.serif(t.size || 10); const lines = p.frase ? balance(c, p.frase, W - 120 * u) : [];
   const sum = (290 + 100 + 90 + 20) * u + lines.length * t.size * 1.5;
@@ -505,7 +548,7 @@ function chalk(F, u, paths) {
 }
 const arcPts = (x, y, r, from, to) => Array.from({length: 49}, (_, i) => { const t = (from + (to - from) * i / 48) * Math.PI / 180; return [x + r * Math.cos(t), y + r * Math.sin(t)]; });
 const upFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
-const shortName = s => { const t = s.trim(); if (t.length <= 14) return t; const w = t.split(/\s+/); return w.length > 2 && SMALL.has(flat(w.at(-2))) ? upFirst(w.slice(-2).join(' ')) : w.at(-1); };
+const shortName = s => { const t = s.trim(); if (t.length <= 14) return t; const w = t.replace(/\s+(?:jr|sr|junior|ii|iii|iv)\.?$/i, '').split(/\s+/); return w.length > 2 && SMALL.has(flat(w.at(-2))) ? upFirst(w.slice(-2).join(' ')) : w.at(-1); };
 // De abajo arriba: si un nombre cae sobre la camiseta o el laurel de quien tiene debajo, sube
 // él con toda su línea.
 function spread(c, at, u) {
@@ -521,6 +564,40 @@ function spread(c, at, u) {
 // La última foto destapa la camiseta que faltaba (reveal); sola, es la pizarra de X.
 function finalSlide(F, pkg, index, total) { return boardSlide(F, pkg, index, total, true); }
 let lastBoard = null;
+// NFL: el ataque arriba y la defensa abajo, en filas, a cada lado de la línea de golpeo. Las filas
+// se parten como deje las camisetas más grandes. Tiza en el campo, igual que en la cancha.
+// En el campo, el apellido; con dos iguales, también la inicial.
+const surname = p => p.name.trim().replace(/\s+(?:jr|sr|junior|ii|iii|iv)\.?$/i, '').split(/\s+/).slice(1).join(' ') || p.name.trim();
+const boardName = (p, all) => all.some(q => q !== p && surname(q) === surname(p)) ? p.name.trim().charAt(0) + '. ' + surname(p) : surname(p);
+function fieldBoard(c, F, pkg, {x0, x1, y0, y1}, u, {best, one = null, foot = '', max = 132, most = 5}) {
+  const W = x1 - x0, H = y1 - y0, units = [offense(pkg), defense(pkg)].filter(l => l.length), label = 34 * u;
+  const cut = (list, n) => { const r = Math.ceil(list.length / n), out = []; for (let i = 0, k = 0; i < r; i++) { const t = Math.ceil((list.length - k) / (r - i)); out.push(list.slice(k, k += t)); } return out; };
+  let pick = null;
+  for (let n = 2; n <= most; n++) {
+    const rows = units.map(l => cut(l, n)), count = rows.flat().length, wide = Math.max(...rows.flat().map(r => r.length));
+    const high = (H - label * (units.length + .6)) / count, w = Math.min(max * u, (W / wide - 10 * u) / 1.94, (high - 14 * u) / (TEE_H + .36));
+    if (!pick || w > pick.w + .5) pick = {rows, count, high, w};
+  }
+  const {rows, high, w} = pick, k = {color: INK, width: 7}, paths = [{...k, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]}], at = [], marks = [];
+  let y = y0;
+  rows.forEach((unit, i) => {
+    if (i) paths.push({...k, pts: [[x0, y + label * .3], [x1, y + label * .3]]});
+    marks.push([units[i] === offense || unit[0].some(p => unitOf(p) === 'ata') ? 'ATAQUE' : unit.flat().every(p => unitOf(p) === 'esp') ? 'ESPECIALES' : 'DEFENSA', i ? y + label * .3 : y]); y += label;
+    for (const row of unit) {
+      row.forEach((p, j) => { const big = p === one ? 1.12 : 1, ww = w * big; at.push({p, star: best.includes(p), w: ww, x: x0 + 14 * u + (W - 28 * u) * (j + .5) / row.length, y: y + (high - ww * (TEE_H + .32)) / 2, cell: (W - 28 * u) / row.length}); });
+      y += high;
+    }
+  });
+  const n = Math.round(H / (46 * u));
+  for (let i = 1; i < n; i++) { const yy = y0 + H * i / n; for (const [a, b] of [[x0, 1], [x1, -1]]) paths.push({color: INK, width: 5, pts: [[a, yy], [a + b * 20 * u, yy]]}); }
+  c.drawImage(chalk(F, u, paths), 0, 0);
+  c.fillStyle = NAVY; at.filter(a => a.star).forEach(a => c.fillRect(a.x - a.w * .97, a.y - 2 * u, a.w * 1.94, a.w * .9));
+  at.forEach(a => shirt(c, a.x, a.y, a.w, gradeText(a.p.grade), isLow(a.p) ? 'baja' : 'oro', a.star, false));
+  for (const a of at) { const t = fitLine(c, boardName(a.p, pkg.players), a.cell - 14 * u, FONT.name, w * .25, 15 * u); c.font = FONT.name(t.size); a.text = t.text; a.size = t.size; a.name = c.measureText(t.text).width / 2; plate(c, t.text, a.x, a.y + a.w * TEE_H + w * .285, t.size, INK, .3); }
+  const mark = (t, my) => { const s = 21 * u; c.font = FONT.sans(s); const tw = spacedWidth(c, t, s * .17); c.fillStyle = NAVY; c.fillRect((x0 + x1) / 2 - tw / 2 - 18 * u, my - 18 * u, tw + 36 * u, 36 * u); c.fillStyle = GOLD; drawSpaced(c, t, (x0 + x1) / 2, my + s * .35, s * .17); };
+  marks.forEach(([t, my]) => mark(t, my)); if (foot) mark(foot, y1);
+  lastBoard = {at, u, y0, y1};
+}
 function boardSlide(F, pkg, index, total, reveal = false) {
   const {canvas, c, u, cx, bottom} = base(F, index, total, reveal ? knownAt(pkg, 'final') : null), best = bestOf(pkg), boss = coach(pkg), one = best[0];
   let y0 = top(c, F, u, cx, pkg, reveal ? 'El ' + inWords(one.grade) + ', para ' + shortName(one.name) : '') + (reveal ? -6 : 8) * u;
@@ -529,6 +606,11 @@ function boardSlide(F, pkg, index, total, reveal = false) {
     balance(c, one.frase, F.r - F.l).forEach((l, i) => c.fillText(l, cx, y0 + t.size * (.8 + i * 1.4))); y0 += t.lines.length * t.size * 1.4 + 14 * u;
   }
   const y1 = bottom - (reveal ? 84 : 58) * u, x0 = F.l - 38 * u, x1 = F.r + 38 * u, H = y1 - y0, W = x1 - x0;
+  if (isNfl(pkg)) {
+    fieldBoard(c, F, pkg, {x0, x1, y0, y1}, u, {best, one: reveal ? one : null, foot: boss ? 'ENTRENADOR · ' + boss.name.split(/\s+/).at(-1).toUpperCase() + ' ' + gradeText(boss.grade) : ''});
+    const q = fitLine(c, pkg.pregunta || '', F.r - F.l, FONT.italic, (reveal ? 50 : 34) * u, 20 * u); c.font = FONT.italic(q.size); c.fillStyle = GOLD; c.textAlign = 'center'; c.fillText(q.text, cx, bottom - (reveal ? 12 : 4) * u);
+    return canvas;
+  }
   const box = {l: cx - 264 * u, r: cx + 264 * u}, mid = y0 + H * .465, k = {color: INK, width: 7};
   c.drawImage(chalk(F, u, [
     {...k, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]}, {...k, pts: [[x0, mid], [x1, mid]]}, {...k, pts: arcPts(cx, mid, 118 * u, 0, 360)},
@@ -571,15 +653,17 @@ function boardSlide(F, pkg, index, total, reveal = false) {
 }
 
 /* ---------- el resultado ---------- */
-const kitsOf = pkg => Kits.pair(pkg.match, pkg.uniforms);
-let ball = null, ballTask = null;
-function prepare() {
-  if (ball) return Promise.resolve();
-  if (!ballTask) ballTask = new Promise((resolve, reject) => {
-    const img = new Image(); img.onload = () => { ball = img; resolve(); }; img.onerror = () => { ballTask = null; reject(Error('No se pudo cargar el balón. Revisa la conexión.')); };
-    img.src = new URL('redaccion-base/icono-balon-solo.jpg', HERE).href;
+const kitsOf = pkg => Kits.pair(pkg.match, pkg.uniforms, pkg.sport);
+// El balón de cada deporte, y cuánto del dibujo ocupa.
+const BALLS = {futbol: ['icono-balon-solo.jpg', .332], nfl: ['icono-nfl-solo.jpg', .36]}, balls = {}, ballTasks = {};
+function prepare(pkg) {
+  const sport = pkg?.sport === 'nfl' ? 'nfl' : 'futbol';
+  if (balls[sport]) return Promise.resolve();
+  if (!ballTasks[sport]) ballTasks[sport] = new Promise((resolve, reject) => {
+    const img = new Image(); img.onload = () => { balls[sport] = img; resolve(); }; img.onerror = () => { ballTasks[sport] = null; reject(Error('No se pudo cargar el balón. Revisa la conexión.')); };
+    img.src = new URL('redaccion-base/' + BALLS[sport][0], HERE).href;
   });
-  return ballTask;
+  return ballTasks[sport];
 }
 // Quién jugó y cómo quedó, de un vistazo (Eduard, 23 dic: «FC Barcelona vs Real Sociedad» y
 // «quita la cancha»; 31 dic: «pon las camisas de los equipos»). Como en la tele: el nombre
@@ -611,12 +695,15 @@ function scoreboard(c, x, y, w, pkg, tee, letter) {
   const gap = tee * .05, dash = tee * .17, wide = (w - tee * 2 - dash - gap * 5) / 2;
   c.font = FONT.name(100);
   const ink = [m.hg, m.ag].map(g => { const b = c.measureText(g); return {h: b.actualBoundingBoxAscent + b.actualBoundingBoxDescent, w: b.actualBoundingBoxLeft + b.actualBoundingBoxRight}; });
-  const tall = Math.min(tee * .72, ...ink.map(b => b.h * wide / b.w));
+  // Con dos cifras (NFL) los dos números se reparten el hueco y el marcador se centra entero.
+  const both = isNfl(pkg), tall = both ? Math.min(tee * .66, wide * 2 / ink.reduce((t, b) => t + b.w / b.h, 0)) : Math.min(tee * .72, ...ink.map(b => b.h * wide / b.w));
+  const ox = both ? cx + (ink[0].w / ink[0].h - ink[1].w / ink[1].h) * tall / 2 : cx;
   [m.hg, m.ag].forEach((goals, i) => {
-    c.font = FONT.name(100 * tall / ink[i].h); const b = c.measureText(goals), half = (b.actualBoundingBoxLeft + b.actualBoundingBoxRight) / 2, mid = cx + (i ? 1 : -1) * (dash / 2 + gap + half);
+    c.font = FONT.name(100 * tall / ink[i].h); const b = c.measureText(goals), half = (b.actualBoundingBoxLeft + b.actualBoundingBoxRight) / 2, mid = ox + (i ? 1 : -1) * (dash / 2 + gap + half);
     c.textAlign = 'center'; c.fillStyle = color[i]; c.fillText(goals, mid + (b.actualBoundingBoxLeft - b.actualBoundingBoxRight) / 2, cy + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2);
   });
-  if (ball) { const q = dash / 2, side = q / .332; c.save(); c.beginPath(); c.arc(cx, cy, q, 0, Math.PI * 2); c.clip(); c.drawImage(ball, cx - side / 2, cy - side / 2, side, side); c.restore(); }
+  const sport = isNfl(pkg) ? 'nfl' : 'futbol', ball = balls[sport];
+  if (ball) { const q = dash / 2, side = q / BALLS[sport][1]; c.save(); c.beginPath(); c.arc(ox, cy, q, 0, Math.PI * 2); c.clip(); c.drawImage(ball, ox - side / 2, cy - side / 2, side, side); c.restore(); }
   return names.high + tee * TEE_H;
 }
 // Lo mismo en un renglón, para que cada foto diga de qué partido es: nombre, camiseta,
@@ -654,7 +741,7 @@ function resultSlide(F, pkg, index, total) {
   // Las camisetas de los equipos salen un poco del margen; en TikTok, menos, por sus botones.
   const teaser = teaserOf(pkg), w = 232 * u, step = w + 46 * u, hang = 30 * u;
   const ask = fitLine(c, ASK, W, FONT.title, 54 * u, 30 * u), h = w * TEE_H + hang, q = ask.size * 1.1;
-  const tee = 304 * u, name = 84 * u, edge = (F === FORMATS.tiktok ? 20 : 38) * u, parts = [boardHigh(c, W + edge * 2, pkg, tee, name), h, q, 80 * u], gap = Math.max(14 * u, (bottom - y0 - parts.reduce((a, b) => a + b, 0)) / (parts.length + .2));
+  const tee = (isNfl(pkg) ? 262 : 304) * u, name = (isNfl(pkg) ? 96 : 84) * u, edge = (F === FORMATS.tiktok ? 20 : 38) * u, parts = [boardHigh(c, W + edge * 2, pkg, tee, name), h, q, 80 * u], gap = Math.max(14 * u, (bottom - y0 - parts.reduce((a, b) => a + b, 0)) / (parts.length + .2));
   let y = y0 + gap * .6; y += scoreboard(c, F.l - edge, y, W + edge * 2, pkg, tee, name) + gap;
   // La barra del vestuario.
   pen(c, u); line(c, [[F.l, y], [F.r, y]]);
@@ -726,6 +813,7 @@ function cover(pkg) {
   ]), 0, 0);
   // Arriba, de qué partido es (Eduard, 31 dic): en la web la portada va sin más contexto.
   matchLine(c, pkg, mx, 68, r - l, 54, FONT.title, 0);
+  if (isNfl(pkg)) { c.fillStyle = NAVY; c.fillRect(0, PITCH.t - 14, F.w, F.h); fieldBoard(c, F, pkg, {x0: l, x1: r, y0: t, y1: b}, 1, {best: bestOf(pkg), max: 178, most: 8}); return canvas; }
   const at = wideLayout(c, pkg);
   c.fillStyle = NAVY; at.filter(a => a.star).forEach(a => c.fillRect(a.x - a.half - 4, a.y - 4, a.half * 2 + 8, a.h + 12));
   at.forEach(a => shirt(c, a.x, a.y, a.w, gradeText(a.p.grade), isLow(a.p) ? 'baja' : 'oro', a.star, false));
@@ -738,7 +826,7 @@ function resultCover(pkg) {
   c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h);
   const lh = kit.drawLogo(c, F.w / 2, 40, 150);
   kicker(c, 'Las notas' + (m.comp.trim() ? ' · ' + m.comp.trim() : ''), F.w / 2, 40 + lh + 36, 1, 1200);
-  const w = 1440; scoreboard(c, (F.w - w) / 2, 206, w, pkg, 420, 104);
+  const w = 1440; scoreboard(c, (F.w - w) / 2, 206, w, pkg, isNfl(pkg) ? 400 : 420, isNfl(pkg) ? 120 : 104);
   meander(c, (F.w - w) / 2, 838, w, 22);
   return canvas;
 }
@@ -746,6 +834,7 @@ function resultCover(pkg) {
 // de cinco medios y delanteros se parten en dos para que la letra no se quede pequeña.
 function plan(pkg) {
   const best = bestOf(pkg), slots = slotsOf(pkg.formation), seen = p => !best.includes(p);
+  if (isNfl(pkg)) return ['result', lowOf(pkg) ? 'low' : '', defense(pkg).some(seen) ? 'def' : '', offense(pkg).some(seen) ? 'off' : '', coach(pkg) ? 'coach' : '', 'podium', 'final'].filter(Boolean);
   const front = starters(pkg).filter(p => seen(p) && slots.find(s => s.code === p.slot)?.line !== 'def');
   const lines = new Set(front.map(p => slots.find(s => s.code === p.slot)?.line));
   return ['result', lowOf(pkg) ? 'low' : '', 'back', subs(pkg).some(seen) ? 'bench' : '', ...(front.length > 5 && lines.size > 1 ? ['mid', 'att'] : ['front']), coach(pkg) ? 'coach' : '', 'podium', 'final'].filter(Boolean);
@@ -753,12 +842,13 @@ function plan(pkg) {
 const DRAW = {
   result: resultSlide, low: lowSlide, podium: podiumSlide, final: finalSlide, coach: coachSlide, board: boardSlide,
   bench: (F, p, i, n) => lineSlide(F, p, i, n, 'bench'), back: (F, p, i, n) => lineSlide(F, p, i, n, 'back'), front: (F, p, i, n) => lineSlide(F, p, i, n, 'front'),
+  def: (F, p, i, n) => lineSlide(F, p, i, n, 'def'), off: (F, p, i, n) => lineSlide(F, p, i, n, 'off'),
   mid: (F, p, i, n) => lineSlide(F, p, i, n, 'mid'), att: (F, p, i, n) => lineSlide(F, p, i, n, 'att')
 };
 const slide = (pkg, kind, format, index, total) => DRAW[kind](FORMATS[format], pkg, index, total);
 function carousel(pkg, format = 'post') { const kinds = plan(pkg); return kinds.map((k, i) => slide(pkg, k, format, i + 1, kinds.length)); }
 
-window.CamRedaccionPartido = Object.freeze({parse, place, problem, phrase, shortName, bestOf, lowOf, topsOf, teaserOf, howMany, fullName, ASK, starters, subs, coach, score, gradeOf, gradeText, slotsOf,
+window.CamRedaccionPartido = Object.freeze({parse, place, problem, phrase, shortName, bestOf, lowOf, topsOf, teaserOf, howMany, fullName, ASK, starters, subs, coach, score, scoreText, NFL_SPOTS, NFL_CODES, unitOf, offense, defense, gradeOf, gradeText, slotsOf,
   formations: Object.keys(FORMATIONS), prepare, plan, slide, carousel, cover, resultCover,
   _test: {wideLayout: pkg => wideLayout(canvasFor(FORMATS.web).c, pkg), PITCH, board: () => lastBoard}});
 })();

@@ -5,7 +5,7 @@
  * es la que se reconoce, aunque ese día jugara con otra. Plana, como las de las notas, y sin
  * escudos, marcas ni publicidad.
  *
- * · pair(partido, uniformes) → [local, visitante]. Si las dos se parecen, la que cambia es la
+ * · pair(partido, uniformes, deporte) → [local, visitante]. Si las dos se parecen, la que cambia es la
  *   del visitante: la que usó ese día según ESPN o, si no se sabe, otra de sus colores.
  * · number(camiseta) → el color de una nota escrita encima, como un dorsal.
  * · draw(c, cx, y, ancho, camiseta) la pinta; mide lo mismo que la camiseta de las notas.
@@ -13,7 +13,10 @@
  *
  * La lista: nombre/otros nombres = dibujo, color, segundo color, cuello y puños, mangas.
  * Dibujos: lisa, rayas, aros, mitades, diagonal, banda (cruza el pecho), centro (franja
- * vertical), franja (cruzada), cruz y cuadros. */
+ * vertical), franja (cruzada), cruz y cuadros.
+ *
+ * NFL (31 dic, «tanto fútbol como NFL»): NFL_LIST, los 32 con su jersey de casa de 2026: color, las
+ * dos franjas de la manga y el número. Si dos se parecen, el visitante va de blanco, como en la liga. */
 (() => {
 'use strict';
 if (window.CamCamisetas) return;
@@ -192,6 +195,40 @@ Japón/japan = lisa #1A3FA0 - #FFFFFF
 Croacia/croatia = cuadros #FFFFFF #E2202C #1F4F9C
 Bélgica/belgium = lisa #D8202C - #1C1C1E`;
 
+const NFL_LIST = `
+ARI/Cardinals/Arizona Cardinals = #A3173F #FFFFFF #1C1C1E #FFFFFF
+ATL/Falcons/Atlanta Falcons = #C41230 #1C1C1E #FFFFFF #FFFFFF
+BAL/Ravens/Baltimore Ravens = #3A2A8C #C9A227 #1C1C1E #FFFFFF
+BUF/Bills/Buffalo Bills = #1550B8 #FFFFFF #D8202C #FFFFFF
+CAR/Panthers/Carolina Panthers = #1C1C1E #1C9AD6 #FFFFFF #FFFFFF
+CHI/Bears/Chicago Bears = #1B3363 #E0551B #FFFFFF #FFFFFF
+CIN/Bengals/Cincinnati Bengals = #1C1C1E #F4581C #F4581C #FFFFFF
+CLE/Browns/Cleveland Browns = #4B2A17 #F4581C #FFFFFF #FFFFFF
+DAL/Cowboys/Dallas Cowboys = #FFFFFF #1B3F8F #1B3F8F #1B3F8F
+DEN/Broncos/Denver Broncos = #F4581C #12305F #FFFFFF #FFFFFF
+DET/Lions/Detroit Lions = #0F7CC0 #C5CBD0 #FFFFFF #FFFFFF
+GB/Packers/Green Bay Packers = #1E6844 #FFB612 #FFFFFF #FFFFFF
+HOU/Texans/Houston Texans = #12305A #C8202F #FFFFFF #FFFFFF
+IND/Colts/Indianapolis Colts = #1C4FB0 #FFFFFF #FFFFFF #FFFFFF
+JAX/Jaguars/Jacksonville Jaguars = #0A7F8C #1C1C1E #D7A22A #FFFFFF
+KC/Chiefs/Kansas City Chiefs = #E0142F #FFB81C #FFFFFF #FFFFFF
+LAC/Chargers/Los Angeles Chargers = #2F9FE0 #FFC20E #FFFFFF #FFFFFF
+LAR/Rams/Los Angeles Rams = #1D4FC0 #FFD100 #FFFFFF #FFD100
+LV/Raiders/Las Vegas Raiders = #1C1C1E #B4BBC0 #B4BBC0 #DDE1E4
+MIA/Dolphins/Miami Dolphins = #0A97A0 #F4661C #FFFFFF #FFFFFF
+MIN/Vikings/Minnesota Vikings = #5A2C94 #FFC62F #FFFFFF #FFFFFF
+NE/Patriots/New England Patriots = #14315F #D0142C #C5CBD0 #FFFFFF
+NO/Saints/New Orleans Saints = #1C1C1E #D3BC8D #D3BC8D #D3BC8D
+NYG/Giants/New York Giants = #1B3F9C #D0142C #FFFFFF #FFFFFF
+NYJ/Jets/New York Jets = #156B4D #FFFFFF #FFFFFF #FFFFFF
+PHI/Eagles/Philadelphia Eagles = #0B5E66 #1C1C1E #C5CBD0 #FFFFFF
+PIT/Steelers/Pittsburgh Steelers = #1C1C1E #FFB612 #FFB612 #FFFFFF
+SEA/Seahawks/Seattle Seahawks = #17325F #69BE28 #69BE28 #FFFFFF
+SF/49ers/San Francisco 49ers = #B3101C #FFFFFF #FFFFFF #FFFFFF
+TB/Buccaneers/Tampa Bay Buccaneers = #C8141E #F4822C #1C1C1E #FFFFFF
+TEN/Titans/Tennessee Titans = #5AA5E0 #FFFFFF #D0142C #FFFFFF
+WAS/Commanders/Washington Commanders = #6E1A26 #FFB612 #FFFFFF #FFB612`;
+
 const flat = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/[^a-z0-9]+/g, ' ').trim();
 const KITS = new Map();
 for (const row of LIST.trim().split('\n')) {
@@ -200,7 +237,12 @@ for (const row of LIST.trim().split('\n')) {
   KITS.set(flat(names.replace(/\//g, ' ')), kit); // «Bodø/Glimt» entero
   for (const n of names.split('/')) if (!KITS.has(flat(n))) KITS.set(flat(n), kit);
 }
-const known = name => KITS.get(flat(name)) || null;
+const NFL = new Map(NFL_LIST.trim().split('\n').flatMap(row => {
+  const [names, look] = row.split(' = '), [uno, borde, raya, num] = look.split(' ');
+  const kit = Object.freeze({dibujo: 'nfl', uno, dos: '', borde, raya, num, manga: ''});
+  return names.split('/').map(n => [flat(n), kit]);
+}));
+const known = (name, sport) => (sport === 'nfl' ? NFL : KITS).get(flat(name)) || null;
 
 /* ---------- colores ---------- */
 const hex = v => { const m = String(v || '').trim().match(/^#?([0-9a-f]{6})$/i); return m ? '#' + m[1].toUpperCase() : ''; };
@@ -214,7 +256,8 @@ const plain = (uno, borde) => ({dibujo: 'lisa', uno, dos: '', borde: borde && fa
 // Lo que se ve de lejos: el color y con qué va (la raya, la mitad o la manga).
 const seen = k => [k.uno, k.dibujo === 'franja' || k.dibujo === 'banda' || k.dibujo === 'cruz' ? k.uno : k.dos || k.manga || k.uno];
 function alike(a, b) {
-  const [p, q] = seen(a), [r, s] = seen(b), near = (x, y) => far(x, y) < 150;
+  // En la NFL casi todas son de un color: solo cuentan los que de verdad se confunden (Chiefs y 49ers).
+  const [p, q] = seen(a), [r, s] = seen(b), limit = a.dibujo === 'nfl' ? 93 : 150, near = (x, y) => far(x, y) < limit;
   return near(p, r) && near(q, s) || near(p, s) && near(q, r);
 }
 // info: lo que dice ESPN de ese partido, {type: 'home' | 'away' | 'third', color, alt}.
@@ -222,7 +265,11 @@ function kitOf(name, info) {
   const uno = hex(info?.color);
   return known(name) || (uno ? plain(uno, hex(info.alt)) : {dibujo: 'lisa', uno: INK, dos: '', borde: NAVY, manga: ''});
 }
-function pair(match, uniforms) {
+function pair(match, uniforms, sport) {
+  if (sport === 'nfl') {
+    const [home, away] = [match.home, match.away].map(n => known(n, 'nfl') || {dibujo: 'nfl', uno: INK, dos: '', borde: NAVY, raya: NAVY, num: NAVY, manga: ''});
+    return [home, alike(home, away) ? {...away, uno: W, borde: away.uno, raya: away.borde === W ? away.uno : away.borde, num: away.uno} : away];
+  }
   const home = kitOf(match.home, uniforms?.home), away = kitOf(match.away, uniforms?.away);
   if (!alike(home, away)) return [home, away];
   const used = uniforms?.away, uno = hex(used?.color), first = uno && used.type !== 'home' ? [plain(uno, hex(used.alt))] : [];
@@ -235,6 +282,18 @@ const TEE = new Path2D('M41 5L13 16L0 43L19 53L25 46V99H95V46L101 53L120 43L107 
 const ARMS = new Path2D('M-4 0H32L25 46V60H-4ZM124 0H88L95 46V60H124Z');
 const NECK = new Path2D('M41 5C46 18 74 18 79 5');
 const CUFFS = new Path2D('M-1 42.5L20 53.5M121 42.5L100 53.5');
+// El jersey de fútbol americano: hombreras anchas, cuello en pico y dos franjas en la manga.
+const JERSEY = new Path2D('M43 6L16 13C7 17 1 27 0 41L21 48.5L25 45V99H95V45L99 48.5L120 41C119 27 113 17 104 13L77 6L60 20Z');
+const VEE = new Path2D('M43 6L60 20L77 6');
+const band = d => new Path2D(`M-2 ${41 - d}L25 ${50 - d}M122 ${41 - d}L95 ${50 - d}`), BANDS = [band(8), band(16)];
+function drawJersey(c, kit) {
+  c.lineWidth = 5; c.strokeStyle = INK; c.stroke(JERSEY); c.save(); c.clip(JERSEY);
+  c.fillStyle = kit.uno; c.fillRect(-4, 0, 128, 104);
+  c.lineWidth = 5.5; c.strokeStyle = kit.borde; c.stroke(BANDS[0]); c.strokeStyle = kit.raya; c.stroke(BANDS[1]);
+  // El costado tapa donde la franja se mete en el cuerpo.
+  c.fillStyle = kit.uno; c.fillRect(24.5, 20, 71, 84);
+  c.lineWidth = 8; c.strokeStyle = kit.borde; c.stroke(VEE); c.restore();
+}
 const PAINT = {
   lisa() {},
   rayas(c) { for (const x of [11, 39, 67, 95]) c.fillRect(x, 0, 14, 104); },
@@ -250,6 +309,7 @@ const PAINT = {
 function draw(c, cx, y, w, kit) {
   const s = w / 120;
   c.save(); c.translate(cx - w / 2, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'butt';
+  if (kit.dibujo === 'nfl') { drawJersey(c, kit); c.restore(); return; }
   // Un filo crema: el azul marino y el negro se ven sobre el fondo de la casa.
   c.strokeStyle = INK; c.lineWidth = 5; c.stroke(TEE);
   c.save(); c.clip(TEE);
@@ -262,7 +322,7 @@ function draw(c, cx, y, w, kit) {
 
 // Color del número: el que se lee sobre la tela; si hay dibujo detrás, blanco con contorno.
 const light = v => { const [r, g, u] = rgb(v); return r * .299 + g * .587 + u * .114 > 150; };
-const number = k => k.dos ? {fill: W, edge: NAVY} : {fill: light(k.uno) ? NAVY : W, edge: ''};
+const number = k => k.num ? {fill: k.num, edge: ''} : k.dos ? {fill: W, edge: NAVY} : {fill: light(k.uno) ? NAVY : W, edge: ''};
 
 window.CamCamisetas = Object.freeze({pair, kitOf, known, alike, number, draw, HIGH: 104 / 120});
 })();

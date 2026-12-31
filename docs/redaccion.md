@@ -178,7 +178,20 @@ la nota) y se elige el sistema. Sin función ni base nuevas: sale como noticia d
   - El borrador se guarda en el teléfono 36 h y se borra al publicar.
 - `micButton` (todas las pestañas): ya no repite palabras en Android, y al dictar jugadores
   elige, entre lo que propone el micrófono, la frase con más nombres de la plantilla.
-- Pruebas: `test_partido`, `test_partido_intriga`, `test_partido_otros`, `test_partido_cancha`, `test_partido_dictado`,
+- **NFL** (31 dic · Eduard: «tanto fútbol como NFL», «las camisas que tienen colores»): arriba, «Fútbol · NFL»; cada
+  deporte con su borrador, y se recuerda el último (`showPartidoNfl`, `pkg.sport = 'nfl'`).
+  - Se elige el equipo y entra su último partido (`cam_nfl_games`, cuyos ids son los de ESPN) con los que
+    destacaron en la estadística (`Once.nflGame`): quarterback, dos corredores, tres receptores, los de más
+    tacleadas y capturas, los que interceptaron y el pateador, con sus números al lado como ayuda (no se
+    publican). La posición y el entrenador salen de la plantilla (`Once.nflSquad`). Sin número no salen.
+  - También se añaden a mano, se pegan («Loveland: 8», con «(TE)» o bajo «Ataque», «Defensa», «Especiales»)
+    o se dictan. Cinco con nota como mínimo; hasta ocho de ataque y ocho entre defensa y especiales.
+  - Las mismas fotos: resultado con los jerseys · la nota más baja, entre los postes · defensa · ataque ·
+    entrenador · segundo y tercero · el mejor, con todos en el campo (`fieldBoard`). La portada de la web es
+    ese campo. Sale como noticia de NFL.
+  - Los 32 jerseys, en `NFL_LIST` (`cam-camisetas.js`): los de casa de 2026 (Titans en azul claro, Falcons en
+    rojo). Si se confunden (`alike`: Chiefs–49ers), el visitante va de blanco, como en la liga.
+- Pruebas: `test_partido_nfl`, `test_partido`, `test_partido_intriga`, `test_partido_otros`, `test_partido_cancha`, `test_partido_dictado`,
   `test_partido_pegar_en_once`.
 
 ## Top 10: los diez mejores jugadores del mundo (29 dic)

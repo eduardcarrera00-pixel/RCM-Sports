@@ -169,7 +169,7 @@ const state = {
   when: 'now', at: '',
   result: null, busy: false,
   // Secciones (12 dic): nota u opinión, Power Rankings y Quiniela de los admins.
-  section: 'nota', rankSport: 'nfl', rankDraft: {}, rankGames: null, quiniela: null, partido: null, top: null,
+  section: 'nota', rankSport: 'nfl', rankDraft: {}, rankGames: null, quiniela: null, partido: null, partidoNfl: null, top: null,
   // Estilo de escritura (13 dic): {casa, mio} desde cam_redaccion_estilo(); null si no cargó.
   estilo: null
 };
@@ -1484,7 +1484,201 @@ const TEE = '<svg viewBox="-3 0 126 103" aria-hidden="true"><path d="M41 5L13 16
 const PITCH = '<svg class="rd-pitch-lines" viewBox="0 0 330 600" preserveAspectRatio="none" aria-hidden="true"><path d="M3 3H327V597H3ZM3 279H327M90 3V93H240V3M90 597V510H240V597"/><circle cx="165" cy="279" r="44"/></svg>';
 const gameDay = iso => new Intl.DateTimeFormat('es-MX', {timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short'}).format(new Date(iso));
 
+// Fútbol o NFL: cada uno con su borrador. Se recuerda el último en el teléfono.
+const sportChips = () => h('div', {class: 'rd-chips rd-sports', role: 'radiogroup', 'aria-label': 'Deporte'}, [['futbol', 'Fútbol'], ['nfl', 'NFL']].map(([v, label]) =>
+  h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String((partidoPrefs().deporte || 'futbol') === v), onclick: () => { if ((partidoPrefs().deporte || 'futbol') === v) return; writeLocal(PARTIDO_PREFS, {...partidoPrefs(), deporte: v}); showCompose(); }}, label)));
+
+/* ---------- Partido, NFL (31 dic, Eduard: «tanto fútbol como NFL») ----------
+ * Se elige el equipo y entra su último partido con los que destacaron (ESPN); se pone el número
+ * a cada uno. No hay once: el que no tenga número no sale. Las fotos, en cam-redaccion-partido.js. */
+const NFL_DRAFT = 'cam_redaccion_partido_nfl_borrador', NFL_HINT = 'Ataque\nCaleb Williams (QB): 9 MVP\nSe echó el equipo al hombro…\n\nDefensa\nMontez Sweat (DL): 8.5\n…\n\nEntrenador\nBen Johnson: 9\n…';
+let nflTimer = 0;
+const nflPerson = (name, code, more = {}) => ({name, role: 'titular', code, slot: '', grade: '', texto: '', mvp: false, frase: null, auto: true, stats: '', ...more});
+function nflDraft() {
+  if (!state.partidoNfl) {
+    const saved = readLocal(NFL_DRAFT);
+    state.partidoNfl = {match: {home: '', away: '', hg: '', ag: '', ours: 'home', comp: '', goals: ''}, headline: '', team: '', games: null, game: null, squad: [], players: [], intro: '', text: '', read: '', run: 0};
+    if (saved?.v === 1 && Date.now() - saved.at < 36 * 3600000 && Array.isArray(saved.d?.players)) Object.assign(state.partidoNfl, saved.d, {restored: true});
+  }
+  return state.partidoNfl;
+}
+function keepNfl() {
+  clearTimeout(nflTimer);
+  nflTimer = setTimeout(() => {
+    const d = state.partidoNfl; if (!d) return;
+    const {match, headline, team, game, squad, players, intro, text, read} = d;
+    writeLocal(NFL_DRAFT, partidoWork(d) || oneLine(text) ? {v: 1, at: Date.now(), d: {match, headline, team, game, squad, players, intro, text, read}} : null);
+  }, 400);
+}
+function dropNfl() { clearTimeout(nflTimer); state.partidoNfl = null; writeLocal(NFL_DRAFT, null); }
+async function nflGames(team) {
+  const {data, error} = await sb.from('cam_nfl_games').select('id,week,home_id,away_id,home_score,away_score,status,kickoff')
+    .gte('kickoff', new Date(Date.now() - 24 * 86400000).toISOString()).in('status', ['final', 'tie']).order('kickoff', {ascending: false});
+  if (error) throw error;
+  return (data || []).filter(g => g.home_id === team || g.away_id === team).slice(0, 3);
+}
+function showPartidoNfl() {
+  const d = nflDraft(), m = d.match, nick = id => nickname(rankTeam('nfl', id)) || id;
+  const says = h('div', {class: 'rd-form-status', role: 'status'}), status = h('div', {class: 'rd-form-status', role: 'status'});
+  const tell = (text, kind) => says.replaceChildren(...(text ? [notice(text, kind)] : []));
+  const byHand = h('details', {class: 'rd-more'}), games = h('div', {class: 'rd-games'}), list = h('div', {class: 'rd-players rd-nfl-players'}), people = h('datalist', {id: 'rdNflPeople'}), fields = {};
+  const input = (key, attrs) => { const n = h('input', {value: m[key], ...attrs}); fields[key] = n; n.addEventListener('input', () => { m[key] = n.value; keepNfl(); }); return n; };
+  const pickTeam = (key, label) => { const n = h('select', {id: 'rdNfl-' + key, 'aria-label': label, onchange: () => { m[key] = n.value; paintOurs(); keepNfl(); }}, h('option', {value: ''}, label), ...state.teams.nfl.map(t => h('option', {value: nickname(t)}, t.name))); n.value = m[key]; fields[key] = n; return n; };
+  const points = (key, label) => input(key, {id: 'rdNfl-' + key, class: 'rd-match-goals', inputmode: 'numeric', maxlength: 2, 'aria-label': label, placeholder: '0'});
+  const ours = h('div', {class: 'rd-chips', role: 'radiogroup', 'aria-label': '¿De quién son las notas?'});
+  const paintOurs = () => ours.replaceChildren(...[['home', m.home || 'Local'], ['away', m.away || 'Visitante']].map(([v, label]) => h('button', {type: 'button', class: 'rd-chip', role: 'radio', 'aria-checked': String(m.ours === v), onclick: () => { m.ours = v; paintOurs(); keepNfl(); }}, label)));
+  const team = h('select', {id: 'rdNflTeam', 'aria-label': 'Equipo', onchange: () => {
+    if (partidoWork(d) && !confirm('Se borran las notas que llevas. ¿Cambiar de equipo?')) { team.value = d.team; return; }
+    pickClub(team.value);
+  }}, h('option', {value: ''}, 'Elige el equipo'), ...state.teams.nfl.map(t => h('option', {value: t.id}, t.name)));
+  team.value = d.team;
+  const names = () => people.replaceChildren(...d.squad.map(p => h('option', {value: p.name})));
+  const paintGames = () => {
+    if (d.loading) { games.replaceChildren(h('p', {class: 'rd-improve-wait'}, h('span', {class: 'rd-spinner', 'aria-hidden': 'true'}), ' Buscando el partido…')); return; }
+    games.replaceChildren(...(d.games || []).slice(0, d.allGames ? 3 : 1).map(g => h('button', {type: 'button', class: 'rd-game', 'aria-pressed': String(d.game?.id === g.id), onclick: () => { if (d.game?.id === g.id || partidoWork(d) && !confirm('Se borran las notas que llevas. ¿Cambiar de partido?')) return; pickGame(g); }},
+      h('strong', null, nick(g.home_id) + ' ' + g.home_score + '-' + g.away_score + ' ' + nick(g.away_id)), h('small', null, 'Semana ' + g.week + ' · ' + gameDay(g.kickoff)))),
+    ...((d.games || []).length > 1 && !d.allGames ? [h('button', {type: 'button', class: 'rd-link', onclick: () => { d.allGames = true; paintGames(); }}, 'Otro partido')] : []));
+  };
+  const fillMatch = () => { for (const [k, n] of Object.entries(fields)) if (document.activeElement !== n) n.value = m[k]; paintOurs(); };
+  async function pickClub(id) {
+    const run = ++d.run;
+    Object.assign(d, {team: id, games: null, game: null, squad: [], players: [], allGames: false, loading: Boolean(id)}); tell(); paintGames(); paint();
+    if (!id) return;
+    writeLocal(PARTIDO_PREFS, {...partidoPrefs(), nfl: id});
+    Once.nflSquad(id).then(({list: all, coach}) => {
+      if (run !== d.run) return;
+      d.squad = all; names();
+      // La estadística no dice la posición: sale de la plantilla.
+      d.players.forEach(p => { const who = all.find(x => x.id && x.id === p.espn || x.name === p.name); if (who?.pos && !p.moved) p.code = who.pos; });
+      const boss = d.players.find(p => p.role === 'dt');
+      if (coach && !boss) d.players.push(nflPerson(coach, '', {role: 'dt'})); else if (coach && !boss.name) boss.name = coach;
+      paint();
+    }).catch(() => {});
+    try {
+      const found = await nflGames(id); if (run !== d.run) return;
+      d.games = found;
+      if (found.length) return await pickGame(found[0]);
+      d.loading = false; paintGames(); byHand.open = true; tell('No encontré partidos recientes de ' + nick(id) + '. Escribe el partido a mano.');
+    } catch { if (run !== d.run) return; d.loading = false; paintGames(); byHand.open = true; tell('No pude buscar el partido. Escríbelo a mano.', 'error'); }
+  }
+  async function pickGame(g) {
+    const run = d.run, boss = d.players.find(p => p.role === 'dt'), prefs = partidoPrefs();
+    Object.assign(d, {game: g, loading: true, players: boss ? [boss] : prefs.nflDts?.[d.team] ? [nflPerson(prefs.nflDts[d.team], '', {role: 'dt'})] : []});
+    if (boss) Object.assign(boss, {grade: '', texto: '', frase: null, auto: true, mvp: false});
+    Object.assign(m, {home: nick(g.home_id), away: nick(g.away_id), hg: String(g.home_score ?? ''), ag: String(g.away_score ?? ''), ours: g.away_id === d.team ? 'away' : 'home', comp: 'NFL, semana ' + g.week, goals: ''});
+    paintGames(); fillMatch(); paint();
+    let stars = [];
+    try { stars = await Once.nflGame(g.id, d.team); } catch {}
+    if (run !== d.run || d.game?.id !== g.id) return;
+    d.loading = false;
+    d.players = [...stars.map(s => nflPerson(s.name, d.squad.find(x => x.id === s.id || x.name === s.name)?.pos || s.code, {espn: s.id, stats: s.stats})), ...d.players.filter(p => p.role === 'dt')];
+    paintGames(); paint(); keepNfl();
+    if (!stars.length) tell('No pude traer a los jugadores. Añádelos o pega las notas.');
+  }
+
+  /* --- los jugadores, por unidad --- */
+  const row = p => {
+    const boss = p.role === 'dt', who = p.name || 'el jugador';
+    const name = h('input', {class: 'rd-player-name', value: p.name, list: boss ? null : 'rdNflPeople', maxlength: 40, placeholder: boss ? 'Entrenador' : 'Nombre', 'aria-label': boss ? 'Nombre del entrenador' : 'Nombre del jugador', autocomplete: 'off'});
+    name.addEventListener('input', () => { p.name = oneLine(name.value, 40); keepNfl(); });
+    name.addEventListener('change', () => {
+      if (boss && p.name && d.team) { const q = partidoPrefs(); writeLocal(PARTIDO_PREFS, {...q, nflDts: {...q.nflDts, [d.team]: p.name}}); }
+      const known = d.squad.find(x => x.name === p.name); if (!boss && known?.pos && known.pos !== p.code) { p.code = known.pos; paint(); }
+    });
+    const grade = h('input', {value: p.grade, 'aria-label': 'Nota de ' + who, class: 'rd-match-goals', inputmode: 'decimal', maxlength: 5, placeholder: 'Nota', autocomplete: 'off'});
+    grade.addEventListener('input', () => { p.grade = Once.typed(grade.value); grade.toggleAttribute('aria-invalid', Boolean(grade.value.trim()) && !p.grade); keepNfl(); });
+    grade.addEventListener('change', () => { grade.value = p.grade; });
+    grade.addEventListener('keydown', ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const all = [...list.querySelectorAll('.rd-match-goals')]; all[all.indexOf(grade) + 1]?.focus(); });
+    const spot = boss ? null : h('select', {'aria-label': 'Posición de ' + who, onchange: () => { p.code = spot.value; p.moved = true; paint(); keepNfl(); }}, Partido.NFL_SPOTS.map(s => h('option', {value: s.code, selected: s.code === p.code}, s.label)));
+    const text = h('textarea', {rows: 3, 'aria-label': 'Texto de ' + who, placeholder: '¿Qué te pareció? Escríbelo o díctalo (opcional)'}); text.value = p.texto || '';
+    const setText = v => { p.texto = v; if (p.auto !== false) { p.auto = true; p.frase = null; } keepNfl(); };
+    text.addEventListener('input', () => setText(text.value));
+    const star = h('button', {type: 'button', class: 'rd-chip', 'aria-pressed': String(Boolean(p.mvp)), 'aria-checked': String(Boolean(p.mvp)), onclick: () => { const on = !p.mvp; d.players.forEach(q => { q.mvp = on && q === p; }); paint(); keepNfl(); }}, 'MVP');
+    return h('div', {class: 'rd-player'}, h('div', {class: 'rd-match-row'}, name, grade), p.stats ? h('small', {class: 'rd-nfl-stats'}, p.stats) : null,
+      h('details', {open: Boolean(oneLine(p.texto)) || !p.name && !boss}, h('summary', null, boss ? 'Su texto' : 'Su texto y su posición'), h('div', {class: 'rd-input'}, text, micButton(text, setText)), spot,
+        h('div', {class: 'rd-note-row'}, star, h('button', {type: 'button', class: 'rd-link', onclick: () => { d.players = d.players.filter(q => q !== p); paint(); keepNfl(); }}, 'Quitar'))));
+  };
+  const paint = () => {
+    const unit = u => d.players.filter(p => Partido.unitOf(p) === u);
+    const add = code => h('button', {type: 'button', class: 'rd-link', onclick: () => { d.players.push(nflPerson('', code)); paint(); [...list.querySelectorAll('.rd-player-name')].filter(n => !n.value).at(-1)?.focus(); }}, '+ Añadir');
+    if (!d.players.some(p => p.role === 'dt')) d.players.push(nflPerson('', '', {role: 'dt'}));
+    list.replaceChildren(...[['ata', 'Ataque', 'WR'], ['def', 'Defensa', 'LB'], ['esp', 'Equipos especiales', 'K']].flatMap(([u, title, code]) => [h('h3', null, title), ...unit(u).map(row), add(code)]), h('h3', null, 'Entrenador'), ...unit('dt').map(row));
+  };
+
+  /* --- pegar, dictar y seguir --- */
+  const paste = h('textarea', {id: 'rdNflText', rows: 10, placeholder: NFL_HINT, 'aria-label': 'Las notas escritas', oninput: () => { d.text = paste.value; keepNfl(); }}); paste.value = d.text;
+  const last = s => norm(String(s).replace(/\s+(?:jr|sr|ii|iii|iv)\.?$/i, '')).split(' ').at(-1);
+  // Cada nota va a su jugador, por el nombre entero o por el apellido si solo hay uno así.
+  function putNotes(read) {
+    let n = 0;
+    for (const x of read) {
+      const dt = x.role === 'dt' || x.dt, here = d.players.filter(p => (p.role === 'dt') === Boolean(dt)), same = here.filter(p => p.name && norm(p.name) === norm(x.name)), near = here.filter(p => p.name && last(p.name) === last(x.name));
+      let p = same[0] || (near.length === 1 ? near[0] : null) || (dt ? here[0] : null);
+      if (!p) {
+        const known = d.squad.filter(s => last(s.name) === last(x.name)), who = d.squad.find(s => norm(s.name) === norm(x.name)) || (known.length === 1 ? known[0] : null);
+        p = nflPerson(who?.name || x.name, who?.pos || x.code || 'WR'); d.players.push(p);
+      } else if (dt && !p.name) p.name = x.name;
+      if (x.grade != null && x.grade !== '') p.grade = x.grade;
+      if (x.texto) Object.assign(p, {texto: x.texto, auto: true, frase: null});
+      if (x.mvp) d.players.forEach(q => { q.mvp = q === p; });
+      n++;
+    }
+    paint(); keepNfl(); return n;
+  }
+  function usePaste() {
+    if (!oneLine(d.text) || d.read === d.text) return true;
+    const read = Partido.parse(d.text, {nfl: true}).players; if (!read.length) return false;
+    const n = putNotes(read); d.read = d.text; tell('Puse ' + n + (n === 1 ? ' nota.' : ' notas.') + ' Revísalas.'); return true;
+  }
+  const badPaste = 'No encontré las notas. Cada jugador va en su renglón, con su nota: «Caleb Williams (QB): 9», y debajo su texto.';
+  function dictate() {
+    const squad = Once.mergeSquad(d.squad.map(p => ({...p})), d.players.filter(p => p.role !== 'dt' && p.name).map(p => ({name: p.name, num: '', pos: ''}))), coach = d.players.find(p => p.role === 'dt')?.name || '', dir = Once.book(squad, coach);
+    const text = h('textarea', {id: 'rdHear', rows: 5, 'aria-label': 'Lo que dictaste', placeholder: 'Caleb Williams nueve, se echó el equipo al hombro. Montez Sweat ocho y medio…'}), out = h('div', {class: 'rd-heard', 'aria-live': 'polite'});
+    let read = [];
+    const put = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', disabled: true, onclick: () => { const n = putNotes(read), odd = read.filter(p => p.doubt).map(p => p.name); closeDialog(); tell('Puse ' + n + (n === 1 ? ' nota.' : ' notas.') + (odd.length ? ' Revisa: ' + odd.join(', ') + '.' : '')); }}, 'Poner las notas');
+    const hear = () => {
+      read = oneLine(text.value) ? Once.hearNotes(text.value, squad, d.players, {coach}).players : []; put.disabled = !read.length;
+      out.replaceChildren(...(read.length ? [h('p', {class: 'rd-help'}, 'Entendí ' + read.length + (read.length === 1 ? ' nota:' : ' notas:')), h('ul', {class: 'rd-heard-notes'}, read.map(p => h('li', {class: p.doubt ? 'rd-odd' : null}, h('small', null, p.grade || 'S/C'), h('span', null, p.name + (p.mvp ? ', MVP' : '') + (p.doubt ? ' ?' : '')), p.texto ? h('em', null, p.texto) : null)))] : []));
+    };
+    text.addEventListener('input', hear);
+    const mic = micButton(text, hear, alts => alts.map((a, i) => ({a, i, n: Once.countNames(a, dir)})).sort((x, y) => y.n - x.n || x.i - y.i)[0].a), live = mic.tagName === 'BUTTON', stop = () => { if (live && mic.getAttribute('aria-pressed') === 'true') mic.click(); };
+    openDialog('Dictar las notas', h('div', {class: 'rd-hear'}, h('p', {class: 'rd-help'}, 'Di el nombre, su número y lo que piensas: «Caleb Williams nueve, se echó el equipo al hombro».'), h('div', {class: 'rd-input'}, text, mic), out, put));
+    $('#rdDialog').addEventListener('close', stop, {once: true});
+    if (live) mic.click(); else text.focus();
+  }
+  const headline = h('input', {value: d.headline, placeholder: 'Ganaron con la defensa', oninput: () => { d.headline = headline.value; keepNfl(); }});
+  const author = h('input', {value: state.author, maxlength: 80, autocomplete: 'name', oninput: () => { state.author = author.value; try { localStorage.setItem('cam_redaccion_author', author.value); } catch {} }});
+  const go = h('button', {type: 'button', class: 'rd-button rd-primary rd-wide', onclick: async () => {
+    status.replaceChildren();
+    const fail = msg => status.replaceChildren(notice(msg, 'error'));
+    if (!usePaste()) return fail(badPaste);
+    const pkg = partidoPackage(d, 'nfl'), wrong = Partido.problem(pkg);
+    if (wrong) { if (/equipos|resultado/.test(wrong)) byHand.open = true; return fail(wrong); }
+    go.disabled = true; state.pkg = pkg;
+    try { await showPreview(); } finally { go.disabled = false; }
+  }}, 'Preparar publicación');
+  byHand.append(h('summary', null, 'Escribir el partido a mano'), h('div', {class: 'rd-match'},
+    h('div', {class: 'rd-match-row'}, pickTeam('home', 'Equipo local'), points('hg', 'Puntos del local')), h('div', {class: 'rd-match-row'}, pickTeam('away', 'Equipo visitante'), points('ag', 'Puntos del visitante'))),
+    h('p', {class: 'rd-label'}, '¿De quién son las notas?'), ours);
+  if (!d.team && (m.home || m.away)) byHand.open = true;
+  show(sectionTabs(),
+    h('section', {class: 'rd-card'}, h('h1', null, 'Las notas del partido'), sportChips(),
+      d.restored ? h('p', {class: 'rd-help rd-restored'}, 'Seguimos donde lo dejaste. ', h('button', {type: 'button', class: 'rd-link', onclick: () => { dropNfl(); showCompose(); }}, 'Empezar de nuevo')) : null,
+      team, games, byHand),
+    h('section', {class: 'rd-card'}, h('h2', null, 'Los jugadores'),
+      h('p', {class: 'rd-help'}, 'Entran los que destacaron en la estadística. Pon el número a los que quieras: los que se queden sin número no salen.'),
+      h('div', {class: 'rd-dictate rd-one'}, h('button', {type: 'button', class: 'rd-button', onclick: dictate}, h('span', {class: 'rd-mic-dot', 'aria-hidden': 'true'}), 'Dictar notas')),
+      says, list, people,
+      h('details', {class: 'rd-more', id: 'rdPaste'}, h('summary', null, 'Pegar las notas ya escritas'), paste, h('p', {class: 'rd-help'}, 'El nombre con su número y debajo su texto. La posición, entre paréntesis si quieres.'), h('button', {type: 'button', class: 'rd-button', onclick: () => { d.read = ''; if (!usePaste()) tell(badPaste, 'error'); }}, 'Poner las notas')),
+      h('details', {class: 'rd-more', id: 'rdPartidoMore'}, h('summary', null, 'Semana, frase y firma'), field('Competición y semana', input('comp', {maxlength: 60, placeholder: 'NFL, semana 16'})), field('Frase del título (opcional)', headline), field('Firma', author)),
+      go, status));
+  paintOurs(); paintGames(); names(); paint();
+  if (d.team && !d.games && !d.loading) { if (partidoWork(d)) { d.games = d.game ? [d.game] : []; paintGames(); } else pickClub(d.team); }
+  else if (!d.team && partidoPrefs().nfl && !partidoWork(d) && !m.home) { team.value = partidoPrefs().nfl; pickClub(team.value); }
+}
+
 function showPartidoSection() {
+  if (partidoPrefs().deporte === 'nfl') return showPartidoNfl();
   const d = partidoDraft(), m = d.match, prefs = partidoPrefs();
   const says = h('div', {class: 'rd-form-status', role: 'status'}), status = h('div', {class: 'rd-form-status', role: 'status'});
   const tell = (text, kind) => says.replaceChildren(...(text ? [notice(text, kind)] : []));
@@ -1694,7 +1888,7 @@ function showPartidoSection() {
     h('p', {class: 'rd-label'}, '¿De quién son las notas?'), ours);
   if (!d.club && (m.home || m.away)) byHand.open = true;
   show(sectionTabs(),
-    h('section', {class: 'rd-card'}, h('h1', null, 'Las notas del partido'),
+    h('section', {class: 'rd-card'}, h('h1', null, 'Las notas del partido'), sportChips(),
       d.restored ? h('p', {class: 'rd-help rd-restored'}, 'Seguimos donde lo dejaste. ', h('button', {type: 'button', class: 'rd-link', onclick: () => { state.partido = null; writeLocal(PARTIDO_DRAFT, null); showCompose(); }}, 'Empezar de nuevo')) : null,
       teams, finder, games, byHand),
     h('section', {class: 'rd-card'},
@@ -1713,27 +1907,31 @@ function showPartidoSection() {
   else if (!d.club && prefs.clubs[0] && !partidoWork(d) && !oneLine(d.text) && !m.home) { const c = Once.club(prefs.clubs[0]); if (c) pickClub(c); }
   else paintGames();
 }
-function partidoPackage(d) {
+function partidoPackage(d, sport = 'futbol') {
   const m = Object.fromEntries(Object.entries(d.match).map(([k, v]) => [k, oneLine(v, 160)]));
   // Un suplente o un entrenador sin número ni texto no sale.
-  const players = Once.order(d).filter(p => p.role === 'titular' || p.grade || oneLine(p.texto));
+  const nfl = sport === 'nfl', players = nfl ? d.players.filter(p => p.grade && oneLine(p.name)) : Once.order(d).filter(p => p.role === 'titular' || p.grade || oneLine(p.texto));
   // El uniforme de ESPN vale mientras el equipo siga siendo el mismo.
   const uniforms = Object.fromEntries(['home', 'away'].map(k => [k, d.game && oneLine(d.game[k]) === m[k] ? d.wear?.[k] || null : null]));
-  const pkg = {kind: 'partido', uniforms, sport: 'futbol', category: 'Fútbol', kicker: 'Notas', missing: [], body: [], puntos: [], author: oneLine(state.author || state.name, 80),
-    match: m, headline: oneLine(d.headline, 120), formation: d.formation, players, intro: d.intro || '', pregunta: '¿A quién le cambias la nota?', title: '', summary: '', texts: {}};
+  const pkg = {kind: 'partido', uniforms, sport, category: nfl ? 'NFL' : 'Fútbol', kicker: 'Notas', missing: [], body: [], puntos: [], author: oneLine(state.author || state.name, 80),
+    match: m, headline: oneLine(d.headline, 120), formation: d.formation || '', players, intro: d.intro || '', pregunta: '¿A quién le cambias la nota?', title: '', summary: '', texts: {}};
   pkg.players.forEach(p => { if (p.frase == null || p.auto) { p.frase = Partido.phrase(p.texto, PHOTO_MAX(pkg, p)); p.auto = true; } });
-  pkg.summary = 'Las notas de ' + (m.ours === 'away' ? m.away : m.home) + ', línea por línea: ' + (Partido.subs(pkg).length ? 'suplentes, ' : '') + 'defensa, medio y ataque, y los tres mejores.';
+  if (nfl) pkg.summary = 'Las notas de los ' + (m.ours === 'away' ? m.away : m.home) + ': ' + (Partido.offense(pkg).length && Partido.defense(pkg).length ? 'ataque, defensa' : Partido.offense(pkg).length ? 'el ataque' : 'la defensa') + ' y los tres mejores.';
+  else pkg.summary = 'Las notas de ' + (m.ours === 'away' ? m.away : m.home) + ', línea por línea: ' + (Partido.subs(pkg).length ? 'suplentes, ' : '') + 'defensa, medio y ataque, y los tres mejores.';
   syncPartido(pkg);
   return pkg;
 }
 // Título y textos de redes a partir del partido, mientras el admin no los toque. Los textos
 // dejan la misma pregunta que la primera foto y no cuentan de quién es cada nota (23 dic).
 function syncPartido(pkg) {
-  const m = pkg.match, marcador = Partido.score(m), dt = Partido.coach(pkg), dot = s => /[.!?…]$/.test(s) ? s : s + '.';
-  const line = oneLine(pkg.headline, 120), start = Partido.score({...m, home: Partido.fullName(m.home), away: Partido.fullName(m.away)}) + '.' + (line ? ' ' + dot(line) : '');
-  if (!pkg.titleTouched) { pkg.title = line ? line.replace(/[.\s]+$/, '') + ': las notas del ' + marcador : 'Las notas del ' + marcador; const t = $('#rdTitle'); if (t && document.activeElement !== t) t.value = pkg.title; }
+  const m = pkg.match, nfl = pkg.sport === 'nfl', dt = Partido.coach(pkg), dot = s => /[.!?…]$/.test(s) ? s : s + '.';
+  const line = oneLine(pkg.headline, 120), start = Partido.scoreText(pkg) + '.' + (line ? ' ' + dot(line) : '');
+  // «Chiefs 20-9 49ers» no se lee: en la NFL, de quién son y cómo quedaron.
+  const mine = m.ours === 'away' ? [m.away, m.ag, m.hg, m.home] : [m.home, m.hg, m.ag, m.away], gap = Number(mine[1]) - Number(mine[2]);
+  const marcador = nfl ? mine[0] + ', ' + mine[1] + '-' + mine[2] + (gap > 0 ? ' a los ' : ' con los ') + mine[3] : Partido.score(m), del = nfl ? 'de los ' : 'del ';
+  if (!pkg.titleTouched) { pkg.title = line ? line.replace(/[.\s]+$/, '') + ': las notas ' + del + marcador : 'Las notas ' + del + marcador; const t = $('#rdTitle'); if (t && document.activeElement !== t) t.value = pkg.title; }
   const tag = s => '#' + String(s || '').replace(/[^\p{L}\p{N}]+/gu, '');
-  const tags = [...new Set(['#CAMSports', '#Fútbol', tag(m.ours === 'away' ? m.away : m.home), tag(m.comp.split(/[,·]/)[0])])].filter(t => t.length > 2).join(' ');
+  const tags = [...new Set(['#CAMSports', nfl ? '#NFL' : '#Fútbol', tag(m.ours === 'away' ? m.away : m.home), tag(m.comp.split(/[,·]/)[0])])].filter(t => t.length > 2).join(' ');
   let fight = '', clue = '';
   if (Partido.bestOf(pkg).length === 3) {
     const [mid, hi, lo] = Partido.teaserOf(pkg), tops = Partido.topsOf(pkg), top = Partido.gradeOf(hi.grade), un = p => 'un ' + Partido.gradeText(p.grade);
@@ -1753,23 +1951,27 @@ function partidoHtml(pkg, paras) {
     return '<p><strong>' + esc(oneLine(p.name, 80)) + ': ' + esc(Partido.gradeText(p.grade)) + (p.mvp ? ', MVP' : '') + '.</strong>' + (first ? ' ' + esc(first) : '') + '</p>' + rest.map(t => '<p>' + esc(t) + '</p>').join('');
   };
   const part = (title, list) => list.length ? '<h3>' + title + '</h3>' + list.map(one).join('') : '';
+  if (pkg.sport === 'nfl') {
+    const rest = list => list.filter(p => !best.includes(p)), of = u => rest(pkg.players.filter(p => Partido.unitOf(p) === u));
+    return (pkg.intro ? paras(pkg.intro) : '') + part('La defensa', of('def')) + part('Equipos especiales', of('esp')) + part('El ataque', of('ata')) + part('Los tres mejores', best) + (dt ? part('El entrenador', [dt]) : '') + (oneLine(pkg.pregunta) ? paras(pkg.pregunta) : '');
+  }
   return (pkg.intro ? paras(pkg.intro) : '') + part('Los suplentes', Partido.subs(pkg).filter(p => !best.includes(p))) + part('Portero y defensas', once.filter(back))
     + part('Medios y delanteros', once.filter(p => !back(p))) + part('Los tres mejores', best) + (dt ? part('El entrenador', [dt]) : '') + (oneLine(pkg.pregunta) ? paras(pkg.pregunta) : '');
 }
 // La lista de jugadores en la vista previa: nombre, nota, puesto, la frase de su foto y su texto.
 function partidoEditor(pkg) {
-  const card = h('section', {class: 'rd-card'}), list = h('div', {class: 'rd-players'}), warn = h('div', {role: 'status'}), better = h('div', {class: 'rd-improve'});
+  const nfl = pkg.sport === 'nfl', card = h('section', {class: 'rd-card'}), list = h('div', {class: 'rd-players'}), warn = h('div', {role: 'status'}), better = h('div', {class: 'rd-improve'});
   const refresh = () => {
     const wrong = Partido.problem(pkg);
     warn.replaceChildren(...(wrong ? [notice(wrong, 'error')] : []));
-    syncPartido(pkg); scheduleRender(); keepPartido();
+    syncPartido(pkg); scheduleRender(); if (nfl) keepNfl(); else keepPartido();
   };
-  const setSpot = (p, value) => { moveSpot(pkg.players, p, value); paint(); refresh(); };
+  const setSpot = (p, value) => { if (nfl) { p.code = value; p.moved = true; } else moveSpot(pkg.players, p, value); paint(); refresh(); };
   const row = p => {
     const name = h('input', {value: p.name, 'aria-label': 'Nombre', class: 'rd-player-name'}), grade = h('input', {value: p.grade, 'aria-label': 'Nota de ' + p.name, class: 'rd-match-goals', inputmode: 'decimal', maxlength: 5, placeholder: 's/c'});
     name.addEventListener('input', () => { p.name = oneLine(name.value, 40); refresh(); });
     grade.addEventListener('input', () => { const v = grade.value.trim(); if (!v || Partido.gradeOf(v) != null) { grade.removeAttribute('aria-invalid'); p.grade = v ? Partido.gradeText(v) : ''; refresh(); } else grade.setAttribute('aria-invalid', 'true'); });
-    const spot = h('select', {'aria-label': 'Puesto de ' + p.name, onchange: () => setSpot(p, spot.value)}, spotOptions(pkg.formation, p));
+    const spot = nfl && p.role === 'dt' ? null : h('select', {'aria-label': 'Puesto de ' + p.name, onchange: () => setSpot(p, spot.value)}, nfl ? Partido.NFL_SPOTS.map(s => h('option', {value: s.code, selected: s.code === p.code}, s.label)) : spotOptions(pkg.formation, p));
     const photo = h('textarea', {rows: 3, 'aria-label': 'Frase de la foto de ' + p.name, placeholder: 'Frase corta para su foto'}), full = h('textarea', {rows: 5, 'aria-label': 'Texto de ' + p.name + ' en la nota'});
     photo.value = p.frase || ''; full.value = p.texto || '';
     photo.addEventListener('input', () => { p.frase = oneLine(photo.value, 400); p.auto = false; scheduleRender(); });
@@ -1780,7 +1982,8 @@ function partidoEditor(pkg) {
   const paint = () => {
     const slots = Partido.slotsOf(pkg.formation), at = p => slots.findIndex(s => s.code === p.slot);
     const group = (title, items) => items.length ? [h('h3', null, title), ...items.map(row)] : [];
-    list.replaceChildren(...group('Titulares', Partido.starters(pkg).sort((a, b) => at(a) - at(b))), ...group('Suplentes', Partido.subs(pkg)), ...group('Entrenador', pkg.players.filter(p => p.role === 'dt')));
+    if (nfl) list.replaceChildren(...[['ata', 'Ataque'], ['def', 'Defensa'], ['esp', 'Equipos especiales'], ['dt', 'Entrenador']].flatMap(([u, title]) => group(title, pkg.players.filter(p => Partido.unitOf(p) === u))));
+    else list.replaceChildren(...group('Titulares', Partido.starters(pkg).sort((a, b) => at(a) - at(b))), ...group('Suplentes', Partido.subs(pkg)), ...group('Entrenador', pkg.players.filter(p => p.role === 'dt')));
     mvp.replaceChildren(h('option', {value: ''}, 'Nadie'), ...pkg.players.map((p, i) => h('option', {value: String(i), selected: Boolean(p.mvp)}, p.name)));
   };
   const system = h('select', {onchange: () => { pkg.formation = system.value; if (state.partido) state.partido.formation = system.value; Partido.place(pkg.players, system.value); paint(); refresh(); }},
@@ -1810,7 +2013,7 @@ function partidoEditor(pkg) {
   if (writer()) idle();
   card.append(h('h2', null, 'Los jugadores'),
     h('p', {class: 'rd-help'}, 'Una frase de cada texto sale en su foto; el texto completo, en la nota. Los tres mejores se eligen solos por su número.'),
-    warn, better, h('details', {class: 'rd-more', id: 'rdPlayersEdit'}, h('summary', null, 'Cambiar nombres, notas, puestos o frases'), field('Sistema', system), field('MVP', mvp), list));
+    warn, better, h('details', {class: 'rd-more', id: 'rdPlayersEdit'}, h('summary', null, 'Cambiar nombres, notas, puestos o frases'), nfl ? null : field('Sistema', system), field('MVP', mvp), list));
   paint();
   const wrong = Partido.problem(pkg); if (wrong) warn.replaceChildren(notice(wrong, 'error'));
   return card;
@@ -3010,7 +3213,7 @@ function paintArtBar(art) {
   const again = fn => () => { fn(); renderSlides(); };
   let content;
   if (pkg.kind === 'power_rankings') content = [h('span', null, 'El ranking lleva los escudos de los equipos.')];
-  else if (pkg.kind === 'partido') content = [h('span', null, 'En la web, la portada es la cancha con las notas. En las redes, la primera foto es el resultado con las camisetas de los dos equipos y tres notas sin nombre.')];
+  else if (pkg.kind === 'partido') content = [h('span', null, 'En la web, la portada es ' + (pkg.sport === 'nfl' ? 'el campo' : 'la cancha') + ' con las notas. En las redes, la primera foto es el resultado con las camisetas de los dos equipos y tres notas sin nombre.')];
   else if (pkg.kind === 'top_jugadores') content = [h('span', null, pkg.listas ? 'La portada es el podio por descubrir. Ni aquí ni en las redes se dice quién gana.' : 'La portada pregunta quién es el 1. Ni aquí ni en las redes se dice el podio antes de su foto.')];
   else if (state.photo) content = [h('span', null, 'En la portada va tu foto.')];
   else if (!state.useArt) content = [h('span', null, 'Solo el título, sin dibujo.'), button('Poner el dibujo', again(() => { state.useArt = true; }))];
@@ -3169,7 +3372,7 @@ async function publish(status, button) {
       ranking: pkg.kind === 'power_rankings' ? {edition: oneLine(pkg.edition, 100), team_ids: pkg.teams.map(t => t.id), expected: pkg.expected, season: pkg.season} : null,
       slides: pkg.kind === 'power_rankings' ? pkg.teams.map(t => ({id: t.id, frase: t.frase}))
         : pkg.kind === 'top_jugadores' ? topSlides(pkg)
-        : pkg.kind === 'partido' ? {tipo: 'partido', partido: pkg.match, sistema: pkg.formation, jugadores: pkg.players.map(p => ({nombre: p.name, nota: p.grade, papel: p.role, puesto: p.slot, mvp: Boolean(p.mvp)}))} : pkg.puntos,
+        : pkg.kind === 'partido' ? {tipo: 'partido', partido: pkg.match, sistema: pkg.formation, jugadores: pkg.players.map(p => ({nombre: p.name, nota: p.grade, papel: p.role, puesto: p.slot || p.code || '', mvp: Boolean(p.mvp)}))} : pkg.puntos,
       networks, images, aviso: [],
       texts: {twitter: pkg.texts.twitter, instagram: pkg.texts.instagram, tiktok: pkg.texts.tiktok},
       social_at: state.when === 'later' ? new Date(state.at).toISOString() : null
@@ -3178,7 +3381,8 @@ async function publish(status, button) {
     if (error) throw error;
     state.result = {...data, title: payload.title, kind: pkg.kind, aviso: payload.aviso};
     if (pkg.kind === 'power_rankings') dropRank(pkg.sport);
-    if (pkg.kind === 'partido') { clearTimeout(partidoTimer); state.partido = null; writeLocal(PARTIDO_DRAFT, null); }
+    if (pkg.kind === 'partido' && pkg.sport === 'nfl') dropNfl();
+    else if (pkg.kind === 'partido') { clearTimeout(partidoTimer); state.partido = null; writeLocal(PARTIDO_DRAFT, null); }
     if (pkg.kind === 'top_jugadores') dropTop(pkg);
     state.texto = ''; state.photo = null; state.photoUrl = ''; state.useArt = true;
     await refreshEstado().catch(() => {});

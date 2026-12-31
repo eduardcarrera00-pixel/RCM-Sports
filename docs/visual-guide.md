@@ -257,7 +257,9 @@ equipos, el resultado y las notas.
 - **Las demás** conservan la cancha de trazo plano y la pizarra. El renglón que corta la línea de abajo dice lo que falta.
 - **Al pie**, once camisetas pequeñas que se van llenando, en lugar de «3 / 7».
 - En títulos en Playfair, las notas enteras van en letra («El diez, para Raphinha»): sus cifras parecen «1o».
-- `assets/cam-redaccion-partido.js`, `assets/cam-camisetas.js`. Pruebas: `test_partido_intriga` y `test_partido_camisetas` en `tests/redaccion.py`.
+- **En la NFL** (31 dic), lo mismo con jerseys, el balón ovalado, un campo con las yardas a los lados y, en lugar del círculo y el
+  área, los postes. En la última foto y en la portada de la web, el ataque arriba y la defensa abajo.
+- `assets/cam-redaccion-partido.js`, `assets/cam-camisetas.js`. Pruebas: `test_partido_nfl`, `test_partido_intriga` y `test_partido_camisetas` en `tests/redaccion.py`.
 
 ### Publicar un Take: primero la frase · 25 dic 2026
 

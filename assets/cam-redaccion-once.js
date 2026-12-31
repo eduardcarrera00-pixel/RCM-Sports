@@ -9,6 +9,8 @@
  * · hearLineup(texto, plantilla) / hearNotes(texto, plantilla, once) → lo que se dictó
  * · applyLineup / applyNotes / applyPaste → lo ponen en el borrador
  *
+ * · nflGame(id, equipo) → quién destacó en ese partido de la NFL, con sus números · nflSquad(equipo)
+ *
  * Al dictar no hay comas ni acentos fiables («juan garcía kunde cubarsí»): los nombres se
  * buscan por cómo suenan en la plantilla. Lo que no se reconoce no se inventa: sale tal
  * cual se oyó y marcado con duda. Nada de esto usa modelos ni gasta cupo. */
@@ -136,6 +138,34 @@ async function squad(c) {
   return (j.athletes || []).map(a => ({name: String(a.displayName || '').trim(), num: String(a.jersey || ''), pos: POS[a.position?.abbreviation] || ''})).filter(p => p.name);
 }
 const mergeSquad = (a, b) => { const out = [...a], seen = new Set(a.map(p => flat(p.name))); for (const p of b) { const old = out.find(x => flat(x.name) === flat(p.name)); if (old) { old.pos ||= p.pos; old.num ||= p.num; } else if (!seen.has(flat(p.name))) out.push({...p}); } return out; };
+
+/* ---------- NFL (31 dic, Eduard: «tanto fútbol como NFL») ----------
+ * El once no existe: entran los que salen en la estadística del partido. Sin su número no salen. */
+const ESPN_TEAM = {WAS: 'WSH'}, CAM_TEAM = {WSH: 'WAS', LA: 'LAR'};
+const getNfl = path => get('../football/nfl/' + path);
+const num = v => Number(String(v ?? '').split(/[/-]/)[0]) || 0;
+function readNflGame(j, team) {
+  const box = (j?.boxscore?.players || []).find(t => { const a = t.team?.abbreviation || ''; return (CAM_TEAM[a] || a) === team; });
+  const rows = name => { const g = box?.statistics?.find(s => s.name === name); return (g?.athletes || []).map(a => ({id: String(a.athlete?.id || ''), name: String(a.athlete?.displayName || '').trim(), v: Object.fromEntries((g.labels || []).map((l, i) => [l, a.stats?.[i] ?? '']))})).filter(a => a.name); };
+  const out = new Map(), add = (r, code, says) => { const old = out.get(r.name); if (old) old.stats += ' · ' + says; else out.set(r.name, {id: r.id, name: r.name, code, stats: says}); };
+  const some = (n, one, many) => n ? n + ' ' + (n === 1 ? one : many) : '', join = list => list.filter(Boolean).join(', '), by = k => (a, b) => num(b.v[k]) - num(a.v[k]);
+  const td = r => num(r.v.TD) ? num(r.v.TD) + ' TD' : '';
+  rows('passing').slice(0, 1).forEach(r => add(r, 'QB', join([String(r.v['C/ATT']).replace('/', ' de '), r.v.YDS + ' yardas', num(r.v.TD) + ' TD', some(num(r.v.INT), 'intercepción', 'intercepciones')])));
+  rows('rushing').sort(by('YDS')).slice(0, 2).forEach(r => add(r, 'RB', join([some(num(r.v.CAR), 'acarreo', 'acarreos'), r.v.YDS + ' yardas', td(r)])));
+  rows('receiving').sort(by('YDS')).slice(0, 3).forEach(r => add(r, 'WR', join([some(num(r.v.REC), 'recepción', 'recepciones'), r.v.YDS + ' yardas', td(r)])));
+  const wall = rows('defensive').sort(by('TOT')), sacks = r => parseFloat(r.v.SACKS) || 0;
+  [...new Set([...wall.slice(0, 3), ...wall.filter(sacks).sort((a, b) => sacks(b) - sacks(a)).slice(0, 2)])].forEach(r => add(r, 'LB', join([some(num(r.v.TOT), 'tacleada', 'tacleadas'), some(sacks(r), 'captura', 'capturas')])));
+  rows('interceptions').slice(0, 2).forEach(r => add(r, 'CB', some(num(r.v.INT), 'intercepción', 'intercepciones')));
+  rows('kicking').slice(0, 1).forEach(r => add(r, 'K', join([r.v.FG && r.v.FG !== '0/0' ? 'goles de campo ' + String(r.v.FG).replace('/', ' de ') : '', r.v.XP && !/^0\/0$/.test(r.v.XP) ? 'extras ' + String(r.v.XP).replace('/', ' de ') : ''])));
+  return [...out.values()];
+}
+const nflGame = async (id, team) => readNflGame(await getNfl('summary?event=' + encodeURIComponent(id)), team);
+function readNflSquad(j) {
+  const list = (j?.athletes || []).flatMap(g => g.items || [g]).map(a => ({id: String(a.id || ''), name: String(a.displayName || '').trim(), num: String(a.jersey || ''), pos: Partido.NFL_CODES[String(a.position?.abbreviation || '').toLowerCase()] || ''})).filter(p => p.name);
+  const c = [].concat(j?.coach || [])[0];
+  return {list, coach: c ? [c.firstName, c.lastName].filter(Boolean).join(' ') : ''};
+}
+const nflSquad = async team => readNflSquad(await getNfl('teams/' + (ESPN_TEAM[team] || team).toLowerCase() + '/roster'));
 
 /* ---------- cómo suena un nombre ---------- */
 function sound(s) {
@@ -439,5 +469,5 @@ function typed(v) {
 // Cuántos nombres de la plantilla hay en una frase: elige entre lo que propone el micrófono.
 function countNames(text, dir) { const {words} = split(text); let n = 0; for (let i = 0; i < words.length;) { const hit = findName(words, i, dir); if (hit) { n += hit.score; i += hit.n; } else i++; } return n; }
 
-window.CamRedaccionOnce = Object.freeze({countNames, book, club, clubs, matches, lineup, squad, readMatch, readSummary, arrange, mergeSquad, hearLineup, hearNotes, gradeAt: t => gradeAt(split(t).words, 0)?.grade ?? null, findName: (t, l) => findName(split(t).words, 0, book(l))?.p.name || '', applyLineup, applyNotes, applyPaste, useSide, order, person, typed});
+window.CamRedaccionOnce = Object.freeze({nflGame, nflSquad, readNflGame, readNflSquad, countNames, book, club, clubs, matches, lineup, squad, readMatch, readSummary, arrange, mergeSquad, hearLineup, hearNotes, gradeAt: t => gradeAt(split(t).words, 0)?.grade ?? null, findName: (t, l) => findName(split(t).words, 0, book(l))?.p.name || '', applyLineup, applyNotes, applyPaste, useSide, order, person, typed});
 })();

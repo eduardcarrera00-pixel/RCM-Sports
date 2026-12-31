@@ -249,6 +249,10 @@ input[type=datetime-local]{margin-top:8px}
 .rd-players h3{margin:10px 0 0;color:var(--gold)}
 .rd-player{display:grid;gap:8px;padding:0 0 14px;border-bottom:1px solid var(--line2)}
 .rd-player-name{font-weight:700}
+.rd-sports+*,#rdNflTeam{margin-bottom:12px}
+.rd-nfl-stats{color:var(--muted);margin-top:-2px}
+.rd-nfl-players h3{margin:18px 0 0}.rd-nfl-players .rd-input{margin:0 0 8px}
+.rd-dictate.rd-one{grid-template-columns:1fr}
 .rd-player summary{cursor:pointer;color:var(--gold);font-weight:600;padding:8px 0;min-height:44px;display:flex;align-items:center}
 @media (max-width:480px){.rd-sections{overflow-x:auto;scrollbar-width:none}.rd-sections{gap:1px}.rd-section-tab{padding:9px 6px;font-size:.8rem}}
 /* La cancha para poner los números (21 dic, tarde): mismos azul marino y dorado de las fotos, de día y de noche */

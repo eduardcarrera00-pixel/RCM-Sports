@@ -36,7 +36,7 @@ la función cam-redaccion se responde aquí. Cubre:
   · (29 dic) Top 10 de jugadores: elegir tocando, cambiar de sitio, buscar, añadir a mano, pegar y
     dictar; una lista por admin guardada en la base, sin conexión, la suma de puntos y sus desempates,
     las 8 fotos (del 10 al 4, 3, 2, 1 y los puntos al final) sin adelantar nada, ida y vuelta y publicar;
-  · (31 dic) las camisetas de los dos equipos en las notas del partido;
+  · (31 dic) las camisetas de los dos equipos en las notas del partido, y las notas del partido de la NFL;
   · 390 px día y noche y 1280 px sin desbordes ni errores de JavaScript.
 
 Uso: python3 -B tests/redaccion.py [--shots DIR]
@@ -135,7 +135,7 @@ def page_for(fake_js, width=390, dark=True, function=None, espn=None):
                 return r.fulfill(response=resp, body=re.sub(r'\s+integrity="[^"]*"', '', resp.text()))
             if url.startswith(base): return r.continue_()
             if espn and url.startswith('https://site.api.espn.com/'):
-                out = espn(url.split('/soccer/')[1])
+                out = espn(url.split('/sports/')[1].removeprefix('soccer/'))
                 return r.fulfill(status=200 if out else 404, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(out or {}))
             return r.abort()
         ctx.route('**/*', route)
@@ -1965,6 +1965,116 @@ def test_partido_camisetas():
         if page.query_selector('text=Seguir y dejarlos sin calificar'): page.click('text=Seguir y dejarlos sin calificar')
         page.wait_for_selector('.rd-slide', timeout=20000)
         assert page.evaluate('window.camRedaccion._state().pkg.uniforms') == {'home': wear['home'], 'away': None}
+        assert not page.errors, page.errors
+
+
+# ESPN de verdad (Bears 21-19 Packers, 25 dic 2026), recortado a lo que lee la página.
+NFL_CAJA = {
+    'passing': (['C/ATT', 'YDS', 'AVG', 'TD', 'INT', 'SACKS', 'RTG'], [('Caleb Williams', ['16/26', '119', '4.6', '1', '0', '3-13', '85.3'])]),
+    'rushing': (['CAR', 'YDS', 'AVG', 'TD', 'LONG'], [("D'Andre Swift", ['17', '59', '3.5', '2', '19']), ('Kyle Monangai', ['12', '49', '4.1', '0', '12']), ('Caleb Williams', ['3', '8', '2.7', '0', '6'])]),
+    'receiving': (['REC', 'YDS', 'AVG', 'TD', 'LONG', 'TGTS'], [('Luther Burden III', ['3', '22', '7.3', '0', '14', '3']), ('Colston Loveland', ['3', '22', '7.3', '0', '13', '5']), ("D'Andre Swift", ['2', '17', '8.5', '0', '10', '2']), ('Rome Odunze', ['2', '16', '8.0', '1', '15', '2'])]),
+    'defensive': (['TOT', 'SOLO', 'SACKS', 'TFL', 'PD', 'QB HTS', 'TD'], [("D'Marco Jackson", ['7', '2', '0', '0', '0', '0', '0']), ('Jeffery Simmons', ['7', '1', '0', '0', '0', '1', '0']), ('Cam Lewis', ['6', '3', '0', '0', '2', '0', '0']), ('Dillon Thieneman', ['5', '2', '0', '0', '1', '0', '0']), ('Montez Sweat', ['3', '0', '1.5', '0', '0', '4', '0'])]),
+    'interceptions': (['INT', 'YDS', 'TD'], [('Dillon Thieneman', ['1', '17', '0']), ('Cam Lewis', ['1', '0', '0'])]),
+    'kicking': (['FG', 'PCT', 'LONG', 'XP', 'PTS'], [('Cairo Santos', ['0/0', '0.0', '26', '3/3', '3'])])}
+NFL_PLANTILLA = [('Caleb Williams', 'QB'), ("D'Andre Swift", 'RB'), ('Kyle Monangai', 'RB'), ('Luther Burden III', 'WR'), ('Colston Loveland', 'TE'), ('Rome Odunze', 'WR'), ("D'Marco Jackson", 'LB'), ('Jeffery Simmons', 'DT'),
+                 ('Cam Lewis', 'CB'), ('Dillon Thieneman', 'S'), ('Montez Sweat', 'DE'), ('Cairo Santos', 'PK'), ('Jaylon Johnson', 'CB'), ('Roschon Johnson', 'RB')]
+NFL_GAMES = """(() => { const at = d => new Date(Date.now() - d * 864e5).toISOString(); window.__fake.tables = Object.assign(window.__fake.tables || {}, {cam_nfl_games: [
+  {id: '401873141', week: 16, home_id: 'CHI', away_id: 'GB', home_score: 21, away_score: 19, status: 'final', kickoff: at(4)},
+  {id: '401873126', week: 15, home_id: 'BUF', away_id: 'CHI', home_score: 34, away_score: 28, status: 'final', kickoff: at(11)},
+  {id: '401873999', week: 17, home_id: 'DET', away_id: 'CHI', home_score: null, away_score: null, status: 'scheduled', kickoff: at(-3)}]}); })();"""
+
+
+def espn_nfl(path):
+    who = lambda n: {'id': str(abs(hash(n)) % 10**6), 'displayName': n}
+    if path.startswith('football/nfl/summary?event=401873141'):
+        box = lambda team, groups: {'team': {'abbreviation': team}, 'statistics': [{'name': k, 'labels': l, 'athletes': [{'athlete': who(n), 'stats': s} for n, s in rows]} for k, (l, rows) in groups.items()]}
+        return {'boxscore': {'players': [box('GB', {'passing': (['C/ATT', 'YDS'], [('Jordan Love', ['20/30', '200'])])}), box('CHI', NFL_CAJA)]}}
+    if path.startswith('football/nfl/teams/chi/roster'):
+        return {'athletes': [{'position': 'todos', 'items': [{**who(n), 'jersey': '1', 'position': {'abbreviation': p}} for n, p in NFL_PLANTILLA]}], 'coach': [{'firstName': 'Ben', 'lastName': 'Johnson'}]}
+    return None
+
+
+def test_partido_nfl():
+    """31 dic: las notas del partido también en la NFL, con los jerseys, el campo y los que destacaron ya puestos."""
+    with page_for(setup() + NFL_GAMES + MIC, espn=espn_nfl) as page:
+        same = page.evaluate("""() => { const K = window.CamCamisetas, ids = window.camRedaccion._state().teams.nfl.map(t => t.name.split(' ').at(-1)), out = [];
+          for (const home of ids) for (const away of ids) { if (home === away) continue; if (!K.known(home, 'nfl')) out.push(home); const [a, b] = K.pair({home, away}, null, 'nfl'); if (K.alike(a, b)) out.push(home + ' - ' + away); } return out; }""")
+        assert not same, same
+        page.click('.rd-section-tab:has-text("Partido")')
+        page.click('.rd-sports .rd-chip:has-text("NFL")')
+        page.select_option('#rdNflTeam', 'CHI')
+        page.wait_for_selector('[aria-label="Nota de Caleb Williams"]')
+        assert 'Bears 21-19 Packers' in page.inner_text('.rd-games') and 'Semana 16' in page.inner_text('.rd-games')
+        page.wait_for_function("window.camRedaccion._state().partidoNfl.players.some(p => p.name === 'Ben Johnson')")
+        got = page.evaluate("window.camRedaccion._state().partidoNfl.players.map(p => [p.name, p.role === 'dt' ? 'dt' : p.code])")
+        assert dict(got) == {'Caleb Williams': 'QB', "D'Andre Swift": 'RB', 'Kyle Monangai': 'RB', 'Luther Burden III': 'WR', 'Colston Loveland': 'TE', "D'Marco Jackson": 'LB', 'Jeffery Simmons': 'DL', 'Cam Lewis': 'CB', 'Montez Sweat': 'DL',
+                             'Dillon Thieneman': 'S', 'Cairo Santos': 'K', 'Ben Johnson': 'dt'}, got
+        text = page.inner_text('.rd-nfl-players')
+        assert '16 de 26, 119 yardas, 1 TD' in text and '17 acarreos, 59 yardas, 2 TD · 2 recepciones, 17 yardas' in text and '1.5 capturas' in text and 'extras 3 de 3' in text, text
+        no_overflow(page, 'partido nfl 390')
+        shot(page, 'redaccion-partido-nfl')
+        # Menos de cinco con número: avisa y no pasa.
+        page.fill('[aria-label="Nota de Caleb Williams"]', '75'); page.press('[aria-label="Nota de Caleb Williams"]', 'Enter')
+        assert page.input_value('[aria-label="Nota de Caleb Williams"]') == '7.5'
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('text=Pon nota al menos a cinco jugadores.')
+        # Dictar: cada nota a su jugador; el que no estaba entra con su posición de la plantilla.
+        page.click('text=Dictar notas'); page.wait_for_function('window.__micOn')
+        page.evaluate("window.__say('Swift nueve, dos anotaciones y todas las difíciles. Montez Sweat ocho y medio. Jaylon Johnson siete, seguro.')")
+        page.wait_for_selector('.rd-heard-notes li')
+        page.click('.rd-dialog >> text=Poner las notas')
+        notes = "Object.fromEntries(window.camRedaccion._state().partidoNfl.players.filter(p => p.grade).map(p => [p.name, [p.grade, p.code]]))"
+        now = page.evaluate(notes)
+        assert now == {'Caleb Williams': ['7.5', 'QB'], "D'Andre Swift": ['9', 'RB'], 'Montez Sweat': ['8.5', 'DL'], 'Jaylon Johnson': ['7', 'CB']}, now
+        # Pegar: por el apellido, con la posición entre paréntesis y con los rótulos.
+        page.evaluate("document.querySelector('#rdPaste').open = true")
+        page.fill('#rdNflText', 'Ataque\nLoveland: 8\nAbrió el campo.\n\nDefensa\nThieneman: 9.5 MVP\nLa intercepción que cerró el partido.\nCam Lewis: 5\nLo buscaron toda la tarde.\nT.J. Edwards (LB): 6.5\n\nEspeciales\nCairo Santos: 6\n\nEntrenador\nBen Johnson: 9\nNo le tembló la mano.')
+        page.click('text=Preparar publicación')
+        page.wait_for_selector('.rd-slide', timeout=20000)
+        pkg = page.evaluate('window.camRedaccion._state().pkg')
+        by = {p['name']: (p['grade'], p['role'] if p['role'] == 'dt' else p['code'], p['mvp']) for p in pkg['players']}
+        assert by == {'Caleb Williams': ('7.5', 'QB', False), "D'Andre Swift": ('9', 'RB', False), 'Montez Sweat': ('8.5', 'DL', False), 'Jaylon Johnson': ('7', 'CB', False), 'Colston Loveland': ('8', 'TE', False),
+                      'Dillon Thieneman': ('9.5', 'S', True), 'Cam Lewis': ('5', 'CB', False), 'T.J. Edwards': ('6.5', 'LB', False), 'Cairo Santos': ('6', 'K', False), 'Ben Johnson': ('9', 'dt', False)}, by
+        assert match_plan(page) == ['result', 'low', 'def', 'off', 'coach', 'podium', 'final'], match_plan(page)
+        assert pkg['sport'] == 'nfl' and pkg['category'] == 'NFL' and pkg['title'] == 'Las notas de los Bears, 21-19 a los Packers', pkg['title']
+        for t in pkg['texts'].values():
+            assert t.startswith('Bears 21, Packers 19.') and not any(n in t for n in ('Thieneman', 'Swift', 'Sweat', 'Johnson')), t
+        assert '#NFL' in pkg['texts']['instagram'] and '#Fútbol' not in pkg['texts']['instagram'], pkg['texts']['instagram']
+        page.wait_for_function("document.querySelectorAll('#rdStrip img').length === 7", timeout=20000)
+        no_overflow(page, 'partido nfl vista previa')
+        page.click('text=TikTok 9:16')
+        page.wait_for_function("document.querySelectorAll('#rdStrip .rd-slide-tiktok img').length === 7", timeout=20000)
+        page.click('text=Cambiar nombres, notas, puestos o frases')
+        page.get_by_label('Puesto de T.J. Edwards').select_option('DL')
+        assert not page.query_selector('text=Sistema')
+        page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=60000)
+        p = page.evaluate('window.__fake.published')
+        assert p['kind'] == 'noticia' and p['sport'] == 'nfl' and p['category'] == 'NFL' and len(p['images']['instagram']) == 7 and len(p['images']['twitter']) == 2, (p['kind'], p['sport'], p['category'])
+        assert '<h3>La defensa</h3>' in p['body'] and '<h3>El ataque</h3>' in p['body'] and '<strong>Dillon Thieneman: 9.5, MVP.</strong>' in p['body'], p['body']
+        assert page.evaluate('window.camRedaccion._state().partidoNfl') is None
+        # El campo: en cualquier reparto, nadie pisa a nadie ni se sale, en la última foto y en la portada.
+        bad = page.evaluate("""async () => {
+          const P = window.CamRedaccionPartido, H = 104 / 120, bad = []; await window.CamRedaccionSlides.prepare({kind: 'partido', sport: 'nfl'});
+          const names = ['Caleb Williams', 'Jaxon Smith-Njigba', 'Amon-Ra St. Brown', 'Marquez Valdes-Scantling', 'Kenneth Walker III', 'Dante Fowler Jr.', 'Kool-Aid McKinstry', 'Olumuyiwa Fashanu'];
+          for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8; b++) { if (a + b < 5) continue; for (const turn of [0, 1, 2]) {
+            const players = [...names.slice(0, a).map((name, i) => ({name, code: 'WR', i})), ...names.slice(0, b).map((name, i) => ({name: name + 'z', code: 'LB', i: a + i}))].map(p => ({...p, role: 'titular', grade: (p.i + turn) % 3 ? '7.25' : '9.75', frase: 'Hizo su partido y poco más: cumplió y le faltó soltarse con la pelota.'}));
+            players.push({name: 'Ben Johnson', role: 'dt', grade: '9', frase: ''});
+            const pkg = {sport: 'nfl', match: {home: 'Buccaneers', away: 'Commanders', hg: '31', ag: '28', comp: '', ours: 'home'}, players, pregunta: '¿A quién le cambias la nota?'};
+            for (const draw of [() => P.slide(pkg, 'final', 'post', 7, 7), () => P.slide(pkg, 'final', 'tiktok', 7, 7), () => P.cover(pkg)]) {
+              draw(); const {at, u, y0, y1} = P._test.board(), id = a + '+' + b;
+              if (at.length !== a + b) bad.push(id + ': ' + at.length);
+              for (const p of at) {
+                const box = q => [[q.x - q.w * (q.star ? .97 : .5), q.y, q.x + q.w * (q.star ? .97 : .5), q.y + q.w * H], [q.x - q.name, q.y + q.w * H + 4 * u, q.x + q.name, q.y + q.w * (H + .33)]];
+                if (p.y < y0 + 10 * u || p.y + p.w * (H + .33) > y1 - 8 * u) bad.push(id + ': ' + p.text + ' se sale');
+                if (p.size < 13 * u) bad.push(id + ': ' + p.text + ' a ' + Math.round(p.size / u));
+                for (const q of at) if (q !== p) for (const r of box(p)) for (const s of box(q)) if (r[0] < s[2] - 1 && s[0] < r[2] - 1 && r[1] < s[3] - 1 && s[1] < r[3] - 1) bad.push(id + ': ' + p.text + ' pisa a ' + q.text);
+              }
+            }
+          } }
+          return [bad.length, [...new Set(bad)].slice(0, 25)];
+        }""")
+        assert bad[0] == 0, bad
         assert not page.errors, page.errors
 
 
