@@ -99,6 +99,8 @@
     });
   }
   const hasPick = id => on && !viewer() && Boolean(read().votos[String(id)]);
+  // Los Picks votados en este teléfono, el último primero (Picks › Resultados, «Los tuyos»).
+  const pickVotes = () => on && !viewer() ? Object.entries(read().votos).sort((a, b) => b[1].at - a[1].at).map(([id]) => id) : [];
 
   /* ---------- Quinielas ---------- */
   const picks = kind => on ? new Map(Object.entries(read()[kind]).map(([id, row]) => [id, row.v])) : new Map();
@@ -207,5 +209,5 @@
 
   // Quien nunca ha entrado en este teléfono ve «Crear cuenta»; los demás, «Iniciar sesión».
   const known = () => { try { return localStorage.getItem(KNOWN) === '1'; } catch { return true; } };
-  window.camSinCuenta = Object.freeze({ on, here, has, tally, votePick, mergePicks, hasPick, picks, pick, hint, offer, enter, synced, known });
+  window.camSinCuenta = Object.freeze({ on, here, has, tally, votePick, mergePicks, hasPick, pickVotes, picks, pick, hint, offer, enter, synced, known });
 })();

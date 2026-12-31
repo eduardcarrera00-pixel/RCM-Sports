@@ -1,9 +1,9 @@
 """Picks unificado (22 dic 2026, pedido de Eduard): las tres pestañas con el boleto de Inicio.
 
-  · Picks, Chefs e Historial: mismos títulos, misma banda azul con filete dorado y mismas esquinas;
+  · Picks, Chefs y Resultados: mismos títulos, misma banda azul con filete dorado y mismas esquinas;
   · los colores de fondo, pestañas y barra de abajo son los de Inicio;
   · solo Playfair Display e Inter, sin sombras ni degradados en los boletos;
-  · el papel crema solo sale donde te toca a ti (cocinar, publicar, votar, entrar en la tabla);
+  · el papel crema solo sale donde te toca a ti (cocinar, publicar, votar, entrar en la tabla, «Los tuyos»);
   · cada pestaña enseña solo lo suyo;
   · contraste ≥ 4.5 en los textos, controles de 44 px y sin desplazamiento horizontal.
 
@@ -20,7 +20,7 @@ moderno = (ROOT / 'tests/picks-moderno.py').read_text(encoding='utf-8')
 chefs = (ROOT / 'tests/chefs-liga.py').read_text(encoding='utf-8')
 exec(moderno[moderno.index("fp.FAKE_CLIENT = fp"):moderno.index("SHOTS = ")] + moderno[moderno.index("U = lambda"):moderno.index("ACTIVE = ")])
 exec(chefs[chefs.index("NAMES = ["):chefs.index("ok = lambda")])
-FEED[-1].update(result_points=.46, event_date='2026-11-07')   # un acierto en otro día: también es el Pick histórico
+FEED[-1].update(result_points=.46, event_date='2026-11-07')   # un acierto en otro día
 FAKE = 'window.__fake.tables=Object.assign(window.__fake.tables||{},' + json.dumps({'ae_pick_feed': FEED, 'ae_editorial_weekly_picks': WEEKLY}) + ');' + fake({'data': table(), 'error': None})
 
 LOOK = """() => {
@@ -30,12 +30,12 @@ LOOK = """() => {
   const behind = n => { for (; n; n = n.parentElement) { const c = rgb(css(n, 'backgroundColor')); if (c.length < 4 || c[3] > .5) return css(n, 'backgroundColor'); } return 'rgb(255, 255, 255)'; };
   const ratio = n => { const a = lum(css(n, 'color')), b = lum(behind(n)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
   const texts = all('*').filter(n => !(n instanceof SVGElement) && [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) && parseFloat(css(n, 'fontSize')) > 0 && !n.closest('[aria-hidden="true"]:not(.cam-cl-row > *)') && !n.closest('[inert]') && css(n, 'clip') === 'auto');
-  const bands = all('.cam-pp-band, .ae-picks-rail-heading, .cam-pk-head, .cam-cl-band, .cam-hist-day[data-open] > .cam-hist-day-head, .cam-historic-byline, .ae-picks-feature-label');
-  const tickets = all('.cam-pp-ticket, .ae-chef-board, .cp-card.cam-pk, .cam-cl-ticket, .cam-hist-day, .cam-historic-record, #picksFeatured');
-  const papers = all('.cam-pp-stub, .cam-pk-actions, .cam-cl-me, .ae-picks-heading-cta-row');
+  const bands = all('.cam-pp-band, .ae-picks-rail-heading, .cam-pk-head, .cam-cl-band, .cam-hist-day[data-open] > .cam-hist-day-head, .ae-picks-feature-label');
+  const tickets = all('.cam-pp-ticket, .ae-chef-board, .cp-card.cam-pk, .cam-cl-ticket, .cam-hist-day, #picksFeatured');
+  const papers = all('.cam-pp-stub, .cam-pk-actions, .cam-cl-me, .ae-picks-heading-cta-row, .cam-res-mine');
   return {
     page: css(document.body, 'backgroundColor') + css(document.body, 'backgroundImage') + css(document.body, 'display', '::before'),
-    heads: all('.cam-bt-head h3, #cpFeedHeading h3, .cam-cl-head h3, .cam-ol-title h3, #cpSettleHistoryTitle, #aeHomePickHistoricTitle').map(n => n.textContent + '|' + [css(n, 'fontFamily').split(',')[0].replace(/["']/g, ''), css(n, 'fontSize'), css(n, 'fontWeight'), css(n, 'color')].join()),
+    heads: all('.cam-bt-head h3, #cpFeedHeading h3, .cam-cl-head h3, .cam-ol-title h3, #cpSettleHistoryTitle').map(n => n.textContent + '|' + [css(n, 'fontFamily').split(',')[0].replace(/["']/g, ''), css(n, 'fontSize'), css(n, 'fontWeight'), css(n, 'color')].join()),
     bands: [...new Set(bands.map(n => [css(n, 'backgroundColor'), css(n, 'borderBottomWidth'), css(n, 'borderBottomColor'), css(n, 'backgroundImage')].join()))], bandCount: bands.length,
     tickets: [...new Set(tickets.map(n => [css(n, 'borderTopLeftRadius'), css(n, 'boxShadow'), css(n, 'borderTopWidth')].join()))], ticketCount: tickets.length,
     papers: [...new Set(papers.map(n => css(n, 'backgroundColor')))], paperCount: papers.length,
@@ -43,14 +43,14 @@ LOOK = """() => {
     odd: texts.filter(n => !/^["']?(Inter|Playfair Display)/.test(css(n, 'fontFamily'))).map(n => n.textContent.trim().slice(0, 28) + ' .' + n.className),
     low: texts.filter(n => ratio(n) < 4.5).map(n => n.textContent.trim().slice(0, 28) + ' ' + ratio(n).toFixed(1) + ' .' + n.className),
     grad: all('*').filter(n => /gradient/.test(css(n, 'backgroundImage')) && !n.matches('.cam-ol-column, .cam-ol-capital, .cam-ol-base')).map(n => n.className || n.id),
-    small: all('button, a, summary').filter(n => { const r = n.getBoundingClientRect(); return r.height < 43.5 && !n.closest('[inert]') && !n.matches('.cam-historic-open'); }).map(n => (n.textContent.trim() || n.className).slice(0, 30)),
-    parts: Object.entries({cocina: '#camPickEntrada', editor: '#picksFeatured', platos: '.ae-picks-rail', chef: '#cpPublishCta', feed: '#cpFeed', tabla: '#camChefsLiga', grupos: '#camPartyEntryPicks', dias: '#cpSettleHistory', historico: '#aeHomePickHistoric'}).filter(([, s]) => all(s).length).map(([k]) => k),
+    small: all('button, a, summary').filter(n => { const r = n.getBoundingClientRect(); return r.height < 43.5 && !n.closest('[inert]'); }).map(n => (n.textContent.trim() || n.className).slice(0, 30)),
+    parts: Object.entries({cocina: '#camPickEntrada', editor: '#picksFeatured', platos: '.ae-picks-rail', chef: '#cpPublishCta', feed: '#cpFeed', tabla: '#camChefsLiga', grupos: '#camPartyEntryPicks', dias: '#cpSettleHistory'}).filter(([, s]) => all(s).length).map(([k]) => k),
     dock: (n => n && [css(n, 'backgroundColor'), css(document.querySelector('#camSectionTabs [aria-current="true"]'), 'color')].join())(document.querySelector('body > nav.cam-mobile-bottom-nav')),
     over: document.documentElement.scrollWidth - innerWidth,
   };
 }"""
-PARTS = {'picks': ['cocina', 'editor', 'platos', 'chef', 'feed'], 'chefs': ['tabla', 'grupos'], 'historial': ['dias', 'historico']}
-HEADS = {'picks': ['Cocina tu Pick', 'Platos de la semana', 'Últimos Picks'], 'chefs': ['Clasificación de Chefs', 'El Olimpo'], 'historial': ['Historial de Picks', 'Pick histórico']}
+PARTS = {'picks': ['cocina', 'editor', 'platos', 'chef', 'feed'], 'chefs': ['tabla', 'grupos'], 'historial': ['dias']}
+HEADS = {'picks': ['Cocina tu Pick', 'Platos de la semana', 'Últimos Picks'], 'chefs': ['Clasificación de Chefs', 'El Olimpo'], 'historial': ['¿Quién lo vio venir?']}
 
 for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366, True), (1366, False)):
     phone, seen = width < 761, set()
@@ -67,7 +67,7 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
             assert [h.split('|')[0] for h in s['heads']][:len(HEADS[tab])] == HEADS[tab] and len({h.split('|')[1] for h in s['heads']}) == (1 if width > 360 else len({h.split('|')[1] for h in s['heads']})), f'{where}: títulos {s["heads"]}'
             assert s['bands'] == ['rgb(15, 53, 102),2px,rgb(250, 188, 85),none'] and s['bandCount'] >= 2, f'{where}: bandas {s["bands"]}'
             assert s['tickets'] == ['22px,none,0px'] and s['ticketCount'] >= 2, f'{where}: boletos {s["tickets"]}'
-            assert (s['paperCount'] == 0) == (tab == 'historial') and len(s['papers']) <= 1, f'{where}: papel {s["papers"]} {s["paperCount"]}'
+            assert s['paperCount'] and len(s['papers']) == 1, f'{where}: papel {s["papers"]} {s["paperCount"]}'
             assert set(s['fonts']) <= {'Inter', 'Playfair Display'}, f'{where}: letras {s["fonts"]} {s["odd"]}'
             assert not s['grad'], f'{where}: degradados {s["grad"]}'
             assert not s['low'], f'{where}: contraste {s["low"]}'

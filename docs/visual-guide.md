@@ -451,24 +451,31 @@ Pedido de Eduard. Lienzo: «CAM Sports · Sección Takes». Sustituye el aspecto
 - La ventana de conversación, con su marcador sellado, se unificó después (nota de arriba).
 - Pruebas: `python3 -B tests/takes-vitrina.py`, `tests/takes-oraculo.py` y `tests/takes-deslizar.py`.
 
-### Picks › Historial más claro · 23 dic 2026
+### Picks › Resultados: «¿Quién lo vio venir?» · 31 dic 2026
 
-Pedido de Eduard: «No me convence la zona de historial, haz que sea más claro».
+Pedido de Eduard sobre el Historial: «siento que no se entiende lo que uno puede encontrar ahí».
+Sustituye a «Historial más claro» (23 dic). La pestaña se llama **Resultados**; la dirección sigue
+siendo `?s=picks&v=historial`, para no romper enlaces. Sin pestañas dentro: cuatro bloques seguidos,
+cada uno con ejemplos a la vista.
 
-- **Una línea por jornada**, con fecha, «Acertaron 8 de 24» y una barra verde / teja. La última
-  sale abierta (banda azul con filete); las demás se abren al tocarlas. Siete, y «Ver días
-  anteriores».
-- **Dentro, dos grupos:** «Acertaron» y «Fallaron», con su número; tres Picks de cada uno y «Ver
-  los N». En el ordenador, uno al lado del otro. Si un grupo está vacío, se dice.
-- **Cada Pick:** quién y momio arriba; debajo, qué dijo y cómo quedó el partido, con el ganador en
-  negrita. En una combinada, cada selección en su línea con su ✓ o ✕: se ve cuál la rompió. Si el
-  marcador no permite saberlo, la marca es neutra.
-- **Pestañas:** Por día · Grandes aciertos (pagaban +200 o más) · Grandes fallos (favoritos que
-  fallaron). La probabilidad se escribe entera: «Tenía 13 % de probabilidad».
-- Título: «Historial de Picks».
+- **Contra todo pronóstico** (acertaron con +200 o más) y **Parecía seguro** (favoritos que
+  fallaron): los dos mejores de los últimos siete días y «El récord» de siempre, con fondo propio.
+  «Ver todos» abre la lista entera ahí mismo. El récord de aciertos es el antiguo «Pick histórico»,
+  que ya no tiene ficha aparte.
+- **La probabilidad manda:** el porcentaje en grande y el momio debajo, en pequeño. «21 %» lo
+  entiende cualquiera; «+370», solo quien apuesta.
+- **Se cuenta como se habla:** «vio el empate», «vio ganar a los Saints», «iba con Liverpool». Una
+  combinada dice qué tenía que pasar («Ganan Saints y Panthers») y debajo los marcadores.
+- **Los tuyos**, sobre papel crema: lo que votaste (a favor y sale, o en contra y falla = acertaste)
+  y lo que publicaste. Funciona sin cuenta con los votos del teléfono. Sin votos, invita a votar.
+- **Partido por partido:** cada partido una vez, con quién lo vio (✓) y quién no (✕). Primero, donde
+  unos acertaron y otros no. Una combinada que acertó este partido y se rompió en otro lo dice. Días
+  plegados, el último abierto; filtros Todos · NFL · Fútbol (y Míos con sesión).
+- **No se escribe «nadie le creyó»** ni nada apoyado en los votos: no serían de gente.
 
-Estilos en `assets/cam-picks-historial.css`. Pruebas: `tests/pick-history-ui.mjs`,
-`tests/pick-history-browser.cjs` y `tests/picks-unificado.py`.
+Se pide al abrir Picks, no en Inicio. Código: `buildResults()` y siguientes en
+`assets/community-picks.js`; estilos, `assets/cam-picks-historial.css`. Prueba:
+`tests/picks-resultados.py`.
 
 ### Picks unificado: las tres pestañas con el boleto · 22 dic 2026
 
@@ -487,8 +494,7 @@ leer y papel crema solo donde te toca a ti; colores planos, Playfair e Inter.
 - **Chefs y quinielas** (`cam-chefs-liga.css`, compartida): en la banda, el periodo a la izquierda
   y Mejores / Peores a la derecha; «Liga CAM ›» junto al título; tu puesto, en el papel. El
   Olimpo, sin rayos ni nubes: la columna elegida es dorada, como en el templo.
-- **Historial:** un boleto por día (ver «Historial más claro», 23 dic). El Pick histórico no
-  lleva papel, porque ya terminó.
+- **Historial:** desde el 31 dic es **Resultados** (ver «¿Quién lo vio venir?»).
 - «Más recientes primero» no se escribe: la frase del orden solo sale en Arriesgados y Seguros.
 - Las ventanas (preparar un Pick, la receta del Chef, Liga CAM) no cambian.
 
@@ -1293,7 +1299,7 @@ Tocar otra vez la sección activa sube al principio.
 Dentro de NFL y Fútbol, una barra de pestañas fija bajo la cabecera muestra un
 apartado cada vez: **Noticias · Takes · Quiniela · Clasificación** (Power
 Rankings en Noticias y Top 10 de usuarios en Clasificación; «¿Quién será campeón?» en
-Quiniela, y desde el 23 dic en Hoy). Picks tiene **Picks · Historial · Chefs**. No se mueve ni se copia
+Quiniela, y desde el 23 dic en Hoy). Picks tiene **Picks · Chefs · Resultados**. No se mueve ni se copia
 ningún módulo: `assets/cam-mobile-sections.js` solo marca la pestaña en `<body>`
 y `assets/cam-mobile-bottom-nav.css` oculta el resto. Cada sección tiene su
 dirección (`?s=nfl&v=quiniela`): cambiar de sección suma un paso al botón Atrás
@@ -1436,10 +1442,10 @@ más leído en el carril derecho (vuelve a Actualidad al cambiar de sección).
 
 ### Picks, Actualidad y Perfil en escritorio · 8 nov 2026
 
-**Picks** conserva Picks · Historial · Chefs. En Picks, el Pick del editor, el feed y
+**Picks** tiene Picks · Chefs · Resultados. En Picks, el Pick del editor, el feed y
 los platos van en el centro, con Mejores y Peores Chefs y Mis parties a la derecha
-(al final, hasta 1023 px). En Historial, el historial va a una columna y el Pick
-histórico al final, debajo (22 dic 2026; también en el teléfono). En Chefs, Mejores y Peores Chefs van lado a lado a todo el
+(al final, hasta 1023 px). Resultados va a una columna, con sus dos primeros boletos
+lado a lado desde 900 px (31 dic 2026). En Chefs, Mejores y Peores Chefs van lado a lado a todo el
 ancho. Las tablas de Chefs no se mueven de `#communityPicks`, porque sus estilos
 dependen de él: la columna derecha es una rejilla sobre `#footballTakes`
 (`.ae-picks-layout` y `#communityPicks` con `display: contents`). En el ordenador,

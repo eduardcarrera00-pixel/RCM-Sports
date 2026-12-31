@@ -1,5 +1,5 @@
 """Panel admin de Picks: oculta lo que la verificación automática aún puede confirmar
-y muestra el historial de resultados al final. Uso: python3 tests/pick-settle-history.py"""
+y muestra los resultados al final. Uso: python3 tests/pick-settle-history.py"""
 import pathlib, re, sys
 from playwright.sync_api import sync_playwright
 
@@ -40,7 +40,7 @@ with sync_playwright() as p:
         settle = page.inner_text('#cpSettleList')
         assert 'Pick raro' in settle and 'Santos vs Pumas' not in settle and 'Pick nuevo' not in settle
         assert '2 Picks en espera' in settle
-    assert 'América gana' in hist and 'Acertaron 1 de 2' in hist and 'Fallaron' in hist, hist
+    assert 'América gana' in hist and 'Chivas gana' in hist and '2 partidos' in hist, hist
     assert 'Verificado automáticamente' not in hist
     assert not [e for e in errors if 'community' in e.lower() or 'settle' in e.lower()], errors
     print('OK', errors[:3]); br.close()

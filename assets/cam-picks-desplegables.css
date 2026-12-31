@@ -23,22 +23,6 @@ html body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTak
   order: -3 !important;
   margin-top: 0 !important;
 }
-/* Pick histórico al final del Historial, con su mismo ancho (22 dic 2026, pedido del dueño). */
-html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric {
-  width: 100% !important;
-  max-width: none !important;
-  margin: 32px 0 0 !important;
-  /* A todo el ancho: título arriba y ficha debajo, también en el ordenador. */
-  grid-template-columns: minmax(0, 1fr) !important;
-}
-html body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric > #aeHomePickHistoricPick {
-  max-width: none !important;
-  margin: 0 !important;
-}
-/* De día, sin el velo gris que oscurecía la foto que ya no lleva. */
-html:not(.dark) body[data-cam-tabs="picks"][data-cam-tab="historial"] #mainContent #footballTakes #communityPicks > #aeHomePickHistoric::before {
-  background: none !important;
-}
 html body[data-cam-tabs="picks"][data-cam-tab="chefs"] #mainContent #footballTakes #communityPicks > #camPartyEntryPicks {
   order: -1 !important;
   margin: 0 !important;

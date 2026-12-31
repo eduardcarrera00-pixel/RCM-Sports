@@ -21,12 +21,22 @@
     q.in = (col, vals) => { state.filters.push(r => vals.includes(r[col])); return q; };
     for (const name of ['insert', 'update', 'upsert', 'delete']) q[name] = payload => { fake.calls.push({ table, op: name, payload }); if (name === 'update') state.update = payload; return q; };
     const rows = () => (fake.tables[table] || []).filter(r => state.filters.every(f => f(r)));
+    // window.__fake.strict = true: también filtran y ordenan de verdad gte, lte, gt, lt, contains, order y limit (tests/picks-resultados.py).
+    if (fake.strict) {
+      const compare = { gte: (a, b) => a >= b, lte: (a, b) => a <= b, gt: (a, b) => a > b, lt: (a, b) => a < b };
+      for (const [name, ok] of Object.entries(compare)) q[name] = (col, val) => { state.filters.push(r => r[col] != null && ok(r[col], val)); return q; };
+      q.contains = (col, val) => { const [want] = JSON.parse(val); state.filters.push(r => (r[col] || []).some(x => Object.entries(want).every(([k, v]) => x[k] === v))); return q; };
+      state.order = []; q.order = (col, { ascending = true } = {}) => { state.order.push([col, ascending ? 1 : -1]); return q; };
+      q.limit = n => { state.limit = n; return q; };
+      q.select = (columns, options) => { fake.calls.push({ table, op: 'select', columns }); state.head = options; return q; };
+    }
+    const sorted = list => { if (!state.order) return list; const out = [...list].sort((a, b) => { for (const [col, way] of state.order) if (a[col] !== b[col]) return a[col] == null ? 1 : b[col] == null ? -1 : (a[col] < b[col] ? -1 : 1) * way; return 0; }); return state.limit ? out.slice(0, state.limit) : out; };
     // window.__fake.tableErrors[tabla] = 'mensaje' simula una tabla que aún no existe.
     const failure = () => fake.tableErrors && fake.tableErrors[table] ? { message: fake.tableErrors[table] } : null;
     q.single = () => Promise.resolve(failure() ? { data: null, error: failure() } : { data: rows()[0] || null, error: null });
     q.maybeSingle = q.single;
     // window.__fake.applyUpdates = true: los update cambian las filas filtradas (opcional).
-    q.then = (ok, ko) => { if (state.update && fake.applyUpdates && !failure()) { for (const r of rows()) Object.assign(r, state.update); state.update = null; } return Promise.resolve(failure() ? { data: null, error: failure(), count: 0 } : { data: rows(), error: null, count: rows().length }).then(ok, ko); };
+    q.then = (ok, ko) => { if (state.update && fake.applyUpdates && !failure()) { for (const r of rows()) Object.assign(r, state.update); state.update = null; } return Promise.resolve(failure() ? { data: null, error: failure(), count: 0 } : { data: fake.strict ? sorted(rows()).map(r => ({ ...r })) : rows(), error: null, count: rows().length }).then(ok, ko); };
     return q;
   }
   const auth = {

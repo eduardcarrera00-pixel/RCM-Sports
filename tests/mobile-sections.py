@@ -6,7 +6,7 @@ Cubre, a 320/390 px de día y de noche (y 1366 px para escritorio):
   · la barra inferior Inicio · NFL · Fútbol · Picks · Takes (18 dic 2026: Takes en el
     lugar de Actualidad; Perfil sigue en el encabezado);
   · NFL y Fútbol: Hoy · Quiniela · Takes, sin noticias (22 dic 2026); qué módulo
-    enseña cada pestaña; Picks: Picks · Chefs · Historial;
+    enseña cada pestaña; Picks: Picks · Chefs · Resultados;
   · la barra de pestañas queda fija arriba al bajar y toca el encabezado;
   · la dirección (?s=nfl&v=quiniela), abrir un enlace directo (también el
     antiguo ?v=clasificacion, que abre Takes) y el botón Atrás;
@@ -55,7 +55,7 @@ PICKS_TABS = ['picks', 'chefs', 'historial']
 PICKS_EXPECT = {
     'picks': {'#cpPublishCta': True, '#cpSettleHistorySection': False, '#cpLeaderboard': False},
     'historial': {'#cpSettleHistorySection': True, '#picksFeatured': False, '#cpPublishCta': False, '#cpLeaderboard': False},
-    'chefs': {'#cpLeaderboard': True, '.cam-cl-board': True, '#aeHomePickHistoric': False, '#picksFeatured': False, '#cpSettleHistorySection': False},
+    'chefs': {'#cpLeaderboard': True, '.cam-cl-board': True, '#picksFeatured': False, '#cpSettleHistorySection': False},
 }
 
 STATE = """() => ({

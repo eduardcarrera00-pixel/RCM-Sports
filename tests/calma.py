@@ -50,7 +50,7 @@ for dark in (True, False):
 
         for query, title, before in (('?s=nfl', '#camHoy .cam-boleto-head h2', '#camNflSemanaBody'), ('?s=nfl', '#camHoyRank h2', '#camHoy .cam-boleto-card'),
                                      ('?s=nfl', '#camSportNewsTitle', '#camHoyRank article'), ('?s=nfl&v=takes', '#camLaCuerda .cam-cu-heading', '#camNflTakePrompt'),
-                                     ('?s=nfl&v=takes', '#aeTakesFeedHeading', '#camLaCuerda'), ('?s=picks&v=historial', '#aeHomePickHistoric h3', '.cam-hist-empty')):
+                                     ('?s=nfl&v=takes', '#aeTakesFeedHeading', '#camLaCuerda'), ('?s=picks&v=historial', '#cpSettleHistory .cam-res-title', '.cam-res-mine')):
             if f'?s={page.url.split("?s=")[-1]}' != query: visit(page, query)
             air = page.evaluate(AIR, [title, before])
             check(air is not None and 44 <= air <= 52, f'{tag} {query} {title}: {air} px')

@@ -222,7 +222,7 @@
     })();
     </script>
     <!-- Español e inglés (docs/idiomas.md). El diccionario solo se descarga en inglés; estos enlaces le dicen dónde está. -->
-    <link id="camEnDiccionario" rel="cam-idioma" href="assets/cam-idioma-en.js?v=20261231-clasificados-1">
+    <link id="camEnDiccionario" rel="cam-idioma" href="assets/cam-idioma-en.js?v=20261231-resultados-1">
     <link id="camEnNotas" rel="cam-idioma" href="assets/cam-idioma-en-notas.js?v=20261229-1">
     <style id="cam-idioma-estilo">
       @layer cam-display-clarity{
@@ -2776,14 +2776,14 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
   grid-template-columns:24px minmax(0,1fr) minmax(88px,auto)!important;gap:5px!important;
  }
 }
-</style><link rel="stylesheet" href="assets/cam-perf-picks-mobile.css?v=20261104-css-consolidated-1">
+</style><link rel="stylesheet" href="assets/cam-perf-picks-mobile.css?v=20261231-resultados-1">
 <script src="assets/cam-global-edit.js?v=20261022-edit-mode-1"></script>
 <script src="assets/cam-logo-sizing.js?v=20261224-carga-2"></script>
 <script src="assets/cam-banner-artwork.js?v=20261102-visible-size-1"></script>
 <script src="assets/ae-site-images.js?v=20261224-carga-2"></script>
-<script src="assets/cam-site-texts.js?v=20261224-carga-2"></script>
+<script src="assets/cam-site-texts.js?v=20261231-resultados-1"></script>
 <script defer src="assets/cam-mobile-bottom-nav.js?v=20261218-takes-oraculo-1"></script>
-<link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261230-copas-1">
+<link rel="stylesheet" href="assets/cam-perf-controls.css?v=20261231-resultados-1">
 
 <script defer src="assets/cam-take-cta.js?v=20261023-take-cta-unificado-1"></script>
 <link rel="stylesheet" href="assets/cam-perf-football-headings.css?v=20261104-css-consolidated-1">
@@ -3031,9 +3031,9 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
               <div id="cpFeedFooter" class="ae-picks-feed-footer"><button id="cpViewAll" class="ae-history-more" type="button">Ver todos los Picks <span aria-hidden="true">→</span></button></div>
               <section id="cpSettleHistorySection" class="ae-picks-top-three ae-pick-history-section" aria-labelledby="cpSettleHistoryTitle">
                 <header class="ae-pick-history-heading">
-                  <div><h3 id="cpSettleHistoryTitle">Historial de Picks</h3></div>
+                  <div><h3 id="cpSettleHistoryTitle">¿Quién lo vio venir?</h3><p>Así acabaron los Picks</p></div>
                 </header>
-                <div id="cpSettleHistory" role="region" aria-label="Historial de Picks resueltos" aria-live="polite"><p class="ae-pick-history-empty">Cargando resultados…</p></div>
+                <div id="cpSettleHistory" role="region" aria-label="Resultados de los Picks"><p class="ae-pick-history-empty">Cargando resultados…</p></div>
               </section>
               <!-- Chefs (22 dic 2026): tabla de liga y, debajo, El Olimpo con los tres primeros. Los pinta community-picks.js con cam_chef_table. -->
               <div id="camChefsLiga" class="ae-chefs-dual-standings cam-chefs-liga" role="group" aria-label="Clasificación de Chefs">
@@ -3079,12 +3079,6 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 </div></div>
               </section>
               </div>
-                <section id="aeHomePickHistoric" class="ae-home-take-feature" aria-labelledby="aeHomePickHistoricTitle" data-cam-optional>
-                  <div class="ae-historic-copy">
-                    <h3 id="aeHomePickHistoricTitle">Pick histórico</h3>
-                  </div>
-                  <div id="aeHomePickHistoricPick" aria-live="polite"><p class="ae-discovery-empty">Cargando Pick…</p></div>
-                </section>
             </section>
           </div>
           <!-- Pick del editor (12 nov 2026): ventana de edición con foto, título y descripción; vista previa en su sitio antes de publicar. -->
@@ -5980,9 +5974,9 @@ updateThemeButton();
 <script src="assets/champions.js?v=20261230-cuadro-1"></script>
 <script src="assets/ae-ranking-notes.js?v=20261222-escudos-2"></script>
 <script src="assets/ae-pick-capture.js?v=20261223-publicar-pick-1"></script>
-<script src="assets/community-picks.js?v=20261226-sin-captura-1"></script>
+<script src="assets/community-picks.js?v=20261231-resultados-1"></script>
 <script src="assets/username-auth.js?v=20261224-claves-1"></script>
-<script src="assets/cam-sin-cuenta.js?v=20261226-picks-1"></script>
+<script src="assets/cam-sin-cuenta.js?v=20261231-resultados-1"></script>
 <!-- Los partidos abiertos con su momio, para los Takes («¿Quién gana?») y los Picks (firmar sin captura). -->
 <script src="assets/cam-partidos.js?v=20261226-1"></script>
 <script src="assets/cam-pick-partido.js?v=20261226-captura-1"></script>
@@ -6918,7 +6912,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 </style>
 
 <!-- Componentes finales: móvil, conversación, parties, perfil y Takes; orden en performance-css-packs.json. -->
-<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261230-dentro-1">
+<link rel="stylesheet" href="assets/cam-perf-app-panels.css?v=20261231-resultados-1">
 <link rel="stylesheet" href="assets/cam-home-takes-unified.css?v=20261115-modo-dia-1">
 <script src="assets/cam-parties.js?v=20261230-top10-1"></script>
 <script src="assets/cam-grupo-perfil.js?v=20261226-perfil-1"></script>
@@ -6953,7 +6947,7 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/ae-notifications.js?v=20261223-avisos-take-1"></script>
 <script src="assets/cam-analytics.js?v=20261223-panel-admin-1"></script>
 <!-- Pestañas dentro de NFL, Fútbol y Picks, y una dirección por sección (?s=nfl&v=quiniela); desde el 8 nov también en escritorio. -->
-<script src="assets/cam-mobile-sections.js?v=20261230-copas-1"></script>
+<script src="assets/cam-mobile-sections.js?v=20261231-resultados-1"></script>
 <!-- Deslizar con el dedo entre los apartados de NFL, Fútbol, Picks y Actualidad (12 nov); del último vuelve al primero. La primera vez lo enseña con un amago. -->
 <script src="assets/cam-section-swipe.js?v=20261222-hoy-1"></script>
 <!-- Guías opcionales de Inicio, NFL y Fútbol, y tarjeta de primera visita para Actualidad. -->

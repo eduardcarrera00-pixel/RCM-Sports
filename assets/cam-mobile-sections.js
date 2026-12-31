@@ -3,7 +3,8 @@
    quiniela, the duel of the week and the scores; ?v=quiniela still works and opens it).
    Inside Fútbol: Hoy · Quiniela · Takes, with the same saved quiniela
    and its competition selector. Both scoreboards close La semana.
-   Inside Picks: Picks · Chefs · Historial (9 nov 2026, pedido del dueño).
+   Inside Picks: Picks · Chefs · Resultados (9 nov 2026, pedido del dueño; hasta el 31 dic 2026 la
+   última se llamaba Historial y su dirección sigue siendo ?v=historial).
    A sticky bar at the top of the section shows one part at a time (the hiding
    rules live in cam-mobile-bottom-nav.css). Nothing is moved or re-rendered:
    the same live modules stay where their own scripts put them.
@@ -29,7 +30,7 @@
     // ?s=nfl&v=quiniela (atajos de Inicio, perfil, enlaces viejos) abre La semana.
     NFL: { key: 'nfl', group: 'sport', owners: 'nfl', label: 'NFL', tabs: [...NFL_TABS], aliases: SPORT_ALIASES },
     'Fútbol': { key: 'futbol', group: 'sport', owners: 'football', label: 'Fútbol', tabs: NFL_TABS, aliases: SPORT_ALIASES },
-    Picks: { key: 'picks', group: 'picks', label: 'Picks', tabs: [['picks', 'Picks'], ['chefs', 'Chefs'], ['historial', 'Historial']] }
+    Picks: { key: 'picks', group: 'picks', label: 'Picks', tabs: [['picks', 'Picks'], ['chefs', 'Chefs'], ['historial', 'Resultados']] }
   };
   // Address of each top-level page (Inicio has none).
   const SLUGS = { NFL: 'nfl', 'Fútbol': 'futbol', Picks: 'picks', Takes: 'takes', Opiniones: 'opiniones' };
@@ -56,7 +57,7 @@
       takes: '#freeTakes'
     },
     picks: {
-      historial: '#cpSettleHistorySection, #aeHomePickHistoric',
+      historial: '#cpSettleHistorySection',
       chefs: '#camPartyEntryPicks, #communityPicks > .ae-chefs-dual-standings',
       picks: '#aePicksTopPair, #aeWeeklyPickAdmin, #camWeeklyResultsAdmin, #communityPicks'
     }

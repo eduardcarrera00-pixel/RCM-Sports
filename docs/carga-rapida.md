@@ -37,6 +37,12 @@ pruebas, SQL ni documentos. Si falla, se publica la versión normal. **El códig
 sigue editando igual. Una clase de CSS cuenta como viva si su nombre aparece en el HTML o el JS, entero o
 armado por trozos (`'ae-' + algo`). Si viene solo de la base de datos, menciónala en el JS.
 
+## Picks › Resultados (31 dic 2026)
+Ya no se lee en Inicio: `loadSettleHistory()` espera a que se abra Picks y, hecho eso, no repite la lectura
+entera en un minuto (votar solo actualiza «Los tuyos»). De la portada aprovecha la lista de días y el récord
+(la consulta del antiguo «Pick histórico»). La fila `picks_historial` aún prepara los Picks del último día, que
+ahora se piden por varios días a la vez: sobra y se puede quitar en la próxima migración que toque `lecturas`.
+
 ## No volver a hacer
 - Leer medidas (`getClientRects`, `scrollLeft`, `getComputedStyle`) dentro de un `MutationObserver` o de un
   bucle que también escribe: `ae-site-images.js` recalculaba la página entera más de 30 veces por visita.

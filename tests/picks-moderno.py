@@ -1,7 +1,7 @@
 """Picks moderno (9 nov 2026) sobre la página completa (Chromium + Supabase falso).
 Uso: python3 -B tests/picks-moderno.py [--shots DIR]
 Comprueba en 360/390/900/1366 px, día y noche:
-  · pestañas Picks · Chefs · Historial;
+  · pestañas Picks · Chefs · Resultados;
   · orden: comanda → Pick del editor → Mejores y Peores platos → «¿Eres Chef?» → «Últimos Picks» → feed;
   · ¿Eres Chef?, Mejores platos y Peores platos conservan su dibujo (gorro, ✓ y ✕) dentro
     del boleto (22 dic 2026) y «Publicar Pick» es grande (≥ 54 px, a todo el ancho);
