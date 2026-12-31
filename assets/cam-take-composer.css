@@ -3,7 +3,7 @@
    Take; Fútbol, NFL y «Otros» (Fórmula 1, Ciclismo, Política…), dictar y «Mejorar»
    con una guía rápida. Teléfono: hoja que sube desde abajo, con «Publicar» siempre a
    la vista. Ordenador: ventana centrada. Desde el 23 dic 2026, los colores planos y las
-   dos letras (Playfair Display e Inter) del boleto: se escribe sobre papel (--tc-paper).
+   dos letras (Zilla Slab e Inter) del boleto: se escribe sobre papel (--tc-paper).
    Lógica: assets/cam-take-composer.js. Va en la capa cam-banners (como el dictado)
    para ganar a las capas antiguas del formulario y a la esquina global. */
 @layer cam-banners {
@@ -47,7 +47,7 @@
     font:600 14px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important;
   }
   html body #aeTakeComposerDialog.cam-tc .ae-take-composer-head h2 {
-    margin:0!important; color:var(--tc-ink)!important; font:700 28px/1.15 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important;
+    margin:0!important; color:var(--tc-ink)!important; font:700 28px/1.15 "Zilla Slab",Georgia,serif!important; letter-spacing:-.4px!important;
   }
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerClose {
     display:grid!important; place-items:center!important; flex:0 0 44px!important; width:44px!important; height:44px!important; min-height:44px!important; margin:0 -10px 0 0!important; padding:0!important;
@@ -136,7 +136,7 @@
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other-name input {
     display:block!important; width:100%!important; min-height:52px!important; margin:8px 0 0!important; padding:12px 15px!important;
     border:1.5px solid var(--tc-paper-edge)!important; border-radius:14px!important; background:var(--tc-paper)!important; box-shadow:none!important; outline:0!important;
-    color:var(--tc-paper-ink)!important; font:italic 700 19px/1.3 "Playfair Display",Georgia,serif!important; letter-spacing:0!important;
+    color:var(--tc-paper-ink)!important; font:italic 700 19px/1.3 "Zilla Slab",Georgia,serif!important; letter-spacing:0!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-other-name input,
   html body #aeTakeComposerDialog.cam-tc .cam-tc-league-field input { min-height:46px!important; font:500 16px/1.3 Inter,system-ui,sans-serif!important; }
@@ -222,7 +222,7 @@
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better[hidden] { display:none!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better-kicker { margin:0 0 9px!important; color:var(--tc-gold)!important; font:700 14px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-title { margin:0 0 7px!important; color:var(--tc-ink)!important; font:italic 700 20px/1.34 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-better-title { margin:0 0 7px!important; color:var(--tc-ink)!important; font:italic 700 20px/1.34 "Zilla Slab",Georgia,serif!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better-text { margin:0!important; color:var(--tc-text)!important; font:400 15.5px/1.55 Inter,system-ui,sans-serif!important; white-space:pre-line!important; overflow-wrap:anywhere!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better-note { margin:10px 0 0!important; color:var(--tc-muted)!important; font:400 13.5px/1.45 Inter,system-ui,sans-serif!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-better-msg { margin:0!important; color:var(--tc-text)!important; font:400 14px/1.5 Inter,system-ui,sans-serif!important; }
@@ -293,7 +293,7 @@
     margin:0 0 6px!important; color:var(--tc-text)!important; font:400 15px/1.5 Inter,system-ui,sans-serif!important;
   }
   html body #aeTakeComposerDialog.cam-tc #aeTakeComposerIntro .cam-tc-ask strong {
-    display:block!important; margin:0 0 2px!important; color:var(--tc-ink)!important; font:700 19px/1.3 "Playfair Display",Georgia,serif!important;
+    display:block!important; margin:0 0 2px!important; color:var(--tc-ink)!important; font:700 19px/1.3 "Zilla Slab",Georgia,serif!important;
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-pickhint {
     display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:8px 12px!important; margin:-6px 0 0!important; padding:12px 14px!important;
@@ -329,9 +329,9 @@
   html body #aeTakeComposerDialog.cam-tc .cam-tc-title .cam-tc-box { border-radius:18px!important; }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-title textarea {
     min-height:92px!important; max-height:34dvh!important; padding:16px 18px 6px!important;
-    font:italic 700 22px/1.36 "Playfair Display",Georgia,serif!important;
+    font:italic 700 22px/1.36 "Zilla Slab",Georgia,serif!important;
   }
-  html body #aeTakeComposerDialog.cam-tc .cam-tc-title textarea::placeholder { color:#5a6773!important; font:italic 400 20px/1.4 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeComposerDialog.cam-tc .cam-tc-title textarea::placeholder { color:#5a6773!important; font:italic 400 20px/1.4 "Zilla Slab",Georgia,serif!important; }
   html body #aeTakeComposerDialog.cam-tc[data-paso="frase"] #freeTakesForm { padding-top:16px!important; gap:14px!important; }
   html body #aeTakeComposerDialog.cam-tc[data-paso="frase"] .cam-tc-pickhint { margin:0!important; }
 
@@ -352,7 +352,7 @@
   }
   html body #aeTakeComposerDialog.cam-tc .cam-tc-boleto-frase {
     margin:0!important; padding:16px 18px 18px!important; color:var(--tc-paper-ink)!important; overflow-wrap:anywhere!important;
-    font:italic 700 21px/1.36 "Playfair Display",Georgia,serif!important; letter-spacing:0!important;
+    font:italic 700 21px/1.36 "Zilla Slab",Georgia,serif!important; letter-spacing:0!important;
   }
 
   /* Abajo: el aviso junto a «Publicar», «Siguiente» y el final */

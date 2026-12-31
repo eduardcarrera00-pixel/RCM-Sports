@@ -180,7 +180,7 @@ for width, dark in [(390, True), (390, False), (320, True)]:
         assert st['cta'] == 'Completar mis 8 ›', f'{where}: botón {st["cta"]}'
         assert st['slotBoxes'] == ['32x32'], f'{where}: escudos y «?» deben ser círculos iguales {st["slotBoxes"]}'
         assert st['card'][0] == 248 and st['card'][1] <= 256 and st['firstGame'][0] == min(280, width - 64), f'{where}: ancho de las fichas {st["firstGame"]}'
-        assert st['fonts'] == ['Playfair Display', 'Inter', 'Inter'], f'{where}: letras {st["fonts"]}'
+        assert st['fonts'] == ['Zilla Slab', 'Inter', 'Inter'], f'{where}: letras {st["fonts"]}'
         assert st['ctaBox'][1] >= 40, f'{where}: botón bajo {st["ctaBox"]}'
         assert st['crests'] == 5, f'{where}: escudos sin pintar {st["crests"]}'
         assert st['marks'] == ['1X2', '1X2', '1X2', '12', '1X2'], f'{where}: círculos de la quiniela {st["marks"]}'

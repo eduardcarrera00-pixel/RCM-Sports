@@ -1,7 +1,7 @@
 """NFL y Fútbol, pestaña «Hoy» con el boleto del Inicio (22 dic 2026, pedido de Eduard).
 
   · ¿Quién gana?, el Take y Power Rankings son el mismo boleto: banda, filete, línea de corte, ancho y esquinas;
-  · la página es lisa, las muescas son de su color y solo hay Playfair Display e Inter;
+  · la página es lisa, las muescas son de su color y solo hay Zilla Slab e Inter;
   · abierto: botones con el nombre del equipo; un toque guarda, marca el elegido y dice «Guardado»;
   · si no se guarda, lo dice en el papel y se puede repetir;
   · en juego, terminado o sin abrir: sin papel ni botones, con el nombre y los puntos bajo cada escudo;
@@ -84,7 +84,7 @@ def same(s, where):
     for key in ('size', 'band', 'cut', 'more'):
         assert len(set(s[key])) == 1, f'{where}: {key} distinto entre boletos {s[key]}'
     assert len({h.split('|')[1] for h in s['heads']}) == 1 and len(s['heads']) == 4, f'{where}: {s["heads"]}'
-    assert s['fonts'] == ['Inter', 'Playfair Display'], f'{where}: letras {s["fonts"]}'
+    assert s['fonts'] == ['Inter', 'Zilla Slab'], f'{where}: letras {s["fonts"]}'
     assert not s['low'], f'{where}: contraste {s["low"]}'
     assert not s['small'] and not s['cutText'] and s['over'] <= 0, f'{where}: {s["small"]} {s["cutText"]} {s["over"]}'
 

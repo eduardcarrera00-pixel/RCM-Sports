@@ -7,7 +7,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
     sola vez, en el friso del templo, y «Todas las ligas ›» cambia la tabla.
   · Takes: «Jala la cuerda» (tests/cuerda.py); tres boletos y «Ver 10 Takes más ›»; votar
     llama a la misma función de siempre; sin «Publicar mi Take» al final.
-  · En las cuatro: solo Playfair Display e Inter, sin degradados ni sombras, nada cortado ni desbordado
+  · En las cuatro: solo Zilla Slab e Inter, sin degradados ni sombras, nada cortado ni desbordado
     y botones de 44 px o más.
 Ordenador (1366, 24 dic 2026): las mismas piezas que el teléfono; Opinadores, los dos grupos a la vez.
 
@@ -80,7 +80,7 @@ LOOK = "() => {" + VIS + """ const out = new Set(), root = q('#freeTakes'), W = 
   for (const n of root.querySelectorAll('*')) {
     if (!vis(n) || n.closest('svg, .cam-rank-avatar, .cam-football-league-logo')) continue; const c = getComputedStyle(n), r = n.getBoundingClientRect(), id = n.className || n.id || n.tagName;
     if (r.width < 2 || c.clipPath !== 'none' || /^rect/.test(c.clip)) continue;
-    if ([...n.childNodes].some(t => t.nodeType === 3 && t.data.trim()) && !/^"?(Playfair Display|Inter)/.test(c.fontFamily)) out.add('letra ' + c.fontFamily.slice(0, 20) + ' en ' + id);
+    if ([...n.childNodes].some(t => t.nodeType === 3 && t.data.trim()) && !/^"?(Zilla Slab|Inter)/.test(c.fontFamily)) out.add('letra ' + c.fontFamily.slice(0, 20) + ' en ' + id);
     if (/gradient/.test(c.backgroundImage) && !n.closest('.cam-templo, .cam-cl-olimpo')) out.add('degradado en ' + id);
     if (c.boxShadow !== 'none' && !/inset/.test(c.boxShadow)) out.add('sombra en ' + id);
     if ((r.right > W + 1 || r.left < -1) && !n.closest('.cam-nfl-days, .cam-snc-track, #freeTakesFeed')) out.add('fuera ' + id);

@@ -10,7 +10,7 @@ Página completa en Chromium con tests/full-page.py y el Supabase falso (sin red
   · sellado: marcador en el boleto, cómo quedó la votación y la frase de quien votó, sin botones;
   · el escudo lleva la inicial de cada autor aunque la ventana se reutilice;
   · conversación con el lado de cada uno, respuestas que se pliegan y responder a alguien;
-  · plano, solo Playfair Display e Inter, nada por debajo de 13 px, botones de 44 px, nada cortado;
+  · plano, solo Zilla Slab e Inter, nada por debajo de 13 px, botones de 44 px, nada cortado;
   · «Publicar mi Take»: los mismos colores y letras.
 
 Uso: python3 -B tests/take-conversacion.py [--shots DIR]
@@ -88,7 +88,7 @@ def show(page, name, options='{}'):
 
 def common(s, t):
     check(not s['small'], f'{t}: letra menor de 13 px {s["small"][:4]}')
-    check(set(s['fonts']) <= {'Inter', 'Playfair Display'}, f'{t}: otras letras {s["fonts"]}')
+    check(set(s['fonts']) <= {'Inter', 'Zilla Slab'}, f'{t}: otras letras {s["fonts"]}')
     check(not s['shadow'], f'{t}: sombras o degradados {s["shadow"][:4]}')
     check(not s['low'], f'{t}: botones de menos de 44 px {s["low"][:4]}')
     check(not s['out'] and not s['cut'], f'{t}: algo cortado o fuera {s["out"][:4]} {s["cut"][:4]}')
@@ -151,7 +151,7 @@ def run(width, dark):
           shot('publicar-' + paso)
           want = {'bg': 'rgb(6, 20, 38)', 'paper': ['rgb(243, 235, 221)'] * 2, 'cta': 'rgb(250, 188, 85)'} if dark else {'bg': 'rgb(243, 235, 221)', 'paper': ['rgb(255, 251, 244)'] * 2, 'cta': 'rgb(15, 53, 102)'}
           check(all(form[k] == v for k, v in want.items()), f'{tag} publicar {paso}: colores {form["bg"]} {form["paper"]} {form["cta"]}')
-          check(set(form['fonts']) <= {'Inter', 'Playfair Display'} and not form['small'] and not form['low'] and form['wide'] <= 0, f'{tag} publicar {paso}: {form["fonts"]} {form["small"][:3]} {form["low"][:3]} {form["wide"]}')
+          check(set(form['fonts']) <= {'Inter', 'Zilla Slab'} and not form['small'] and not form['low'] and form['wide'] <= 0, f'{tag} publicar {paso}: {form["fonts"]} {form["small"][:3]} {form["low"][:3]} {form["wide"]}')
         check(not page.errors, f'{tag}: errores {page.errors[:3]}')
 
 for w in (390, 320, 1366):

@@ -103,7 +103,7 @@ html:not(#ds):not(#ds):not(#ds):not(#ds):not(#ds) body:is(.ae-is-nfl,.ae-is-foot
   overflow:visible!important;
   white-space:normal!important;
   color:#fff3e4!important;
-  font-family:var(--ds-font-serif,"Playfair Display",Georgia,serif)!important;
+  font-family:var(--ds-font-serif,"Zilla Slab",Georgia,serif)!important;
   font-weight:600!important;
   font-size:clamp(25px,3.1vw,44px)!important;
   line-height:1.05!important;
@@ -164,7 +164,7 @@ html:not(#ds):not(#ds):not(#ds):not(#ds):not(#ds) body:is(.ae-is-nfl,.ae-is-foot
   border-radius:var(--ds-radius-pill,999px)!important;
   background:linear-gradient(118deg,#f4d6a5 0%,#e2b87f 48%,#c9975d 100%)!important;
   color:#152a3b!important;
-  font:700 clamp(13px,1.05vw,16px)/1.2 var(--ds-font-serif,"Playfair Display",Georgia,serif)!important;
+  font:700 clamp(13px,1.05vw,16px)/1.2 var(--ds-font-serif,"Zilla Slab",Georgia,serif)!important;
   letter-spacing:.005em!important;
   text-align:center!important;
   text-transform:none!important;

@@ -30,7 +30,7 @@
   html body #mainContent #camHomePicks::after {display:none!important;content:none!important;}
   html body #mainContent #camHomePicks #weeklyPickTitle {
     display:block!important;position:static!important;margin:0!important;padding:0!important;
-    color:var(--hj-ink,var(--ds-text,#273b49))!important;font:600 19px/1.2 "Playfair Display",Georgia,serif!important;
+    color:var(--hj-ink,var(--ds-text,#273b49))!important;font:600 19px/1.2 "Zilla Slab",Georgia,serif!important;
     letter-spacing:0!important;text-transform:none!important;background:none!important;
   }
   html body #mainContent #camHomePicks #weeklyPickTitle::before {display:none!important;}
@@ -56,7 +56,7 @@
   html body #mainContent #camHomePicks #cpWeekly > .ae-weekly-preview {cursor:pointer!important;}
   html body #mainContent #camHomePicks #cpWeekly .ae-weekly-title {
     display:block!important;margin:0 0 5px!important;color:var(--ds-text,#273b49)!important;
-    font:600 17px/1.25 var(--ds-font-heading,"Playfair Display",Georgia,serif)!important;overflow-wrap:anywhere!important;
+    font:600 17px/1.25 var(--ds-font-heading,"Zilla Slab",Georgia,serif)!important;overflow-wrap:anywhere!important;
     white-space:normal!important;text-shadow:none!important;
   }
   html body #mainContent #camHomePicks #cpWeekly .ae-weekly-event {
@@ -86,7 +86,7 @@
     margin:0 0 7px!important;padding:0 2px!important;border:0!important;
     background:none!important;color:var(--ds-text,#273b49)!important;
   }
-  html body #mainContent #camHomePicks .cam-home-plate-board h3 {margin:0!important;font:600 15px/1.25 var(--ds-font-heading,"Playfair Display",Georgia,serif)!important;}
+  html body #mainContent #camHomePicks .cam-home-plate-board h3 {margin:0!important;font:600 15px/1.25 var(--ds-font-heading,"Zilla Slab",Georgia,serif)!important;}
   html body #mainContent #camHomePicks .cam-home-plate-list {
     display:flex!important;align-items:stretch!important;gap:10px!important;box-sizing:border-box!important;
     width:100%!important;min-width:0!important;max-height:none!important;height:auto!important;min-height:0!important;
@@ -192,7 +192,7 @@
   html body #mainContent #camHomePicks .cam-home-parlay-hat path.is-fill {fill:var(--pl-gold-fill)!important;stroke:none!important;}
   html body #mainContent #camHomePicks .cam-home-parlay-title {
     min-width:0!important;margin:0!important;padding:0!important;color:var(--pl-paper-ink)!important;
-    font:600 16px/1.2 "Playfair Display",Georgia,serif!important;letter-spacing:0!important;text-transform:none!important;
+    font:600 16px/1.2 "Zilla Slab",Georgia,serif!important;letter-spacing:0!important;text-transform:none!important;
   }
   /* El ejemplo de la comanda: selecciones entre filetes punteados y el total; el papel es la tarjeta. */
   html body #mainContent #camHomePicks .cam-home-parlay-ticket {
@@ -279,7 +279,7 @@
   }
   html body #mainContent #camHomePicks .cam-home-plate-sep-text {
     display:block!important;margin:2px 0 0!important;padding:0!important;color:var(--cam-h-ink)!important;
-    font:italic 500 14px/1.35 "Playfair Display",Georgia,serif!important;letter-spacing:0!important;text-transform:none!important;text-wrap:balance!important;
+    font:italic 500 14px/1.35 "Zilla Slab",Georgia,serif!important;letter-spacing:0!important;text-transform:none!important;text-wrap:balance!important;
   }
   html body #mainContent #camHomePicks .cam-home-plate-sep-arrow {display:block!important;color:var(--cam-h-action)!important;font:600 17px/1 Inter,system-ui,sans-serif!important;}
   html body #mainContent #camHomePicks :is(a,button,[tabindex]):focus-visible {outline:2px solid var(--cam-odds-ink)!important;outline-offset:2px!important;}

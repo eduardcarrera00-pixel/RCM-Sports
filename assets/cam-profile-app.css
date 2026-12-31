@@ -66,7 +66,7 @@ html body #aeProfileDialog .cam-profile-avatar {
   border: 2px solid #d4a36f;
   background: radial-gradient(circle at 32% 28%, #2d5269 0%, #12344a 58%, #0a2333 100%);
   color: #f6dcb6;
-  font: 600 30px/1 "Playfair Display", Georgia, serif;
+  font: 600 30px/1 "Zilla Slab", Georgia, serif;
   text-transform: uppercase;
   box-shadow: 0 0 0 3px rgba(10, 32, 47, .45);
   user-select: none;

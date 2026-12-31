@@ -138,7 +138,7 @@ html body dialog#camIntro .cam-intro-title {
   margin: 2px 0 12px !important;
   padding: 0 !important;
   color: var(--ci-ink) !important;
-  font: 600 26px/1.18 "Playfair Display", Georgia, serif !important;
+  font: 600 26px/1.18 "Zilla Slab", Georgia, serif !important;
   letter-spacing: -.005em !important;
   text-transform: none !important;
   text-wrap: balance;
@@ -175,7 +175,7 @@ html body dialog#camIntro figure.cam-intro-take blockquote {
   padding: 0 !important;
   border: 0 !important;
   color: var(--ci-ink) !important;
-  font: 600 19px/1.3 "Playfair Display", Georgia, serif !important;
+  font: 600 19px/1.3 "Zilla Slab", Georgia, serif !important;
   quotes: none !important;
 }
 html body dialog#camIntro .cam-intro-take-votes {
@@ -262,7 +262,7 @@ html body dialog#camIntro .cam-intro-choice-copy {
 html body dialog#camIntro .cam-intro-choice-title {
   display: block !important;
   color: var(--ci-ink) !important;
-  font: 600 17px/1.25 "Playfair Display", Georgia, serif !important;
+  font: 600 17px/1.25 "Zilla Slab", Georgia, serif !important;
 }
 html body dialog#camIntro .cam-intro-choice-text {
   display: block !important;
@@ -457,7 +457,7 @@ html body dialog#camIntro :is(button.cam-intro-primary, button.cam-intro-seconda
 /* Tipografía: la hoja común (ae-opinadores-classical-day.css) pone la serif del cuerpo
    con !important dentro de la capa cam-rounded-editorial; aquí, en la misma capa y con
    más precisión, la letra de interfaz (Inter) para etiquetas y botones, como en el resto
-   de la web, y Playfair para el título y la cita del ejemplo. El texto corrido sigue en
+   de la web, y Zilla Slab para el título y la cita del ejemplo. El texto corrido sigue en
    la serif del cuerpo. */
 @layer cam-rounded-editorial {
   html body dialog#camIntro :is(.cam-intro-kicker, .cam-intro-take-tag, .cam-intro-take-votes > span,
@@ -468,7 +468,7 @@ html body dialog#camIntro :is(button.cam-intro-primary, button.cam-intro-seconda
   /* Los cuadros del paso 3, con la misma esquina que el Take de ejemplo. */
   html body dialog#camIntro button.cam-intro-choice { border-radius: 16px !important; }
   html body dialog#camIntro :is(h2.cam-intro-title, figure.cam-intro-take blockquote, .cam-intro-choice-title) {
-    font-family: "Playfair Display", Georgia, serif !important;
+    font-family: "Zilla Slab", Georgia, serif !important;
   }
 }
 /* El título recibe el foco al abrir (para el lector de pantalla); no es un control. */

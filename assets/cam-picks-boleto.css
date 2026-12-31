@@ -1,7 +1,7 @@
 /* CAM SPORTS · Picks con el boleto de Inicio (22 dic 2026, pedido de Eduard).
-   Las tres pestañas (Picks, Chefs, Resultados) hablan como Inicio y Hoy: título Playfair
+   Las tres pestañas (Picks, Chefs, Resultados) hablan como Inicio y Hoy: título Zilla Slab
    fuera, banda azul con filete dorado, cuerpo marino para leer y papel crema solo cuando
-   te toca a ti (cocinar, votar, responder). Colores planos; solo Playfair Display e Inter.
+   te toca a ti (cocinar, votar, responder). Colores planos; solo Zilla Slab e Inter.
    La tabla de Chefs y El Olimpo están en cam-chefs-liga.css, compartida con las quinielas.
    La barra de abajo, la cabecera y las pestañas, en cam-home-olimpo.css y cam-sport-hoy.css.
    Va en cam-display-clarity, la primera capa: con !important es la que manda. */
@@ -14,7 +14,7 @@ html body #mainContent #footballTakes {
   --pb-up:#2f6f45; --pb-down:#a8432f;
   --pk-card:var(--pb-body)!important; --pk-ink:var(--pb-body-ink)!important; --pk-text:var(--pb-body-ink)!important; --pk-muted:var(--pb-muted)!important; --pk-line:var(--pb-line)!important; --pk-accent:var(--pb-action)!important;
   --pk-soft:rgba(15,53,102,.08)!important; --pk-up:var(--pb-up)!important; --pk-down:var(--pb-down)!important; --pk-up-soft:rgba(47,111,69,.13)!important; --pk-down-soft:rgba(168,67,47,.11)!important;
-  --pk-odds-bg:var(--pb-band)!important; --pk-odds-line:transparent!important; --pk-odds-ink:var(--pb-gold)!important; --pk-serif:"Playfair Display",Georgia,serif!important;
+  --pk-odds-bg:var(--pb-band)!important; --pk-odds-line:transparent!important; --pk-odds-ink:var(--pb-gold)!important; --pk-serif:"Zilla Slab",Georgia,serif!important;
 }
 html.dark body #mainContent #footballTakes {
   --pb-page:#061426; --pb-ink:#f3ebdd; --pb-muted:#b9c6d6; --pb-action:#fabc55; --pb-line:#1d3557;
@@ -38,7 +38,7 @@ html body #mainContent #footballTakes :is(.cam-bt-head,#cpSettleHistorySection >
 }
 html body #mainContent #footballTakes :is(.cam-bt-head > h3,#cpFeedHeading > h3,h3#cpSettleHistoryTitle) {
   margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--pb-ink)!important; text-align:left!important; text-transform:none!important; text-shadow:none!important;
-  font:700 24px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.4px!important;
+  font:700 24px/1.25 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.4px!important;
 }
 html body #mainContent #footballTakes :is(.ae-picks-rail > .ae-chef-board > .ae-picks-rail-heading,#picksFeatured > .ae-picks-feature-label,.cam-pk > .cam-pk-head,.cam-hist-day-head) {
   position:relative!important; display:flex!important; flex-flow:row nowrap!important; align-items:center!important; justify-content:flex-start!important; gap:8px!important; box-sizing:border-box!important; width:auto!important; min-width:0!important; height:auto!important; min-height:46px!important; max-height:none!important; margin:0!important; padding:6px 18px!important;
@@ -88,7 +88,7 @@ html body #mainContent #footballTakes #picksFeaturedCard, html body #mainContent
 html body #mainContent #footballTakes #picksFeaturedCard { padding:18px 18px 0!important; }
 html body #mainContent #footballTakes #picksFeaturedCard .ae-weekly-expand-summary { display:flex!important; flex-direction:column!important; align-items:flex-start!important; gap:6px!important; list-style:none!important; cursor:pointer!important; }
 html body #mainContent #footballTakes #picksFeaturedCard .ae-weekly-expand-summary::-webkit-details-marker { display:none!important; }
-html body #mainContent #footballTakes #picksFeaturedCard .ae-weekly-title { margin:0!important; color:var(--pb-body-ink)!important; font:700 22px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.2px!important; text-align:left!important; }
+html body #mainContent #footballTakes #picksFeaturedCard .ae-weekly-title { margin:0!important; color:var(--pb-body-ink)!important; font:700 22px/1.3 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.2px!important; text-align:left!important; }
 html body #mainContent #footballTakes #picksFeaturedCard .ae-weekly-compact-selection { padding:0!important; border:0!important; background:none!important; color:var(--pb-body-ink)!important; font:600 15px/1.35 Inter,system-ui,sans-serif!important; }
 html body #mainContent #footballTakes #picksFeaturedCard .ae-weekly-expand-hint { display:inline-flex!important; align-items:center!important; min-height:44px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--pb-action)!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; }
 html body #mainContent #footballTakes #picksFeaturedCard .ae-weekly-expanded-content { padding:12px 0 0!important; border-top:1px solid var(--pb-line)!important; }
@@ -122,7 +122,7 @@ html body #mainContent #footballTakes #communityPicks .cam-plato { border-radius
 html body #mainContent #footballTakes #communityPicks .cam-plato:first-child { border-top:0!important; }
 html body #mainContent #footballTakes #communityPicks .cam-platos-list:not(.is-expanded) > .cam-plato:nth-child(n+4) { display:none!important; }
 html body #mainContent #footballTakes #communityPicks .cam-plato-link { grid-template-columns:18px minmax(0,1fr) 58px!important; gap:12px!important; padding:11px 0!important; border-radius:0!important; color:var(--pb-body-ink)!important; }
-html body #mainContent #footballTakes #communityPicks .cam-plato-rank { color:var(--pb-action)!important; font:700 20px/24px "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:left!important; }
+html body #mainContent #footballTakes #communityPicks .cam-plato-rank { color:var(--pb-action)!important; font:700 20px/24px "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:left!important; }
 html body #mainContent #footballTakes #communityPicks .cam-plato-name { color:var(--pb-body-ink)!important; font:600 16px/1.28 Inter,system-ui,sans-serif!important; letter-spacing:-.1px!important; }
 html body #mainContent #footballTakes #communityPicks .cam-plato-meta { margin:3px 0 0!important; color:var(--pb-muted)!important; font:400 13px/1.35 Inter,system-ui,sans-serif!important; }
 html body #mainContent #footballTakes #communityPicks .cam-platos-more { min-height:46px!important; margin:0!important; padding:0 18px 4px!important; border:0!important; color:var(--pb-action)!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; text-align:center!important; }
@@ -136,7 +136,7 @@ html body #mainContent #footballTakes #communityPicks .ae-picks-heading-cta-row.
 }
 html body #mainContent #footballTakes #communityPicks .ae-picks-heading-cta-row.ae-chef-marble::before { content:none!important; display:none!important; }
 html body #mainContent #footballTakes #communityPicks .ae-picks-heading-cta-row.ae-chef-marble::after { position:static!important; inset:auto!important; grid-area:1/1!important; display:block!important; width:36px!important; height:26px!important; margin:0!important; transform:none!important; opacity:1!important; background:#7a5229!important; filter:none!important; }
-html body #mainContent #footballTakes #communityPicks .ae-picks-heading-cta-row .ae-picks-nudge { grid-area:1/2!important; margin:0!important; padding:0!important; color:var(--pb-paper-ink)!important; font:700 22px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.3px!important; text-align:left!important; text-shadow:none!important; background:none!important; border:0!important; }
+html body #mainContent #footballTakes #communityPicks .ae-picks-heading-cta-row .ae-picks-nudge { grid-area:1/2!important; margin:0!important; padding:0!important; color:var(--pb-paper-ink)!important; font:700 22px/1.25 "Zilla Slab",Georgia,serif!important; letter-spacing:-.3px!important; text-align:left!important; text-shadow:none!important; background:none!important; border:0!important; }
 html body #mainContent #footballTakes #communityPicks .ae-picks-heading-cta-row #cpPublishCta {
   grid-area:2/1/3/3!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; max-width:none!important; min-height:56px!important; margin:0!important; padding:0 18px!important; border:0!important; border-radius:14px!important; background:var(--pb-band)!important; background-image:none!important; box-shadow:none!important; color:var(--pb-band-ink)!important;
   font:700 19px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important; text-shadow:none!important; filter:none!important; transform:none!important;
@@ -170,13 +170,13 @@ html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-body > .cam-pk-odds { grid-area:1/2!important; }
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-main :is(.cam-pk-choice,.cam-pk-summary) { grid-area:1/1!important; }
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-main :is(.cam-pk-meta,.cam-pk-title) { grid-column:1/-1!important; }
-html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold :is(.cam-pk-main .cam-pk-choice,.cam-pk-summary) { display:block!important; margin:0!important; padding:0!important; color:var(--pb-body-ink)!important; font:700 22px/1.28 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.2px!important; text-wrap:pretty; overflow-wrap:break-word!important; }
+html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold :is(.cam-pk-main .cam-pk-choice,.cam-pk-summary) { display:block!important; margin:0!important; padding:0!important; color:var(--pb-body-ink)!important; font:700 22px/1.28 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.2px!important; text-wrap:pretty; overflow-wrap:break-word!important; }
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-main .cam-pk-meta { display:block!important; margin:7px 0 0!important; color:var(--pb-muted)!important; font:400 14px/1.4 Inter,system-ui,sans-serif!important; }
-html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-main > .cam-pk-title { margin:10px 0 0!important; color:var(--pb-body-ink)!important; font:italic 600 15px/1.4 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-main > .cam-pk-title { margin:10px 0 0!important; color:var(--pb-body-ink)!important; font:italic 600 15px/1.4 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-body > .cam-pk-odds { min-width:0!important; margin:1px 0 0!important; padding:7px 11px!important; border:0!important; border-radius:10px!important; background:var(--pb-band)!important; color:var(--pb-gold)!important; font:700 16px/20px Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; text-align:center!important; box-shadow:none!important; }
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cpOrderPreview { display:block!important; margin:0!important; padding:0 18px 14px!important; border:0!important; border-radius:0!important; background:var(--pb-body)!important; list-style:none!important; counter-reset:pb-leg; }
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cpOrderPreview > li { display:flex!important; align-items:baseline!important; gap:10px!important; margin:0!important; padding:9px 0!important; border:0!important; border-top:1px solid var(--pb-line)!important; border-radius:0!important; background:none!important; color:var(--pb-body-ink)!important; font:500 15px/1.35 Inter,system-ui,sans-serif!important; counter-increment:pb-leg; }
-html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cpOrderPreview > li::before { content:counter(pb-leg)!important; flex:none!important; display:block!important; width:12px!important; height:auto!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--pb-action)!important; font:700 16px/1.2 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:left!important; }
+html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cpOrderPreview > li::before { content:counter(pb-leg)!important; flex:none!important; display:block!important; width:12px!important; height:auto!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--pb-action)!important; font:700 16px/1.2 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:left!important; }
 /* Parlay sin título del Chef: las selecciones ocupan el sitio del titular, junto al momio. */
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-main > .cpOrderPreview { grid-column:1!important; margin:-8px 0 -8px!important; padding:0!important; }
 html body #mainContent #footballTakes #communityPicks #cpFeed > .cp-card.cam-pk.cam-pk-fold .cam-pk-main > .cpOrderPreview > li:first-child { border-top:0!important; }

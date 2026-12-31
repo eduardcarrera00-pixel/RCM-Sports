@@ -1,5 +1,5 @@
 /* CAM SPORTS · El cuadro de playoffs de la NFL (24 dic 2026). Lo dibuja assets/cam-playoffs.js y se carga solo
-   en temporada, como el panel de admins: no va en los paquetes. Colores de la casa (--ag-*), planos; Playfair e Inter.
+   en temporada, como el panel de admins: no va en los paquetes. Colores de la casa (--ag-*), planos; Zilla Slab e Inter.
    Las llaves se calculan con dos medidas: --r, el alto de una casilla, y --g, el aire entre partidos.
    Va en cam-display-clarity, la primera capa: con !important es la que manda. */
 @layer cam-display-clarity {
@@ -21,7 +21,7 @@
   html body #camPlayoffs .cam-po-sr { position:absolute!important; width:1px!important; height:1px!important; margin:-1px!important; overflow:hidden!important; clip-path:inset(50%)!important; white-space:nowrap!important; }
 
   html body #camPlayoffs .cam-po-head { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:12px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
-  html body #camPlayoffs .cam-po-title { min-width:0!important; color:var(--ag-ink)!important; font:700 25px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; }
+  html body #camPlayoffs .cam-po-title { min-width:0!important; color:var(--ag-ink)!important; font:700 25px/1.25 "Zilla Slab",Georgia,serif!important; letter-spacing:-.4px!important; }
   html body #camPlayoffs .cam-po-meter { flex:none!important; color:var(--ag-action)!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; }
   html body #camPlayoffs .cam-po-lead { margin:4px 0 0!important; color:var(--ag-muted)!important; font:400 15px/1.45 Inter,system-ui,sans-serif!important; text-wrap:pretty; }
   html body #camPlayoffs .cam-po-note { color:var(--ag-muted)!important; font:500 13.5px/1.45 Inter,system-ui,sans-serif!important; text-align:center!important; text-wrap:balance; }
@@ -32,7 +32,7 @@
   html body #camPlayoffs .cam-po-board-grid { display:flex!important; flex-direction:column!important; gap:22px!important; margin:18px 0 0!important; }
   html body #camPlayoffs .cam-po-conf { container:conf / inline-size; overflow:hidden!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; border-radius:22px!important; background:var(--ag-body)!important; color:var(--ag-body-ink)!important; }
   html body #camPlayoffs .cam-po-band { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; padding:11px 16px!important; border:0!important; border-bottom:2px solid var(--ag-gold)!important; border-radius:0!important; background:var(--ag-band)!important; color:var(--ag-band-ink)!important; font:600 14px/18px Inter,system-ui,sans-serif!important; }
-  html body #camPlayoffs .cam-po-conf-name { color:var(--ag-gold)!important; font:700 21px/24px "Playfair Display",Georgia,serif!important; }
+  html body #camPlayoffs .cam-po-conf-name { color:var(--ag-gold)!important; font:700 21px/24px "Zilla Slab",Georgia,serif!important; }
   html body #camPlayoffs :is(.cam-po-heads,.cam-po-tree) { display:grid!important; grid-template-columns:minmax(0,1.22fr) minmax(0,1fr) minmax(0,1fr)!important; column-gap:var(--gap)!important; margin:0!important; padding:0 12px!important; }
   html body #camPlayoffs .cam-po-heads { padding-top:13px!important; padding-bottom:11px!important; }
   html body #camPlayoffs .cam-po-heads > span { min-width:0!important; color:var(--ag-body-ink)!important; font:600 13px/17px Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
@@ -94,7 +94,7 @@
   html body #camPlayoffs .cam-po-end { display:flex!important; flex-direction:column!important; align-items:center!important; gap:26px!important; min-width:0!important; margin:8px 0 0!important; }
   html body #mainContent #camPlayoffs .cam-templo .cam-tp-side .cam-po-crest { width:min(100px,27cqw)!important; height:min(100px,27cqw)!important; margin:0 0 8px!important; color:var(--tp-ink)!important; }
   html body #mainContent #camPlayoffs .cam-templo .cam-tp-side .cam-po-crest-text { font-size:17px!important; }
-  html body #mainContent #camPlayoffs .cam-templo .cam-po-crest.is-ghost { border:2px dashed var(--ag-pill)!important; border-radius:50%!important; font:700 18px/1 "Playfair Display",Georgia,serif!important; }
+  html body #mainContent #camPlayoffs .cam-templo .cam-po-crest.is-ghost { border:2px dashed var(--ag-pill)!important; border-radius:50%!important; font:700 18px/1 "Zilla Slab",Georgia,serif!important; }
   html body #mainContent #camPlayoffs .cam-templo .cam-tp-side.is-dim:not(button) { opacity:1!important; }
   html body #mainContent #camPlayoffs .cam-templo .cam-tp-side.is-dim:not(button):is(:has(img),[data-team]) { opacity:.6!important; }
   html body #mainContent #camPlayoffs .cam-templo .cam-tp-base strong { font-size:21px!important; line-height:26px!important; }
@@ -121,7 +121,7 @@
   html body #camPlayoffs .cam-po-cup > .cam-po-crest .cam-po-crest-text { font-size:15px!important; }
   html body #camPlayoffs .cam-po-champ-label { margin:12px 0 0!important; color:var(--ag-muted)!important; font:600 14px/1.35 Inter,system-ui,sans-serif!important; }
   html body #camPlayoffs .cam-po-champ.is-lit .cam-po-champ-label { color:var(--ag-action)!important; }
-  html body #camPlayoffs .cam-po-champ-name { display:block!important; margin:2px 0 0!important; color:var(--ag-ink)!important; font:700 31px/1.18 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.5px!important; text-wrap:balance; }
+  html body #camPlayoffs .cam-po-champ-name { display:block!important; margin:2px 0 0!important; color:var(--ag-ink)!important; font:700 31px/1.18 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.5px!important; text-wrap:balance; }
   html body #camPlayoffs .cam-po-champ-note { margin:6px 0 0!important; color:var(--ag-muted)!important; font:500 14px/1.4 Inter,system-ui,sans-serif!important; }
   html body #camPlayoffs .cam-po-champ.is-lost .cam-po-cup { opacity:.45!important; }
   html body #camPlayoffs > .cam-po-champ { margin:0 0 30px!important; }
@@ -143,7 +143,7 @@
   html body #camPlayoffs .cam-po-list > li { border-radius:0!important; }
   html body #camPlayoffs .cam-po-list > li + li { border-top:1px solid var(--ag-rule)!important; }
   html body #camPlayoffs .cam-po-list > .is-me { font-weight:700!important; }
-  html body #camPlayoffs .cam-po-rank { color:var(--ag-action)!important; font:700 16px/1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #camPlayoffs .cam-po-rank { color:var(--ag-action)!important; font:700 16px/1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body #camPlayoffs .cam-po-who { min-width:0!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; color:inherit!important; font:inherit!important; }
   html body #camPlayoffs .cam-po-his.is-gone { opacity:.4!important; }
   html body #camPlayoffs .cam-po-list strong { color:inherit!important; font:700 14.5px/1 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; }
@@ -155,7 +155,7 @@
   /* ---------- Admin ---------- */
   html body #camPlayoffs .cam-po-admin { display:grid!important; gap:12px!important; margin:28px 0 0!important; padding:18px!important; border:1.5px dashed var(--ag-pill)!important; border-radius:22px!important; background:none!important; }
   html body #camPlayoffs > .cam-po-admin:first-child { margin-top:0!important; }
-  html body #camPlayoffs .cam-po-admin h3 { color:var(--ag-ink)!important; font:700 19px/1.3 "Playfair Display",Georgia,serif!important; }
+  html body #camPlayoffs .cam-po-admin h3 { color:var(--ag-ink)!important; font:700 19px/1.3 "Zilla Slab",Georgia,serif!important; }
   html body #camPlayoffs .cam-po-admin p { color:var(--ag-muted)!important; font:400 14.5px/1.5 Inter,system-ui,sans-serif!important; }
   html body #camPlayoffs .cam-po-admin .cam-po-admin-note { min-height:20px!important; color:var(--ag-ink)!important; font-weight:600!important; }
   html body #camPlayoffs .cam-po-btn { min-height:48px!important; margin:0!important; padding:0 18px!important; border:1.5px solid transparent!important; border-radius:14px!important; background:var(--ag-band)!important; color:var(--ag-band-ink)!important; font:700 15px/1.2 Inter,system-ui,sans-serif!important; }
@@ -165,7 +165,7 @@
   html body #camPlayoffs .cam-po-btn:disabled { opacity:.6!important; cursor:progress!important; }
   html body #camPlayoffs .cam-po-form { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:16px 22px!important; margin:0!important; }
   html body #camPlayoffs .cam-po-form fieldset { display:grid!important; gap:6px!important; min-width:0!important; }
-  html body #camPlayoffs .cam-po-form legend { margin:0 0 6px!important; color:var(--ag-action)!important; font:700 17px/1.3 "Playfair Display",Georgia,serif!important; }
+  html body #camPlayoffs .cam-po-form legend { margin:0 0 6px!important; color:var(--ag-action)!important; font:700 17px/1.3 "Zilla Slab",Georgia,serif!important; }
   html body #camPlayoffs .cam-po-form label { display:grid!important; grid-template-columns:16px minmax(0,1fr)!important; align-items:center!important; gap:8px!important; margin:0!important; color:var(--ag-muted)!important; font:600 14px/1 Inter,system-ui,sans-serif!important; }
   html body #camPlayoffs .cam-po-form select { width:100%!important; min-width:0!important; height:46px!important; margin:0!important; padding:0 10px!important; border:0!important; border-radius:12px!important; background-color:var(--ag-paper)!important; color:var(--ag-paper-ink)!important; font:500 16px/1.2 Inter,system-ui,sans-serif!important; }
   html body #camPlayoffs .cam-po-confirm { grid-column:1/-1!important; display:grid!important; }
@@ -194,7 +194,7 @@
   html body #mainContent .cam-po-card .cam-po-cup .is-laurel path { fill:#fabc55!important; }
   html body #mainContent .cam-po-card .cam-po-card-foot { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:14px!important; margin:16px 0 0!important; }
   html body #mainContent .cam-po-card .cam-po-card-copy { display:flex!important; flex-direction:column!important; gap:3px!important; min-width:0!important; }
-  html body #mainContent .cam-po-card .cam-po-card-copy strong { color:#f3ebdd!important; font:700 21px/1.22 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-wrap:balance; }
+  html body #mainContent .cam-po-card .cam-po-card-copy strong { color:#f3ebdd!important; font:700 21px/1.22 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-wrap:balance; }
   html body #mainContent .cam-po-card .cam-po-card-copy > span { color:#c6d1de!important; font:500 14px/1.35 Inter,system-ui,sans-serif!important; }
   html body #mainContent .cam-po-card .cam-po-go { flex:none!important; display:grid!important; place-items:center!important; width:44px!important; height:44px!important; border-radius:50%!important; background:#fabc55!important; color:#021b43!important; }
   html body #mainContent .cam-po-card .cam-po-go svg { display:block!important; width:20px!important; height:20px!important; fill:none!important; stroke:currentColor!important; stroke-width:2.2!important; stroke-linecap:round!important; stroke-linejoin:round!important; }

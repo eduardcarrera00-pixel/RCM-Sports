@@ -168,7 +168,7 @@
     border-radius:50%!important;
     background:var(--tk-accent-soft)!important;
     color:var(--tk-accent)!important;
-    font:600 13px/1 "Playfair Display",Georgia,serif!important;
+    font:600 13px/1 "Zilla Slab",Georgia,serif!important;
   }
   html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-author {
     flex:0 1 auto!important;
@@ -254,7 +254,7 @@
     border:0!important;
     background:transparent!important;
     color:var(--tk-ink)!important;
-    font:600 19px/1.24 "Playfair Display",Georgia,serif!important;
+    font:600 19px/1.24 "Zilla Slab",Georgia,serif!important;
     font-variant-numeric:lining-nums!important;
   }
   html body #mainContent #freeTakes[data-sport] > #freeTakesFeed > article.cam-tk:not(#cam-tk) .cam-tk-open {
@@ -700,7 +700,7 @@
   html body #mainContent #aeSportTakeLeaders.cam-op[data-sport]:not(#cam-op) .cam-op-rank {
     margin:0!important;
     color:var(--op-rank)!important;
-    font:600 21px/1 "Playfair Display",Georgia,serif!important;
+    font:600 21px/1 "Zilla Slab",Georgia,serif!important;
     font-variant-numeric:lining-nums tabular-nums!important;
     text-align:left!important;
   }
@@ -723,7 +723,7 @@
     background:transparent!important;
     box-shadow:none!important;
     color:var(--op-ink)!important;
-    font:600 16px/1.25 "Playfair Display",Georgia,serif!important;
+    font:600 16px/1.25 "Zilla Slab",Georgia,serif!important;
     font-variant-numeric:lining-nums!important;
     text-align:left!important;
     text-decoration:none!important;

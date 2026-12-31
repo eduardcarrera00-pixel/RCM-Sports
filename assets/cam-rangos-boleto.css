@@ -1,7 +1,7 @@
 /* CAM SPORTS · Perfil › Rangos con el boleto (23 dic 2026).
    Las reglas de Inicio unificado: banda azul con filete dorado, cuerpo para leer,
    línea de corte con muescas y papel crema donde le toca a uno. Colores planos,
-   Playfair Display e Inter. Todo dentro de #camProfileRanks (cam-rangos-perfil.js)
+   Zilla Slab e Inter. Todo dentro de #camProfileRanks (cam-rangos-perfil.js)
    y, desde el mismo día, de las secciones .cam-gr: las pestañas Grupo (cam-grupo-perfil.js), Takes (cam-takes-perfil.js) y Picks (cam-picks-perfil.js);
    el perfil puede abrirse desde cualquier sección, así que trae sus colores. */
 @layer cam-display-clarity {
@@ -23,7 +23,7 @@
   html body :is(#camProfileRanks,.cam-gr) .cam-rg { display:grid!important; gap:40px!important; min-width:0!important; }
   html body :is(#camProfileRanks,.cam-gr) :is(.cam-rg-leagues,.cam-rg-past,.cam-rg-way) { display:grid!important; gap:14px!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-past { gap:4px!important; }
-  html body :is(#camProfileRanks,.cam-gr) .cam-rg-title { margin:0!important; padding:0!important; border:0!important; color:var(--rg-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; text-transform:none!important; }
+  html body :is(#camProfileRanks,.cam-gr) .cam-rg-title { margin:0!important; padding:0!important; border:0!important; color:var(--rg-ink)!important; font:700 24px/1.25 "Zilla Slab",Georgia,serif!important; letter-spacing:-.4px!important; text-transform:none!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-live { position:absolute!important; width:1px!important; height:1px!important; margin:-1px!important; padding:0!important; overflow:hidden!important; clip-path:inset(50%)!important; white-space:nowrap!important; border:0!important; }
 
   /* ---------- las tres ligas ---------- */
@@ -37,7 +37,7 @@
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-tile > .cam-rank-emblem { display:block!important; width:30px!important; height:35px!important; margin:0!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rank-emblem svg { display:block!important; width:100%!important; height:100%!important; filter:none!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-tile-name { color:var(--rg-muted)!important; font:600 13px/1.3 Inter,system-ui,sans-serif!important; }
-  html body :is(#camProfileRanks,.cam-gr) .cam-rg-tile-main { color:var(--rg-ink)!important; font:700 25px/1.15 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body :is(#camProfileRanks,.cam-gr) .cam-rg-tile-main { color:var(--rg-ink)!important; font:700 25px/1.15 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-tile-main.is-go { color:var(--rg-action)!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-tile-sub { color:var(--rg-ink)!important; font:500 13px/1.3 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; }
 
@@ -49,7 +49,7 @@
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-period button { min-width:0!important; min-height:46px!important; margin:0!important; padding:3px 0 0!important; border:0!important; border-bottom:3px solid transparent!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:#c9d3df!important; font:600 14px/1.2 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; white-space:nowrap!important; cursor:pointer!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-period button[aria-pressed="true"] { border-bottom-color:var(--rg-gold)!important; color:var(--rg-gold)!important; font-weight:700!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-body { display:block!important; padding:20px 18px 6px!important; }
-  html body :is(#camProfileRanks,.cam-gr) .cam-rg-head { margin:0!important; padding:0!important; border:0!important; color:var(--rg-ink)!important; font:700 23px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-transform:none!important; text-wrap:balance; }
+  html body :is(#camProfileRanks,.cam-gr) .cam-rg-head { margin:0!important; padding:0!important; border:0!important; color:var(--rg-ink)!important; font:700 23px/1.25 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-transform:none!important; text-wrap:balance; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-sub { margin:6px 0 14px!important; color:var(--rg-muted)!important; font:400 14px/1.5 Inter,system-ui,sans-serif!important; text-wrap:pretty; }
 
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-list { display:block!important; margin:0 -18px!important; padding:0!important; list-style:none!important; }
@@ -60,8 +60,8 @@
   }
   html body :is(#camProfileRanks,.cam-gr) button.cam-rg-row { cursor:pointer!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-row.is-mine { position:relative!important; background:var(--rg-mine)!important; }
-  html body :is(#camProfileRanks,.cam-gr) .cam-rg-pos { color:var(--rg-action)!important; font:700 17px/1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:center!important; }
-  html body :is(#camProfileRanks,.cam-gr) .cam-rg-crest { display:block!important; width:28px!important; min-width:0!important; height:33px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--rg-ink)!important; font:700 13px/1 "Playfair Display",serif!important; overflow:visible!important; }
+  html body :is(#camProfileRanks,.cam-gr) .cam-rg-pos { color:var(--rg-action)!important; font:700 17px/1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:center!important; }
+  html body :is(#camProfileRanks,.cam-gr) .cam-rg-crest { display:block!important; width:28px!important; min-width:0!important; height:33px!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; background:none!important; color:var(--rg-ink)!important; font:700 13px/1 "Zilla Slab",serif!important; overflow:visible!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-crest > .cam-rank-emblem { display:block!important; width:28px!important; height:33px!important; margin:0!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-who { display:grid!important; justify-items:start!important; gap:2px!important; min-width:0!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-name { color:var(--rg-ink)!important; font:600 15px/1.3 Inter,system-ui,sans-serif!important; overflow-wrap:anywhere!important; }
@@ -85,7 +85,7 @@
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-paper { position:relative!important; display:grid!important; gap:6px!important; margin-top:-1px!important; padding:9px 18px 20px!important; background:var(--rg-paper)!important; color:var(--rg-navy)!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-paper > p { margin:0!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-kick { color:var(--rg-paper-muted)!important; font:600 13px/1.4 Inter,system-ui,sans-serif!important; }
-  html body :is(#camProfileRanks,.cam-gr) .cam-rg-task { color:var(--rg-navy)!important; font:italic 700 22px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; overflow-wrap:anywhere!important; text-wrap:balance; }
+  html body :is(#camProfileRanks,.cam-gr) .cam-rg-task { color:var(--rg-navy)!important; font:italic 700 22px/1.3 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; overflow-wrap:anywhere!important; text-wrap:balance; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-task-sub { color:var(--rg-paper-muted)!important; font:400 14px/1.5 Inter,system-ui,sans-serif!important; text-wrap:pretty; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-segs { display:flex!important; gap:3px!important; height:10px!important; margin:8px 0 1px!important; }
   html body :is(#camProfileRanks,.cam-gr) .cam-rg-segs > span { flex:1!important; min-width:0!important; border-radius:3px!important; background:var(--rg-off)!important; }

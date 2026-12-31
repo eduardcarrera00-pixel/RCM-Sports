@@ -1,7 +1,7 @@
 """Inicio unificado (22 dic 2026) y más calmado (23 dic 2026), pedidos de Eduard.
 
   · un solo boleto en Inicio, el del Take que se vota; las muescas son del color de la página, que es lisa;
-  · solo Playfair Display e Inter, sin sombras ni degradados en las tarjetas;
+  · solo Zilla Slab e Inter, sin sombras ni degradados en las tarjetas;
   · «Burrada» y «Lo firmo» van en contorno, con el mismo peso; en la noticia, No / Sí pequeños y sin rojo;
   · la escalera va de lado a lado (teléfono), sube sin huecos hasta el templo, con Leyenda CAM dentro, y no
     toca el título; el escalón dorado es el propio (Cobre sin rango); «Cómo subir» la baja sin pisarla;
@@ -88,7 +88,7 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
         assert s['temple'][0] >= 4 and s['temple'][1] <= 0 and s['temple'][2] and abs(s['temple'][3]) <= 1 and s['clear'], f'{where}: templo {s["temple"]} {s["clear"]}'
         assert s['page'] == ('rgb(6, 20, 38)' if dark else 'rgb(243, 235, 221)') and s['pageImage'] == 'none' and s['dots'] == 'nonenone', f'{where}: fondo {s["page"]} {s["pageImage"]} {s["dots"]}'
         assert s['page'] in s['cut'], f'{where}: las muescas no son del color de la página'
-        assert s['fonts'] == ['Inter', 'Playfair Display'], f'{where}: letras {s["fonts"]}'
+        assert s['fonts'] == ['Inter', 'Zilla Slab'], f'{where}: letras {s["fonts"]}'
         assert [h.split('|')[0] for h in s['heads']] == ['Ejemplo de Take', 'Ahora, demuéstralo', 'Actualidad'] and len({h.split('|', 1)[1] for h in s['heads']}) == 1, f'{where}: {s["heads"]}'
         assert min(s['air']) >= 56 and max(s['air']) - min(s['air']) <= 2, f'{where}: aire {s["air"]}'
         assert s['news'] == [5, 0, 4], f'{where}: noticias {s["news"]}'
@@ -108,7 +108,7 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
         assert r['steps'] == sorted(set(r['steps'])) and r['stand'] and not r['cut'], f'{where}: {r}'
         assert r['ranks'] == ['Oro', 'Plata', 'Diamante', 'Leyenda CAM'], f'{where}: {r}'
         opened = page.evaluate(LOOK)
-        assert not opened['low'] and opened['over'] <= 0 and opened['fonts'] == ['Inter', 'Playfair Display'], f'{where}: reglas {opened["low"]} {opened["over"]} {opened["fonts"]}'
+        assert not opened['low'] and opened['over'] <= 0 and opened['fonts'] == ['Inter', 'Zilla Slab'], f'{where}: reglas {opened["low"]} {opened["over"]} {opened["fonts"]}'
         page.click('.cam-ag-info'); page.wait_for_timeout(100)
         # Con rango, el escalón dorado es el propio.
         page.evaluate("() => { const h = document.getElementById('camHeaderRank'); h.hidden = false; h.dataset.rank = 'oro'; }"); page.wait_for_timeout(100)

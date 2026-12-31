@@ -68,7 +68,7 @@ html body #aeSportLatestNews .cam-sport-latest-label {
 }
 html body #aeSportLatestNews h3 {
   margin:0 0 10px;
-  font:600 clamp(21px,2vw,28px)/1.2 'Playfair Display',Georgia,serif;
+  font:600 clamp(21px,2vw,28px)/1.2 'Zilla Slab',Georgia,serif;
   overflow-wrap:anywhere;
 }
 html body #aeSportLatestNews h3 button {

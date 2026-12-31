@@ -20,7 +20,7 @@
 
   const css = el('link');
   css.rel = 'stylesheet';
-  css.href = 'assets/cam-admin-panel.css?v=20261223-1';
+  css.href = 'assets/cam-admin-panel.css?v=20261231-letra-1';
 
   const ICONS = {
     key: '<circle cx="8" cy="8" r="4.7" fill="currentColor" fill-opacity=".2"/><path d="m11.4 11.4 9.1 9.1M17 17l2.4-2.4M13.9 13.9l1.9-1.9"/>',

@@ -126,7 +126,7 @@
   #camFooterDialog .cam-foot-tools { position:sticky; top:0; padding:10px 0!important; background:#08192c!important; z-index:1; }
   #camFooterDialog .cam-foot-tools span { color:var(--foot-gold)!important; font:700 .75rem/1.4 var(--foot-font)!important; letter-spacing:.14em!important; }
   #camFooterDialog [data-foot-close] { width:44px!important; justify-content:center; border:1px solid var(--foot-line)!important; border-radius:50%!important; }
-  #camFooterDialog #camFootTitle { margin:0 0 16px!important; color:var(--foot-ink)!important; font:700 1.75rem/1.2 'Playfair Display',Georgia,serif!important; outline:none; }
+  #camFooterDialog #camFootTitle { margin:0 0 16px!important; color:var(--foot-ink)!important; font:700 1.75rem/1.2 'Zilla Slab',Georgia,serif!important; outline:none; }
   #camFooterDialog h3 { color:var(--foot-gold)!important; font:700 1rem/1.4 var(--foot-font)!important; margin:20px 0 4px!important; }
   #camFooterDialog p { font:400 1rem/1.55 var(--foot-font)!important; color:#d9e4ef!important; margin:0 0 16px!important; overflow-wrap:anywhere; }
   #camFooterDialog p a { font:inherit!important; color:var(--foot-gold)!important; text-decoration:underline!important; }

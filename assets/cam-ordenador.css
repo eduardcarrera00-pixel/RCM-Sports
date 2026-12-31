@@ -28,7 +28,7 @@
   /* El nombre de la sección ocupa el sitio de los atajos: las pestañas empiezan donde empieza el contenido. */
   html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden])::before {
     flex:0 0 calc(var(--dk-rail) + var(--dk-gap) - 16px)!important; margin:0!important; padding:0 0 0 6px!important; border:0!important;
-    color:var(--ag-ink)!important; font:700 22px/1 "Playfair Display",Georgia,serif!important; letter-spacing:-.3px!important;
+    color:var(--ag-ink)!important; font:700 22px/1 "Zilla Slab",Georgia,serif!important; letter-spacing:-.3px!important;
   }
   html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) > button.cam-section-tab { padding:0 20px!important; font-size:15px!important; }
   html body[data-cam-desk] #mainContent > nav#camSectionTabs:not([hidden]) > button.cam-section-tab::after { left:12px!important; right:12px!important; }
@@ -142,7 +142,7 @@
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada::before, html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada::after,
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading::before, html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading::after { content:none!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada > .ae-section-heading { display:flex!important; align-items:center!important; min-height:44px!important; height:auto!important; margin:0 0 4px!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; }
-  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingTitle { margin:0!important; padding:0!important; background:none!important; color:var(--ag-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; text-shadow:none!important; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingTitle { margin:0!important; padding:0!important; background:none!important; color:var(--ag-ink)!important; font:700 24px/1.25 "Zilla Slab",Georgia,serif!important; letter-spacing:-.4px!important; text-shadow:none!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingList { margin:0!important; padding:0!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingList > .ae-trending-item { margin:0!important; padding:0!important; border:0!important; background:none!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingList > .ae-trending-item + .ae-trending-item { border-top:1px solid var(--ag-rule)!important; }
@@ -151,7 +151,7 @@
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-image { flex:0 0 64px!important; width:64px!important; height:64px!important; margin:0!important; border-radius:16px!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-story { gap:4px!important; padding:0!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-category { color:var(--ag-action)!important; font:600 13px/18px Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important; }
-  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-title { color:var(--ag-ink)!important; font:700 16.5px/1.28 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:normal!important; text-wrap:pretty; }
+  html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-title { color:var(--ag-ink)!important; font:700 16.5px/1.28 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:normal!important; text-wrap:pretty; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-meta { display:block!important; margin:0!important; color:var(--ag-muted)!important; font:500 13px/18px Inter,system-ui,sans-serif!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-meta > i { display:none!important; }
   html body.cam-agora[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-link:hover .ae-trending-title { text-decoration:underline!important; text-decoration-thickness:1px!important; text-underline-offset:3px!important; }

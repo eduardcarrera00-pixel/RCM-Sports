@@ -8,7 +8,7 @@ html body #aeProfileDialog .cam-profile-footer-actions .cam-profile-action svg{w
 .cam-rank-feature-crest .cam-rank-emblem{width:68px;height:80px}
 .cam-rank-feature-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}
 .cam-rank-feature-copy>small{font:700 10px/1.4 Inter,system-ui,sans-serif;letter-spacing:.14em;opacity:.75}
-.cam-rank-feature-copy>strong{font:600 clamp(28px,4vw,38px)/1.1 'Playfair Display',Georgia,serif;overflow-wrap:anywhere}
+.cam-rank-feature-copy>strong{font:600 clamp(28px,4vw,38px)/1.1 'Zilla Slab',Georgia,serif;overflow-wrap:anywhere}
 .cam-rank-feature-copy>span{font:500 12px/1.4 Inter,system-ui,sans-serif}
 .cam-rank-expand{font:600 11px/1.4 Inter,system-ui,sans-serif;max-width:65px}
 .cam-rank-disclosure[open]>.cam-rank-summary{border-bottom:1px solid var(--ae-profile-line,#49606c);margin-bottom:16px;padding-bottom:18px}
@@ -42,7 +42,7 @@ html:not(.dark) [data-rank="leyenda"]{--rank-text:#673891}
 .cam-rank-emblem[data-rank="leyenda"] svg{filter:drop-shadow(0 0 3px rgba(184,138,230,.55))}
 .cam-rank-emblem:is([data-rank="pending"],[data-rank="none"]) :is(.cam-rank-symbol,.cam-rank-facet){opacity:0}
 /* Foto de una persona: su inicial en el centro del escudo (en lugar del símbolo). */
-.cam-rank-letter{fill:var(--rank-ink,#10293b);font:700 26px/1 "Playfair Display",Georgia,serif;letter-spacing:0;pointer-events:none;user-select:none}
+.cam-rank-letter{fill:var(--rank-ink,#10293b);font:700 26px/1 "Zilla Slab",Georgia,serif;letter-spacing:0;pointer-events:none;user-select:none}
 .cam-rank-emblem:is([data-rank="pending"],[data-rank="none"]) .cam-rank-letter{fill:#6b7c89}
 html.dark .cam-rank-emblem:is([data-rank="pending"],[data-rank="none"]) .cam-rank-letter{fill:#a9b8c3}
 html body #aeProfileDialog[data-league-rank]{border-color:var(--league-metal)}
@@ -62,7 +62,7 @@ html body #aeProfileDialog[data-league-rank="leyenda"] .cam-profile-avatar{borde
 .cam-profile-leagues{margin:18px 30px 24px;padding:18px;border:1px solid var(--ae-profile-line,#49606c);border-radius:18px;background:rgba(7,35,51,.3);color:inherit}
 .cam-profile-leagues[hidden],#aeProfileDialog.is-editing .cam-profile-leagues{display:none!important}
 .cam-league-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.cam-league-heading h3{margin:0;font:600 22px/1.2 'Playfair Display',Georgia,serif}
+.cam-league-heading h3{margin:0;font:600 22px/1.2 'Zilla Slab',Georgia,serif}
 .cam-league-heading>span{font:500 11px/1.4 Inter,system-ui,sans-serif;opacity:.8;text-transform:capitalize}
 .cam-league-actions{margin-top:12px}
 html body .cam-league-link,html body .cam-league-entry{min-height:44px;padding:9px 12px;border:1px solid #8d8174;border-radius:10px;background:transparent;color:inherit;font:700 12px/1.5 Inter,system-ui,sans-serif;cursor:pointer}
@@ -74,7 +74,7 @@ html body .cam-league-link,html body .cam-league-entry{min-height:44px;padding:9
 .cam-league-dialog{width:min(740px,calc(100% - 24px));max-height:90dvh;margin:auto;padding:22px;border:1px solid #8d8174;border-radius:22px;background:#0b2233;color:#f3ebdd;overflow:auto}
 .cam-league-dialog::backdrop{background:rgba(4,17,29,.78)}
 .cam-league-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.cam-league-dialog h2{margin:0;font:600 clamp(23px,4vw,30px)/1.25 'Playfair Display',Georgia,serif}
+.cam-league-dialog h2{margin:0;font:600 clamp(23px,4vw,30px)/1.25 'Zilla Slab',Georgia,serif}
 html body .cam-league-close{width:44px;height:44px;flex:0 0 44px;border:1px solid #8d8174;border-radius:50%;background:transparent;color:inherit;font-size:28px;cursor:pointer}
 #camLeagueTabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
 html body .cam-league-tab{min-height:44px;border:1px solid #8d8174;border-radius:10px;padding:6px 10px;background:transparent;color:inherit;font:600 12px/1.4 Inter,system-ui,sans-serif;cursor:pointer}
@@ -106,7 +106,7 @@ html body #aeProfileDialog #camProfileRank .cam-rank-emblem{width:24px;height:28
 .cam-rank-situation{display:block;font:650 12px/1.5 Inter,system-ui,sans-serif;color:var(--league-metal,#d4ad78)}
 .cam-league-rivals{margin-top:16px;border-top:1px solid var(--ae-profile-line,#49606c);padding-top:12px}
 .cam-league-rivals[hidden]{display:none!important}
-.cam-league-rivals h4,.cam-league-my-race h3{margin:4px 0 8px;font:600 18px/1.3 'Playfair Display',Georgia,serif}
+.cam-league-rivals h4,.cam-league-my-race h3{margin:4px 0 8px;font:600 18px/1.3 'Zilla Slab',Georgia,serif}
 .cam-rival-note{margin:6px 0 12px;font:500 12px/1.5 Inter,system-ui,sans-serif}
 .cam-rival-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 html body .cam-rival{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:12px;border:1px solid #677783;border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer}

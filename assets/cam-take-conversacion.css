@@ -6,7 +6,7 @@
    · línea de corte y papel crema para lo que te toca a ti: «Burrada» / «Lo firmo» y la barra
      de votos de siempre;
    · la conversación, como la de los grupos, y abajo la barra de papel para escribir.
-   Colores planos, Playfair Display e Inter; nada por debajo de 13 px; lo que se toca, 44 px.
+   Colores planos, Zilla Slab e Inter; nada por debajo de 13 px; lo que se toca, 44 px.
    En el teléfono es una hoja a pantalla completa; en el ordenador, una ventana centrada.
 
    La ventana se abre desde cualquier sección, así que trae sus colores. Va en
@@ -57,7 +57,7 @@
   html body #aeTakeDiscussion .ae-discussion-kicker { display:flex!important; align-items:baseline!important; flex-wrap:nowrap!important; gap:9px!important; min-width:0!important; margin:0!important; padding:0!important; }
   html body #aeTakeDiscussion .ae-discussion-kicker .ae-discussion-sport {
     display:block!important; flex:0 1 auto!important; min-width:0!important; margin:0!important; padding:0!important; overflow:hidden!important; border:0!important; background:none!important; box-shadow:none!important;
-    color:var(--tv-ink)!important; font:700 20px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-overflow:ellipsis!important; text-transform:none!important; white-space:nowrap!important;
+    color:var(--tv-ink)!important; font:700 20px/1.3 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-overflow:ellipsis!important; text-transform:none!important; white-space:nowrap!important;
   }
   html body #aeTakeDiscussion .ae-discussion-kicker .ae-discussion-context {
     display:block!important; flex:0 1000 auto!important; min-width:0!important; margin:0!important; padding:0!important; overflow:hidden!important; color:var(--tv-muted)!important;
@@ -85,7 +85,7 @@
     display:flex!important; align-items:center!important; gap:10px!important; min-height:52px!important; margin:0!important; padding:0 18px 0 14px!important; border:0!important; border-bottom:2px solid var(--tv-gold)!important;
     background:var(--tv-band)!important; color:var(--tv-band-ink)!important;
   }
-  html body #aeTakeDiscussion .cam-tv-band .ae-discussion-byline-avatar { display:inline-grid!important; place-items:center!important; flex:0 0 28px!important; width:28px!important; height:33px!important; margin:0!important; color:var(--tv-band-ink)!important; font:600 15px/1 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeDiscussion .cam-tv-band .ae-discussion-byline-avatar { display:inline-grid!important; place-items:center!important; flex:0 0 28px!important; width:28px!important; height:33px!important; margin:0!important; color:var(--tv-band-ink)!important; font:600 15px/1 "Zilla Slab",Georgia,serif!important; }
   html body #aeTakeDiscussion .cam-tv-band #aeDiscussionAuthor {
     display:block!important; flex:1 1 auto!important; min-width:0!important; width:auto!important; min-height:48px!important; margin:0!important; padding:0!important; overflow:hidden!important; border:0!important; background:none!important; box-shadow:none!important;
     color:inherit!important; font:700 14.5px/1.3 Inter,system-ui,sans-serif!important; text-align:left!important; text-decoration:none!important; text-overflow:ellipsis!important; white-space:nowrap!important; cursor:pointer!important;
@@ -97,7 +97,7 @@
 
   html body #aeTakeDiscussion .cam-tv-body { display:block!important; margin:0!important; padding:22px 24px 20px!important; }
   html body #aeTakeDiscussion .cam-tv-hero h2 {
-    display:block!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--tv-ink)!important; font:italic 700 27px/1.28 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important;
+    display:block!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--tv-ink)!important; font:italic 700 27px/1.28 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important;
     text-align:left!important; text-transform:none!important; overflow-wrap:anywhere!important; text-wrap:balance; outline:0!important;
   }
   html body #aeTakeDiscussion .cam-tv-hero h2 #aeDiscussionSubject { display:inline!important; margin:0!important; color:inherit!important; font:inherit!important; }
@@ -119,12 +119,12 @@
   html body #aeTakeDiscussion .cam-tkv-side { display:flex!important; flex:1 1 0!important; flex-direction:column!important; align-items:center!important; gap:7px!important; min-width:0!important; max-width:130px!important; }
   html body #aeTakeDiscussion .cam-tkv-team { max-width:100%!important; color:var(--tv-ink)!important; font:600 14px/1.25 Inter,system-ui,sans-serif!important; text-align:center!important; white-space:normal!important; overflow-wrap:anywhere!important; text-wrap:balance; }
   html body #aeTakeDiscussion .cam-tkv-center { display:flex!important; flex:none!important; flex-direction:column!important; align-items:center!important; gap:3px!important; }
-  html body #aeTakeDiscussion .cam-tkv-score { color:var(--tv-ink)!important; font:700 44px/1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; white-space:nowrap!important; }
+  html body #aeTakeDiscussion .cam-tkv-score { color:var(--tv-ink)!important; font:700 44px/1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; white-space:nowrap!important; }
   html body #aeTakeDiscussion .cam-tkv-dash { padding:0 6px!important; color:var(--tv-muted)!important; }
-  html body #aeTakeDiscussion .cam-tkv-vs { color:var(--tv-action)!important; font:700 22px/1 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeDiscussion .cam-tkv-vs { color:var(--tv-action)!important; font:700 22px/1 "Zilla Slab",Georgia,serif!important; }
   html body #aeTakeDiscussion :is(.cam-tkv-date,.cam-tkv-solo-league,.cam-tkv-solo-icon) { display:none!important; }
   html body #aeTakeDiscussion .cam-tkv-solo { display:flex!important; align-items:center!important; justify-content:center!important; gap:12px!important; }
-  html body #aeTakeDiscussion .cam-tkv-solo-score { color:var(--tv-ink)!important; font:700 22px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #aeTakeDiscussion .cam-tkv-solo-score { color:var(--tv-ink)!important; font:700 22px/1.3 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body #aeTakeDiscussion .cam-tkv-crest { position:relative!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; flex:none!important; width:var(--crest)!important; height:var(--crest)!important; border:0!important; border-radius:50%!important; background:var(--tkv-crest-bg)!important; box-shadow:none!important; }
   html:not(.dark) body #aeTakeDiscussion .cam-tkv-crest { background:var(--tv-page)!important; }
   html body #aeTakeDiscussion .cam-tkv-crest img { position:absolute!important; inset:14%!important; width:72%!important; height:72%!important; object-fit:contain!important; }
@@ -137,7 +137,7 @@
   html body #aeTakeDiscussion .cam-tv-cut { position:relative!important; display:block!important; height:18px!important; margin:0 -24px 12px!important; background:radial-gradient(circle at 0 50%,var(--tv-page) 8.5px,transparent 9px),radial-gradient(circle at 100% 50%,var(--tv-page) 8.5px,transparent 9px)!important; }
   html body #aeTakeDiscussion .cam-tv-cut::after { content:""!important; display:block!important; position:absolute!important; inset:6px 16px!important; height:6px!important; background:radial-gradient(circle,var(--tv-hole) 1.5px,transparent 2px) center/10px 6px!important; }
   html body #aeTakeDiscussion .cam-tv-verdict-title { display:block!important; margin:0!important; padding:0!important; border:0!important; color:var(--tv-paper-ink)!important; font:700 16px/1.35 Inter,system-ui,sans-serif!important; text-align:left!important; text-transform:none!important; }
-  html body #aeTakeDiscussion .cam-tv-verdict .cam-tv-seal-you { margin:6px 0 0!important; padding:0!important; border:0!important; color:var(--tv-paper-ink)!important; font:italic 700 20px/1.34 "Playfair Display",Georgia,serif!important; text-align:left!important; text-wrap:balance; }
+  html body #aeTakeDiscussion .cam-tv-verdict .cam-tv-seal-you { margin:6px 0 0!important; padding:0!important; border:0!important; color:var(--tv-paper-ink)!important; font:italic 700 20px/1.34 "Zilla Slab",Georgia,serif!important; text-align:left!important; text-wrap:balance; }
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; margin:12px 0 0!important; padding:0!important; border:0!important; background:none!important; }
   html body #aeTakeDiscussion[data-sealed] .cam-tv-verdict .ae-discussion-votes,
   html body #aeTakeDiscussion .cam-tv-verdict .ae-discussion-votes[data-own="true"] { display:none!important; }
@@ -190,16 +190,16 @@
 
   /* ---------- la conversación ---------- */
   html body #aeTakeDiscussion .ae-discussion-thread { display:block!important; margin:0!important; padding:30px 0 0!important; border:0!important; background:none!important; }
-  html body #aeTakeDiscussion .ae-discussion-counter { margin:0!important; padding:0!important; border:0!important; color:var(--tv-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:left!important; text-transform:none!important; }
+  html body #aeTakeDiscussion .ae-discussion-counter { margin:0!important; padding:0!important; border:0!important; color:var(--tv-ink)!important; font:700 24px/1.25 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:left!important; text-transform:none!important; }
   html body #aeTakeDiscussion #aeDiscussionStatus { margin:8px 0 0!important; padding:0!important; color:var(--tv-muted)!important; font:500 14px/1.5 Inter,system-ui,sans-serif!important; }
   html body #aeTakeDiscussion #aeDiscussionStatus:empty { display:none!important; }
   html body #aeTakeDiscussion .ae-discussion-list { display:block!important; max-height:none!important; margin:8px 0 0!important; padding:0!important; overflow:visible!important; border:0!important; background:none!important; }
   html body #aeTakeDiscussion .ae-discussion-empty { display:grid!important; justify-items:start!important; gap:6px!important; margin:8px 0 0!important; padding:20px 18px!important; border:1.5px dashed var(--tv-line)!important; border-radius:22px!important; background:none!important; text-align:left!important; }
-  html body #aeTakeDiscussion .ae-discussion-empty strong { color:var(--tv-ink)!important; font:700 20px/1.3 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeDiscussion .ae-discussion-empty strong { color:var(--tv-ink)!important; font:700 20px/1.3 "Zilla Slab",Georgia,serif!important; }
   html body #aeTakeDiscussion .ae-discussion-empty span { color:var(--tv-muted)!important; font:400 15px/1.5 Inter,system-ui,sans-serif!important; }
   html body #aeTakeDiscussion .ae-discussion-comment { display:grid!important; grid-template-columns:28px minmax(0,1fr)!important; gap:11px!important; margin:0!important; padding:14px 0 4px!important; border:0!important; border-top:1px solid var(--tv-line)!important; background:none!important; box-shadow:none!important; }
   html body #aeTakeDiscussion .ae-discussion-list > .ae-discussion-comment:first-child { padding-top:8px!important; border-top:0!important; }
-  html body #aeTakeDiscussion .ae-discussion-comment .ae-discussion-avatar { display:inline-grid!important; place-items:center!important; width:28px!important; height:33px!important; margin:0!important; color:var(--tv-ink)!important; font:600 15px/1 "Playfair Display",Georgia,serif!important; }
+  html body #aeTakeDiscussion .ae-discussion-comment .ae-discussion-avatar { display:inline-grid!important; place-items:center!important; width:28px!important; height:33px!important; margin:0!important; color:var(--tv-ink)!important; font:600 15px/1 "Zilla Slab",Georgia,serif!important; }
   html body #aeTakeDiscussion .ae-discussion-comment-content { display:block!important; min-width:0!important; margin:0!important; padding:0!important; border:0!important; background:none!important; }
   html body #aeTakeDiscussion .ae-discussion-meta { display:flex!important; flex-wrap:wrap!important; align-items:baseline!important; justify-content:flex-start!important; gap:0 9px!important; margin:0!important; padding:0!important; }
   html body #aeTakeDiscussion .ae-discussion-meta :is(.ae-discussion-author-link,strong) { position:relative!important; display:inline!important; min-width:0!important; max-width:100%!important; min-height:0!important; margin:0!important; padding:2px 0!important; border:0!important; background:none!important; box-shadow:none!important; color:var(--tv-ink)!important; font:700 14.5px/1.35 Inter,system-ui,sans-serif!important; text-align:left!important; text-decoration:none!important; overflow-wrap:anywhere!important; cursor:pointer!important; }

@@ -150,7 +150,7 @@ for width in (320, 390, 768, 1024, 1366):
         with fp.full_page(fake(rows, {'id': ME, 'email': 'a@b.c'}), dark=dark, width=width, height=900, scale=2 if width < 761 else 1, touch=width < 761, admin_view=False, reduced_motion=True) as page:
             show(page); s = page.evaluate(LOOK)
             check(not s['low'], f'{where}: contraste {s["low"]}'); check(not s['small'], f'{where}: controles bajos {s["small"]}')
-            check(set(s['fonts']) == {'Inter', 'Playfair Display'}, f'{where}: letras {s["fonts"]}'); check(s['over'] <= 0 and not s['cut'], f'{where}: desborde {s["over"]} {s["cut"]}')
+            check(set(s['fonts']) == {'Inter', 'Zilla Slab'}, f'{where}: letras {s["fonts"]}'); check(s['over'] <= 0 and not s['cut'], f'{where}: desborde {s["over"]} {s["cut"]}')
             check(s['side'] == (width >= 900), f'{where}: los dos boletos {"uno al lado del otro" if width >= 900 else "uno debajo del otro"}'); check(not page.errors, f'{where}: {page.errors[:2]}')
             if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True); page.screenshot(path=str(SHOTS / f'resultados-{width}-{"noche" if dark else "dia"}.png'), full_page=True)
 

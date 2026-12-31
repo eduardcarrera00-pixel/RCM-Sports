@@ -31,13 +31,13 @@
   html body .cam-gr-shield .cam-gr-plus { stroke-width:2.6!important; }
   html body .cam-gr-shield.is-member { fill:#0f3566!important; stroke:none!important; }
   html body .cam-gr-shield.is-you { width:56px!important; height:65px!important; fill:#fabc55!important; stroke:none!important; }
-  html body .cam-gr-shield text { fill:#021b43!important; font:700 16px "Playfair Display",Georgia,serif!important; }
+  html body .cam-gr-shield text { fill:#021b43!important; font:700 16px "Zilla Slab",Georgia,serif!important; }
   html.dark body .cam-gr-shield.is-free { stroke:#fabc55!important; }
   html.dark body .cam-gr-shield.is-member { fill:#2b5b96!important; }
   html body .cam-gr-seat > .cam-gr-face { display:block!important; width:56px!important; height:65px!important; }
   html body .cam-gr-seat > .cam-gr-face > .cam-rank-emblem { display:block!important; width:56px!important; height:65px!important; margin:0!important; }
   html body .cam-gr-seat-name { color:var(--rg-ink,var(--pt-ink))!important; font:700 14px/1.2 Inter,system-ui,sans-serif!important; }
-  html body .cam-gr-plinth { display:grid!important; place-items:center!important; width:100%!important; margin:0!important; border:0!important; border-radius:0!important; background:#0f3566!important; color:#fabc55!important; font:700 24px/1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body .cam-gr-plinth { display:grid!important; place-items:center!important; width:100%!important; margin:0!important; border:0!important; border-radius:0!important; background:#0f3566!important; color:#fabc55!important; font:700 24px/1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body .cam-gr-step.is-2 .cam-gr-plinth { height:46px!important; }
   html body .cam-gr-step.is-1 .cam-gr-plinth { height:70px!important; background:#fabc55!important; color:#021b43!important; font-size:30px!important; }
   html body .cam-gr-step.is-3 .cam-gr-plinth { height:34px!important; }

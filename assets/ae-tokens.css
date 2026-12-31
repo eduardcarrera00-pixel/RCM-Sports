@@ -72,7 +72,7 @@
   --ds-target-min:44px;
 
   /* ---- Tipografía ---------------------------------------------------- */
-  --ds-font-serif:"Playfair Display", Georgia, "Times New Roman", serif;
+  --ds-font-serif:"Zilla Slab", Georgia, "Times New Roman", serif;
   --ds-font-serif-secondary:"Libre Baskerville", Georgia, "Times New Roman", serif;
   --ds-font-sans:Inter, system-ui, sans-serif;
   /* Escala única. Los títulos son fluidos: escalan solos de 320 a 1366 px. */

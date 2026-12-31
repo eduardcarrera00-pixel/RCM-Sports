@@ -112,7 +112,7 @@
       padding: 0 18px 0 0 !important;
       border-right: 1px solid var(--dk-line-strong) !important;
       color: var(--dk-ink) !important;
-      font: 600 21px/1 "Playfair Display", Georgia, serif !important;
+      font: 600 21px/1 "Zilla Slab", Georgia, serif !important;
       white-space: nowrap !important;
     }
     html body[data-cam-desk][data-cam-section="nfl"] #mainContent > nav#camSectionTabs::before { content: "NFL" !important; }
@@ -313,7 +313,7 @@
       margin: 0 0 12px !important;
       padding: 0 !important;
       color: var(--dk-ink) !important;
-      font: 600 20px/1.2 "Playfair Display", Georgia, serif !important;
+      font: 600 20px/1.2 "Zilla Slab", Georgia, serif !important;
       letter-spacing: 0 !important;
       text-transform: none !important;
     }
@@ -515,7 +515,7 @@
       padding: 24px 24px 12px !important;
     }
     html body[data-cam-desk] #camHomeJornada .cam-hj-item:first-child > .cam-hj-news .cam-hj-card-title {
-      font: 600 28px/1.18 "Playfair Display", Georgia, serif !important;
+      font: 600 28px/1.18 "Zilla Slab", Georgia, serif !important;
       -webkit-line-clamp: 4 !important;
     }
     html body[data-cam-desk] #camHomeJornada .cam-hj-item:first-child > .cam-hj-news .cam-hj-news-summary {
@@ -949,7 +949,7 @@
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-section-heading { padding:20px!important; min-height:88px!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada #trendingList { padding:0 18px!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-link { align-items:center!important; gap:12px!important; padding:8px 0!important; }
-    html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-title { font:600 18px/1.3 "Playfair Display",Georgia,serif!important; -webkit-line-clamp:3!important; white-space:normal!important; }
+    html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-title { font:600 18px/1.3 "Zilla Slab",Georgia,serif!important; -webkit-line-clamp:3!important; white-space:normal!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-byline { display:none!important; }
     html body[data-cam-desk] #camDeskAside #aeTrendingPortada .ae-trending-image { flex:0 0 64px!important; width:64px!important; height:64px!important; }
 

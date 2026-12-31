@@ -6,7 +6,7 @@
      (la cabecera, Resumen y Editar perfil; Takes, Picks, Rangos y Grupo ya estaban).
    Reglas, las mismas que en un Take abierto (cam-take-conversacion.css):
      · de noche #061426, de día papel #f3ebdd; una línea fina, esquina de 22 y ninguna sombra;
-     · el título en Playfair, lo demás en Inter; cerrar es una × sin círculo;
+     · el título en Zilla Slab, lo demás en Inter; cerrar es una × sin círculo;
      · se escribe sobre papel; el botón que manda, dorado de noche y azul de día; el resto, sin relleno.
    Aquí solo hay color, letra y bordes: cada ventana se coloca en su propia hoja.
    Va en cam-display-clarity, la primera capa: con !important gana a las hojas antiguas. Los #id repetidos
@@ -17,7 +17,7 @@
     --vt-paper:#fffbf4; --vt-paper-ink:#021b43; --vt-paper-muted:#52657a; --vt-field-line:#c4ad7c;
     --vt-cta:#0f3566; --vt-cta-ink:#f3ebdd; --vt-on:#0f3566; --vt-on-ink:#f3ebdd; --vt-on-line:#0f3566; --vt-veil:rgba(28,26,22,.5);
     --vt-up:#2f6f45; --vt-down:#a8432f;
-    --vt-serif:"Playfair Display",Georgia,serif; --vt-sans:Inter,system-ui,sans-serif;
+    --vt-serif:"Zilla Slab",Georgia,serif; --vt-sans:Inter,system-ui,sans-serif;
   }
   html.dark :is(#camLeagueDialog,#userAuthModal,#camIntro,#camFooterDialog,#aeNewsArchiveDialog,#articleModal,#cpComposePanel,#cpArchiveDialog,#camPickShareDialog,#camStandingsShareDialog,#aeProfileDialog,#cpDialog) {
     --vt-page:#061426; --vt-body:#021b43; --vt-ink:#f3ebdd; --vt-text:#d5dde7; --vt-muted:#b9c6d6; --vt-line:#1d3557; --vt-action:#fabc55;

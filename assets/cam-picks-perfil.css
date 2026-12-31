@@ -35,7 +35,7 @@
   html body #aeProfilePicks .cam-pc-stamp { color:var(--pc-soft-ink)!important; font:600 13px/1.2 Inter,system-ui,sans-serif!important; }
   html body #aeProfilePicks :is(.is-won,.is-lost) > .cam-pc-stamp { font:700 19px/1 Inter,system-ui,sans-serif!important; }
   html body #aeProfilePicks :is(.cam-pc-slot,.cam-pc-gap) { box-sizing:border-box!important; display:block!important; width:100%!important; height:142px!important; margin:0!important; padding:0!important; border:2px dashed var(--rg-action)!important; border-top:0!important; border-radius:0 0 4px 4px!important; background:none!important; box-shadow:none!important; }
-  html body #aeProfilePicks .cam-pc-slot { display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:8px!important; padding:0 10px!important; color:var(--rg-action)!important; font:700 16px/1.25 "Playfair Display",Georgia,serif!important; text-align:center!important; }
+  html body #aeProfilePicks .cam-pc-slot { display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:8px!important; padding:0 10px!important; color:var(--rg-action)!important; font:700 16px/1.25 "Zilla Slab",Georgia,serif!important; text-align:center!important; }
   html body #aeProfilePicks .cam-pc-slot > span:last-child { color:inherit!important; font:inherit!important; }
   html body #aeProfilePicks .cam-pc-gap { height:128px!important; border-width:0 1.5px 1.5px!important; opacity:.32!important; }
 
@@ -48,7 +48,7 @@
 
   /* ---------- el Pick que se lee ---------- */
   html body #aeProfilePicks .cam-pc-head { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; margin:-2px 0 14px!important; }
-  html body #aeProfilePicks .cam-pc-kind { margin:0!important; padding:0!important; border:0!important; color:var(--rg-ink)!important; font:700 23px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-transform:none!important; }
+  html body #aeProfilePicks .cam-pc-kind { margin:0!important; padding:0!important; border:0!important; color:var(--rg-ink)!important; font:700 23px/1.25 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-transform:none!important; }
   html body #aeProfilePicks .cam-pc-price { flex:none!important; color:var(--rg-action)!important; font:700 23px/1.2 Inter,system-ui,sans-serif!important; font-variant-numeric:tabular-nums!important; letter-spacing:-.4px!important; }
   html body #aeProfilePicks .cam-pc-lines { display:grid!important; gap:12px!important; margin:0!important; padding:0!important; list-style:none!important; }
   html body #aeProfilePicks .cam-pc-line { position:relative!important; display:grid!important; grid-template-columns:24px minmax(0,1fr)!important; align-items:start!important; gap:10px!important; margin:0!important; padding:0!important; border:0!important; background:none!important; color:var(--rg-ink)!important; list-style:none!important; }

@@ -10,7 +10,7 @@
 #publishModal .cam-prp-box { display:grid; gap:8px; padding:10px 12px 12px; border:1px solid #c9d3da; border-radius:14px; background:#fff; transition:border-color .2s ease; }
 #publishModal .cam-prp-box.has-text { border-color:#b38b51; box-shadow:inset 3px 0 0 #b38b51; }
 #publishModal .cam-prp-box-head { display:grid; grid-template-columns:30px 28px minmax(0,1fr); align-items:center; gap:10px; }
-#publishModal .cam-prp-num { font:600 22px/1 "Playfair Display",Georgia,serif; color:#9a6b3f; text-align:center; font-variant-numeric:tabular-nums; }
+#publishModal .cam-prp-num { font:600 22px/1 "Zilla Slab",Georgia,serif; color:#9a6b3f; text-align:center; font-variant-numeric:tabular-nums; }
 #publishModal .cam-prp-logo { width:28px; height:28px; object-fit:contain; }
 #publishModal .cam-prp-logo.is-empty { visibility:hidden; }
 #publishModal .cam-prp-team { width:100%; min-width:0; min-height:40px; padding:6px 10px; font-size:14px; font-weight:600; }

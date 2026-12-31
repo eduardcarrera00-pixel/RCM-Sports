@@ -103,7 +103,7 @@ html body #mainContent #footballTakes #communityPicks:has(#cpFeed[data-cam-conte
 html body #mainContent #footballTakes #communityPicks > #cpFeedHeading h3 {
   margin: 0 !important;
   padding: 0 !important;
-  font: 600 26px/1.15 "Playfair Display", var(--pk-serif) !important;
+  font: 600 26px/1.15 "Zilla Slab", var(--pk-serif) !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
   color: var(--pk-odds-ink) !important;

@@ -7,7 +7,7 @@
    22 dic 2026 (tarde) · «Inicio unificado»: el boleto es la única pieza (banda azul,
    filete dorado, contenido, línea de corte y tu acción). De noche, el papel crema es
    «te toca a ti». Colores planos de la cancha y de Instagram: marino, dorado y crema,
-   sin degradados, brillos ni sombras. Solo Playfair Display e Inter.
+   sin degradados, brillos ni sombras. Solo Zilla Slab e Inter.
    23 dic 2026 · «Inicio más calmado»: en Inicio el boleto queda solo para el Take que se
    vota, con los botones en contorno; la escalera de rangos sube al templo de la quiniela y
    la noticia grande se lee sin tarjeta.
@@ -50,7 +50,7 @@
   }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-heading,.cam-ag-heading,.cam-hj-heading,.cam-hoy-title,.cam-sn-title) {
     margin:0!important;padding:0!important;color:var(--ag-ink)!important;text-align:left!important;text-transform:none!important;
-    font:700 24px/1.25 "Playfair Display",Georgia,serif!important;letter-spacing:-.4px!important;
+    font:700 24px/1.25 "Zilla Slab",Georgia,serif!important;letter-spacing:-.4px!important;
   }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) :is(.cam-boleto-more,.cam-ag-info,.cam-hj-more,.cam-hoy-more,.cam-sn-more) {
     display:inline-flex!important;align-items:center!important;flex:none!important;min-height:44px!important;margin:0!important;padding:0!important;
@@ -82,7 +82,7 @@
     background:radial-gradient(circle at 9px 9px,var(--ag-page) 9px,transparent 9.5px),radial-gradient(circle at calc(100% - 9px) 9px,var(--ag-page) 9px,transparent 9.5px)!important;
   }
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-title {
-    padding:20px 18px 16px!important;color:var(--ag-paper-ink)!important;font:italic 700 22px/1.36 "Playfair Display",Georgia,serif!important;
+    padding:20px 18px 16px!important;color:var(--ag-paper-ink)!important;font:italic 700 22px/1.36 "Zilla Slab",Georgia,serif!important;
   }
   /* Los dos botones de respuesta: no a la izquierda, sí a la derecha. */
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent :is(#camHomeJornada,#camHoy,#freeTakes,#camSportNews) .cam-boleto-choice {
@@ -115,11 +115,11 @@
   }
   html body.cam-agora #camHomeJornada .cam-ag-question {
     margin:0!important;padding:0!important;text-align:left!important;text-wrap:balance;
-    font:700 clamp(26px,8.2vw,32px)/1.12 "Playfair Display",Georgia,serif!important;
+    font:700 clamp(26px,8.2vw,32px)/1.12 "Zilla Slab",Georgia,serif!important;
     letter-spacing:-.6px!important;text-transform:none!important;color:var(--ag-ink)!important;
   }
   html body.cam-agora #camHomeJornada .cam-ag-emphasis {
-    font:inherit!important;font-style:italic!important;font-weight:600!important;color:var(--ag-action)!important;white-space:nowrap;
+    font:inherit!important;color:inherit!important;white-space:nowrap;
   }
   html body.cam-agora #camHomeJornada .cam-ag-welcome-text {
     margin:8px 0 0!important;font:400 15px/1.45 Inter,sans-serif!important;text-wrap:balance;
@@ -166,7 +166,7 @@
   }
 
   html body.cam-agora #camHomeJornada #aeHomeTakeHistoricTitle {
-    color:var(--ag-ink)!important;font:700 24px/1.25 "Playfair Display",Georgia,serif!important;letter-spacing:-.4px!important;
+    color:var(--ag-ink)!important;font:700 24px/1.25 "Zilla Slab",Georgia,serif!important;letter-spacing:-.4px!important;
     text-align:left!important;text-transform:none!important;margin:0!important;padding:0!important;
   }
   /* Populares e Impopulares ya no salen en Inicio: todos los Takes están en su sección. */
@@ -188,7 +188,7 @@
   /* Clasifica: 5 y 10 resultados. */
   html body.cam-agora #camHomeJornada .cam-ag-quotas {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important}
   html body.cam-agora #camHomeJornada .cam-ag-quota-text {display:flex!important;align-items:center!important;gap:8px!important;min-height:40px!important;margin:0 0 8px!important;color:inherit!important}
-  html body.cam-agora #camHomeJornada .cam-ag-number {font:700 36px/1 "Playfair Display",Georgia,serif!important;font-variant-numeric:lining-nums!important;color:inherit!important}
+  html body.cam-agora #camHomeJornada .cam-ag-number {font:700 36px/1 "Zilla Slab",Georgia,serif!important;font-variant-numeric:lining-nums!important;color:inherit!important}
   html body.cam-agora #camHomeJornada .cam-ag-quota-name {font:600 13.5px/1.25 Inter,system-ui,sans-serif!important;color:inherit!important}
   html body.cam-agora #camHomeJornada .cam-ag-marks {display:grid!important;grid-template-columns:repeat(5,minmax(0,22px))!important;gap:5px!important}
   html body.cam-agora #camHomeJornada .cam-ag-mark {display:grid!important;place-items:center!important;box-sizing:border-box!important;width:100%!important;aspect-ratio:1!important;border:1.5px solid var(--ag-pill)!important;border-radius:50%!important;color:var(--ag-muted)!important}
@@ -326,7 +326,7 @@
   html body.cam-agora #camHomeJornada .cam-take-record-medal :is(strong,small) {color:inherit!important;font:inherit!important}
   html body.cam-agora #camHomeJornada .cam-take-record-byline {grid-area:1/1!important;display:flex!important;align-items:center!important;gap:10px!important;font:700 14px Inter,sans-serif!important;color:var(--ag-ink)!important}
   html body.cam-agora #camHomeJornada .cam-ag-winner, html body.cam-agora #camHomeJornada .cam-ag-winner :is(svg,.cam-rank-emblem) {width:25px!important;height:29px!important}
-  html body.cam-agora #camHomeJornada .cam-take-record .ae-discovery-title {grid-area:2/1!important;color:var(--ag-ink)!important;font:italic 700 20px/1.3 'Playfair Display',serif!important;overflow-wrap:anywhere!important}
+  html body.cam-agora #camHomeJornada .cam-take-record .ae-discovery-title {grid-area:2/1!important;color:var(--ag-ink)!important;font:italic 700 20px/1.3 'Zilla Slab',serif!important;overflow-wrap:anywhere!important}
   html body.cam-agora #camHomeJornada .cam-take-record .fa-trophy {grid-area:2/2!important;align-self:center!important;justify-self:center!important;font-size:29px!important;color:var(--ag-action)!important}
   html body.cam-agora #camHomeJornada .cam-take-record :is(.ae-discovery-excerpt,.cam-take-record-date,.cam-take-record-chip) {display:none!important}
 
@@ -348,7 +348,7 @@
       display:block!important;color:var(--ag-action)!important;font:600 12px/1.3 Inter,system-ui,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;
     }
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-card-title {
-      color:var(--ag-ink)!important;font:600 16.5px/1.28 'Playfair Display',serif!important;min-height:0!important;height:auto!important;
+      color:var(--ag-ink)!important;font:600 16.5px/1.28 'Zilla Slab',serif!important;min-height:0!important;height:auto!important;
       display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;
     }
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-news-summary {display:none!important}
@@ -413,7 +413,7 @@
     html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-media {width:100%!important;height:auto!important;aspect-ratio:16/9!important;border-radius:16px!important}
     html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-media.is-empty {display:none!important}
     html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-news-body {gap:4px!important;padding:14px 0 0!important}
-    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font:700 22px/1.3 "Playfair Display",Georgia,serif!important;-webkit-line-clamp:4!important;text-wrap:pretty}
+    html body.cam-agora #camHomeJornada .cam-hj-news.is-lead .cam-hj-card-title {font:700 22px/1.3 "Zilla Slab",Georgia,serif!important;-webkit-line-clamp:4!important;text-wrap:pretty}
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news.is-lead .cam-news-interactions {position:static!important;padding:4px 12px 8px!important}
   }
   html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-hj-media {background:var(--ag-band)!important}
@@ -437,7 +437,7 @@
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-news-open {display:grid!important;grid-template-columns:clamp(64px,25%,104px) minmax(0,1fr)!important;gap:14px!important;align-items:center!important;width:100%!important;height:auto!important;min-height:82px!important}
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-media {height:82px!important;aspect-ratio:auto!important;border-radius:12px!important}
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-news-body {padding:0!important}
-    html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-card-title {font:700 17px/1.25 'Playfair Display',serif!important;min-height:0!important;height:auto!important;-webkit-line-clamp:3!important}
+    html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-card-title {font:700 17px/1.25 'Zilla Slab',serif!important;min-height:0!important;height:auto!important;-webkit-line-clamp:3!important}
     html body.cam-agora #camHomeJornada .cam-hj-news .cam-hj-news-summary {display:none!important}
     /* Actualidad en Inicio: reservar la columna derecha sin superponer los controles al titular. */
     html body.cam-agora #mainContent #camHomeJornada .cam-hj-news .cam-news-interactions {

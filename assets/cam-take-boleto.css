@@ -13,7 +13,7 @@ html body #mainContent .cam-boleto :is(p, span) { font-family: Inter, system-ui,
 html body #mainContent .cam-boleto button { font-family: Inter, system-ui, sans-serif !important; cursor: pointer !important; text-transform: none !important; letter-spacing: normal !important; -webkit-tap-highlight-color: transparent; }
 html body #mainContent .cam-boleto button:focus-visible { outline: 3px solid var(--bol-gold) !important; outline-offset: 2px !important; }
 html body #mainContent .cam-boleto .cam-boleto-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 8px !important; }
-html body #mainContent .cam-boleto .cam-boleto-heading { color: var(--bol-ink) !important; font: 600 24px/1.2 'Playfair Display', serif !important; }
+html body #mainContent .cam-boleto .cam-boleto-heading { color: var(--bol-ink) !important; font: 600 24px/1.2 'Zilla Slab', serif !important; }
 html body #mainContent .cam-boleto .cam-boleto-more {
   min-height: 44px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important; box-shadow: none !important;
   color: var(--bol-gold) !important; font-size: 14px !important; font-weight: 600 !important; white-space: nowrap !important;
@@ -26,7 +26,7 @@ html body #mainContent .cam-boleto .cam-boleto-top {
 html body #mainContent .cam-boleto .cam-boleto-top > span { min-width: 0 !important; overflow-wrap: anywhere !important; }
 html body #mainContent .cam-boleto .cam-boleto-title {
   padding: 20px 18px 18px !important; color: var(--bol-paper-ink) !important; outline: 0 !important;
-  font: italic 700 21px/1.36 'Libre Baskerville', 'Playfair Display', serif !important; font-variant-numeric: lining-nums !important; overflow-wrap: anywhere !important;
+  font: italic 700 21px/1.36 'Libre Baskerville', 'Zilla Slab', serif !important; font-variant-numeric: lining-nums !important; overflow-wrap: anywhere !important;
 }
 html body #mainContent .cam-boleto .cam-boleto-cut { position: relative !important; height: 18px !important; margin: 0 !important; }
 html body #mainContent .cam-boleto .cam-boleto-cut::before { content: '' !important; position: absolute !important; left: 18px !important; right: 18px !important; top: 8px !important; border-top: 1.5px dashed #a88d62 !important; }

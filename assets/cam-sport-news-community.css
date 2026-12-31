@@ -40,7 +40,7 @@
   }
   html body #camSportNewsCommunity .cam-snc-title {
     margin:0 0 10px!important; color:var(--cam-calm-ink)!important;
-    font:600 21px/1.3 "Playfair Display",Georgia,serif!important; letter-spacing:normal!important; overflow-wrap:anywhere!important;
+    font:600 21px/1.3 "Zilla Slab",Georgia,serif!important; letter-spacing:normal!important; overflow-wrap:anywhere!important;
   }
   html body #camSportNewsCommunity :is(button,a) { cursor:pointer!important; }
   html body #camSportNewsCommunity button { border:0; background:none; font:inherit; }
@@ -65,7 +65,7 @@
   html body #camSportNewsCommunity .cam-snc-context .cam-snc-open { display:flex!important; align-items:baseline!important; justify-content:space-between!important; gap:8px!important; }
   html body #camSportNewsCommunity .cam-snc-context-arrow { flex:none!important; color:var(--cam-calm-action)!important; }
   html body #camSportNewsCommunity .cam-snc-comment .cam-snc-author { display:flex!important; padding-top:12px!important; border-top:1px solid var(--cam-calm-line)!important; }
-  html body #camSportNewsCommunity .cam-snc-rank { display:block!important; align-self:start!important; padding-top:3px!important; color:var(--cam-calm-action)!important; font:600 38px/1.1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #camSportNewsCommunity .cam-snc-rank { display:block!important; align-self:start!important; padding-top:3px!important; color:var(--cam-calm-action)!important; font:600 38px/1.1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body #camSportNewsCommunity .cam-snc-actions { display:flex!important; flex-wrap:nowrap!important; align-items:center!important; justify-content:space-between!important; grid-column:1/-1!important; gap:9px!important; margin:0!important; padding:0!important; border:0!important; min-width:0!important; }
   html body #camSportNewsCommunity .cam-snc-votes { display:flex!important; align-items:center!important; flex:1 1 auto!important; gap:9px!important; min-width:0!important; }
   html body #camSportNewsCommunity .cam-snc-votes button {

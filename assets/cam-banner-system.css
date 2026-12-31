@@ -155,7 +155,7 @@
     border-radius:0!important;
     background:transparent!important;
     color:var(--cam-banner-title)!important;
-    font-family:"Playfair Display",Georgia,serif!important;
+    font-family:"Zilla Slab",Georgia,serif!important;
     font-size:var(--cam-banner-title-size)!important;
     font-weight:600!important;
     line-height:1.2!important;
@@ -327,7 +327,7 @@
   }
   :is(#rankingTitle,#championsTitle),
   :is(#rankingTitle,#championsTitle) > span {
-    font:600 var(--cam-banner-title-size)/1.2 "Playfair Display",Georgia,serif!important;
+    font:600 var(--cam-banner-title-size)/1.2 "Zilla Slab",Georgia,serif!important;
     letter-spacing:normal!important;
     text-align:left!important;
     text-transform:none!important;

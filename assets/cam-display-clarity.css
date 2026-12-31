@@ -56,10 +56,10 @@ html body :is(#camHomeJornada,#communityPicks,#aeOpinions,#freeTakes,#camDeskRai
   --pk-ink:var(--cam-calm-ink)!important;
   --pk-muted:var(--cam-calm-muted)!important;
   --pk-line:var(--cam-calm-line)!important;
-  --pk-serif:"Playfair Display",Georgia,serif!important;
+  --pk-serif:"Zilla Slab",Georgia,serif!important;
 }
 html body :is(.cam-hj-heading,.cam-desk-panel-title,.cam-ov-name,.ae-top-take-open,.cam-pk-title,.ae-feed-take-open,.cam-nfl-heading h2) {
-  font-family:"Playfair Display",Georgia,serif!important;
+  font-family:"Zilla Slab",Georgia,serif!important;
   font-weight:600!important;
   line-height:1.28!important;
   letter-spacing:normal!important;
@@ -180,7 +180,7 @@ html body #camHomeJornada .cam-home-takes-track :is(.cam-hj-take,.ae-community-p
 }
 html body #camHomeJornada .cam-home-takes-track :is(.cam-hj-card-title,.ae-top-take-open) {
   display:-webkit-box!important; -webkit-box-orient:vertical!important; -webkit-line-clamp:2!important;
-  overflow:hidden!important; font:600 20px/1.28 "Playfair Display",Georgia,serif!important;
+  overflow:hidden!important; font:600 20px/1.28 "Zilla Slab",Georgia,serif!important;
   color:var(--cam-calm-ink)!important; text-align:left!important;
 }
 html body #camHomeJornada .cam-home-takes-track :is(.cam-hj-excerpt,.ae-top-take-summary) { -webkit-line-clamp:2!important; line-clamp:2!important; }
@@ -398,7 +398,7 @@ html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-h
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-hero-copy{display:block!important;width:auto!important;padding:0!important;margin:0!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-hero::before, html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-hero::after{display:none!important;content:none!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-kicker{display:block!important;margin:0 32px 9px 0!important;padding:0!important;color:var(--chef-gold)!important;font:700 9px/1.5 Inter,system-ui,sans-serif!important;letter-spacing:.14em!important;}
-html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-hero-title{margin:0 25px 0 0!important;padding:0!important;color:var(--chef-ink)!important;font:600 27px/1.23 "Playfair Display",Georgia,serif!important;letter-spacing:-.035em!important;}
+html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-hero-title{margin:0 25px 0 0!important;padding:0!important;color:var(--chef-ink)!important;font:600 27px/1.23 "Zilla Slab",Georgia,serif!important;letter-spacing:-.035em!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-close{position:absolute!important;top:17px!important;right:17px!important;left:auto!important;display:grid!important;place-items:center!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;margin:0!important;padding:0!important;border:1px solid var(--chef-rule)!important;border-radius:50%!important;background:var(--chef-paper)!important;color:var(--chef-gold)!important;font:400 23px/1 Inter,system-ui,sans-serif!important;box-shadow:none!important;z-index:4!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-content{display:block!important;width:100%!important;min-width:0!important;margin:0!important;padding:18px!important;background:var(--chef-paper)!important;color:var(--chef-ink)!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-forecast{display:block!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;}
@@ -406,7 +406,7 @@ html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-recipe-card
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-recipe-card::before, html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-recipe-card::after{display:none!important;content:none!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-card-header{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;gap:10px!important;width:100%!important;margin:0!important;padding:16px 16px 14px!important;border:0!important;background:none!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-detail-author{display:grid!important;grid-template-columns:31px minmax(0,1fr)!important;align-items:center!important;column-gap:10px!important;row-gap:0!important;min-width:0!important;min-height:31px!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:var(--chef-ink)!important;font:600 13px/1.4 Inter,system-ui,sans-serif!important;text-align:left!important;box-shadow:none!important;}
-html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-detail-author .cp-feed-initial{display:grid!important;place-items:center!important;grid-column:1!important;grid-row:1 / 3!important;width:31px!important;min-width:31px!important;height:31px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--chef-gold)!important;color:#153043!important;font:600 18px/1 "Playfair Display",Georgia,serif!important;}
+html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-detail-author .cp-feed-initial{display:grid!important;place-items:center!important;grid-column:1!important;grid-row:1 / 3!important;width:31px!important;min-width:31px!important;height:31px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--chef-gold)!important;color:#153043!important;font:600 18px/1 "Zilla Slab",Georgia,serif!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-feed-username{grid-column:2!important;min-width:0!important;font:inherit!important;color:inherit!important;overflow-wrap:anywhere!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-selection-count{grid-column:2!important;display:block!important;color:var(--chef-muted)!important;font:500 9px/1.5 Inter,system-ui,sans-serif!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-feed-meta{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;max-width:none!important;width:auto!important;margin:0 0 0 auto!important;padding:0!important;}
@@ -445,7 +445,7 @@ html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions .cp
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions .cam-pick-share-button{margin-left:auto!important;border:0!important;font-size:11.5px!important;font-weight:500!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-actions svg{width:14px!important;height:14px!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-detail-conversation{display:block!important;min-width:0!important;margin:21px 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:var(--chef-ink)!important;box-shadow:none!important;}
-html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-detail-replies-heading{display:flex!important;align-items:center!important;gap:9px!important;margin:0 0 12px!important;padding:0!important;color:var(--chef-ink)!important;font:600 19px/1.4 "Playfair Display",Georgia,serif!important;letter-spacing:-.025em!important;}
+html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-detail-replies-heading{display:flex!important;align-items:center!important;gap:9px!important;margin:0 0 12px!important;padding:0!important;color:var(--chef-ink)!important;font:600 19px/1.4 "Zilla Slab",Georgia,serif!important;letter-spacing:-.025em!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cam-chef-comment-count{display:grid!important;place-items:center!important;width:20px!important;height:20px!important;border:1px solid var(--chef-line)!important;border-radius:50%!important;color:var(--chef-muted)!important;font:500 10px/1.5 Inter,system-ui,sans-serif!important;letter-spacing:0!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .cp-login-to-reply{display:flex!important;align-items:center!important;width:100%!important;min-height:44px!important;margin:0!important;padding:12px 13px!important;border:1px solid var(--chef-line)!important;border-radius:9px!important;background:none!important;color:var(--chef-muted)!important;font:400 12px/1.5 Inter,system-ui,sans-serif!important;text-align:left!important;}
 html body dialog#cpDialog.ae-cp-detail-dialog.cam-chef-detail-v2 .ae-cp-comment-composer{margin:0 0 15px!important;padding:12px!important;border:1px solid var(--chef-line)!important;border-radius:9px!important;background:none!important;}

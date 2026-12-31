@@ -60,7 +60,7 @@ html body #camHoy .cam-hoy-list > .rcm-team {
 html body #camHoy .cam-hoy-list > .rcm-team + .rcm-team { border-top: 1px solid var(--hoy-line) !important; }
 html body #camHoy .cam-hoy-list > .rcm-team:focus-visible { outline: 3px solid var(--ag-action) !important; outline-offset: -1px !important; }
 html body #camHoy .cam-hoy-list > .rcm-team::before, html body #camHoy .cam-hoy-list > .rcm-team::after { content: none !important; }
-html body #camHoy .cam-hoy-list > .rcm-team > strong { color: var(--ag-action) !important; font: 700 20px/24px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-align: left !important; }
+html body #camHoy .cam-hoy-list > .rcm-team > strong { color: var(--ag-action) !important; font: 700 20px/24px 'Zilla Slab', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-align: left !important; }
 html body #camHoy .cam-hoy-list > .rcm-team:nth-child(10) > strong { margin-right: -6px !important; letter-spacing: -.5px !important; }
 html body #camHoy .cam-hoy-list .ae-team-emblem { position: relative !important; display: grid !important; place-items: center !important; width: 34px !important; height: 34px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; background: none !important; box-shadow: none !important; }
 html body #camHoy .cam-hoy-list .ae-team-emblem > * { grid-area: 1 / 1 !important; }
@@ -91,11 +91,11 @@ html body #mainContent .cam-dl .cam-dl-side .cam-ns-crest img { width: 92px !imp
 html body #mainContent .cam-dl .cam-dl-sub { color: var(--ag-muted) !important; font: 500 13px/17px Inter, system-ui, sans-serif !important; }
 html body #mainContent .cam-dl .cam-dl-name { max-width: 100% !important; color: var(--ag-body-ink) !important; font: 700 16px/20px Inter, system-ui, sans-serif !important; overflow-wrap: break-word !important; }
 html body #mainContent .cam-dl .cam-dl-name + .cam-dl-sub { margin-top: -5px !important; }
-html body #mainContent .cam-dl .cam-dl-score { color: var(--ag-body-ink) !important; font: 700 40px/44px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums tabular-nums !important; }
+html body #mainContent .cam-dl .cam-dl-score { color: var(--ag-body-ink) !important; font: 700 40px/44px 'Zilla Slab', Georgia, serif !important; font-variant-numeric: lining-nums tabular-nums !important; }
 html body #mainContent .cam-dl .cam-dl-score + .cam-dl-name { margin-top: -6px !important; }
 html body #mainContent .cam-dl .cam-dl-side.is-winner .cam-dl-score { color: var(--ag-action) !important; }
 html body #mainContent .cam-dl .cam-dl-side.is-loser :is(.cam-dl-score, .cam-dl-name) { color: var(--ag-muted) !important; }
-html body #mainContent .cam-dl .cam-dl-vs { position: absolute !important; left: 0 !important; right: 0 !important; top: 50px !important; color: var(--ag-action) !important; font: italic 700 22px/28px 'Playfair Display', Georgia, serif !important; text-align: center !important; pointer-events: none !important; }
+html body #mainContent .cam-dl .cam-dl-vs { position: absolute !important; left: 0 !important; right: 0 !important; top: 50px !important; color: var(--ag-action) !important; font: italic 700 22px/28px 'Zilla Slab', Georgia, serif !important; text-align: center !important; pointer-events: none !important; }
 html body #mainContent .cam-dl .cam-dl-foot { margin: 14px 0 2px !important; padding: 12px 0 0 !important; border-top: 1px solid var(--ag-line) !important; }
 html body #mainContent .cam-dl .cam-dl-stub { padding: 7px 18px 18px !important; background: var(--ag-paper) !important; color: var(--ag-paper-ink) !important; }
 html body #mainContent .cam-dl .cam-dl-options { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
@@ -210,7 +210,7 @@ html.dark body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #camSport
 html body #mainContent #camSportNews :is(h2, h3, ul, li, button) { border-radius: 0 !important; }
 html body #mainContent #camSportNews :is(h2, h3, ul, li) { margin: 0 !important; padding: 0 !important; list-style: none !important; }
 html body #mainContent #camSportNews .cam-sn-head { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 8px !important; }
-html body #mainContent #camSportNews .cam-sn-title { color: var(--sn-ink) !important; font: 600 24px/1.2 'Playfair Display', serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body #mainContent #camSportNews .cam-sn-title { color: var(--sn-ink) !important; font: 600 24px/1.2 'Zilla Slab', serif !important; letter-spacing: 0 !important; text-transform: none !important; }
 html body #mainContent #camSportNews button { cursor: pointer !important; -webkit-tap-highlight-color: transparent; }
 html body #mainContent #camSportNews button:focus-visible { outline: 3px solid var(--sn-gold) !important; outline-offset: 2px !important; }
 html body #mainContent #camSportNews .cam-sn-more {
@@ -223,7 +223,7 @@ html body #mainContent #camSportNews .cam-sn-media img { display: block !importa
 html body #mainContent #camSportNews .cam-sn-copy { min-width: 0 !important; }
 html body #mainContent #camSportNews .cam-sn-open {
   display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 3 !important; overflow: hidden !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 2px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
-  color: var(--sn-ink) !important; font: 600 17px/1.3 'Playfair Display', serif !important; font-variant-numeric: lining-nums !important; letter-spacing: 0 !important; text-transform: none !important; text-align: left !important; overflow-wrap: anywhere !important;
+  color: var(--sn-ink) !important; font: 600 17px/1.3 'Zilla Slab', serif !important; font-variant-numeric: lining-nums !important; letter-spacing: 0 !important; text-transform: none !important; text-align: left !important; overflow-wrap: anywhere !important;
 }
 html body #mainContent #camSportNews .cam-news-interactions { display: flex !important; justify-content: flex-start !important; gap: 14px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
 html body #mainContent #camSportNews .cam-news-interaction {
@@ -234,7 +234,7 @@ html body #mainContent #camSportNews .cam-news-interaction {
 html body[data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent #camSportNews:not([hidden]) { --sn-ink: var(--ag-ink); --sn-muted: var(--ag-muted); --sn-gold: var(--ag-action); --sn-empty: var(--ag-band); margin-bottom: 26px !important; }
 html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-list { display: flex !important; flex-direction: column !important; gap: 12px !important; }
 html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-item { padding: 0 !important; border-top: 0 !important; }
-html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-open { font: 700 17px/22px 'Playfair Display', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-wrap: pretty !important; }
+html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-open { font: 700 17px/22px 'Zilla Slab', Georgia, serif !important; font-variant-numeric: lining-nums !important; text-wrap: pretty !important; }
 html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-news-interactions { margin: -4px 0 -8px !important; }
 html body[data-cam-tab="hoy"] #mainContent #camSportNews .cam-news-interaction { --cam-news-action-muted: var(--ag-muted); --cam-news-action-accent: var(--ag-action); }
 }

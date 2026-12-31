@@ -1,7 +1,7 @@
 """Las ventanas con el estilo de la casa (24 dic 2026), sobre la página completa.
 Uso: python3 -B tests/ventanas-estilo.py [--shots DIR]
 Abre cada ventana a 390 y 1366 px, de noche y de día, y comprueba que:
-  · solo hay Playfair Display e Inter, sin sombras ni degradados;
+  · solo hay Zilla Slab e Inter, sin sombras ni degradados;
   · el fondo es el de la casa (#061426 de noche, #f3ebdd de día);
   · cerrar es una × de 44 px sin círculo y nada se sale por los lados.
 """
@@ -29,7 +29,7 @@ READ = """([sel, close]) => { const box = document.querySelector(sel); if (!box 
   const all = [box, ...box.querySelectorAll('*')].filter(vis).filter(e => e.getBoundingClientRect().width > 2), cs = getComputedStyle(box), x = close && box.querySelector(close), xs = x && getComputedStyle(x), r = x && x.getBoundingClientRect();
   return {
     fonts: [...new Set(all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))
-      .filter(e => !/^"?(Playfair Display|Inter|Font Awesome)/.test(getComputedStyle(e).fontFamily)).map(e => cls(e) + ' ' + getComputedStyle(e).fontFamily.split(',')[0]))].slice(0, 6),
+      .filter(e => !/^"?(Zilla Slab|Inter|Font Awesome)/.test(getComputedStyle(e).fontFamily)).map(e => cls(e) + ' ' + getComputedStyle(e).fontFamily.split(',')[0]))].slice(0, 6),
     shadows: [...new Set(all.filter(e => { const s = getComputedStyle(e).boxShadow; return s !== 'none' && !/inset/.test(s) && !/ 0px 0px 0px 2px/.test(s); }).map(cls))].slice(0, 6),
     gradients: [...new Set(all.filter(e => /gradient/.test(getComputedStyle(e).backgroundImage)).map(cls))].slice(0, 6),
     bg: cs.backgroundColor, overflow: Math.max(box.scrollWidth - box.clientWidth, document.documentElement.scrollWidth - innerWidth),

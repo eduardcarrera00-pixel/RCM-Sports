@@ -80,7 +80,7 @@ Antes la cabecera era #023787 (saturación 97 %) en los dos temas.
 
 ## Tipografía
 
-Familias: `--ds-font-serif` (Playfair Display Semibold → Georgia) para títulos
+Familias: `--ds-font-serif` (Zilla Slab 600 → Georgia) para títulos
 principales; `--ds-font-serif-secondary` (Libre Baskerville → Georgia) para
 encabezados secundarios; `--ds-font-sans` (Inter → system-ui) para lectura y controles.
 

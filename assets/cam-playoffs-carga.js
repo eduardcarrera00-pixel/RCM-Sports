@@ -23,7 +23,7 @@
     if (race || month === 1 || camSection !== 'nfl' || camTab !== 'takes') return;
     race = true;
     const css = document.createElement('link'), js = document.createElement('script');
-    css.rel = 'stylesheet'; css.href = 'assets/cam-clasificados.css?v=20261231-1'; js.src = 'assets/cam-clasificados.js?v=20261231-1';
+    css.rel = 'stylesheet'; css.href = 'assets/cam-clasificados.css?v=20261231-letra-1'; js.src = 'assets/cam-clasificados.js?v=20261231-1';
     css.onload = css.onerror = () => document.head.append(js);
     js.onerror = () => { js.remove(); css.remove(); race = false; };
     document.head.append(css);
@@ -35,7 +35,7 @@
     return module ||= new Promise((resolve, reject) => {
       const css = document.createElement('link'), js = document.createElement('script');
       css.rel = 'stylesheet';
-      css.href = 'assets/cam-playoffs.css?v=20261224-1';
+      css.href = 'assets/cam-playoffs.css?v=20261231-letra-1';
       js.src = 'assets/cam-playoffs.js?v=20261230-temporada-1';
       css.onload = css.onerror = () => document.head.append(js);
       js.onload = resolve;

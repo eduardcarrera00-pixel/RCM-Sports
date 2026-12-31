@@ -2,7 +2,7 @@
 
   · Picks, Chefs y Resultados: mismos títulos, misma banda azul con filete dorado y mismas esquinas;
   · los colores de fondo, pestañas y barra de abajo son los de Inicio;
-  · solo Playfair Display e Inter, sin sombras ni degradados en los boletos;
+  · solo Zilla Slab e Inter, sin sombras ni degradados en los boletos;
   · el papel crema solo sale donde te toca a ti (cocinar, publicar, votar, entrar en la tabla, «Los tuyos»);
   · cada pestaña enseña solo lo suyo;
   · contraste ≥ 4.5 en los textos, controles de 44 px y sin desplazamiento horizontal.
@@ -40,7 +40,7 @@ LOOK = """() => {
     tickets: [...new Set(tickets.map(n => [css(n, 'borderTopLeftRadius'), css(n, 'boxShadow'), css(n, 'borderTopWidth')].join()))], ticketCount: tickets.length,
     papers: [...new Set(papers.map(n => css(n, 'backgroundColor')))], paperCount: papers.length,
     fonts: [...new Set(texts.map(n => css(n, 'fontFamily').split(',')[0].replace(/["']/g, '')))].sort(),
-    odd: texts.filter(n => !/^["']?(Inter|Playfair Display)/.test(css(n, 'fontFamily'))).map(n => n.textContent.trim().slice(0, 28) + ' .' + n.className),
+    odd: texts.filter(n => !/^["']?(Inter|Zilla Slab)/.test(css(n, 'fontFamily'))).map(n => n.textContent.trim().slice(0, 28) + ' .' + n.className),
     low: texts.filter(n => ratio(n) < 4.5).map(n => n.textContent.trim().slice(0, 28) + ' ' + ratio(n).toFixed(1) + ' .' + n.className),
     grad: all('*').filter(n => /gradient/.test(css(n, 'backgroundImage')) && !n.matches('.cam-ol-column, .cam-ol-capital, .cam-ol-base')).map(n => n.className || n.id),
     small: all('button, a, summary').filter(n => { const r = n.getBoundingClientRect(); return r.height < 43.5 && !n.closest('[inert]'); }).map(n => (n.textContent.trim() || n.className).slice(0, 30)),
@@ -68,7 +68,7 @@ for width, dark in ((390, True), (390, False), (320, True), (320, False), (1366,
             assert s['bands'] == ['rgb(15, 53, 102),2px,rgb(250, 188, 85),none'] and s['bandCount'] >= 2, f'{where}: bandas {s["bands"]}'
             assert s['tickets'] == ['22px,none,0px'] and s['ticketCount'] >= 2, f'{where}: boletos {s["tickets"]}'
             assert s['paperCount'] and len(s['papers']) == 1, f'{where}: papel {s["papers"]} {s["paperCount"]}'
-            assert set(s['fonts']) <= {'Inter', 'Playfair Display'}, f'{where}: letras {s["fonts"]} {s["odd"]}'
+            assert set(s['fonts']) <= {'Inter', 'Zilla Slab'}, f'{where}: letras {s["fonts"]} {s["odd"]}'
             assert not s['grad'], f'{where}: degradados {s["grad"]}'
             assert not s['low'], f'{where}: contraste {s["low"]}'
             assert not s['small'], f'{where}: controles bajos {s["small"]}'

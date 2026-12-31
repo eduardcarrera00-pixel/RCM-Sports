@@ -31,7 +31,7 @@ html body.ae-is-opinions #mainContent #aeOpinions:not([hidden]) {
   --act-down:var(--ds-error,#a23b2f);
   --act-bar:var(--ds-bg,#eeeae3);
   --act-skel:rgba(39,59,73,.08);
-  --act-serif:"Playfair Display",Georgia,"Times New Roman",serif;
+  --act-serif:"Zilla Slab",Georgia,"Times New Roman",serif;
   --act-serif-2:"Libre Baskerville",Georgia,"Times New Roman",serif;
   --act-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   --act-radius:18px;

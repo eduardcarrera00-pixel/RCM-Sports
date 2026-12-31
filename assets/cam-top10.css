@@ -19,14 +19,14 @@
   html body #camParty .cam-t10-offer, html body #camParty .cam-t10-offer span { color:var(--pt-muted)!important; font:500 14px/1.45 Inter,system-ui,sans-serif!important; }
   html body #camParty .cam-t10-offer .cam-sc-go { color:var(--pt-accent)!important; font:700 14px/1.45 Inter,system-ui,sans-serif!important; }
   html body #camParty .cam-t10-section { display:block!important; margin:34px 0 0!important; padding:0!important; border:0!important; background:none!important; }
-  html body #camParty .cam-t10-title { margin:0!important; padding:0!important; color:var(--pt-ink)!important; font:700 23px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-transform:none!important; text-wrap:balance; }
+  html body #camParty .cam-t10-title { margin:0!important; padding:0!important; color:var(--pt-ink)!important; font:700 23px/1.25 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-transform:none!important; text-wrap:balance; }
   html body #camParty .cam-t10-text { margin:8px 0 0!important; color:var(--pt-muted)!important; font:400 15px/1.45 Inter,system-ui,sans-serif!important; text-align:left!important; }
   html body #camParty .cam-t10-text.is-top { margin:0 0 12px!important; }
   html body #camParty .cam-t10-text.is-end { margin-top:14px!important; font-size:14px!important; text-align:center!important; }
   html body #camParty .cam-t10-section > .cam-party-btn { margin-top:12px!important; }
   html body #camParty #camPartyTop10 > .tj + .cam-t10-title { margin-top:22px!important; }
   html body #camParty .is-top10 .cam-party-body > .cam-party-seg + .tj { margin-top:14px!important; }
-  html body #camParty .cam-t10-same { margin:16px 0 0!important; color:var(--pt-ink)!important; font:700 20px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:center!important; }
+  html body #camParty .cam-t10-same { margin:16px 0 0!important; color:var(--pt-ink)!important; font:700 20px/1.3 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; text-align:center!important; }
 
   html body #camParty .cam-t10-groups { display:block!important; margin:8px 0 0!important; }
   html body #camParty .cam-t10-group { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; width:100%!important; min-height:66px!important; margin:0!important; padding:11px 2px!important; border:0!important; border-bottom:1px solid var(--pt-line)!important; background:none!important; color:var(--pt-ink)!important; text-align:left!important; cursor:pointer!important; }
@@ -37,7 +37,7 @@
 
   html body #camParty .cam-t10-gap { padding:13px 0!important; }
   html body #camParty .cam-t10-gap + .cam-t10-gap { border-top:1px solid var(--pt-line)!important; }
-  html body #camParty .cam-t10-gap-title { margin:0!important; color:var(--pt-ink)!important; font:italic 700 18px/1.3 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #camParty .cam-t10-gap-title { margin:0!important; color:var(--pt-ink)!important; font:italic 700 18px/1.3 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body #camParty .cam-t10-gap-note { margin:4px 0 0!important; color:var(--pt-muted)!important; font:400 14px/1.4 Inter,system-ui,sans-serif!important; text-wrap:pretty; }
   html body #camParty .cam-t10-each { display:grid!important; grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important; gap:8px!important; margin:12px 0 0!important; }
   html body #camParty .cam-t10-one { display:flex!important; flex-direction:column!important; gap:3px!important; min-width:0!important; min-height:62px!important; margin:0!important; padding:11px 14px!important; border:1px solid var(--pt-line)!important; border-radius:14px!important; background:var(--pt-card)!important; color:var(--pt-ink)!important; text-align:left!important; cursor:pointer!important; }

@@ -84,7 +84,7 @@ html body dialog#cpComposePanel #cpComposeTitle:focus{outline:none!important;box
 html body dialog#cpComposePanel #cpComposeIntro{padding:23px var(--cp-gutter) 0;margin:0}
 html body dialog#cpComposePanel #cpComposeIntro h3{
  display:flex;gap:9px;align-items:center;margin:0;
- font:600 22px/1.25 "Playfair Display",Georgia,serif;letter-spacing:-.02em;color:var(--cp-dialog-ink);
+ font:600 22px/1.25 "Zilla Slab",Georgia,serif;letter-spacing:-.02em;color:var(--cp-dialog-ink);
 }
 html body dialog#cpComposePanel #cpComposeIntro svg{
  flex:none;width:25px;height:25px;stroke:var(--cp-accent);fill:none;
@@ -102,7 +102,7 @@ html body dialog#cpComposePanel #cpForm.cp-capture-first:not([data-imported="tru
 html body dialog#cpComposePanel :is(#cpComposeIntro,#cpCaptureMore)[hidden]{display:none!important}
 @layer cam-rounded-editorial{
  html body dialog#cpComposePanel #cpComposeIntro h3{
-  font-family:"Playfair Display",Georgia,serif!important;line-height:1.25!important;
+  font-family:"Zilla Slab",Georgia,serif!important;line-height:1.25!important;
  }
  html body dialog#cpComposePanel #cpComposeIntro p,
  html body dialog#cpComposePanel #cpComposeIntro strong{font-family:"Libre Baskerville",Georgia,serif!important}

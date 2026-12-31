@@ -43,7 +43,7 @@
   /* El panel no hereda la letra ni las esquinas globales de los botones. */
   html body .cam-admin-panel :is(button, p, strong, small),
   html body .cam-ap-editbar :is(button, span) { font-family: Inter, system-ui, sans-serif !important; }
-  html body .cam-admin-panel h2 { font-family: 'Playfair Display', Georgia, serif !important; }
+  html body .cam-admin-panel h2 { font-family: 'Zilla Slab', Georgia, serif !important; }
   html body .cam-admin-panel :is(.cam-ap-list, .cam-ap-row) { border-radius: 0 !important; }
   html body .cam-admin-panel .cam-ap-view { border-radius: 12px !important; }
   html body .cam-admin-panel { border-radius: 22px !important; }
@@ -63,7 +63,7 @@ html.dark .cam-admin-panel { --ap-paper: #0f2639; --ap-ink: #f6efe3; --ap-soft: 
 .cam-admin-panel button:focus-visible { outline: 3px solid var(--ap-gold); outline-offset: 2px; }
 .cam-ap-shell { padding: 20px 20px 22px; }
 .cam-ap-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cam-ap-head h2 { color: var(--ap-ink); font: 600 24px/1.2 'Playfair Display', Georgia, serif; }
+.cam-ap-head h2 { color: var(--ap-ink); font: 600 24px/1.2 'Zilla Slab', Georgia, serif; }
 .cam-ap-close { flex: 0 0 44px; width: 44px; height: 44px; margin: -6px -10px -6px 0 !important; border: 0; background: none; color: var(--ap-soft); font-size: 26px; line-height: 1; }
 
 .cam-ap-views { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 16px; padding: 4px; border-radius: 16px; background: var(--ap-well); }

@@ -8,7 +8,7 @@
      rango?». El resto (Tus ligas, boleto y Meses anteriores), desde el 23 dic
      2026, en cam-rangos-boleto.css.
    Misma paleta del perfil (--rs-*, cam-profile-resumen.css): marfil de día,
-   azul noche de noche, filete cobre y títulos en Playfair. Va en la capa
+   azul noche de noche, filete cobre y títulos en Zilla Slab. Va en la capa
    cam-banners con !important como el resto del perfil; las esquinas, en
    cam-header (la primera capa registrada). Mucho aire y nada saturado. */
 @layer cam-banners {
@@ -88,7 +88,7 @@
     font:600 15px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important;
   }
   html body #camProfileLeagues .cam-rank-simple-name {
-    color:var(--rs-ink)!important; font:600 23px/1.2 "Playfair Display",Georgia,serif!important; letter-spacing:0!important;
+    color:var(--rs-ink)!important; font:600 23px/1.2 "Zilla Slab",Georgia,serif!important; letter-spacing:0!important;
   }
   html body #camProfileLeagues .cam-rank-simple-link {
     display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important;
@@ -142,7 +142,7 @@
   html body #camProfileRanks .cam-rk-step.is-current::after,
   html body #camProfileRanks .cam-rk-step.is-locked::after { background:var(--rs-line-strong)!important; }
   html body #camProfileRanks .cam-rk-step-copy { display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:4px 10px!important; min-width:0!important; }
-  html body #camProfileRanks .cam-rk-step-name { color:var(--rs-ink)!important; font:600 16px/1.3 "Playfair Display",Georgia,serif!important; }
+  html body #camProfileRanks .cam-rk-step-name { color:var(--rs-ink)!important; font:600 16px/1.3 "Zilla Slab",Georgia,serif!important; }
   html body #camProfileRanks .cam-rk-step-tag {
     display:inline-flex!important; padding:2px 10px!important; border:1px solid var(--rs-gold)!important;
     background:var(--rs-accent-soft)!important; color:var(--rs-accent)!important;

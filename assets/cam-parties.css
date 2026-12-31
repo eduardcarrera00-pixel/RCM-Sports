@@ -1,7 +1,7 @@
 /* CAM SPORTS · Parties (1 nov 2026).
    Ventana del party (a pantalla completa en el teléfono), invitación, «Mis
    grupos» y accesos junto a las clasificaciones. Desde el 23 dic 2026, con los
-   colores planos y las letras de Inicio unificado (Playfair Display e Inter); la
+   colores planos y las letras de Inicio unificado (Zilla Slab e Inter); la
    pestaña Grupo del perfil está en cam-grupos.css y cam-rangos-boleto.css.
 
    Se carga al final del <body> y va entera en la capa cam-banners con
@@ -193,7 +193,7 @@
     margin:0!important;
     padding:0!important;
     color:var(--pt-ink)!important;
-    font:700 clamp(28px,7.6vw,36px)/1.14 "Playfair Display",Georgia,serif!important;
+    font:700 clamp(28px,7.6vw,36px)/1.14 "Zilla Slab",Georgia,serif!important;
     letter-spacing:-.01em!important;
     overflow-wrap:anywhere!important;
     text-transform:none!important;
@@ -411,7 +411,7 @@
   html body #camParty .cam-party-input::placeholder { color:var(--pt-muted)!important; opacity:.7!important; }
   html body #camParty .cam-party-code-input {
     text-align:center!important;
-    font:600 30px/1.2 "Playfair Display",Georgia,serif!important;
+    font:600 30px/1.2 "Zilla Slab",Georgia,serif!important;
     letter-spacing:.24em!important;
     text-transform:uppercase!important;
     padding:12px 8px 12px calc(8px + .24em)!important;
@@ -466,7 +466,7 @@
   html body #camParty .cam-party-card-name{
     display:block!important;
     color:var(--pt-ink)!important;
-    font:600 18px/1.25 "Playfair Display",Georgia,serif!important;
+    font:600 18px/1.25 "Zilla Slab",Georgia,serif!important;
     overflow-wrap:anywhere!important;
   }
   html body #camParty .cam-party-card-meta{
@@ -481,7 +481,7 @@
   html body #camParty .cam-party-card-rank{ display:grid!important; justify-items:end!important; gap:0!important; min-width:34px!important; }
   html body #camParty .cam-party-card-rank strong{
     color:var(--pt-accent)!important;
-    font:600 22px/1.1 "Playfair Display",Georgia,serif!important;
+    font:600 22px/1.1 "Zilla Slab",Georgia,serif!important;
     font-variant-numeric:lining-nums tabular-nums!important;
   }
   html body #camParty .cam-party-card-rank small{ color:var(--pt-muted)!important; font:500 13px/1.3 Inter,system-ui,sans-serif!important; }
@@ -514,7 +514,7 @@
     width:30px!important;
     height:30px!important;
     color:var(--pt-muted)!important;
-    font:600 17px/1 "Playfair Display",Georgia,serif!important;
+    font:600 17px/1 "Zilla Slab",Georgia,serif!important;
     font-variant-numeric:lining-nums tabular-nums!important;
   }
   html body #camParty .cam-party-row.is-top .cam-party-pos {
@@ -532,7 +532,7 @@
     border-radius:999px!important;
     background:var(--pt-accent-soft)!important;
     color:var(--pt-ink)!important;
-    font:600 16px/1 "Playfair Display",Georgia,serif!important;
+    font:600 16px/1 "Zilla Slab",Georgia,serif!important;
   }
   html body #camParty .cam-party-avatar.is-small { width:28px!important; height:28px!important; font-size:13px!important; }
   html body #camParty .cam-party-who { display:grid!important; gap:3px!important; min-width:0!important; }
@@ -571,7 +571,7 @@
   html body #camParty .cam-party-pts { display:grid!important; justify-items:end!important; gap:0!important; }
   html body #camParty .cam-party-pts strong {
     color:var(--pt-ink)!important;
-    font:600 20px/1.15 "Playfair Display",Georgia,serif!important;
+    font:600 20px/1.15 "Zilla Slab",Georgia,serif!important;
     font-variant-numeric:lining-nums tabular-nums!important;
     white-space:nowrap!important;
   }
@@ -627,7 +627,7 @@
   html body #camParty .cam-party-item-title {
     display:block!important;
     color:var(--pt-ink)!important;
-    font:600 17.5px/1.3 "Playfair Display",Georgia,serif!important;
+    font:600 17.5px/1.3 "Zilla Slab",Georgia,serif!important;
     overflow-wrap:anywhere!important;
   }
   html body #camParty .cam-party-item-detail {
@@ -745,7 +745,7 @@
     margin:0!important;
     min-width:0!important;
     color:var(--pt-ink)!important;
-    font:600 21px/1.25 "Playfair Display",Georgia,serif!important;
+    font:600 21px/1.25 "Zilla Slab",Georgia,serif!important;
     overflow-wrap:anywhere!important;
   }
   html body #camParty .cam-party-sheet-text { margin:0 0 18px!important; color:var(--pt-text)!important; font:400 15px/1.55 Inter,system-ui,sans-serif!important; }
@@ -801,7 +801,7 @@
     border-radius:16px!important;
     background:var(--pt-paper-soft)!important;
     color:var(--pt-ink)!important;
-    font:600 38px/1.15 "Playfair Display",Georgia,serif!important;
+    font:600 38px/1.15 "Zilla Slab",Georgia,serif!important;
     letter-spacing:.22em!important;
     text-align:center!important;
   }

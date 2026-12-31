@@ -80,7 +80,7 @@ READ = """() => {
 LOOK = """() => { const out = new Set(), root = document.getElementById('camLaCuerda'), W = innerWidth;
   for (const n of root.querySelectorAll('*')) { const r = n.getBoundingClientRect(), c = getComputedStyle(n), id = n.getAttribute('class') || n.tagName; if (r.width < 2 || n.closest('svg, .cam-rank-avatar')) continue;
     if ((r.right > W + 1 || r.left < -1)) out.add('fuera ' + id); if (n.scrollWidth > n.clientWidth + 1 && n.matches('button:not(.cam-cu-author), p, h2, h3, label') && !n.querySelector('.cam-cu-author')) out.add('cortado ' + id);
-    if ([...n.childNodes].some(t => t.nodeType === 3 && t.data.trim()) && !/^"?(Playfair Display|Inter)/.test(c.fontFamily)) out.add('letra en ' + id);
+    if ([...n.childNodes].some(t => t.nodeType === 3 && t.data.trim()) && !/^"?(Zilla Slab|Inter)/.test(c.fontFamily)) out.add('letra en ' + id);
     if (/gradient/.test(c.backgroundImage) || c.boxShadow !== 'none') out.add('no es plano ' + id);
     if (n.matches('button:not(.cam-cu-author)') && r.height < 43.5) out.add('chico ' + id); }
   if (document.documentElement.scrollWidth > W) out.add('la página desborda'); return [...out]; }"""

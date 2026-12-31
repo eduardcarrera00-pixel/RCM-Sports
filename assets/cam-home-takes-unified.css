@@ -43,7 +43,7 @@
     background:none!important;
     color:var(--cam-calm-ink)!important;
     text-align:left!important;
-    font:600 20px/1.28 "Playfair Display",Georgia,serif!important;
+    font:600 20px/1.28 "Zilla Slab",Georgia,serif!important;
     white-space:normal!important;
     overflow:hidden!important;
     cursor:pointer!important;
@@ -158,7 +158,7 @@
     display:block!important; margin:0!important; padding:6px 10px!important;
     border:1.5px dashed var(--ev-dash,rgba(232,191,121,.7))!important; border-radius:12px!important;
     background:transparent!important; box-shadow:none!important; color:var(--ev-muted)!important;
-    font:italic 500 13.5px/1.35 "Playfair Display",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important;
+    font:italic 500 13.5px/1.35 "Zilla Slab",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important;
   }
   html body #camHomeJornada .cam-home-takes-track button.cam-hj-sep-link {
     display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important;

@@ -17,7 +17,7 @@
   html body:is(.cam-agora,[data-cam-tabs="sport"]) #mainContent .cam-tm button:focus-visible { outline:3px solid var(--ag-action)!important; outline-offset:2px!important; }
   html body .cam-tm .cam-tm-foot { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:14px!important; margin:18px 0 0!important; }
   html body .cam-tm .cam-tm-copy { display:flex!important; flex:1!important; flex-direction:column!important; gap:3px!important; min-width:0!important; }
-  html body .cam-tm .cam-tm-copy strong { color:#f3ebdd!important; font:700 21px/1.22 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-wrap:balance; overflow-wrap:anywhere!important; }
+  html body .cam-tm .cam-tm-copy strong { color:#f3ebdd!important; font:700 21px/1.22 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; text-wrap:balance; overflow-wrap:anywhere!important; }
   html body .cam-tm .cam-tm-line .cam-tm-copy strong { font-size:19px!important; }
   html body .cam-tm .cam-tm-copy > span { color:#c6d1de!important; font:500 14px/1.35 Inter,system-ui,sans-serif!important; text-wrap:balance; overflow-wrap:anywhere!important; }
   html body .cam-tm .cam-tm-go { flex:none!important; display:grid!important; place-items:center!important; width:44px!important; height:44px!important; border-radius:50%!important; background:#fabc55!important; color:#021b43!important; }

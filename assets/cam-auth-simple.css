@@ -52,7 +52,7 @@ html:not(.dark) body #userAuthModal .cam-access-header::before {
 }
 html body #userAuthModal .cam-access-header #camAuthTitle {
   position:relative !important;max-width:68% !important;margin:24px 0 9px!important;padding:0!important;
-  color:var(--cam-access-ink)!important;font-family:'Playfair Display',Georgia,serif!important;
+  color:var(--cam-access-ink)!important;font-family:'Zilla Slab',Georgia,serif!important;
   font-size:32px!important;font-weight:600!important;line-height:1.12!important;
   letter-spacing:-.025em!important;text-wrap:balance !important;text-shadow:none!important;
 }
@@ -159,7 +159,7 @@ html body #userAuthModal #userAuthError:not(.hidden) {
 html body #userAuthModal #authSubmit {
   display:block !important;width:100% !important;min-height:51px !important;padding:12px 15px !important;margin:0 !important;
   border:0!important;border-radius:10px!important;background:var(--cam-access-action)!important;
-  color:#0b2233!important;font:600 18px/1.4 'Playfair Display',Georgia,serif!important;
+  color:#0b2233!important;font:600 18px/1.4 'Zilla Slab',Georgia,serif!important;
   box-shadow:none!important;
 }
 html body #userAuthModal .cam-access-recovery {border-top:1px solid var(--cam-access-line) !important;margin-top:24px !important;padding-top:10px !important;}
@@ -180,7 +180,7 @@ html body #userAuthModal .cam-access-back {
 html body #userAuthModal .cam-access-back {margin-top:16px !important;}
 html body #userAuthModal #authRecoveryResult {padding-top:22px!important;}
 html body #userAuthModal #authRecoveryResult h2 {
-  color:var(--cam-access-ink)!important;font:600 25px/1.25 'Playfair Display',Georgia,serif!important;
+  color:var(--cam-access-ink)!important;font:600 25px/1.25 'Zilla Slab',Georgia,serif!important;
 }
 html body #userAuthModal #authRecoveryResult p,
 html body #userAuthModal #authRecoveryResult label {
@@ -218,7 +218,7 @@ html body #userAuthModal :is(.cam-access-body,.cam-access-form,.cam-access-field
   .cam-access-tabs,#authRecoveryResult,summary,label) {border-radius:0!important;}
 html body #userAuthModal .cam-access-body {background:var(--cam-access-paper)!important;}
 html body #userAuthModal :is(button,input,label,p,summary) {font-family:Inter,system-ui,sans-serif!important;}
-html body #userAuthModal #authSubmit {font-family:'Playfair Display',Georgia,serif!important;}
+html body #userAuthModal #authSubmit {font-family:'Zilla Slab',Georgia,serif!important;}
 html body #userAuthModal .cam-access-tabs button {border-radius:0!important;box-shadow:none!important;}
 html body #userAuthModal .cam-access-recovery {border-radius:0!important;}
 html body #userAuthModal :is(input,button) {box-sizing:border-box!important;}

@@ -38,7 +38,7 @@
   html body #mainContent .cam-templo .cam-tp-roof path { fill:var(--tp-band)!important; stroke:var(--tp-line)!important; stroke-width:2.5px!important; stroke-linejoin:round!important; vector-effect:non-scaling-stroke!important; }
   html body #mainContent .cam-templo .cam-tp-title {
     position:absolute!important; inset:auto 0 7px!important; color:var(--tp-band-ink)!important; text-align:center!important; text-transform:none!important;
-    font:700 23px/30px "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important;
+    font:700 23px/30px "Zilla Slab",Georgia,serif!important; letter-spacing:-.4px!important;
   }
 
   /* El friso: las ligas (Fútbol) o los días (NFL), separados por triglifos. */
@@ -71,7 +71,7 @@
   html body #mainContent .cam-templo .cam-tp-days { gap:8px!important; }
   html body #mainContent .cam-templo .cam-tp-day + .cam-tp-day::before { left:-8px!important; }
   html body #mainContent .cam-templo .cam-tp-day { gap:0!important; }
-  html body #mainContent .cam-templo .cam-tp-day strong { color:var(--tp-ink)!important; font:700 25px/29px "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #mainContent .cam-templo .cam-tp-day strong { color:var(--tp-ink)!important; font:700 25px/29px "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body #mainContent .cam-templo .cam-tp-day.is-active strong { color:inherit!important; }
   html body #mainContent .cam-templo .cam-tp-day small { color:inherit!important; font:500 11.5px/15px Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
   html body #mainContent .cam-templo .cam-tp-day small.is-counting { color:var(--tp-text-gold)!important; font-weight:700!important; }
@@ -114,7 +114,7 @@
     background:repeating-linear-gradient(90deg,var(--s) 0 8.6%,var(--f) 8.6% 13.057%)!important; box-shadow:inset -8.6cqw 0 0 -8.6cqw var(--s)!important;
   }
   html body #mainContent .cam-templo .cam-tp-shaft.has-score { height:62px!important; background:linear-gradient(90deg,transparent 0 22%,var(--s) 22% 78%,transparent 78%),repeating-linear-gradient(90deg,var(--s) 0 8.6%,var(--f) 8.6% 13.057%)!important; }
-  html body #mainContent .cam-templo .cam-tp-score { color:var(--tp-stone-ink)!important; font:700 38px/1 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums tabular-nums!important; }
+  html body #mainContent .cam-templo .cam-tp-score { color:var(--tp-stone-ink)!important; font:700 38px/1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums tabular-nums!important; }
   html body #mainContent .cam-templo .cam-tp-plate {
     display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important; gap:1px!important;
     width:100%!important; min-width:0!important; min-height:54px!important; padding:4px 2px!important; border-radius:4px 4px 0 0!important; background:var(--s)!important;
@@ -130,13 +130,13 @@
   /* El centro: cuándo es y, debajo, el empate (Fútbol) o la semana (NFL). */
   html body #mainContent .cam-templo .cam-tp-mid { align-self:stretch!important; display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; min-width:0!important; padding:0 4px!important; }
   html body #mainContent .cam-templo .cam-tp-when { display:flex!important; flex-direction:column!important; align-items:center!important; padding-top:min(20px,5cqw)!important; color:var(--tp-ink)!important; font:600 13.5px/19px Inter,system-ui,sans-serif!important; white-space:nowrap!important; }
-  html body #mainContent .cam-templo .cam-tp-vs { margin-bottom:5px!important; color:var(--tp-text-gold)!important; font:italic 700 24px/28px "Playfair Display",Georgia,serif!important; }
+  html body #mainContent .cam-templo .cam-tp-vs { margin-bottom:5px!important; color:var(--tp-text-gold)!important; font:italic 700 24px/28px "Zilla Slab",Georgia,serif!important; }
   html body #mainContent .cam-templo .cam-tp-live { margin:8px 0 2px!important; color:var(--tp-text-gold)!important; font:700 14px/19px Inter,system-ui,sans-serif!important; }
   html body #mainContent .cam-templo .cam-tp-draw .cam-tp-abacus { width:100%!important; height:7px!important; }
   html body #mainContent .cam-templo .cam-tp-draw .cam-tp-echinus { width:92%!important; height:7px!important; }
   html body #mainContent .cam-templo .cam-tp-draw .cam-tp-plate { border-radius:0!important; gap:0!important; }
   html body #mainContent .cam-templo .cam-tp-base { padding-bottom:9px!important; color:var(--tp-muted)!important; font:600 12.5px/16px Inter,system-ui,sans-serif!important; }
-  html body #mainContent .cam-templo .cam-tp-base strong { display:block!important; color:var(--tp-ink)!important; font:700 27px/32px "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #mainContent .cam-templo .cam-tp-base strong { display:block!important; color:var(--tp-ink)!important; font:700 27px/32px "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body #mainContent .cam-templo .cam-tp-step { display:block!important; width:calc(100% - 12px)!important; height:9px!important; border-top:2px solid var(--tp-line)!important; background:var(--tp-band)!important; }
   html body #mainContent .cam-templo .cam-tp-step.is-wide { width:100%!important; }
   html body #mainContent .cam-templo .cam-tp-hint { display:flex!important; align-items:center!important; justify-content:center!important; gap:6px!important; margin:14px 0 0!important; color:var(--tp-ink)!important; font:500 13.5px/18px Inter,system-ui,sans-serif!important; text-align:center!important; text-wrap:balance!important; }
@@ -216,7 +216,7 @@
   html body #mainContent :is(#camNflGames,#camFootballGames) .cam-q-dot { display:none!important; }
   html body #mainContent #camFootballGames .cam-nfl-draw { justify-content:center!important; padding:4px 0!important; }
   html body #mainContent #camFootballGames .cam-nfl-draw .cam-nfl-draw-label { position:absolute!important; width:1px!important; height:1px!important; margin:-1px!important; overflow:hidden!important; clip:rect(0 0 0 0)!important; }
-  html body #mainContent #camFootballGames .cam-nfl-draw .cam-nfl-draw-x { color:inherit!important; font:700 17px/1 "Playfair Display",Georgia,serif!important; }
+  html body #mainContent #camFootballGames .cam-nfl-draw .cam-nfl-draw-x { color:inherit!important; font:700 17px/1 "Zilla Slab",Georgia,serif!important; }
   /* Elegido: dorado con ✓ en la esquina del escudo. Fallado: teja. El resultado que salió, con filo dorado. */
   html body #mainContent :is(#camNflGames,#camFootballGames) :is(.cam-nfl-team,.cam-nfl-draw)::before { content:none!important; }
   html body #mainContent :is(#camNflGames,#camFootballGames) :is(.cam-nfl-team,.cam-nfl-draw).is-selected { background:#fabc55!important; color:#021b43!important; }

@@ -11,7 +11,7 @@
   }
   html.dark body #mainContent #aeSeasonPredictions { --camp-ink:#f3ebdd; --camp-link:#fabc55; --camp-paper:#f3ebdd; --camp-tile:#fffbf4; --camp-chip:#021b43; --camp-chip-ink:#b9c6d6; }
   html body #mainContent #aeSeasonPredictions :is(h2,h3,p) { margin:0!important; padding:0!important; border-radius:0!important; letter-spacing:normal!important; text-transform:none!important; }
-  html body #mainContent #aeSeasonPredictions #aeSeasonTitle { display:flex!important; align-items:center!important; min-height:44px!important; margin:0 0 4px!important; color:var(--camp-ink)!important; font:700 24px/1.25 "Playfair Display",Georgia,serif!important; letter-spacing:-.4px!important; }
+  html body #mainContent #aeSeasonPredictions #aeSeasonTitle { display:flex!important; align-items:center!important; min-height:44px!important; margin:0 0 4px!important; color:var(--camp-ink)!important; font:700 24px/1.25 "Zilla Slab",Georgia,serif!important; letter-spacing:-.4px!important; }
   html body #mainContent #aeSeasonPredictions button { margin:0!important; box-shadow:none!important; font-family:Inter,system-ui,sans-serif!important; letter-spacing:normal!important; text-transform:none!important; cursor:pointer!important; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
   html body #mainContent #aeSeasonPredictions button:focus-visible { outline:3px solid var(--camp-link)!important; outline-offset:2px!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-ticket button:focus-visible { outline-color:#0f3566!important; }
@@ -71,7 +71,7 @@
   html body #mainContent #aeSeasonPredictions .cam-camp-ask { margin:0 0 14px!important; color:var(--camp-muted)!important; font:500 14px/19px Inter,system-ui,sans-serif!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-ask > * { display:inline-block!important; color:inherit!important; font:inherit!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-ask > strong { color:#021b43!important; font-weight:700!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-question { margin:0 0 14px!important; color:inherit!important; font:italic 700 20px/1.36 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-question { margin:0 0 14px!important; color:inherit!important; font:italic 700 20px/1.36 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
 
   html body #mainContent #aeSeasonPredictions .cam-camp-options { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:8px!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-option { position:relative!important; display:flex!important; flex-direction:column!important; align-items:center!important; gap:4px!important; min-width:0!important; min-height:118px!important; height:auto!important; padding:12px 4px 10px!important; border:2px solid transparent!important; border-radius:16px!important; background:var(--camp-tile)!important; color:#021b43!important; text-align:center!important; transition:background-color .2s ease,border-color .2s ease!important; }
@@ -98,7 +98,7 @@
   html body #mainContent #aeSeasonPredictions .cam-camp-foot.is-on { position:sticky!important; bottom:14px!important; z-index:3!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-confirm { display:flex!important; align-items:center!important; gap:12px!important; margin:14px -6px -6px!important; padding:12px 12px 12px 16px!important; border-radius:16px!important; background:#021b43!important; color:#f3ebdd!important; animation:cam-camp-rise .28s ease; }
   html body #mainContent #aeSeasonPredictions .cam-camp-confirm-copy { display:flex!important; flex:1!important; flex-direction:column!important; gap:2px!important; min-width:0!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-confirm-copy strong { color:#f3ebdd!important; font:700 18px/1.22 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; overflow-wrap:anywhere!important; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-confirm-copy strong { color:#f3ebdd!important; font:700 18px/1.22 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; overflow-wrap:anywhere!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-confirm-copy span { color:#c6d1de!important; font:500 13px/17px Inter,system-ui,sans-serif!important; text-wrap:pretty; }
   html body #mainContent #aeSeasonPredictions button.cam-camp-go { flex:none!important; min-height:48px!important; padding:6px 18px!important; border:0!important; border-radius:14px!important; background:#fabc55!important; color:#021b43!important; font-size:15px!important; font-weight:700!important; line-height:1.2!important; }
   html body #mainContent #aeSeasonPredictions button.cam-camp-go:focus-visible { outline-color:#f3ebdd!important; }
@@ -108,7 +108,7 @@
 
   /* Recién elegido: el escudo está arriba, en su copa */
   html body #mainContent #aeSeasonPredictions .cam-camp-saved { text-align:center!important; }
-  html body #mainContent #aeSeasonPredictions .cam-camp-saved-title { color:inherit!important; font:700 25px/1.25 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; outline:none!important; overflow-wrap:anywhere!important; text-wrap:balance; }
+  html body #mainContent #aeSeasonPredictions .cam-camp-saved-title { color:inherit!important; font:700 25px/1.25 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; letter-spacing:-.3px!important; outline:none!important; overflow-wrap:anywhere!important; text-wrap:balance; }
   html body #mainContent #aeSeasonPredictions .cam-camp-saved .cam-camp-note { margin-top:4px!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-actions { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important; gap:10px!important; margin:18px 0 0!important; }
   html body #mainContent #aeSeasonPredictions .cam-camp-action { min-height:48px!important; padding:6px 10px!important; border:1.5px solid #0f3566!important; border-radius:14px!important; background:#0f3566!important; color:#f3ebdd!important; font-size:15px!important; font-weight:700!important; line-height:1.2!important; }

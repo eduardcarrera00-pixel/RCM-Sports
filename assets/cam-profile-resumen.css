@@ -2,7 +2,7 @@
    Pestañas Perfil · Takes · Picks · Mi Party, las tres tarjetas del resumen y
    la pestaña Mi Party (invitación a una party de quiniela, Mi quiniela y
    Otros parties). Marfil de día, azul noche de noche, filete dorado y títulos
-   en Playfair.
+   en Zilla Slab.
 
    Se carga al final del <body> y va entera en la capa cam-banners con
    !important, como cam-parties.css: las reglas antiguas (la esquina global de
@@ -128,7 +128,7 @@
   html body #camProfileOverview .cam-ov-card.is-empty .cam-ov-head { align-items:center!important; }
   html body #camProfileOverview .cam-ov-name {
     margin:0!important; padding:0!important; color:var(--rs-ink)!important;
-    font:600 21px/1.2 "Playfair Display",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important;
+    font:600 21px/1.2 "Zilla Slab",Georgia,serif!important; letter-spacing:0!important; text-transform:none!important;
   }
   html body #camProfileOverview .cam-ov-figures {
     display:flex!important; flex-wrap:wrap!important; align-items:baseline!important; gap:0 6px!important;
@@ -167,7 +167,7 @@
   html body #camProfileOverview .cam-ov-title {
     display:-webkit-box!important; -webkit-box-orient:vertical!important; -webkit-line-clamp:2!important; overflow:hidden!important;
     margin:0!important; padding:1px 0 2px!important; color:var(--rs-ink)!important;
-    font:600 17px/1.32 "Playfair Display",Georgia,serif!important; overflow-wrap:anywhere!important;
+    font:600 17px/1.32 "Zilla Slab",Georgia,serif!important; overflow-wrap:anywhere!important;
   }
   html body #camProfileOverview .cam-ov-title.is-one { -webkit-line-clamp:2!important; }
   html body #camProfileOverview .cam-ov-choice {
@@ -201,7 +201,7 @@
     display:inline-flex!important; flex:0 0 auto!important; align-items:baseline!important; gap:8px!important;
     color:var(--rs-muted)!important; font:600 13px/1.35 Inter,system-ui,sans-serif!important; white-space:nowrap!important;
   }
-  html body #camProfileOverview .cam-ov-line-rank b { color:var(--rs-accent)!important; font:600 16px/1.2 "Playfair Display",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body #camProfileOverview .cam-ov-line-rank b { color:var(--rs-accent)!important; font:600 16px/1.2 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
   html body #camProfileOverview .cam-ov-more,
   html body #camProfileOverview .cam-ov-cta {
     display:inline-flex!important; align-items:center!important; justify-content:center!important;

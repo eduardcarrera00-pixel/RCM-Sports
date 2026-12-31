@@ -1,5 +1,21 @@
 # AE SPORTS · Guía visual v1
 
+### La letra del logo · 31 dic 2026
+
+Eduard preguntó si los diseños delatan que los hace una IA. Lo que más se notaba: Playfair con Inter, la frase en cursiva dorada
+del titular y la misma tarjeta en todas partes. Dijo «Aplica porfa» a cambiarlo.
+
+- **Los títulos van en Zilla Slab** (600), con los remates rectos y firmes de las columnas del logo. Inter sigue en lo demás. **Donde
+  esta guía dice «Playfair» en la web, léase Zilla Slab.** Dos letras, como siempre: ninguna más. Sus cifras
+  van altas de serie (`scripts/zilla-cifras.py`): de fábrica, «43.5» bajaba de la línea.
+- **Playfair queda solo en las imágenes para redes** (`cam-standings-share.js`, `cam-redaccion-slides.js`, `cam-pick-share.js`), que
+  están medidas con ella. No borrar sus `@font-face`.
+- **El titular de Inicio, de un solo color y sin cursiva.** No destacar media frase en dorado en ningún título. La cursiva es solo
+  para lo que dijo alguien: un Take, una cita, la frase del Chef.
+- **«Últimos Picks» sigue en boletos.** Se probó en filas simples, sin boleto, y a Eduard no le gustó.
+
+`cam-rounded-editorial.css` (letras), `cam-home-olimpo.css` (titular).
+
 ### NFL › Takes: ¿Quiénes llegan a los playoffs? · 31 dic 2026
 
 Pedido de Eduard: en Takes de NFL, después de la cuerda y antes de los Takes por votar, elegir quiénes llegan a los playoffs.
