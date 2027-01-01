@@ -3,13 +3,16 @@
  * deporte (artículos públicos): el párrafo con el nombre del equipo abre su apartado y
  * los párrafos siguientes son la explicación. Nunca se inventa texto: si la publicación
  * no menciona al equipo, la tarjeta lo dice.
- * Escritorio: al pasar el ratón. Táctil: al tocar. Teclado: el líder enfocable y Esc cierra.
+ * Escritorio: al pasar el ratón, al lado de la lista. Teléfono: al tocar, una hoja desde abajo.
+ * Teclado: Enter abre y Esc cierra.
+ * 1 ene 2027 (pedido de Eduard: que los textos se lean mejor): la primera frase abre y el análisis
+ * sigue donde ella acaba. Ya no se repite, ni salen marcadores sueltos sin decir de qué partido son.
  */
 (() => {
   'use strict';
   const SCOPES = {
     nfl: {section: '#nflRankings', lists: ['#rankingTrack', '#nflRankOneList', '#rankingList'], staticList: '#rankingList', label: 'NFL'},
-    ucl: {section: '#championsRankings', lists: ['#championsTrack', '#championsRankOneList', '#championsList'], staticList: '#championsList', label: 'Champions League'}
+    ucl: {section: '#championsRankings', lists: ['#championsTrack', '#championsRankOneList', '#championsList'], staticList: '#championsList', label: 'Champions'}
   };
   // Otros nombres con los que las publicaciones pueden referirse a un equipo.
   const ALIASES = {
@@ -159,96 +162,54 @@
     }
   }
 
-  let card = null, anchor = null, pinned = false, hideTimer = 0, showTimer = 0;
+  let card = null, veil = null, anchor = null, pinned = false, hideTimer = 0, showTimer = 0;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-  // El titular y los destacados se derivan literalmente del análisis publicado.
-  // Nunca se crean datos deportivos ni se elimina el texto original del artículo.
+  // Todo sale tal cual de la publicación y en su orden: aquí solo se reparte en párrafos.
+  // «vs.», «St. Louis» o «D.J. Moore» no acaban una frase.
+  const ABBR = /(?:\b(?:vs|Vs|Sra?|Dra?|Jr|St|Ej|ej|aprox)|(?:^|[\s.(«"“])[A-ZÁÉÍÓÚÑ]|\bNo)\.$/;
   const noteSentences = value => {
-    const source = String(value || '').trim();
-    if (!source) return [];
-    const result = [], boundary = /[.!?;][”"»’']?\s+(?=[A-ZÁÉÍÓÚÑ¿¡0-9])/g;
+    const source = String(value || '').trim(), result = [];
+    const boundary = /[.!?…][”"»’')]*\s+(?=[«"“(¿¡]*[A-ZÁÉÍÓÚÜÑ0-9])/g;
     let from = 0, match;
     while ((match = boundary.exec(source))) {
-      const cut = match.index + match[0].trimEnd().length;
-      const fragment = source.slice(from, cut).trim();
-      // «vs.» y otras abreviaturas no delimitan una idea independiente.
-      if (/(?:\bvs|\bSr|\bSra|\bDr|\bDra|\betc|\bNo)\.$/i.test(fragment)) continue;
-      if (fragment) result.push(fragment);
-      from = match.index + match[0].length;
+      const end = match.index + match[0].length, fragment = source.slice(from, end).trim();
+      if (ABBR.test(fragment)) continue;
+      result.push(fragment); from = end;
     }
     if (source.slice(from).trim()) result.push(source.slice(from).trim());
-    return result.length ? result : [source];
+    return result;
   };
-  const analysisChunks = value => {
-    const sentences = noteSentences(value), chunks = [];
-    let current = '';
-    for (const sentence of sentences) {
-      if (current && current.length + sentence.length + 1 > 225) {
-        chunks.push(current); current = sentence;
-      } else current += (current ? ' ' : '') + sentence;
-    }
-    if (current) chunks.push(current);
+  // Párrafos de unas seis líneas en el teléfono; una frase suelta muy corta no se queda sola al final.
+  const analysisChunks = sentences => {
+    const chunks = [];
+    sentences.forEach((sentence, i) => {
+      const last = chunks.at(-1);
+      if (last && (last.length + sentence.length < 240 || (i === sentences.length - 1 && sentence.length < 60))) chunks[chunks.length - 1] = last + ' ' + sentence;
+      else chunks.push(sentence);
+    });
     return chunks;
   };
-  const metricPattern = /(?:\b\d{1,3}(?:[.,]\d+)?\s?(?:goles|puntos|victorias|derrotas|partidos|touchdowns|yards|asistencias|intercepciones|sacks|títulos)\b|\b\d{1,3}(?:[.,]\d+)?\s?%(?!\w)|\b\d{1,2}[-–]\d{1,2}\b)/gi;
-  const metricsIn = blocks => {
-    const seen = new Set(), values = [];
-    for (const source of blocks) {
-      for (const match of source.matchAll(metricPattern)) {
-        const exact = match[0], key = exact.toLocaleLowerCase('es');
-        if (!seen.has(key)) { seen.add(key); values.push(exact); }
-        if (values.length === 3) return values;
-      }
-    }
-    return values;
+  // Un marcador no se parte entre dos líneas («1-» / «2»).
+  const prose = (target, text) => {
+    text.split(/(\d+[-–]\d+)/).forEach((part, i) => { if (part) target.append(i % 2 ? el('span', 'ae-rank-note-score', part) : part); });
+    return target;
   };
-  const emphasized = (target, source) => {
-    // Conserva cada carácter en su orden; únicamente cambia el peso tipográfico.
-    const rx = new RegExp(metricPattern.source, 'gi');
-    let from = 0, match;
-    while ((match = rx.exec(source))) {
-      target.append(document.createTextNode(source.slice(from, match.index)));
-      target.append(el('strong', 'ae-rank-note-figure', match[0]));
-      from = rx.lastIndex;
-    }
-    target.append(document.createTextNode(source.slice(from)));
-  };
+  const LEAD_MAX = 140;   // una primera frase más larga no es un titular: se lee como el resto
   function editorialBody(blocks) {
     const body = el('div', 'ae-rank-note-body');
-    const first = blocks.find(Boolean) || '';
-    const headline = noteSentences(first)[0] || '';
-    if (headline) {
-      const lead = el('div', 'ae-rank-note-lead');
-      lead.setAttribute('aria-hidden', 'true'); // El texto completo figura debajo.
-      lead.append(el('span', 'ae-rank-note-eyebrow', 'LA CLAVE'));
-      lead.append(el('h3', 'ae-rank-note-headline', headline));
-      body.append(lead);
-    }
-    const metrics = metricsIn(blocks);
-    if (metrics.length) {
-      const facts = el('div', 'ae-rank-note-facts');
-      facts.setAttribute('aria-hidden', 'true'); // Cifras repetidas literalmente en el análisis.
-      metrics.forEach(value => facts.append(el('span', 'ae-rank-note-fact', value)));
-      body.append(facts);
-    }
-    const analysis = el('div', 'ae-rank-note-analysis');
-    analysis.append(el('span', 'ae-rank-note-section-title', 'ANÁLISIS'));
-    for (const paragraph of blocks) {
-      const section = el('section', 'ae-rank-note-section');
-      for (const chunk of analysisChunks(paragraph)) {
+    blocks.filter(Boolean).forEach((block, i) => {
+      const sentences = noteSentences(block);
+      if (i === 0 && sentences[0]?.length <= LEAD_MAX) body.append(prose(el('p', 'ae-rank-note-lead'), sentences.shift()));
+      analysisChunks(sentences).forEach((chunk, j) => {
         const p = el('p', 'ae-rank-note-paragraph');
-        const labelled = /^([^:]{3,36}):(\s+[\s\S]+)$/.exec(chunk);
-        // Subtítulo solo si esas mismas palabras preceden a «:» en el original.
-        if (labelled && labelled[1].trim().split(/\s+/).length <= 4) {
-          p.append(el('strong', 'ae-rank-note-inline-label', labelled[1] + ':'));
-          emphasized(p, labelled[2]);
-        } else emphasized(p, chunk);
-        section.append(p);
-      }
-      analysis.append(section);
-    }
-    body.append(analysis);
+        // «Lo mejor: …»: etiqueta solo si el autor abre así su párrafo.
+        const label = i > 0 && j === 0 && /^([^:.]{3,36}:)(\s[\s\S]+)$/.exec(chunk);
+        if (label && label[1].split(/\s+/).length <= 4) p.append(el('strong', 'ae-rank-note-inline-label', label[1]));
+        prose(p, label ? label[2] : chunk);
+        body.append(p);
+      });
+    });
     return body;
   }
 
@@ -259,24 +220,30 @@
     const box = el('div', 'ae-rank-note');
     box.id = 'aeRankNote'; box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Por qué ' + li.dataset.teamName + ' está en el puesto ' + li.dataset.rank);
+    // Arriba, la misma fila que se ha tocado: puesto, escudo, equipo y movimiento.
     const head = el('div', 'ae-rank-note-head');
     const logo = el('span', 'ae-rank-note-logo');
-    // De noche la tabla enseña la versión para fondo oscuro; este cuadro es claro y lleva la de siempre.
     const crest = li.querySelector('.ae-team-emblem img');
-    const src = crest?.dataset.crestDay || crest?.getAttribute('src');
+    const src = crest?.getAttribute('src');
     logo.append(el('span', 'ae-rank-note-initials', li.querySelector('.ae-logo-initials')?.textContent || ''));
-    if (src) { const img = el('img'); img.src = src; img.alt = ''; img.width = 56; img.height = 56; img.decoding = 'async';
+    if (src) { const img = el('img'); if (crest.dataset.crestDay) img.dataset.crestDay = crest.dataset.crestDay;
+      img.src = src; img.alt = ''; img.width = 44; img.height = 44; img.decoding = 'async';
       img.onload = () => logo.classList.add('is-loaded'); img.onerror = () => img.remove(); logo.append(img); }
     const titles = el('div', 'ae-rank-note-titles');
     titles.append(el('strong', 'ae-rank-note-name', li.dataset.teamName));
-    const meta = el('span', 'ae-rank-note-meta', 'N.º ' + li.dataset.rank + ' · ' + cfg.label + (li.dataset.edition ? ' · ' + li.dataset.edition : ''));
+    const meta = el('span', 'ae-rank-note-meta');
+    meta.append(el('span', null, cfg.label + (li.dataset.edition ? ' · ' + li.dataset.edition : '')));
     const trend = li.querySelector('.ae-rank-trend');
     if (trend && trend.textContent.trim() && trend.textContent.trim() !== '–') {
-      const t = el('span', trend.className + ' ae-rank-note-trend', trend.textContent.trim()); t.setAttribute('aria-label', trend.getAttribute('aria-label') || ''); meta.append(' ', t);
+      const t = el('span', trend.className + ' ae-rank-note-trend', trend.textContent.trim()); t.setAttribute('aria-label', trend.getAttribute('aria-label') || ''); meta.append(t);
     }
     titles.append(meta);
-    head.append(logo, titles);
+    const close = el('button', 'ae-rank-note-close', '×');
+    close.type = 'button'; close.setAttribute('aria-label', 'Cerrar');
+    close.addEventListener('click', () => { const a = anchor; hide(true); a?.focus?.({preventScroll: true}); });
+    head.append(el('span', 'ae-rank-note-pos', li.dataset.rank), logo, titles, close);
     const body = text ? editorialBody(text) : el('div', 'ae-rank-note-body');
+    body.addEventListener('scroll', fade, {passive: true});
     if (!text) body.append(el('p', 'ae-rank-note-empty', article
       ? 'La última publicación de Power Rankings aún no explica esta posición.'
       : 'El análisis de esta posición llegará con la próxima publicación de Power Rankings.'));
@@ -292,17 +259,33 @@
     return box;
   }
 
+  // Si el texto no cabe entero, se desvanece abajo en vez de cortarse a media línea.
+  function fade() {
+    const body = card?.querySelector('.ae-rank-note-body');
+    if (!body) return;
+    const left = body.scrollHeight - body.clientHeight;
+    body.classList.toggle('has-more', left - body.scrollTop > 4);
+    if (left > 4) body.tabIndex = 0; else body.removeAttribute('tabindex');
+  }
+  const SHEET = window.matchMedia('(max-width:760px), (orientation:landscape) and (max-height:500px) and (hover:none) and (pointer:coarse)');
   function place() {
     if (!card || !anchor) return;
-    const r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, gap = 10, m = 12;
-    const width = Math.min(380, vw - m * 2);
+    const sheet = SHEET.matches;
+    card.classList.toggle('is-sheet', sheet); veil.hidden = !sheet;
+    if (sheet) { card.style.cssText = ''; card.setAttribute('aria-modal', 'true'); fade(); return; }
+    card.removeAttribute('aria-modal');
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight, gap = 12, m = 12;
+    const width = Math.min(440, vw - m * 2);
     card.style.width = width + 'px';
-    const h = card.offsetHeight;
-    const left = Math.max(m, Math.min(vw - width - m, r.left + r.width / 2 - width / 2));
+    const r = anchor.getBoundingClientRect(), box = (anchor.closest('.cam-ag-ticket') || anchor).getBoundingClientRect(), h = card.offsetHeight;
+    // Al lado de la lista, a la altura del equipo, para no tapar a los demás. Si no cabe, debajo o encima.
+    const beside = box.left - gap - width >= m ? box.left - gap - width : box.right + gap + width <= vw - m ? box.right + gap : null;
     const below = r.bottom + gap + h <= vh - m || r.top - gap - h < m;
+    const left = beside ?? Math.max(m, Math.min(vw - width - m, r.left + r.width / 2 - width / 2));
+    const top = beside !== null ? r.top - 8 : below ? r.bottom + gap : r.top - gap - h;
     card.style.left = left + 'px';
-    card.style.top = Math.max(m, below ? Math.min(r.bottom + gap, vh - h - m) : r.top - gap - h) + 'px';
-    card.dataset.side = below ? 'below' : 'above';
+    card.style.top = Math.max(m, Math.min(top, vh - h - m)) + 'px';
+    fade();
   }
   function holdTrack(on) {
     document.querySelectorAll('#rankingTrack, #championsTrack').forEach(t => t.classList.toggle('ae-note-hold', on));
@@ -312,16 +295,19 @@
     if (anchor === li && card) { pinned = pinned || pin; return; }
     hide(true);
     anchor = li; pinned = pin;
-    card = build(li); document.body.append(card);
+    card = build(li); card.tabIndex = -1;
+    veil = el('div', 'ae-rank-note-veil'); veil.hidden = true;   // tocar fuera cierra, como en las demás hojas
+    document.body.append(veil, card);
     li.classList.add('ae-rank-note-anchor'); li.setAttribute('aria-expanded', 'true');
     holdTrack(true); place();
-    requestAnimationFrame(() => card?.classList.add('is-open'));
+    if (pin) card.focus({preventScroll: true});
+    requestAnimationFrame(() => { card?.classList.add('is-open'); veil?.classList.add('is-open'); });
   }
   function hide(now) {
     clearTimeout(showTimer); clearTimeout(hideTimer);
     if (!card) return;
     anchor?.classList.remove('ae-rank-note-anchor'); anchor?.setAttribute('aria-expanded', 'false');
-    card.remove(); card = null; anchor = null; pinned = false; holdTrack(false);
+    card.remove(); veil?.remove(); card = veil = anchor = null; pinned = false; holdTrack(false);
   }
   const scheduleHide = () => { clearTimeout(hideTimer); hideTimer = setTimeout(() => hide(true), 220); };
   const teamFrom = target => {
@@ -385,7 +371,7 @@
   }, {passive:true});
 
   document.addEventListener('pointerover', e => {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || SHEET.matches) return;
     const li = teamFrom(e.target);
     if (!li) return;
     clearTimeout(hideTimer);
@@ -413,6 +399,15 @@
   window.addEventListener('resize', () => place());
   window.addEventListener('scroll', () => { if (card && !pinned) hide(true); else place(); }, {passive: true});
 
-  window.aeRankingNotes = {refresh() { cache.clear(); decorate(); if (anchor && card) { const a = anchor, p = pinned; hide(true); if (document.body.contains(a)) show(a, p); } }, decorate, parse, notesFor};
+  // Al llegar noticias nuevas la lista se vuelve a pintar: la ficha abierta sigue en su equipo y en su línea.
+  const sameTeam = a => a.isConnected ? a : [...document.querySelectorAll('#camHoyRankList > li[data-rank-sport]')].find(li => li.dataset.rankSport === a.dataset.rankSport && li.dataset.teamId === a.dataset.teamId);
+  function refresh() {
+    cache.clear(); decorate();
+    if (!anchor || !card) return;
+    const li = sameTeam(anchor), p = pinned, at = card.querySelector('.ae-rank-note-body')?.scrollTop || 0;
+    hide(true);
+    if (li) { show(li, p); const body = card?.querySelector('.ae-rank-note-body'); if (body) { body.scrollTop = at; fade(); } }
+  }
+  window.aeRankingNotes = {refresh, decorate, parse, notesFor};
   document.addEventListener('DOMContentLoaded', decorate);
 })();

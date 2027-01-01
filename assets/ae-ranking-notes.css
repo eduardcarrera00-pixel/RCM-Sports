@@ -1,121 +1,76 @@
-/* CAM SPORTS · Vista previa «por qué está aquí» en los Power Rankings (NFL y Champions).
-   Tarjeta editorial sobria: logo y nombre arriba, la publicación debajo. Día y noche. */
-.ae-rank-note{
-  --rn-surface:#FFFCF8;--rn-text:#273B49;--rn-muted:#566876;--rn-line:#D9D9D0;--rn-accent:#855B43;
-  position:fixed;z-index:2147483000;box-sizing:border-box;max-width:calc(100vw - 24px);
-  background:var(--rn-surface);color:var(--rn-text);border:1px solid var(--rn-line);border-top:3px solid var(--rn-accent);
-  box-shadow:0 18px 40px rgba(8,23,36,.22),0 2px 6px rgba(8,23,36,.10);
-  padding:16px 18px 14px;opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease;
-  font-family:Inter,system-ui,sans-serif;text-align:left;
+/* CAM SPORTS · «Por qué está aquí» en los Power Rankings (NFL y Champions).
+   1 ene 2027 (pedido de Eduard: «que los textos tengan mejor display»). Es la ventana de la casa, como las de
+   cam-ventanas.css: papel de día, azul noche de noche, el equipo en Zilla Slab y el texto en Inter.
+     · Teléfono: hoja desde abajo, con sitio para leer. Ordenador: al lado de la lista, sin taparla.
+     · La primera frase abre, grande; el análisis sigue a 16 px. Si no cabe, se desvanece abajo.
+   Va en cam-display-clarity, la primera capa, para ganar al radio y a la letra que otras hojas ponen a todo. */
+@layer cam-display-clarity {
+  html body .ae-rank-note {
+    --rn-page:#fffbf4; --rn-ink:#021b43; --rn-text:#33475c; --rn-muted:#465f73; --rn-line:#d9cbae; --rn-action:#7a5229; --rn-up:#2f6f45; --rn-down:#a8432f;
+    position:fixed!important; z-index:2147483000!important; display:flex!important; flex-direction:column!important; box-sizing:border-box!important;
+    max-width:calc(100vw - 24px)!important; max-height:min(600px,calc(100vh - 24px))!important; margin:0!important; padding:0!important; overflow:hidden!important;
+    border:1px solid var(--rn-line)!important; border-radius:22px!important; outline:none!important; background:var(--rn-page)!important; box-shadow:0 18px 44px rgba(8,23,36,.18)!important;
+    color:var(--rn-text)!important; font-family:Inter,system-ui,sans-serif!important; text-align:left!important; opacity:0; transition:opacity .16s ease,transform .26s cubic-bezier(.2,.8,.2,1);
+  }
+  html.dark body .ae-rank-note { --rn-page:#021b43; --rn-ink:#f3ebdd; --rn-text:#d5dde7; --rn-muted:#b9c6d6; --rn-line:#1d3557; --rn-action:#fabc55; --rn-up:#93d3a8; --rn-down:#f2a48f; box-shadow:0 18px 44px rgba(0,0,0,.5)!important; }
+  html body .ae-rank-note.is-open { opacity:1; }
+
+  /* ---------- Teléfono: la hoja ---------- */
+  html body .ae-rank-note.is-sheet {
+    --rn-page:#f3ebdd; inset:auto 0 0 0!important; width:100%!important; max-width:100%!important; max-height:min(86vh,760px)!important; max-height:min(86dvh,760px)!important;
+    border-width:1px 0 0!important; border-radius:22px 22px 0 0!important; box-shadow:none!important; transform:translateY(32px); touch-action:pinch-zoom!important;
+  }
+  html.dark body .ae-rank-note.is-sheet { --rn-page:#061426; box-shadow:none!important; }
+  html body .ae-rank-note.is-sheet.is-open { transform:none; }
+  html body .ae-rank-note-veil { position:fixed!important; z-index:2147482999!important; inset:0!important; border-radius:0!important; background:rgba(28,26,22,.5)!important; opacity:0; transition:opacity .2s ease; touch-action:none!important; }
+  html.dark body .ae-rank-note-veil { background:rgba(3,11,19,.74)!important; }
+  html body .ae-rank-note-veil.is-open { opacity:1; }
+  html body .ae-rank-note-veil[hidden] { display:none!important; }
+  /* Con la hoja abierta, la página de detrás se queda quieta (igual que en las notificaciones). */
+  html:has(.ae-rank-note.is-sheet) { overflow:hidden!important; }
+  html:has(.ae-rank-note.is-sheet) body { overflow:visible!important; }
+
+  /* ---------- Arriba: la fila que se ha tocado ---------- */
+  html body .ae-rank-note-head { display:flex!important; flex:none!important; align-items:center!important; gap:12px!important; margin:0!important; padding:18px 20px 14px!important; border:0!important; border-bottom:1px solid var(--rn-line)!important; border-radius:0!important; background:none!important; }
+  html body .ae-rank-note-pos { flex:none!important; border-radius:0!important; color:var(--rn-action)!important; font:700 28px/1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; }
+  html body .ae-rank-note-logo { position:relative!important; display:grid!important; flex:none!important; place-items:center!important; width:44px!important; height:44px!important; border:0!important; border-radius:0!important; background:none!important; overflow:visible!important; }
+  html body .ae-rank-note-logo > * { grid-area:1/1!important; }
+  html body .ae-rank-note-logo img { width:44px!important; height:44px!important; max-width:none!important; object-fit:contain!important; }
+  html body .ae-rank-note-initials { color:var(--rn-muted)!important; font:700 14px/1 Inter,system-ui,sans-serif!important; }
+  html body .ae-rank-note-logo.is-loaded .ae-rank-note-initials { visibility:hidden!important; }
+  html body .ae-rank-note-titles { display:flex!important; flex:1 1 auto!important; flex-direction:column!important; gap:3px!important; min-width:0!important; border-radius:0!important; }
+  html body .ae-rank-note-name { border-radius:0!important; color:var(--rn-ink)!important; font:600 24px/1.15 "Zilla Slab",Georgia,serif!important; letter-spacing:-.3px!important; overflow-wrap:break-word!important; text-wrap:balance; }
+  html body .ae-rank-note-meta { display:flex!important; flex-wrap:wrap!important; align-items:center!important; gap:2px 10px!important; border-radius:0!important; color:var(--rn-muted)!important; font:500 14px/1.35 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
+  html body .ae-rank-note-meta > span { border-radius:0!important; font:inherit!important; }
+  html body .ae-rank-note-meta > .ae-rank-note-trend { min-width:0!important; height:auto!important; margin:0!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; color:var(--rn-action)!important; font-weight:600!important; white-space:nowrap!important; }
+  html body .ae-rank-note-meta > .ae-rank-up { color:var(--rn-up)!important; }
+  html body .ae-rank-note-meta > .ae-rank-down { color:var(--rn-down)!important; }
+  html body .ae-rank-note-close { display:none!important; }
+  html body .ae-rank-note.is-sheet .ae-rank-note-close { display:grid!important; flex:none!important; place-items:center!important; align-self:flex-start!important; width:44px!important; height:44px!important; margin:-6px -12px 0 -4px!important; padding:0!important; border:0!important; background:none!important; box-shadow:none!important; color:var(--rn-ink)!important; font:300 30px/1 Inter,system-ui,sans-serif!important; cursor:pointer!important; }
+
+  /* ---------- El texto ---------- */
+  html body .ae-rank-note-body { flex:1 1 auto!important; min-height:0!important; margin:0!important; padding:18px 20px 22px!important; border:0!important; border-radius:0!important; outline-offset:-3px!important; background:none!important; overflow:hidden auto!important; overscroll-behavior:contain!important; touch-action:pan-y pinch-zoom!important; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:var(--rn-line) transparent; }
+  html body .ae-rank-note-body.has-more { -webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent)!important; mask-image:linear-gradient(#000 calc(100% - 44px),transparent)!important; }
+  html body .ae-rank-note-body > p { max-width:none!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; color:var(--rn-text)!important; font:400 16px/1.62 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-align:left!important; overflow-wrap:break-word!important; text-wrap:pretty; }
+  html body .ae-rank-note-body > p + p { margin-top:14px!important; }
+  html body .ae-rank-note-body > p.ae-rank-note-lead { color:var(--rn-ink)!important; font:600 21px/1.32 "Zilla Slab",Georgia,serif!important; letter-spacing:-.1px!important; }
+  html body .ae-rank-note-body > p.ae-rank-note-empty { color:var(--rn-muted)!important; }
+  html body .ae-rank-note-score { font:inherit!important; white-space:nowrap!important; }
+  html body .ae-rank-note-inline-label { border-radius:0!important; color:var(--rn-ink)!important; font-weight:600!important; }
+
+  /* ---------- Abajo ---------- */
+  html body .ae-rank-note-read { display:flex!important; flex:none!important; align-items:center!important; justify-content:space-between!important; width:auto!important; min-height:52px!important; margin:0 20px!important; padding:0!important; border:0!important; border-top:1px solid var(--rn-line)!important; border-radius:0!important; background:none!important; box-shadow:none!important; color:var(--rn-action)!important; font:600 16px/1.3 Inter,system-ui,sans-serif!important; letter-spacing:0!important; text-align:left!important; text-decoration:none!important; text-transform:none!important; cursor:pointer!important; }
+  html body .ae-rank-note-read::after { content:"›"!important; font-size:20px!important; line-height:1!important; }
+  html body .ae-rank-note.is-sheet .ae-rank-note-read { margin-bottom:max(8px,env(safe-area-inset-bottom,0px))!important; }
+  html body .ae-rank-note :is(.ae-rank-note-read,.ae-rank-note-close,.ae-rank-note-body):focus-visible { outline:3px solid var(--rn-action)!important; outline-offset:-3px!important; border-radius:14px!important; }
+  @media (prefers-reduced-motion:reduce) { html body .ae-rank-note, html body .ae-rank-note-veil { transform:none!important; transition:none!important; } }
 }
-html.dark .ae-rank-note{--rn-surface:#102B3E;--rn-text:#F4E8DB;--rn-muted:#C5CDD2;--rn-line:#49606C;--rn-accent:#BD8D6B;box-shadow:0 18px 44px rgba(0,0,0,.5)}
-.ae-rank-note[data-side="above"]{transform:translateY(-4px)}
-.ae-rank-note.is-open{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.ae-rank-note{transition:none;transform:none}}
-.ae-rank-note-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--rn-line)}
-.ae-rank-note-logo{position:relative;flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;
-  background:#fff;border:1px solid var(--rn-line);overflow:hidden}
-html.dark .ae-rank-note-logo{background:#F4E8DB}
-.ae-rank-note-logo img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain}
-.ae-rank-note-initials{font:700 13px/1 Inter,system-ui,sans-serif;color:#273B49;letter-spacing:.02em}
-.ae-rank-note-logo.is-loaded .ae-rank-note-initials{visibility:hidden}
-.ae-rank-note-titles{display:flex;flex-direction:column;gap:4px;min-width:0}
-.ae-rank-note-name{font:700 21px/1.15 Newsreader,Georgia,serif;color:var(--rn-text);overflow-wrap:anywhere}
-.ae-rank-note-meta{font:600 11.5px/1.4 Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--rn-muted)}
-.ae-rank-note-meta .ae-rank-note-trend{display:inline-block;margin-left:4px;padding:1px 6px;font-size:11px;letter-spacing:0;text-transform:none;border:0}
-.ae-rank-note-body{max-height:min(46vh,260px);overflow:auto;padding:12px 2px 2px 0;overscroll-behavior:contain}
-.ae-rank-note-body p{margin:0 0 10px;font-size:14.5px;line-height:1.6;color:var(--rn-text)}
-.ae-rank-note-body p:last-child{margin-bottom:0}
-.ae-rank-note-body p.ae-rank-note-empty{color:var(--rn-muted);font-style:italic}
-.ae-rank-note-read{display:inline-flex;align-items:center;min-height:40px;margin-top:8px;padding:0;background:none;border:0;cursor:pointer;
-  font:700 13px/1.2 Inter,system-ui,sans-serif;color:var(--rn-accent);text-decoration:underline;text-underline-offset:3px}
-.ae-rank-note-read:focus-visible{outline:2px solid var(--rn-accent);outline-offset:3px}
 /* Equipo con la tarjeta abierta y movimiento detenido mientras se lee. */
 #nflRankings li.ae-rank-note-anchor,#championsRankings li.ae-rank-note-anchor{outline:2px solid #BD8D6B;outline-offset:-2px}
 #nflRankings li[data-rank-sport],#championsRankings li[data-rank-sport]{cursor:pointer}
 #nflRankings li[data-rank-sport][tabindex]:focus-visible,#championsRankings li[data-rank-sport][tabindex]:focus-visible{outline:2px solid #BD8D6B;outline-offset:2px}
 .rcm-track.ae-note-hold{animation-play-state:paused!important}
 .ae-rank-note-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-
-
-/* Jerarquía interior editorial. No altera .ae-rank-note, su geometría,
-   fondo exterior, posición, sombras, animación ni controles de apertura. */
-.ae-rank-note-body{
-  --rn-brand:#073B83;--rn-brand-dark:#0A3268;--rn-ivory:#F3EBDD;
-  scrollbar-width:thin;scrollbar-color:var(--rn-line) transparent;
-}
-.ae-rank-note-body .ae-rank-note-lead{
-  margin:0 0 11px;padding:1px 0 11px;
-  border-bottom:1px solid var(--rn-line);
-}
-.ae-rank-note-body .ae-rank-note-eyebrow{
-  display:block;margin:0 0 5px;color:var(--rn-brand);
-  font:800 10px/1.3 Inter,system-ui,sans-serif;
-  letter-spacing:.13em;text-transform:uppercase;
-}
-html.dark .ae-rank-note-body .ae-rank-note-eyebrow{
-  color:var(--rn-ivory);
-}
-.ae-rank-note-body .ae-rank-note-headline{
-  margin:0;padding:0;
-  font:650 20px/1.21 Newsreader,Georgia,serif;
-  letter-spacing:-.012em;color:var(--rn-text);
-  overflow-wrap:break-word;word-break:normal;
-}
-.ae-rank-note-body .ae-rank-note-facts{
-  display:flex;flex-wrap:wrap;align-items:center;
-  gap:4px 10px;margin:0 0 12px;padding:0 0 10px;
-  border-bottom:1px solid var(--rn-line);
-}
-.ae-rank-note-body .ae-rank-note-fact{
-  display:inline-flex;align-items:center;max-width:100%;
-  color:var(--rn-brand-dark);
-  font:800 12px/1.3 Inter,system-ui,sans-serif;
-  font-variant-numeric:tabular-nums;overflow-wrap:break-word;
-}
-.ae-rank-note-body .ae-rank-note-fact + .ae-rank-note-fact::before{
-  content:"";display:inline-block;flex:0 0 1px;
-  width:1px;height:12px;margin-right:10px;
-  background:var(--rn-line);
-}
-html.dark .ae-rank-note-body .ae-rank-note-fact{color:var(--rn-ivory)}
-.ae-rank-note-body .ae-rank-note-section-title{
-  display:block;margin:0 0 7px;
-  font:750 10px/1.3 Inter,system-ui,sans-serif;
-  letter-spacing:.10em;text-transform:uppercase;
-  color:var(--rn-muted);
-}
-.ae-rank-note-body .ae-rank-note-section{
-  min-width:0;margin:0 0 10px;padding:0 0 9px;
-  border-bottom:1px solid var(--rn-line);
-}
-.ae-rank-note-body .ae-rank-note-section:last-child{
-  margin-bottom:0;padding-bottom:0;border-bottom:0;
-}
-.ae-rank-note-body .ae-rank-note-paragraph{
-  margin:0 0 8px;
-  font:450 13.5px/1.52 Inter,system-ui,sans-serif;
-  color:var(--rn-text);word-break:normal;overflow-wrap:break-word;
-  white-space:normal;
-}
-.ae-rank-note-body .ae-rank-note-paragraph:last-child{margin-bottom:0}
-.ae-rank-note-body .ae-rank-note-inline-label{
-  color:var(--rn-brand);font-weight:750;
-}
-html.dark .ae-rank-note-body .ae-rank-note-inline-label{color:var(--rn-ivory)}
-.ae-rank-note-body .ae-rank-note-figure{
-  font-weight:800;color:var(--rn-brand-dark);
-  font-variant-numeric:tabular-nums;
-}
-html.dark .ae-rank-note-body .ae-rank-note-figure{
-  color:var(--rn-ivory);
-  text-decoration:underline;text-decoration-color:#073B83;
-  text-underline-offset:3px;text-decoration-thickness:1px;
-}
-@media(max-width:420px){
-  .ae-rank-note-body .ae-rank-note-headline{font-size:18px;line-height:1.22}
-  .ae-rank-note-body .ae-rank-note-paragraph{font-size:13px}
-}
 
 /* One mobile motion policy for both real tracks. Layered important rules beat
    older sport-specific overflow/animation rules, including their hidden copies. */

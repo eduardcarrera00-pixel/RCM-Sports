@@ -12,7 +12,33 @@ UCL = {'id': 'ucl-1', 'title': 'Power Rankings Champions Jornada 2', 'category':
        'body': '<p>1. PSG</p><p>El campeón domina con autoridad.</p><h3>Bayern Munich (2-0)</h3><p>Kane no falla.</p>'
                '<p>Y la presión alta asfixia a todos.</p><p><strong>Real Madrid</strong></p><p>Mbappé sostiene al equipo.</p>'
                '<p>Conclusión</p><p>Texto general que no es de ningún equipo.</p>'}
+# Un texto de los de verdad: un solo párrafo largo, con marcadores y una abreviatura con punto.
+BETIS = ('Tiene gol desde muchos sitios: ganó 5-6 en el campo del Atlético. Ante el Como mereció más, porque dio tres veces en la madera, '
+         'y en casa es muy sólido: solo ha perdido uno de sus últimos 12 partidos europeos como local. Le resta que empata demasiado en liga (1-1 con el Racing). ')
+LARGA = ('Primera derrota en diciembre para el equipo de D.J. Moore, que no se vio mal y que llega a la última semana con una sola victoria pendiente para hacerse con el título divisional. '
+         'Después viene lo demás. ')
+UCL['body'] += f'<h3>Fenerbahçe</h3><p>{BETIS * 5}</p><h3>Liverpool</h3><p>{LARGA}</p>'
 FAKE = FIX + ";window.__fake.tables.articles.push(%s);try{sessionStorage.setItem('cam_sports_home_welcome_seen_session_v1','1')}catch(e){}" % json.dumps(UCL)
+
+def reading(page, width, where):
+    """Se lee bien: nada repetido, nada cortado, sin los marcos del radio global y con las letras de la casa."""
+    d = page.evaluate("""() => { const n = document.getElementById('aeRankNote'), b = n.querySelector('.ae-rank-note-body'), r = n.getBoundingClientRect();
+      const css = e => getComputedStyle(e), ps = [...b.querySelectorAll('p')];
+      return {r: [r.left, r.top, r.right, r.bottom], vw: innerWidth, vh: innerHeight, sheet: n.classList.contains('is-sheet'), x: n.scrollWidth - n.clientWidth, bx: b.scrollWidth - b.clientWidth,
+        more: b.classList.contains('has-more'), left: b.scrollHeight - b.clientHeight, view: b.clientHeight, ps: ps.map(p => p.textContent), size: ps.map(p => parseFloat(css(p).fontSize)),
+        fonts: ps.map(p => css(p).fontFamily), name: css(n.querySelector('.ae-rank-note-name')).fontFamily, radius: [n.querySelector('.ae-rank-note-head'), b, ...ps].map(e => css(e).borderRadius),
+        scores: [...b.querySelectorAll('.ae-rank-note-score')].map(s => s.getClientRects().length), lock: css(document.documentElement).overflowY, veil: !!document.querySelector('.ae-rank-note-veil:not([hidden])'),
+        close: !!n.querySelector('.ae-rank-note-close')?.getClientRects().length}; }""")
+    assert d['r'][0] >= 0 and d['r'][1] >= 0 and d['r'][2] <= d['vw'] + .5 and d['r'][3] <= d['vh'] + .5, (where, d['r'])
+    assert d['x'] <= 0 and d['bx'] <= 0, (where, 'se sale de lado')
+    assert set(d['radius']) == {'0px'}, (where, d['radius'])
+    assert min(d['size']) >= 16 and 'Zilla Slab' in d['name'] and all('Zilla Slab' in f or f.startswith('Inter') for f in d['fonts']), (where, d['size'], d['fonts'])
+    assert all(n == 1 for n in d['scores']), (where, 'un marcador partido en dos líneas')
+    assert d['more'] == (d['left'] > 4), (where, 'si no cabe, se desvanece')
+    phone = width < 600
+    assert d['sheet'] == phone and d['veil'] == phone and d['close'] == phone and (d['lock'] == 'hidden') == phone, (where, d)
+    if phone: assert d['r'][0] == 0 and abs(d['r'][3] - d['vh']) < 1, (where, 'hoja pegada abajo', d['r'])
+    return d
 
 def hover(page, track, team_id, click=False):
     if track == '#camHoyRankList': page.mouse.move(2, 2)   # que el ratón de prueba no abra otra nota al desplazar
@@ -43,7 +69,8 @@ for width in (1366, 390):
         note = hover(page, nfl, 'KC', click=width < 600)
         assert note.count() == 1, 'Aparece la vista previa'
         text = note.inner_text()
-        assert 'Kansas City Chiefs' in text and 'N.º 2' in text and 'Mahomes' in text and 'La defensiva' in text, text
+        assert page.locator('.ae-rank-note-pos').inner_text() == '2' and 'Semana 6' not in text, text
+        assert 'Kansas City Chiefs' in text and 'Mahomes' in text and 'La defensiva' in text, text
         assert 'Buffalo' not in text, 'Solo el apartado de ese equipo'
         page.mouse.move(2, 2); page.keyboard.press('Escape'); page.wait_for_timeout(400)
         assert page.locator('#aeRankNote').count() == 0, 'Se cierra'
@@ -61,11 +88,30 @@ for width in (1366, 390):
         page.evaluate(TOP10); page.wait_for_timeout(300)
         note = hover(page, ucl, '50037', click=width < 600)
         t = note.inner_text()
+        d = reading(page, width, f'{width} Bayern')
+        assert d['ps'] == ['Kane no falla.', 'Y la presión alta asfixia a todos.'], ('La primera frase abre y no se repite', d['ps'])
         assert 'Bayern München' in t and 'Kane no falla.' in t and 'presión alta' in t and 'Mbappé' not in t, t
         page.mouse.move(2, 2); page.keyboard.press('Escape'); page.wait_for_timeout(300)
         assert 'Mbappé' in hover(page, ucl, '50051', click=True).inner_text(), 'Real Madrid (en negrita)'
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
         assert 'Texto general' not in hover(page, ucl, '52265', click=True).inner_text(), 'Real Betis no hereda el texto de Real Madrid'
+        page.keyboard.press('Escape'); page.wait_for_timeout(300)
+        # El texto largo sale entero, en su orden y repartido; y al llegar noticias nuevas no se pierde la línea.
+        hover(page, ucl, '52692', click=True); d = reading(page, width, f'{width} texto largo')
+        assert ' '.join(d['ps']) == (BETIS * 5).strip() and d['more'] and len(d['ps']) > 6, d['ps']
+        page.evaluate("document.querySelector('.ae-rank-note-body').scrollTop = 9999"); page.wait_for_timeout(150)
+        assert not page.evaluate("document.querySelector('.ae-rank-note-body').classList.contains('has-more')"), 'Al final ya no se desvanece'
+        at = page.evaluate("document.querySelector('.ae-rank-note-body').scrollTop")
+        page.evaluate("() => { camSportHoy.refresh(); }"); page.wait_for_timeout(400); page.evaluate("() => aeRankingNotes.refresh()"); page.wait_for_timeout(200)
+        assert page.evaluate("document.querySelector('.ae-rank-note-body')?.scrollTop") == at, 'Sigue abierta y en la misma línea'
+        if width < 600:
+            page.locator('.ae-rank-note-close').click(); page.wait_for_timeout(200)
+            assert page.locator('#aeRankNote, .ae-rank-note-veil').count() == 0, 'La × cierra'
+            hover(page, ucl, '52692', click=True); page.mouse.click(width / 2, 20); page.wait_for_timeout(200)
+            assert page.locator('#aeRankNote, .ae-rank-note-veil').count() == 0, 'Tocar fuera cierra'
+        page.keyboard.press('Escape'); page.wait_for_timeout(200)
+        hover(page, ucl, '7889', click=True); d = reading(page, width, f'{width} primera frase larga')
+        assert page.locator('.ae-rank-note-lead').count() == 0 and d['ps'] == [LARGA.strip()], ('Una primera frase larga no es titular; «D.J.» no la parte', d['ps'])
         page.keyboard.press('Escape'); page.wait_for_timeout(300)
         leader = page.locator('#camHoyRankList li').first
         leader.focus(); page.keyboard.press('Enter'); page.wait_for_timeout(400)

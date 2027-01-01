@@ -1,5 +1,18 @@
 # AE SPORTS · Guía visual v1
 
+### Power Rankings: la ficha de cada equipo, para leer · 1 ene 2027
+
+Pedido de Eduard: «que los textos de los Power Rankings tengan mejor display». Era de octubre y se había quedado fuera del repaso de ventanas.
+
+- **Teléfono: hoja desde abajo**, hasta el 86 % de la pantalla, con ×; tocar fuera también cierra. **Ordenador: al lado de la lista**, sin taparla.
+- **Arriba, la misma fila que se ha tocado:** puesto dorado, escudo sin cuadro, equipo en Zilla Slab y «Champions · Jornada 6 ▲ 2».
+- **La primera frase abre, a 21 px, y el texto sigue donde ella acaba.** Nada se repite. Si pasa de 140 letras no es un titular: se lee como el resto.
+- **El análisis, en Inter a 16 px,** en párrafos de unas seis líneas. Si no cabe, se desvanece abajo; nunca se corta a media línea.
+- **Fuera «La clave», «Análisis» y los marcadores sueltos** («2-0 | 2-4» no decía de qué partidos eran). Un marcador no se parte entre dos líneas.
+- Las palabras son siempre las de la publicación, todas y en su orden.
+
+`ae-ranking-notes.js`, `ae-ranking-notes.css`, `cam-escudos.js`. Prueba: `tests/ranking-notes.py`.
+
 ### La letra del logo · 31 dic 2026
 
 Eduard preguntó si los diseños delatan que los hace una IA. Lo que más se notaba: Playfair con Inter, la frase en cursiva dorada

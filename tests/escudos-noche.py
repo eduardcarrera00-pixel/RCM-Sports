@@ -81,7 +81,8 @@ def light_spots():
             for dark in (True, False, True):
                 page.evaluate("dark => document.documentElement.classList.toggle('dark', dark)", dark); page.wait_for_timeout(200)
                 crest = backdrop(page, '#aeRankNote', f'{width} ventana del puesto', 1)[0]
-                assert crest['light'] > .7 and not crest['night'], crest
+                # 1 ene 2027: sin cuadro claro; el escudo va sobre el color de la ventana, como en la lista.
+                assert (crest['light'] < .45) == dark, crest
         with fp.full_page(PICK, dark=True, width=width, height=900, scale=1) as page:
             page.context.route('https://a.espncdn.com/**', serve)
             page.reload(); page.wait_for_function('() => window.camSportHoy && window.camEscudos'); page.wait_for_timeout(900)
