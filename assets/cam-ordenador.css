@@ -53,6 +53,10 @@
   html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #freeTakes { grid-column:1!important; grid-row:2!important; }
   html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy > .cam-boleto { grid-column:1!important; grid-row:3!important; margin:0 0 40px!important; }
   html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camHoy > #camHoyRank { grid-column:2!important; grid-row:2 / 5!important; margin:0 0 40px!important; }
+  /* Mientras se pueda elegir campeón, la izquierda es más larga: el Take va a la derecha, debajo del ranking, y no queda hueco. */
+  html body[data-cam-desk][data-cam-section="futbol"][data-cam-tab="hoy"] #mainContent:has(#aeSeasonPredictions:not([hidden])) > #freeTakes { grid-row:2 / 5!important; }
+  html body[data-cam-desk][data-cam-section="futbol"][data-cam-tab="hoy"] #mainContent:has(#aeSeasonPredictions:not([hidden])) > #camHoy > #camHoyRank { grid-row:2!important; }
+  html body[data-cam-desk][data-cam-section="futbol"][data-cam-tab="hoy"] #mainContent:has(#aeSeasonPredictions:not([hidden])) > #camHoy > .cam-boleto { grid-column:2!important; grid-row:3!important; }
   html body[data-cam-desk][data-cam-tabs="sport"][data-cam-tab="hoy"] #mainContent > #camSportNews:not([hidden]) { grid-column:1 / -1!important; grid-row:5!important; margin:0!important; }
   html body[data-cam-desk][data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-list { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:28px!important; }
   html body[data-cam-desk][data-cam-tab="hoy"] #mainContent #camSportNews .cam-sn-item { align-items:start!important; }

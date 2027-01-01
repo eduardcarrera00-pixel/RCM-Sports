@@ -192,6 +192,21 @@ html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga)
 html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 26px 26px 26px 36px!important; }
 html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-n { font-size:13px!important; }
 html body #camLeagueDialog #camLeagueBoard > .cam-league-my-race { margin:18px 0 0!important; }
+/* Ordenador: donde hay sitio, cada número en su columna («146 104», no «146104»). En la columna
+   estrecha de Picks y en el teléfono, las medidas de arriba. */
+@media (min-width:761px) {
+  @container (min-width:340px) {
+    html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 31px 31px 31px 40px!important; }
+    html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 31px 31px 31px 40px!important; }
+    html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row .cam-cl-name.is-long { font-size:clamp(11px,min(4.65cqi,(100cqi - 196px) / (var(--cl-long) * .6)),17px)!important; }
+  }
+  @container (min-width:460px) {
+    html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board.cam-cl-board .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 40px 40px 40px 58px!important; }
+    html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board.cam-cl-board .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 40px 40px 40px 58px!important; }
+    html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board.cam-cl-board .cam-cl-n { font-size:14px!important; }
+    html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board.cam-cl-board .cam-cl-row .cam-cl-name.is-long { font-size:clamp(11px,min(4.65cqi,(100cqi - 241px) / (var(--cl-long) * .6)),17px)!important; }
+  }
+}
 
 /* ---------- El Olimpo ---------- */
 html body #mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga) .cam-ol-title { display:flex!important; align-items:center!important; min-height:44px!important; margin:0 0 4px!important; padding:0!important; background:none!important; border:0!important; }

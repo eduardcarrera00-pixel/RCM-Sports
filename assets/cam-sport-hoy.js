@@ -153,7 +153,9 @@
       media.addEventListener('click', open);
       const copy = el('div', 'cam-sn-copy');
       const title = el('h3', 'cam-sn-name');
-      title.append(button('cam-sn-open', a.title, open));
+      const read = button('cam-sn-open', null, open);
+      read.append(...(window.camTitleParts?.(a.title) || [a.title]));   // el marcador, sin partirse
+      title.append(read);
       copy.append(title);
       copy.insertAdjacentHTML('beforeend', window.renderArticleInteractions(a));
       item.append(media, copy);

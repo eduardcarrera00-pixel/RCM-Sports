@@ -170,6 +170,11 @@
 
   /* ---------- con sitio: el Olimpo a la izquierda y el vestuario a la derecha ---------- */
   @container tj (min-width:430px) {
+    /* El buscador arriba y los cinco puestos debajo, todos a la vista: con ratón no se desliza. */
+    html body .tj .tj-find { flex-wrap:wrap!important; gap:8px 6px!important; overflow:visible!important; }
+    html body .tj input.tj-search { flex:1 1 100%!important; width:auto!important; }
+    html body .tj .tj-filters { flex:1 1 100%!important; min-width:0!important; }
+    html body .tj button.tj-filter { flex:1 1 auto!important; padding:0 6px!important; }
     html body .tj .tj-pyramid { padding-top:80px!important; }
     html body .tj .tj-tee .tj-shirt { --w:68px; }
     html body .tj svg.tj-fire { width:30px!important; height:52px!important; margin-left:-15px!important; }

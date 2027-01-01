@@ -412,7 +412,9 @@
     const kicker = el('span', a.category || '', 'cam-hj-news-kicker');
     if (lead) kicker.append(el('span', (a.category ? ' · ' : '') + (a.author || 'CAM SPORTS'), 'cam-hj-news-by'));
     if (kicker.textContent) body.append(kicker);
-    body.append(el('span', a.title || '', 'cam-hj-card-title'));
+    const headline = el('span', null, 'cam-hj-card-title');
+    headline.append(...(window.camTitleParts?.(a.title) || [a.title || '']));   // el marcador, sin partirse
+    body.append(headline);
     if (a.summary) body.append(el('span', a.summary, 'cam-hj-news-summary'));
     read.append(body);
     read.setAttribute('aria-label', (a.category ? a.category + ': ' : '') + (a.title || 'Noticia'));

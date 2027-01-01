@@ -263,7 +263,8 @@
   /* Tableta y ordenador: ventana centrada */
   @media (min-width:700px) {
     html body dialog#aeTakeComposerDialog.cam-tc {
-      inset:0!important; width:min(560px,calc(100vw - 48px))!important; max-height:min(88vh,820px)!important; margin:auto!important;
+      /* Mide lo que lleva dentro y cuelga de arriba: al crecer, lo que escribes no se mueve. */
+      inset:0!important; width:min(560px,calc(100vw - 48px))!important; height:fit-content!important; max-height:min(88vh,820px)!important; margin:8vh auto auto!important;
       border:1px solid var(--tc-line)!important; border-radius:22px!important; box-shadow:none!important;
     }
     html body #aeTakeComposerDialog.cam-tc .ae-take-composer-shell { padding:0 28px!important; }

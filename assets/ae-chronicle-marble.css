@@ -122,6 +122,10 @@ html body #articleModal .cam-chronicle-figure {
   border-radius:0!important;
   background:#203646;
 }
+/* Tableta y ordenador: la foto entera. Las portadas son 16:9; con un alto fijo, la cancha de las notas perdía el marcador. */
+@media(min-width:761px) {
+  html body #articleModal .cam-chronicle-figure {height:auto;aspect-ratio:16/9}
+}
 html body #articleModal .cam-chronicle-figure #modalImage {
   width:100%;
   height:100%;

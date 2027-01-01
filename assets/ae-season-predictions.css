@@ -132,6 +132,20 @@
     html body #mainContent #aeSeasonPredictions .cam-camp-tabs { grid-auto-columns:minmax(0,170px)!important; min-height:206px!important; }
     html body #mainContent #aeSeasonPredictions .cam-camp-cup-art { width:138px!important; }
   }
+  /* Hoy, con dos columnas: en media pantalla caben seis clubes desde 1400 px; por debajo, de tres en tres. Ningún nombre se parte. */
+  @media (min-width:1024px) and (max-width:1399px) {
+    html body[data-cam-tab="hoy"] #mainContent #aeSeasonPredictions .cam-camp-options { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+  }
+  @media (min-width:1400px) and (max-width:1535px) {
+    html body[data-cam-tab="hoy"] #mainContent #aeSeasonPredictions .cam-camp-options { gap:6px!important; }
+    html body[data-cam-tab="hoy"] #mainContent #aeSeasonPredictions .cam-camp-option { padding-inline:1px!important; }
+  }
+  @media (min-width:761px) {
+    html body[data-cam-tab="hoy"] #mainContent #aeSeasonPredictions .cam-camp-options.is-all { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+  }
+  @media (min-width:1024px) and (max-width:1199px) {
+    html body[data-cam-tab="hoy"] #mainContent #aeSeasonPredictions .cam-camp-options.is-all { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+  }
   /* Takes en el ordenador, a lo ancho: las copas a la izquierda y los clubes a la derecha, como el top 10. */
   @media (min-width:1024px) {
     html body[data-cam-tab="takes"] #mainContent #aeSeasonPredictions:not([hidden]) { display:grid!important; grid-template-columns:minmax(0,46%) minmax(0,1fr)!important; }

@@ -136,7 +136,7 @@
   }
   function bring() {
     return module ||= (async () => {
-      const looks = [style('assets/cam-top-jugadores.css?v=20261231-letra-1'), style('assets/cam-top10.css?v=20261231-letra-1')];
+      const looks = [style('assets/cam-top-jugadores.css?v=20270101-ordenador-1'), style('assets/cam-top10.css?v=20261231-letra-1')];
       if (!window.CamRedaccionSlides) await script('assets/cam-redaccion-slides.js?v=20261229-top-1');   // las letras y el logo de las fotos
       if (!window.CamTopJugadores) await script('assets/cam-top-jugadores.js?v=20261230-gala-1');
       await script('assets/cam-top10.js?v=20261230-1'); await Promise.all(looks);

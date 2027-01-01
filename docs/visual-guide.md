@@ -1,5 +1,20 @@
 # AE SPORTS · Guía visual v1
 
+### Ordenador: la foto entera, los números separados y nada escondido · 1 ene 2027
+
+Eduard preguntó si todo estaba bien adaptado al ordenador y pidió arreglar lo que se encontró. El teléfono no cambia, salvo el marcador.
+
+- **La portada de una noticia va en 16:9 desde 761 px,** nunca con un alto fijo: la cancha de las notas perdía el marcador.
+- **La tabla de las quinielas y de Chefs abre sus columnas cuando hay sitio** (40 px desde 460 px de tabla; con tres cifras, 31 px desde 340).
+- **Con ratón no se desliza de lado.** Lo que en el teléfono va en una fila que se arrastra, en el ordenador se ve entero: en el top 10, el
+  buscador arriba y los cinco puestos debajo.
+- **Fútbol › Hoy, mientras se pueda elegir campeón:** el Take va a la derecha, debajo de Power Rankings. Después, como en NFL.
+- **Los clubes de «¿Quién será campeón?»,** de tres en tres por debajo de 1400 px. Ningún nombre se parte («Manches-ter»).
+- **Publicar Take mide lo que lleva dentro** y cuelga de arriba: al crecer, lo que se escribe no se mueve.
+- **Un marcador no se parte** en Inicio ni en Últimas noticias (`camTitleParts`, en `index.html`). El índice de una noticia llega a diez.
+
+Prueba: `python3 -B tests/escritorio-secciones.py`.
+
 ### Power Rankings: la ficha de cada equipo, para leer · 1 ene 2027
 
 Pedido de Eduard: «que los textos de los Power Rankings tengan mejor display». Era de octubre y se había quedado fuera del repaso de ventanas.
