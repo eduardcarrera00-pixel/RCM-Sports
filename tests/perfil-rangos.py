@@ -208,7 +208,7 @@ def own_provisional(width, dark, tag):
         page.click('#camProfileRanks .cam-rg-tile[data-league="nfl"]'); page.wait_for_timeout(500)
         s = page.evaluate(STATE)
         check(s['tiles'][0].endswith('|*') and s['paper'][0].startswith('Semana 12 · '), f'{t} NFL: {s["tiles"]} {s["paper"]}')
-        check(s['paper'][1] == '2 partidos te esperan esta semana' and 'En el bonus, Browns–Ravens, hasta 5 más.' in s['paper'][2], f'{t} NFL: {s["paper"]}')
+        check(s['paper'][1] == '2 partidos te esperan esta semana' and 'En el bonus, Browns–Ravens, 2 más.' in s['paper'][2], f'{t} NFL: {s["paper"]}')
         page.click('#camProfileRanks .cam-rg-period [data-period="all"]'); page.wait_for_timeout(500)
         s = page.evaluate(STATE)
         check(s['head'] == '7.º de 8 en el histórico' and [x.split('|')[0] for x in s['rows']] == ['4', '5', '6', '7', '8'], f'{t} histórico: {s["head"]} {s["rows"]}')

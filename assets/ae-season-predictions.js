@@ -172,7 +172,7 @@
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', q.prompt);
     const foot = el('div', null, 'cam-camp-foot');
-    const paintFoot = () => (foot.classList.toggle('is-on', draft.has(q.id)), foot.replaceChildren(draft.has(q.id) ? confirmBar(q, draft.get(q.id)) : el('p', 'Solo se elige una vez. Si aciertas, los puntos se suman a tu quiniela.', 'cam-camp-note')));
+    const paintFoot = () => (foot.classList.toggle('is-on', draft.has(q.id)), foot.replaceChildren(draft.has(q.id) ? confirmBar(q, draft.get(q.id)) : el('p', 'Solo se elige una vez. Si aciertas, suma a tu quiniela y a la Temporada.', 'cam-camp-note')));
     for (const o of shown) {
       const value = pointsOf(q, o);
       const b = el('button', null, 'cam-camp-option');

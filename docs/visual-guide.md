@@ -583,6 +583,27 @@ Mismos colores y letra que «Últimas noticias» de Hoy. Pinta `assets/ae-news-a
 estilos en `assets/ae-news-archive-cta.css` (capa cam-display-clarity). Prueba:
 `tests/archivo-noticias.py`.
 
+### La Temporada, encima de la clasificación · 31 dic 2026
+
+Pedido de Eduard: una clasificación de la temporada entera «para que la gente nueva entre», que termine cuando
+terminan las ligas de Fútbol, con los campeones y las dinámicas nuevas; la del mes se queda como está.
+
+- **Dónde:** NFL y Fútbol › Quiniela, entre los partidos y la clasificación de siempre. Es la misma en las dos.
+  En el ordenador, el boleto a la izquierda y «¿Cómo se suma?», abierto, a la derecha.
+- **El boleto:** las piezas de la clasificación (`cam-cl-*`, `window.CamTablaLiga`). Banda: «NFL y Fútbol, juntos» y
+  hasta cuándo. Sin J · A · F: debajo del nombre, qué le suma («3 meses · 1 campeón»). Cinco filas y «Ver los N».
+- **Al tocar una fila:** cada punto y de dónde sale; lo que no cuenta (fuera de los mejores), en gris.
+- **Nadie tiene puntos:** «Todos empiezan en 0» y tres cifras: ganar un mes, acertar un campeón, tu Take del mes.
+- **Papel = te toca a ti:** tu fila si no estás entre los cinco, o lo que te falta para entrar; debajo, tu Take del mes. Se
+  elige y se confirma ahí mismo, sin ventana; después no se cambia. Sin cuenta, solo «¿Y tú?».
+- **Cómo suma:** el puesto de cada mes en cada quiniela da 25, 18, 15, 12, 10, 8, 6, 4, 2 o 1 (la mitad con menos de 5
+  clasificados) y cuentan los 3 mejores. Campeones, lo que pagaban el día del voto. Take del mes, 5. Enero y
+  febrero de la NFL van juntos; mayo y junio de Fútbol, también. Sin cuentas de prueba, como la Liga CAM.
+
+Datos: `cam_temporada_state()` y `cam_temporada_take(p_take_id)` (`20270101011954_cam_temporada.sql`). Pinta
+`assets/cam-liga-temporada.js`, que carga `cam-quiniela-standings.js`. Pruebas: `tests/temporada.py` y
+`tests/temporada-sql.sh`. **La temporada siguiente** es una fila más en `cam_temporada.temporadas`.
+
 ### Quinielas NFL y Fútbol: la tabla de Chefs y El Olimpo · 22 dic 2026
 
 Pedido de Eduard: que las clasificaciones de las quinielas se vean igual que la de Picks,

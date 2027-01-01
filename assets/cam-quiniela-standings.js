@@ -39,6 +39,22 @@
     return shareLoading;
   }
   window.camLoadStandingsShare=loadShare;
+  // La Temporada (cam-liga-temporada.js) llega después, sin hacer esperar a los partidos ni a la tabla.
+  const seasonBase=new URL('.',document.currentScript?.src||new URL('assets/',location.href));
+  let seasonLoading=null;
+  function loadSeason(){
+    if(!seasonLoading)seasonLoading=new Promise((resolve,reject)=>{
+      const css=document.createElement('link'),script=document.createElement('script');
+      css.rel='stylesheet';css.href=new URL('cam-liga-temporada.css?v=20261231-temporada-1',seasonBase).href;
+      script.src=new URL('cam-liga-temporada.js?v=20261231-temporada-1',seasonBase).href;
+      // Con su estilo ya puesto: así no se ve un instante sin colocar.
+      css.onload=css.onerror=()=>document.head.append(script);
+      script.onload=()=>window.CamLigaTemporada?resolve(window.CamLigaTemporada):reject(Error('temporada'));
+      script.onerror=()=>{script.remove();css.remove();reject(Error('temporada'));};
+      document.head.append(css);
+    }).catch(error=>{seasonLoading=null;throw error;});
+    return seasonLoading;
+  }
   const SHARE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5c0 .8.7 1.5 1.5 1.5h11c.8 0 1.5-.7 1.5-1.5V12"/></svg>';
 
   /* ---------- Un acierto o un fallo, en una línea ---------- */
@@ -59,6 +75,12 @@
     }
     return box;
   }
+  // Extras de la jornada (cam_temporada): cuántas veces y cuánto suman.
+  const EXTRA={jornada:'Mejor de la jornada',admins:'Les ganó a los admins'};
+  const extras=list=>Object.keys(EXTRA).map(kind=>{
+    const own=list.filter(x=>x.kind===kind);
+    return own.length?EXTRA[kind]+(own.length>1?' ('+own.length+' veces)':'')+': +'+own.reduce((sum,x)=>sum+number(x.points),0):'';
+  }).filter(Boolean).join(' · ');
   const chance=(line,lead='')=>line?.chance!=null?' · '+lead+format(line.chance)+'\u00a0%':'';
 
   function create(root){
@@ -91,6 +113,7 @@
       if(line)more.append(pickLine(line,view==='worst'?'El favorito que le falló':'Su acierto más improbable'+chance(line)));
       const gap=number(tables.get(key())?.data?.rows[0]?.points)-number(record.points);
       more.append(el('p',Math.round(number(record.accuracy))+' % de acierto'+(number(record.position)===1?'':gap>0?' · a '+format(gap)+(gap===1?' punto':' puntos')+' del 1.º':' · empatado a puntos con el 1.º'),'cam-ql-stat'));
+      if(view==='best'&&record.extras?.length)more.append(el('p',extras(record.extras),'cam-ql-stat'));
       const profile=button('Ver perfil','cam-cl-profile',()=>window.openAePublicProfile?.(record.user_id));
       profile.setAttribute('aria-label','Ver perfil de '+name);
       const arrow=el('span','›');arrow.setAttribute('aria-hidden','true');profile.append(arrow);
@@ -264,6 +287,8 @@
     const root=document.getElementById(sport==='nfl'?'camNflLiga':'camFootballLiga');
     if(!root||!window.CamTablaLiga)return Promise.resolve();
     if(!boards.has(sport))boards.set(sport,create(root));
+    // Encima va la Temporada, la misma en los dos deportes. Si no llega, la tabla sale igual.
+    loadSeason().then(season=>season.refresh(sport,options)).catch(()=>{});
     return boards.get(sport).refresh(options);
   }
   window.CamQuinielaStandings=Object.freeze({refresh});

@@ -222,7 +222,7 @@
     })();
     </script>
     <!-- Español e inglés (docs/idiomas.md). El diccionario solo se descarga en inglés; estos enlaces le dicen dónde está. -->
-    <link id="camEnDiccionario" rel="cam-idioma" href="assets/cam-idioma-en.js?v=20261231-platos-1">
+    <link id="camEnDiccionario" rel="cam-idioma" href="assets/cam-idioma-en.js?v=20261231-temporada-1">
     <link id="camEnNotas" rel="cam-idioma" href="assets/cam-idioma-en-notas.js?v=20261229-1">
     <style id="cam-idioma-estilo">
       @layer cam-display-clarity{
@@ -241,7 +241,7 @@
     <script src="assets/cam-idioma.js?v=20261229-aparato-1"></script>
     <!-- Todas las peticiones de datos pasan por aquí; sin cuenta, la portada se pide ya (docs/carga-rapida.md). -->
     <link rel="preconnect" href="https://zahuhmvmqvxaunqebqaa.supabase.co" crossorigin>
-    <script src="assets/cam-red.js?v=20261231-clasificados-1"></script>
+    <script src="assets/cam-red.js?v=20261231-temporada-1"></script>
     <link rel="preload" as="image" href="assets/cam-sports-logo-carga.webp?v=20261224-1" fetchpriority="high">
     <script src="assets/cam-pick-share.js?v=20261229-idioma-1"></script>
     <title>CAM SPORTS | Publica tu Take</title>
@@ -3456,7 +3456,9 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 <details class="cam-cl-rules"><summary>¿Cómo funcionan los puntos?</summary>
                   <ul>
                     <li><strong>Cada acierto suma 2 puntos.</strong> Si fallas, 0. Un empate NFL o una anulación también vale 0.</li>
-                    <li><strong>Partido bonus: +5.</strong> Cada semana, el partido más parejo según las probabilidades lleva la etiqueta «Bonus +5». Si lo aciertas y tu equipo fue el menos elegido (o fuiste el único que acertó), sumas 7 en total; si gana el equipo que eligió la mayoría, 2. Cuánta gente eligió cada lado se ve cuando empieza el partido.</li>
+                    <li><strong>Partido bonus: +2.</strong> Es el partido más parejo de la semana según las probabilidades. Quien lo acierta suma 4.</li>
+                    <li><strong>Sorpresa: +1</strong> si aciertas algo a lo que le daban 25 % o menos.</li>
+                    <li><strong>Extras de la jornada.</strong> Quien más puntos hace suma 3 más, y quien le gana al mejor de los admins, 2 más. Hay que elegir la mitad de los partidos (con 10 basta).</li>
                     <li>Puedes editar hasta el inicio del partido.</li>
                     <li>El mes empieza de cero el día 1 (hora de Toronto) y decide quién sube y quién baja de rango en la liga NFL. El histórico guarda todo.</li>
                     <li>En empate a puntos deciden los aciertos, el porcentaje y quién empezó antes.</li>
@@ -3521,7 +3523,9 @@ html:not(.dark) body #footballTakes #communityPicks .ae-chefs-dual-standings ol.
                 <details class="cam-cl-rules"><summary>¿Cómo funcionan los puntos?</summary>
                   <ul>
                     <li><strong>Cada acierto suma 2 puntos</strong>, ya sea local, empate o visitante. Si fallas, 0. Una anulación también vale 0.</li>
-                    <li><strong>Partido bonus: +5.</strong> En cada jornada de cada competición, el partido más parejo según las probabilidades lleva la etiqueta «Bonus +5». Si lo aciertas y tu opción fue la menos elegida (o fuiste el único que acertó), sumas 7 en total; si gana lo que eligió la mayoría, 2. Cuánta gente eligió cada opción se ve cuando empieza el partido.</li>
+                    <li><strong>Partido bonus: +2.</strong> Es el partido más parejo de cada liga en la jornada según las probabilidades. Quien lo acierta suma 4.</li>
+                    <li><strong>Sorpresa: +1</strong> si aciertas algo a lo que le daban 25 % o menos.</li>
+                    <li><strong>Extras de la jornada.</strong> Con las cuatro ligas juntas, quien más puntos hace suma 3 más, y quien le gana al mejor de los admins, 2 más. Hay que elegir la mitad de los partidos (con 10 basta).</li>
                     <li>Puedes editar hasta el inicio del partido.</li>
                     <li>El mes empieza de cero el día 1 (hora de Toronto) y decide quién sube y quién baja de rango en la liga de Fútbol, que junta las cuatro competiciones. El histórico guarda todo.</li>
                     <li>En empate a puntos deciden los aciertos, el porcentaje y quién empezó antes.</li>
@@ -6114,8 +6118,8 @@ html .cam-weekly-result-surface .cam-weekly-result-on-photo{
 <script src="assets/cam-profile-overview.js?v=20261226-perfil-1"></script>
 <script src="assets/cam-profile-quiniela.js?v=20261226-perfil-1"></script>
 <script src="assets/ae-profile.js?v=20261226-perfil-1"></script>
-<script src="assets/cam-rangos-perfil.js?v=20261226-perfil-1"></script>
-<script src="assets/cam-leagues.js?v=20261226-perfil-1"></script>
+<script src="assets/cam-rangos-perfil.js?v=20261231-temporada-1"></script>
+<script src="assets/cam-leagues.js?v=20261231-temporada-1"></script>
 <style id="cam-nfl-quiniela-theme">
 /* ===========================================================================
    CAM SPORTS · La Quiniela NFL — lenguaje visual curvo, editorial y compacto.
@@ -6920,8 +6924,8 @@ html.dark #camFootballQuiniela .cam-football-quiniela-illustration--night{displa
 <script src="assets/cam-grupo-takes.js?v=20261223-grupo-takes-2"></script>
 <script src="assets/cam-takes-perfil.js?v=20261230-original-1"></script>
 <script src="assets/cam-picks-perfil.js?v=20261226-perfil-1"></script>
-<script src="assets/cam-sport-quiniela-loader.js?v=20261226-futbol-nfl-1"></script>
-<script src="assets/ae-season-predictions.js?v=20261230-copas-1"></script>
+<script src="assets/cam-sport-quiniela-loader.js?v=20261231-temporada-1"></script>
+<script src="assets/ae-season-predictions.js?v=20261231-temporada-1"></script>
 <script src="assets/cam-actualidad-simetria.js?v=20261113-simetria-1"></script>
 <script src="assets/cam-lazy-editorial-loader.js?v=20261223-sin-cuenta-1"></script>
 <script src="assets/cam-opinions-section-banners.js?v=20261104-actualidad-1"></script>

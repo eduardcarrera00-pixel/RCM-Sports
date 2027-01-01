@@ -1,0 +1,65 @@
+/* CAM SPORTS · La Temporada (31 dic 2026). Misma tabla y mismo boleto que la clasificación: los estilos y los
+   colores (--cl-*) son los de cam-chefs-liga.css. Aquí solo va lo propio: una fila sin J · A · F, el arranque en 0
+   y el Take del mes en el papel. En la capa cam-display-clarity por la misma razón que aquella hoja; #mainContent va cuatro
+   veces porque sus selectores llevan tres identificadores. */
+@layer cam-display-clarity {
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga[hidden] { display:none!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-band { align-items:center!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-band p { margin:0!important; padding:12px 0!important; font:600 14px/18px Inter,system-ui,sans-serif!important; color:inherit!important; text-align:left!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-band .cam-tp-until { flex:none!important; font-weight:500!important; color:var(--cl-band-muted)!important; text-align:right!important; white-space:nowrap!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-list .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 46px!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-list .cam-cl-row > :nth-child(4) { display:block!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-list > :first-child { border-top:0!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-under { margin-top:3px!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-sum { font:400 13px/1.35 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; }
+@container (max-width:285px) { html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-band p { font-size:12.5px!important; letter-spacing:-.2px!important; } }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-row .cam-cl-name.is-long { font-size:clamp(11px,min(4.65cqi,(100cqi - 112px) / (var(--cl-long) * .6)),17px)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-pick { justify-content:space-between!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-pick-copy { flex:1 1 auto!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-pick.is-off .cam-cl-pick-name { font-weight:500!important; color:var(--cl-muted)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-pick.is-off .cam-cl-odds { padding-inline:0!important; background:none!important; color:var(--cl-muted)!important; font-weight:500!important; font-size:12px!important; }
+
+/* Mientras nadie tiene puntos: cómo se suma, en tres cifras. */
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-start { padding:14px 0 12px!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-zero { margin:0 0 14px!important; font:600 17px/1.35 "Zilla Slab",Georgia,serif!important; color:var(--cl-ink)!important; text-align:left!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-ways { display:grid!important; grid-auto-flow:column!important; grid-auto-columns:minmax(0,1fr)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-way { border-radius:0!important; display:flex!important; flex-direction:column!important; justify-content:flex-end!important; gap:4px!important; min-width:0!important; padding:0 10px!important; border-left:1px solid var(--cl-line)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-way:first-child { padding-left:0!important; border-left:0!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-way strong { display:block!important; font:700 26px/1 "Zilla Slab",Georgia,serif!important; font-variant-numeric:lining-nums!important; color:var(--cl-gold)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-way small { display:block!important; margin:0 0 3px!important; font:400 12px/1.2 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-way span { font:400 13px/1.35 Inter,system-ui,sans-serif!important; color:var(--cl-ink)!important; min-height:2.7em!important; }
+
+/* El papel: tu puesto (cam-cl-me, con la línea de corte) y tu Take del mes. */
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take { --cl-ink:#021b43!important; --cl-muted:#3e5068!important; --cl-gold:#7a5229!important; --cl-line:#d9cbae!important; --cl-up:#2f6f45!important; --cl-down:#a8432f!important;
+  position:relative!important; display:grid!important; grid-template-columns:minmax(0,1fr) auto!important; align-items:center!important; gap:4px 12px!important; margin:0!important; padding:14px 18px!important; border:0!important; border-radius:0!important; background:var(--cl-paper)!important; color:var(--cl-ink)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-cl-me + .cam-tp-take::before { content:""!important; position:absolute!important; inset:0 18px auto!important; height:1px!important; background:var(--cl-line)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-cl-me-copy { display:grid!important; gap:2px!important; min-width:0!important; text-align:left!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-cl-me-copy strong { font:700 16px/1.3 Inter,system-ui,sans-serif!important; color:var(--cl-ink)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take small { font:400 13.5px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-muted)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-tp-title { color:var(--cl-ink)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-tp-state.is-hit { font-weight:600!important; color:var(--cl-up)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take button { min-height:44px!important; border-radius:22px!important; font:600 14px/1.3 Inter,system-ui,sans-serif!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-tp-act { padding:0 0 0 12px!important; border:0!important; background:none!important; color:var(--cl-gold)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-options { border-radius:0!important; grid-column:1/-1!important; display:block!important; max-height:264px!important; margin:4px 0 0!important; overflow-y:auto!important; overscroll-behavior:contain; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-tp-option { display:flex!important; align-items:center!important; gap:12px!important; width:100%!important; min-height:48px!important; padding:8px 0!important; border:0!important; border-top:1px solid var(--cl-line)!important; border-radius:0!important; background:none!important; color:var(--cl-ink)!important; font-weight:500!important; text-align:left!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-dot { flex:none!important; width:18px!important; height:18px!important; border:2px solid #8a7a58!important; border-radius:50%!important; background:none!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-option[aria-pressed="true"] .cam-tp-dot { border-color:#021b43!important; background:radial-gradient(circle,#021b43 0 4.5px,transparent 5px)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-option[aria-pressed="true"] { font-weight:600!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-confirm { border-radius:0!important; grid-column:1/-1!important; display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; padding:8px 0 0!important; border-top:1px solid var(--cl-line)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-tp-ok { flex:none!important; padding:0 20px!important; border:0!important; background:#021b43!important; color:#f3ebdd!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take .cam-tp-ok:disabled { opacity:.6!important; cursor:progress!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-note { grid-column:1/-1!important; margin:4px 0 0!important; font:500 13.5px/1.4 Inter,system-ui,sans-serif!important; color:var(--cl-down)!important; }
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-take button:focus-visible { outline:3px solid #021b43!important; outline-offset:-3px!important; }
+
+/* Teléfono: «¿Cómo se suma?» va pegado al boleto, como en la clasificación. */
+html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga { gap:0!important; }
+/* Ordenador (cam-ordenador.css): el boleto a la izquierda y cómo se suma, abierto, a la derecha; la clasificación baja una fila. */
+@media (min-width:1024px) {
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent#mainContent#mainContent #freeTakes#freeTakes .cam-liga-temporada.cam-quiniela-liga { gap:32px!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent#mainContent #freeTakes#freeTakes .cam-liga-temporada:not([hidden]) ~ .cam-quiniela-liga { grid-row:3!important; }
+  html body[data-cam-desk][data-cam-tab="semana"] #mainContent#mainContent #freeTakes#freeTakes:has(:is(.cam-nfl-games.is-empty,.cam-ligamx-regular-paused)):has(#camLiguilla:not([hidden]) .cam-lg-archive) .cam-liga-temporada:not([hidden]) ~ .cam-quiniela-liga { grid-row:4!important; }
+  html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-rules .cam-cl-rules summary { min-height:44px!important; margin:0 0 4px!important; font:700 24px/1.25 "Zilla Slab",Georgia,serif!important; letter-spacing:-.4px!important; color:var(--cl-page-ink)!important; cursor:default!important; pointer-events:none!important; }
+  html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-rules .cam-cl-rules summary::after { content:none!important; }
+  html body #mainContent#mainContent#mainContent#mainContent .cam-liga-temporada.cam-quiniela-liga .cam-tp-rules .cam-cl-rules ul { gap:12px!important; padding-top:8px!important; }
+}
+}

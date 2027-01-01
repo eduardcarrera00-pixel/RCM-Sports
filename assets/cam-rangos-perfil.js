@@ -86,7 +86,7 @@ function story(r, rows = [], own = true, left = null) {
   const out = {league, eligible: false, head: '', sub: '', cut: 0, line: '', drop: 0, need: 0, done: 0};
   if ((c ? num(c.available) : board.length ? num(board[0].available) : NaN) === 0) {
     out.paused = true; out.head = 'Liga en pausa';
-    out.sub = 'Este mes todavía no hay resultados. Los meses en pausa no cambian el rango.';
+    out.sub = 'Este mes todavía no hay bastantes resultados. Los meses en pausa no cambian el rango.';
     return out;
   }
   const ranked = board.filter(x => x.eligible).sort((a, b) => num(a.position) - num(b.position));
@@ -228,7 +228,7 @@ function quinielaTask(league, info, ranked, index, open) {
   };
   const run = info.eligible ? (index === 0 ? 'Defiende el primer puesto' : chase(ranked, index)) : '';
   const bonus = missing ? round.find(g => g.is_bonus && !mine.has(g.id)) : null, bonusName = bonus ? versus(bonus, names) : '';
-  const extra = bonus ? ' En el bonus' + (bonusName ? ', ' + bonusName + ',' : '') + ' hasta 5 más.' : '';
+  const extra = bonus ? ' En el bonus' + (bonusName ? ', ' + bonusName + ',' : '') + ' 2 más.' : '';
   const lone = missing === 1 ? versus(first, names) : '';
   if (!missing) { task.title = nfl ? 'Semana ' + first.week + ' completa' : 'Los tienes todos elegidos'; task.sub = 'Puedes cambiar cada uno hasta que empiece.' + (run && index ? ' ' + run + '.' : ''); }
   else if (missing === 1) { task.title = 'Te falta un partido' + (lone ? ': ' + lone : ''); task.sub = (run && index !== 0 ? run : 'Cada acierto suma ' + HIT + ' puntos') + '.'; }

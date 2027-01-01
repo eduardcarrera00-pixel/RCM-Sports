@@ -438,8 +438,10 @@
       if(!pick)return 'Finalizado · sin pick';
       if(!user&&g.outcome)return pick.pick===g.outcome?'Acertaste':'Fallaste';
       if(!g.outcome||!pick.settled_at)return 'Puntuación pendiente';
-      const value=Number(pick.awarded_points||0);
-      return (pick.pick===g.outcome?'Acertado · ':'Fallado · ')+(value>0?'+':value<0?'−':'')+Math.abs(value)+' pts'+(g.is_bonus&&value>=7?' · bonus':'');
+      // Desde enero de 2027: el bonus suma 2 a todo el que acierta y la sorpresa (25 % o menos), 1. Antes, el bonus eran 5.
+      const value=Number(pick.awarded_points||0),right=pick.pick===g.outcome,now=Date.parse(g.kickoff)>=Date.UTC(2027,0,1,5);
+      const why=right?(g.is_bonus&&value>=(now?4:7)?' · bonus':'')+(now&&value%2?' · sorpresa':''):'';
+      return (right?'Acertado · ':'Fallado · ')+(value>0?'+':value<0?'−':'')+Math.abs(value)+' pts'+why;
     }
     if(g.status==='live')return 'En vivo';
     if(g.status==='postponed')return 'Pospuesto';

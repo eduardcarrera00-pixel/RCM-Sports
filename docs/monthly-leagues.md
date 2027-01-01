@@ -21,6 +21,10 @@ readable without relying only on color.
   lose that same selection's points. NFL ties/cancellations and football
   cancellations score zero. The NFL laurel doubles wins only; misses lose
   the base points. Signed totals drive standings, profiles, Parties and ranks.
+- Since January 2027 (`20270101011954_cam_temporada.sql`): a hit is 2, the bonus game adds 2 for everyone who
+  hits it, an option given 25% or less adds 1, and the NFL laurel still doubles the 2. Weekly extras
+  (`cam_temporada.extras`) add points but are not games: +3 best of the week, +2 for beating the best admin.
+  A quiniela month with fewer than 5 final games is paused (February NFL has only the Super Bowl).
 - Only eligible participants determine percentiles and awards. The top 20%
   rise one rank; the bottom 20% lose one. Promotion slots round up and demotion
   slots round down so a tiny league does not assign the same player both.
