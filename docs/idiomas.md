@@ -12,7 +12,7 @@ La web se sigue escribiendo **en español**. No hay una segunda web: la misma p�
 - Si alguien pulsa el botón, eso manda y se recuerda en ese navegador.
 - `?lang=en` y `?lang=es` valen para esa visita. Los buscadores ven español.
 - Para compartir: `https://camsports.github.io/en/` (vista previa en inglés). Lo que se comparte desde la web en
-  inglés sale ya con esa dirección.
+  inglés sale ya con esa dirección; una nota, con su propia tarjeta en inglés (`docs/compartir-notas.md`).
 - **La vista de admin va siempre en español**, para que nadie guarde una traducción encima del original.
   La Redacción (`/redaccion/`) no se traduce.
 
@@ -65,7 +65,7 @@ Descarta lo que cambie una cifra; a los tres intentos se queda en español. **Lo
 ## Lo que no hace
 - No traduce del inglés al español: un Take escrito en inglés se ve en inglés en las dos versiones.
 - «Mejorar» en el formulario del Take solo sabe español: en inglés no se enseña.
-- La vista previa de `compartir/noticias/…` es la española; en inglés se comparte `/en/?article=…`.
+- El dibujo de la foto de una nota va en español también en su tarjeta inglesa (`compartir/noticias/<id>/en/`); el título y el texto, en inglés.
 
 ## Pruebas
 `python3 -B tests/idioma.py` (navegador) y `node tests/idioma-funcion.mjs` (función y base, sin red).

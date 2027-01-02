@@ -151,6 +151,9 @@ input[type=datetime-local]{margin-top:8px}
 .rd-done-photos{margin:6px 0 14px;padding:12px 0 0;border-top:1px solid var(--line2)}
 .rd-done-photos p{color:var(--soft);margin:0 0 8px}
 .rd-done-photos .rd-actions{justify-content:center}
+.rd-done-send{margin:10px 0 14px}
+.rd-done-send .rd-actions{justify-content:center}
+.rd-done-send p{margin:8px 0 0}
 .rd-done-title{font:italic 600 1.15rem/1.35 var(--serif);color:var(--soft);margin:0 0 16px}
 .rd-net-status{margin:18px 0 6px;text-align:left;padding:14px;border:1px solid var(--line2);border-radius:12px}
 .rd-net-status p{margin:0 0 6px}

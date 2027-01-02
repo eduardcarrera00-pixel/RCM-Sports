@@ -546,10 +546,16 @@ function headline(c, pkg, d, width, max, min, rows, u) {
   c.font = FONT.title(t.size); const lines = t.lines.length <= rows ? even(c, main, width) : t.lines, lh = t.size * 1.12;
   const by = pkg.kind === 'opinion' && pkg.author ? 'Por ' + text(pkg.author, 60) : '';
   const h = lines.length * lh + (by ? 52 * u : 0), gold = goldWords(main, d);
-  return {h, draw(x, y) {
+  return {h, size: t.size, draw(x, y) {
     c.font = FONT.title(t.size); ink(c, lines, x, y + t.size * .84, lh, gold); y += lines.length * lh;
     if (by) { c.font = FONT.italic(30 * u); c.fillStyle = MUTED; c.textAlign = 'center'; c.fillText(by, x, y + 38 * u); }
   }};
+}
+// Un título larguísimo, en más renglones antes que en letra diminuta: en el teléfono hay que poder leerlo.
+function clear(fit, legible, rows, most) {
+  let t = fit(rows);
+  while (t.size < legible && rows < most) t = fit(++rows);
+  return t;
 }
 function framed(c, img, x, y, w, h, fx = 50, fy = 40) {
   const ir = img.width / img.height, r = w / h;
@@ -569,7 +575,7 @@ function portada(F, pkg, art, index, total) {
     t.draw(cx, top + Math.max(0, (foot - top - t.h) / 2));
     return canvas;
   }
-  const t = headline(c, pkg, dataOf(art), width, 100 * u, 54 * u, 3, u), y = foot - 40 * u - t.h, a = top + 44 * u, b = y - 50 * u;
+  const t = clear(r => headline(c, pkg, dataOf(art), width, 100 * u, 54 * u, r, u), 54 * u, 3, 5), y = foot - 40 * u - t.h, a = top + 44 * u, b = y - 50 * u;
   if (art.foto) framed(c, art.foto, F.l, top + 22 * u, width, b - top - 12 * u, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40);
   else escena(c, art.escena, F.l, a, width, b - a);
   t.draw(cx, y);
@@ -619,7 +625,7 @@ function compartir(pkg, art) {
   if (art.foto) framed(c, art.foto, 0, 0, 810, F.h, pkg.image_focus_x ?? 50, pkg.image_focus_y ?? 40);
   else escena(c, art.escena, 60, 90, 760, 690);
   const top = roof(c, x, 70, w, .92);
-  const t = headline(c, pkg, dataOf(art), w, 88, 40, 4, .92);
+  const t = clear(r => headline(c, pkg, dataOf(art), w, 88, 40, r, .92), 56, 4, 8);
   t.draw(x + w / 2, top + Math.max(0, (786 - top - t.h) / 2));
   pieces(c).greca(x, 786, w, 20);
   c.font = FONT.sans(20); c.fillStyle = MUTED; drawSpaced(c, SITE, x + w / 2, 838, 2.4);

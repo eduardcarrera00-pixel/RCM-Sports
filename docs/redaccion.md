@@ -23,6 +23,7 @@ a la pantalla de inicio del teléfono como app.
    **al momento** desde el 15 dic (antes 10 minutos después; o la hora programada).
    La cola (`cam-social-dispatch`) las manda en menos de un minuto. Mientras no salgan, **Deshacer redes**;
    también **Quitar de la web** (si era un ranking y nadie lo cambió, vuelve el anterior).
+5. **Compartir el enlace** (2 ene): en «Publicado», con su foto y su título desde el primer minuto (`docs/compartir-notas.md`).
 
 ## Opiniones = noticias (15 dic)
 Pedido de Eduard: lo publicado desde la Redacción debe salir como las demás publicaciones

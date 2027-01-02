@@ -224,7 +224,7 @@ def test_guided_power_rankings():
         assert p['aviso'] == []
         assert len(p['images']['instagram']) == 6 and len(p['images']['tiktok']) == 6 and len(p['images']['twitter']) == 1
         assert no_podium(p), p['texts']
-        assert all(re.match(r'^https://zahuhmvmqvxaunqebqaa\.supabase\.co/storage/v1/object/public/article-images/redaccion/[0-9a-f-]{36}/(web|ig-\d|tt-\d)\.jpg$', u) for u in p['images']['instagram'] + p['images']['tiktok'] + [p['cover_url']])
+        assert all(re.match(r'^https://zahuhmvmqvxaunqebqaa\.supabase\.co/storage/v1/object/public/article-images/redaccion/[0-9a-f-]{36}/(compartir|ig-\d|tt-\d)\.jpg$', u) for u in p['images']['instagram'] + p['images']['tiktok'] + [p['cover_url']])
         assert p['texts']['twitter'].endswith('{enlace}')
         # 31 dic: cinco hashtags como mucho y nunca el de la marca.
         for red in ('instagram', 'tiktok'):
@@ -246,6 +246,73 @@ def test_guided_power_rankings():
         assert 'cancelada' in page.inner_text('.rd-done')
         assert page.is_visible('#rdHistory >> text=Power Rankings NFL · Semana 14')
         assert not page.errors, page.errors
+
+
+def test_enlace_reservado():
+    """2 ene: la nota nace con su dirección para compartir ya publicada, y «Publicado» la manda con el título.
+    Si la dirección ya tenía foto, si no quedan o si la base no la acepta, se publica igual que siempre."""
+    reservas = json.loads((ROOT / 'assets/cam-article-previews.json').read_text(encoding='utf8'))['reservas']
+    accept = """const F = window.__fake, plain = F.rpc.cam_redaccion_publicar;
+      F.rpc.cam_redaccion_publicar = async args => { const out = await plain(args); out.data.article_id = args.p.article_id || 'ffffffff-0000-4000-8000-000000000000'; out.data.link = 'https://camsports.github.io/?article=' + out.data.article_id; return out; };
+      F.sent = []; navigator.share = async d => { F.sent.push(d); };
+      Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async v => { F.sent.push(v); }}});"""
+    nota = 'Los 49ers extienden a su coordinador defensivo hasta 2029\n\nLa franquicia aseguró la continuidad del plan defensivo tras cuatro victorias seguidas.\n\nEl vestidor pidió continuidad: el plan funciona incluso sin el quarterback titular.\n\nPara nosotros es la firma más importante del año en San Francisco.'
+    def publish(page, text=nota, kind='Noticia'):
+        page.wait_for_selector('#rdText'); page.evaluate('() => {' + accept + '}')
+        page.fill('#rdText', text)
+        if kind == 'Noticia': page.click('.rd-chip >> text=Noticia') # un ranking se reconoce solo
+        page.click('text=Preparar publicación'); page.wait_for_function("document.querySelectorAll('#rdStrip img').length > 3"); page.click('.rd-bar >> text=Publicar')
+        page.wait_for_selector('.rd-done', timeout=30000)
+        return page.evaluate('window.__fake.published'), page.evaluate('window.__fake.uploads.map(u => u.path)')
+    with page_for(setup()) as page:
+        p, ups = publish(page)
+        assert p['article_id'] in reservas and len(reservas) == 24 and len(set(reservas)) == 24, p['article_id']
+        assert all(u.startswith('redaccion/' + p['article_id'] + '/') for u in ups) and ups[0].endswith('/compartir.jpg') and ups[1].endswith('/nota.jpg'), ups
+        link = 'https://camsports.github.io/compartir/noticias/' + p['article_id'] + '/'
+        # La página que leen WhatsApp y los demás ya existe, y apunta justo a la foto que se acaba de subir.
+        card = (ROOT / 'compartir/noticias' / p['article_id'] / 'index.html').read_text(encoding='utf8')
+        assert 'property="og:image" content="' + p['images']['twitter'][0] + '"' in card and p['images']['twitter'][0].endswith(ups[0]), card
+        page.click('#rdDoneSend >> text=Compartir el enlace'); page.click('#rdDoneSend >> text=Copiar enlace')
+        page.wait_for_selector('text=Enlace copiado.')
+        assert page.evaluate('window.__fake.sent') == [{'title': p['title'], 'text': p['title'] + '\n', 'url': link}, link], page.evaluate('window.__fake.sent')
+        assert 'tardan unas horas' not in page.inner_text('.rd-done')
+        no_overflow(page, 'publicado con enlace 390'); shot(page, 'redaccion-publicado-enlace')
+        assert not page.errors, page.errors
+    with page_for(setup()) as page:  # el ranking lleva una sola foto, con el nombre que espera la tarjeta
+        p, ups = publish(page, PR_TEXT, 'Power Rankings')
+        assert p['article_id'] in reservas and p['cover_url'] == p['images']['twitter'][0] and ups[0] == 'redaccion/' + p['article_id'] + '/compartir.jpg' and len(ups) == 13, ups
+    with page_for(setup()) as page:  # la dirección ya tenía foto: otra corriente, sin parar la publicación
+        page.evaluate("""() => { const make = window.supabase.createClient; window.__fake.taken = 0; const from = File; window.__fake.uploads.push = function (u) {
+          if (u.path.endsWith('/compartir.jpg') && !window.__fake.taken++) throw Error('The resource already exists'); return Array.prototype.push.call(this, u); }; }""")
+        p, ups = publish(page)
+        assert p['article_id'] is None and ups[0].endswith('/compartir.jpg') and p['cover_url'].endswith('/nota.jpg') and len({u.split('/')[1] for u in ups}) == 1, (p['article_id'], ups)
+        assert 'tardan unas horas' in page.inner_text('.rd-done'); page.click('#rdDoneSend >> text=Copiar enlace'); page.wait_for_selector('text=Enlace copiado.')
+        assert page.evaluate('window.__fake.sent')[-1].startswith('https://camsports.github.io/?article=')
+    with page_for(setup()) as page:  # una foto propia con muchísimo detalle: la de la tarjeta no pasa de 600 KB
+        page.wait_for_selector('#rdText')
+        noisy = page.evaluate("""() => { const c = document.createElement('canvas'); c.width = 1800; c.height = 1400; const x = c.getContext('2d'), d = x.createImageData(1800, 1400);
+          for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 255; x.putImageData(d, 0, 0); return c.toDataURL('image/jpeg', .9).split(',')[1]; }""")
+        page.set_input_files('#rdPhoto', {'name': 'detalle.jpg', 'mimeType': 'image/jpeg', 'buffer': base64.b64decode(noisy)}); page.wait_for_selector('.rd-photo-thumb')
+        publish(page); size = page.evaluate("window.__fake.uploads.find(u => u.path.endsWith('/compartir.jpg')).size")
+        assert 50000 < size < 600000, size
+    with page_for(setup()) as page:  # sin catálogo de reservas
+        page.route('**/cam-article-previews.json*', lambda r: r.abort())
+        p, ups = publish(page)
+        assert p['article_id'] is None and len(ups) > 5 and not page.errors, (p['article_id'], page.errors)
+
+
+def test_titulo_larguisimo():
+    """Un título de más de 200 letras se lee en el teléfono: más renglones antes que letra diminuta. Los normales no cambian."""
+    with page_for(setup()) as page:
+        page.wait_for_selector('#rdText')
+        got = page.evaluate("""async () => { const P = window.CamRedaccionPortadas, S = window.CamRedaccionSlides; await S.prepare({kind: 'noticia'});
+          const sizes = [], set = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').set, fill = CanvasRenderingContext2D.prototype.fillText;
+          const run = title => { let big = 0, low = 0; CanvasRenderingContext2D.prototype.fillText = function (t, x, y) { const s = Number(/(\\d+(?:\\.\\d+)?)px/.exec(this.font)?.[1]); if (title.includes(t) && t.length > 3) { big = Math.max(big, s); low = Math.max(low, y); } return fill.apply(this, arguments); };
+            const pkg = {kind: 'noticia', title, summary: 'x', body: [], puntos: []}; S.share(pkg, {escena: {escena: 'oraculo', heroe: '', otros: [], cifra: '', palabra: '', premio: '', deporte: 'futbol'}});
+            CanvasRenderingContext2D.prototype.fillText = fill; return [Math.round(big), Math.round(low)]; };
+          return {largo: run('Internacionalización, sobreentrenamiento y desgaste emocional explican por qué el Borussia Mönchengladbach se desmorona cada diciembre sin que nadie en la directiva quiera mirarlo de frente ni explicarlo a sus aficionados'),
+            normal: run('El descenso sí es una posibilidad real para el United')}; }""")
+        assert got['largo'][0] >= 42 and got['largo'][1] < 786 and got['normal'][0] >= 70, got
 
 
 def test_missing_ranks():

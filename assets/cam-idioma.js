@@ -344,9 +344,9 @@
       try {
         const u = new URL(url);
         if (u.origin !== location.origin && u.hostname !== 'camsports.github.io') return url;
-        const note = /\/compartir\/noticias\/([0-9a-f-]{36})\/?$/.exec(u.pathname);
-        if (note) { u.pathname = u.pathname.replace(/compartir\/.*$/, ''); u.searchParams.set('article', note[1]); }
-        if (/\/(index\.html)?$/.test(u.pathname)) u.pathname = u.pathname.replace(/(en\/)?(index\.html)?$/, 'en/');
+        // Una nota tiene su propia tarjeta en inglés, al lado de la española (scripts/build-news-seo.mjs).
+        if (/\/compartir\/noticias\/[0-9a-f-]{36}\/?$/.test(u.pathname)) u.pathname = u.pathname.replace(/\/?$/, '/en/');
+        else if (/\/(index\.html)?$/.test(u.pathname)) u.pathname = u.pathname.replace(/(en\/)?(index\.html)?$/, 'en/');
         else u.searchParams.set('lang', 'en');
         return u.href;
       } catch { return url; }

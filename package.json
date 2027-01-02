@@ -16,6 +16,7 @@
     "test:database": "node tests/database.mjs",
     "test:database:performance": "node tests/database-performance.mjs",
     "test:seo": "node tests/article-seo.mjs",
+    "test:compartir": "node tests/article-seo.mjs && python3 -B tests/compartir-nota.py",
     "test:news-loading": "node tests/news-loading.mjs && node tests/home-first-load-stability.mjs && node tests/news-card-interactions.mjs",
     "test:football:points": "node tests/football-automatic-points.mjs && node tests/football-automatic-sync.mjs && node tests/football-automatic-points-browser.cjs",
     "test:quiniela:competition": "python3 -B tests/quiniela-tabla.py && node tests/banner-competition-browser.cjs",

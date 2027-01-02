@@ -3339,6 +3339,25 @@ function openViewer(index) {
 }
 
 /* ---------- 4. Publicar ---------- */
+/* La dirección para compartir nace con la nota (2 ene 2027): la página que leen WhatsApp, X o iMessage
+ * ya está publicada y espera la foto en redaccion/<id>/compartir.jpg. Antes tardaba horas en existir y
+ * el enlace recién publicado salía con el logo y «Publica tu Take». Sin reservas se publica igual que
+ * siempre. Cómo funciona: docs/compartir-notas.md. */
+const usedLinks = new Set();
+async function reservedLink() {
+  const soon = () => AbortSignal.timeout(6000);
+  try {
+    const catalog = await (await fetch('../assets/cam-article-previews.json', {cache: 'no-cache', signal: soon()})).json();
+    const ids = (catalog.reservas || []).filter(id => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) && !usedLinks.has(id));
+    if (!ids.length) return '';
+    const {data, error} = await sb.from('articles').select('id').in('id', ids);
+    if (error) return '';
+    const free = ids.filter(id => !(data || []).some(a => a.id === id)), id = free[Math.floor(Math.random() * free.length)];
+    if (!id) return '';
+    usedLinks.add(id);
+    return (await fetch('../compartir/noticias/' + id + '/', {method: 'HEAD', cache: 'no-store', signal: soon()})).ok ? id : '';
+  } catch { return ''; }
+}
 function articleHtml(pkg) {
   const paras = text => clean(text, NO_MAX).split(/\n\s*\n|\n/).map(p => p.trim()).filter(Boolean).map(p => '<p>' + esc(p) + '</p>').join('');
   if (pkg.kind === 'power_rankings') {
@@ -3349,16 +3368,18 @@ function articleHtml(pkg) {
   if (pkg.kind === 'top_jugadores') return topHtml(pkg, paras);
   return pkg.body.map(b => b.tipo === 'subtitulo' ? '<h3>' + esc(b.texto) + '</h3>' : paras(b.texto)).join('');
 }
-function canvasBlob(canvas) {
+function canvasBlob(canvas, quality = .95) {
   return new Promise((resolve, reject) => {
     // Si la página se queda en segundo plano, el navegador puede dejar toBlob a medias: a los
     // 4 segundos se saca la foto por el otro camino, para que «Publicar» no se quede parado.
-    const late = setTimeout(() => fetch(canvas.toDataURL('image/jpeg', .95)).then(r => r.blob()).then(resolve, reject), 4000);
-    canvas.toBlob(b => { clearTimeout(late); b ? resolve(b) : reject(Error('No pude preparar una foto.')); }, 'image/jpeg', .95);
+    const late = setTimeout(() => fetch(canvas.toDataURL('image/jpeg', quality)).then(r => r.blob()).then(resolve, reject), 4000);
+    canvas.toBlob(b => { clearTimeout(late); b ? resolve(b) : reject(Error('No pude preparar una foto.')); }, 'image/jpeg', quality);
   });
 }
 async function upload(path, canvas) {
-  const blob = await canvasBlob(canvas);
+  let blob = await canvasBlob(canvas);
+  // WhatsApp no enseña en la tarjeta una foto de más de 600 KB.
+  if (path.endsWith('/compartir.jpg')) for (const quality of [.88, .78, .65]) if (blob.size > 560000) blob = await canvasBlob(canvas, quality);
   const {error} = await sb.storage.from(BUCKET).upload(path, blob, {contentType: 'image/jpeg', cacheControl: '31536000', upsert: false});
   if (error) throw Error('No se pudo subir una foto (' + (error.message || 'error') + ').');
   return SUPABASE_URL + '/storage/v1/object/public/' + BUCKET + '/' + path;
@@ -3401,13 +3422,13 @@ async function publish(status, button) {
   try {
     step('Dibujando las fotos…');
     await prepareArt(pkg);
-    const folder = 'redaccion/' + uuid() + '/';
+    let link = await reservedLink(), folder = 'redaccion/' + (link || uuid()) + '/';
     const art = artSource(pkg);
     // nota.jpg es la foto en la web; compartir.jpg, a su lado, es la que sale al compartir el
     // enlace y en X, con el logo y el título (cam-article-seo.js la busca por ese nombre).
     // La portada del ranking ya lleva las dos cosas: una sola foto.
-    const pair = pkg.kind !== 'power_rankings', web = pair ? 'nota.jpg' : 'web.jpg', shared = pair ? 'compartir.jpg' : web;
-    const jobs = [[web, Slides.cover(pkg, art)], ...(pair ? [[shared, Slides.share(pkg, art)]] : [])];
+    const pair = pkg.kind !== 'power_rankings', shared = 'compartir.jpg', web = pair ? 'nota.jpg' : shared;
+    const jobs = [[shared, pair ? Slides.share(pkg, art) : Slides.cover(pkg, art)], ...(pair ? [[web, Slides.cover(pkg, art)]] : [])];
     if (networks.includes('instagram')) Slides.carousel(pkg, 'post', art).forEach((cv, i) => jobs.push(['ig-' + (i + 1) + '.jpg', cv]));
     if (networks.includes('tiktok')) Slides.carousel(pkg, 'tiktok', art).forEach((cv, i) => jobs.push(['tt-' + (i + 1) + '.jpg', cv]));
     // Notas del partido: la web abre con la cancha y las notas; X, con el resultado y después la pizarra.
@@ -3415,7 +3436,11 @@ async function publish(status, button) {
     const urls = {};
     for (let i = 0; i < jobs.length; i++) {
       step('Subiendo fotos (' + (i + 1) + ' de ' + jobs.length + ')…');
-      urls[jobs[i][0]] = await upload(folder + jobs[i][0], jobs[i][1]);
+      try { urls[jobs[i][0]] = await upload(folder + jobs[i][0], jobs[i][1]); }
+      catch (e) {
+        if (i || !link) throw e;
+        link = ''; folder = 'redaccion/' + uuid() + '/'; i--; // esa dirección ya tenía foto: se publica con una corriente
+      }
     }
     const pick = prefix => Object.keys(urls).filter(k => k.startsWith(prefix)).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3))).map(k => urls[k]);
     const images = {};
@@ -3424,6 +3449,7 @@ async function publish(status, button) {
     if (networks.includes('tiktok')) images.tiktok = pick('tt-');
     step('Publicando…');
     const payload = {
+      article_id: link || null,
       // Las notas del partido y el top 10 de jugadores son una noticia de Fútbol para la base.
       kind: pkg.kind === 'partido' || pkg.kind === 'top_jugadores' ? 'noticia' : pkg.kind, title: oneLine(pkg.title, NO_MAX), summary: oneLine(pkg.summary, NO_MAX),
       // Las opiniones también salen como noticia (Me gusta, comentarios, «Sigue leyendo»).
@@ -3440,7 +3466,8 @@ async function publish(status, button) {
     };
     const {data, error} = await sb.rpc('cam_redaccion_publicar', {p: payload});
     if (error) throw error;
-    state.result = {...data, title: payload.title, kind: pkg.kind, aviso: payload.aviso};
+    state.result = {...data, title: payload.title, kind: pkg.kind, aviso: payload.aviso,
+      share: link && data?.article_id === link ? 'https://' + SITE + '/compartir/noticias/' + link + '/' : ''};
     if (pkg.kind === 'power_rankings') dropRank(pkg.sport);
     if (pkg.kind === 'partido' && pkg.sport === 'nfl') dropNfl();
     else if (pkg.kind === 'partido') { clearTimeout(partidoTimer); state.partido = null; writeLocal(PARTIDO_DRAFT, null); }
@@ -3458,11 +3485,20 @@ async function publish(status, button) {
 const NET_LABEL = {twitter: 'X', instagram: 'Instagram', tiktok: 'TikTok'};
 const STATUS_LABEL = {queued: 'en cola', submitting: 'enviando', accepted: 'enviada', published: 'publicada', failed: 'falló', uncertain: 'revisar en Buffer', cancelled: 'cancelada'};
 let doneTimer = 0;
+/* Mandar la nota a WhatsApp o donde sea: el título y el enlace, que lleva su tarjeta. */
+async function sendNote(r, out, copy = false) {
+  const url = r.share || r.link, said = text => out.replaceChildren(notice(text, 'info'));
+  if (!copy && navigator.share) {
+    try { await navigator.share({title: r.title, text: r.title + '\n', url}); return; }
+    catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); said('Enlace copiado.'); } catch { said(url); }
+}
 function showDone() {
   clearInterval(doneTimer);
   const r = state.result;
   const box = h('section', {class: 'rd-card rd-done'});
-  const saveOut = h('div', {class: 'rd-save-status', role: 'status'});
+  const saveOut = h('div', {class: 'rd-save-status', role: 'status'}), sendOut = h('div', {class: 'rd-save-status', role: 'status'});
   // La publicación del grupo, con su propio estado y su «Deshacer».
   const groupStatus = () => {
     const g = r.group;
@@ -3494,6 +3530,12 @@ function showDone() {
       h('h1', null, pub?.undone_at ? 'Retirado de la web' : 'Publicado'),
       h('p', {class: 'rd-done-title'}, r.title),
       pub?.undone_at || r.kind === 'quiniela' ? null : h('a', {class: 'rd-button rd-primary', href: r.link, target: '_blank', rel: 'noopener'}, 'Ver la nota en la web'),
+      pub?.undone_at || r.kind === 'quiniela' ? null : h('div', {class: 'rd-done-send', id: 'rdDoneSend'},
+        h('div', {class: 'rd-actions rd-actions-wrap'},
+          h('button', {type: 'button', class: 'rd-button', onclick: () => sendNote(r, sendOut)}, 'Compartir el enlace'),
+          h('button', {type: 'button', class: 'rd-button', onclick: () => sendNote(r, sendOut, true)}, 'Copiar enlace')),
+        r.share ? null : h('p', {class: 'rd-muted'}, 'La foto y el título de este enlace tardan unas horas en salir en WhatsApp; mientras, sale el logo.'),
+        sendOut),
       r.note ? notice(r.note, 'warn') : null,
       (r.aviso || []).length && !pub?.undone_at ? notice('Te llegará un aviso de Buffer al teléfono para ' + r.aviso.map(n => NET_LABEL[n]).join(' y ') +
         ': ábrelo, elige la canción en la app y publica. X sale sola.', 'info') : null,

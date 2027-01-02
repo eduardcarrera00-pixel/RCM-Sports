@@ -355,7 +355,8 @@ function focusComment(id) {
 window.addEventListener('popstate', openArticleFromShareLink);
 async function copyShareLink() {
     if (activeModalArticleId == null) return;
-    const link = window.camArticleSeo?.shareURL(activeModalArticleId, articleURL(activeModalArticleId)) || articleURL(activeModalArticleId);
+    // Enlace limpio: sin lo que traiga la barra de direcciones (?s=, ?fbclid=…), que alargaba el mensaje.
+    const link = window.camArticleSeo?.shareURL(activeModalArticleId) || articleURL(activeModalArticleId);
     try {
         await navigator.clipboard.writeText(link); notifyCommunity('Enlace copiado.');
     } catch {
@@ -370,7 +371,7 @@ async function copyShareLink() {
 async function shareArticle() {
     const article = articles.find(a => String(a.id) === String(activeModalArticleId)); if (!article) return;
     if (!navigator.share) return copyShareLink();
-    try { await navigator.share({title: article.title, text: article.summary, url: window.camArticleSeo?.shareURL(article.id, articleURL(article.id)) || articleURL(article.id)}); }
+    try { await navigator.share(window.camArticleSeo?.share(article) || {title: article.title, text: article.title, url: articleURL(article.id)}); }
     catch (error) { if (error.name !== 'AbortError') await copyShareLink(); }
 }
 

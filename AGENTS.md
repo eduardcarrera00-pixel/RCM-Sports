@@ -92,6 +92,12 @@ that publication may lag. Never add credentials, change database endpoints,
 replace the website with an iframe or redirect, or reset published changes to
 accomplish this synchronization.
 
+## Sharing a story (2027-01-02)
+
+Read `docs/compartir-notas.md` before touching share links, `compartir/noticias/`, `404.html` or the story
+images. Never rename `compartir.jpg` or change that route, and never edit the generated pages or the
+`reservas` list by hand. After publishing a story from the chat, run the `cam-news-seo.yml` workflow.
+
 ## Spanish and English
 
 The site is written in Spanish and translated to US English in the browser
