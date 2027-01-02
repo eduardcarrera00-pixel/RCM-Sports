@@ -159,6 +159,7 @@
         :rows.filter(r=>r.regular&&r.position>3).sort((a,b)=>b.position-a.position).slice(0,10);
       // Las quinielas llegan a dos y tres cifras de partidos: columnas más anchas.
       board.dataset.digits=rows.some(r=>r.played>99)?'3':'2';
+      board.dataset.fails=rows.some(r=>r.lost>99)?'3':'2';
       list.setAttribute('aria-label',(best?'Mejores':'Peores')+' de la quiniela '+(sport==='nfl'?'NFL':'de '+LEAGUES[league||''])+', '+(period==='month'?month(data):'histórico'));
       if(shown.length)list.replaceChildren(...shown.map(row));
       else list.replaceChildren(el('li','Todavía no hay suficientes partidos para esta tabla.','cam-cl-empty'));

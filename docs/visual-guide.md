@@ -6,6 +6,7 @@ Eduard preguntó si todo estaba bien adaptado al ordenador y pidió arreglar lo 
 
 - **La portada de una noticia va en 16:9 desde 761 px,** nunca con un alto fijo: la cancha de las notas perdía el marcador.
 - **La tabla de las quinielas y de Chefs abre sus columnas cuando hay sitio** (40 px desde 460 px de tabla; con tres cifras, 31 px desde 340).
+  En el teléfono (2 ene), con tres cifras: J y A, 32 px; F, 24, y 31 las tres cuando los fallos también pasan de cien (`data-fails`).
 - **Con ratón no se desliza de lado.** Lo que en el teléfono va en una fila que se arrastra, en el ordenador se ve entero: en el top 10, el
   buscador arriba y los cinco puestos debajo.
 - **Fútbol › Hoy, mientras se pueda elegir campeón:** el Take va a la derecha, debajo de Power Rankings. Después, como en NFL.

@@ -385,7 +385,10 @@ function boardRow(row,competition,form,closed,dialog){
 function boardTable(rows,competition,forms,closed,dialog){
   const box=el('section',null,'cam-cl-board');box.setAttribute('aria-label','Clasificación de '+COMPETITIONS[competition]);
   // Las quinielas llegan a dos y tres cifras de partidos al mes: columnas más anchas.
-  if(competition!=='picks')box.dataset.digits=rows.some(r=>Number(r.resolved)>99)?'3':'2';
+  if(competition!=='picks'){
+    box.dataset.digits=rows.some(r=>Number(r.resolved)>99)?'3':'2';
+    box.dataset.fails=rows.some(r=>Number(r.resolved)-Number(r.correct)>99)?'3':'2';
+  }
   const cols=el('div',null,'cam-cl-cols');cols.setAttribute('aria-hidden','true');
   cols.append(el('span'),el('span',competition==='picks'?'Chef':'Usuario'));
   for(const [short,long] of [['J','Jugados'],['A','Aciertos'],['F','Fallos']]){const n=el('abbr',short);n.title=long;cols.append(n);}

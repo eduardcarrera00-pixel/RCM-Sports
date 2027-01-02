@@ -7,7 +7,8 @@
   · «¿Quién será campeón?»: ningún club se parte en dos, con los seis favoritos y con todos.
   · Publicar Take: la ventana mide lo que lleva dentro y no se mueve al pasar de paso.
   · Un marcador nunca se parte entre dos líneas.
-  · 820, 1024, 1280, 1440 y 1920 px. A 390 px, la tabla, la portada y el top 10 siguen como estaban.
+  · 820, 1024, 1280, 1440 y 1920 px. En el teléfono (360 a 430 px), la tabla tampoco junta
+    los números, ni cuando los fallos pasan de cien, y cada nombre cabe en una línea.
 
 Uso: python3 -B tests/ordenador-entero.py
 """
@@ -39,14 +40,14 @@ TEAMS = [str(900 + i) for i in range(10)]
 NOTE = 'a0000001-0000-4000-8000-000000000000'
 
 
-def fake(champion=True):
+def fake(champion=True, fails=0):
     body = ''.join(f'<h3>{i}. Equipo número {i}</h3><p>Texto del puesto {i}.</p>' for i in range(1, 11))
     return BASE + '(() => { const F = window.__fake, t = F.tables;' + f"""
       Object.assign(t.articles[0], {{title: 'Las notas del Manchester United 2-0 Sunderland', body: {json.dumps(body)}}});
       t.ae_take_questions = {json.dumps(QUESTIONS if champion else [])}; t.ae_take_options = {json.dumps(OPTIONS if champion else [])}; t.ae_take_predictions = [];
       t.champions_clubs = {json.dumps([{'id': k, 'name': 'Club ' + k, 'logo': '', 'season': '2026/27'} for k in TEAMS])};
       t.champions_rankings = [{{id: 'r1', edition: 'Jornada 6', team_ids: {json.dumps(TEAMS)}, published_at: '2026-12-17T18:37:20Z', season: '2026/27'}}];
-      F.quiniela = {json.dumps(TABLES)}; F.rpc.cam_quiniela_table = a => ({{data: F.quiniela[a.p_sport + '|' + a.p_period + '|' + (a.p_competition || '')], error: null}});
+      F.quiniela = {json.dumps(TABLES)}; for (const r of F.quiniela['nfl|all|'].rows) {{ r.lost += {fails}; r.played += {fails}; }} F.rpc.cam_quiniela_table = a => ({{data: F.quiniela[a.p_sport + '|' + a.p_period + '|' + (a.p_competition || '')], error: null}});
       F.rpc.cam_top10_state = () => ({{data: {{event: {{id: 'jugadores-2026', opens_at: '2026-12-29T23:00:00Z', closes_at: '2099-01-11T04:59:59Z'}}}}, error: null}}); }})();"""
 
 
@@ -98,7 +99,7 @@ def visit(width, height):
                 check(page.locator('#aeSeasonPredictions .cam-camp-option').count() == 16 and not page.evaluate(SPLIT), f'{where} clubes partidos, copa {cup} entera: {page.evaluate(SPLIT)}')
         # La tabla
         go(page, 'NFL', 'semana'); gaps = page.evaluate(GAPS)
-        check(len(gaps) == 5 and min(gaps) >= (5 if desk else 0), f'{where} números pegados en la tabla {gaps}')
+        check(len(gaps) == 5 and min(gaps) >= 5, f'{where} números pegados en la tabla {gaps}')
         # La noticia
         page.evaluate('id => openArticleModal(id)', NOTE); page.wait_for_timeout(700); figure = box(page, '.cam-chronicle-figure')
         if desk: check(abs(figure['w'] / figure['h'] - 16 / 9) < .02, f'{where} portada recortada {figure}')
@@ -120,7 +121,17 @@ def without_champion():
         check(take['l'] == left['l'] and take['t'] >= left['b'] and rank['l'] >= left['r'], f'sin campeón por elegir, el Take vuelve a la izquierda {left} {take} {rank}')
 
 
+def phone_table():
+    for width, fails in ((360, 0), (375, 0), (412, 0), (430, 0), (390, 90), (430, 90)):
+        with fp.full_page(fake_js=fake(fails=fails), dark=True, width=width, height=844, scale=1) as page:
+            go(page, 'NFL', 'semana'); gaps = page.evaluate(GAPS)
+            lines = page.evaluate("() => [...document.querySelectorAll('#camNflRanking .cam-cl-name')].map(n => Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight)))")
+            check(len(gaps) == 5 and min(gaps) >= 4.5, f'{width}: números pegados en el teléfono, fallos +{fails}: {gaps}')
+            check(max(lines) == 1, f'{width}: un nombre se parte, fallos +{fails}: {lines}')
+
+
 for size in ((820, 1000), (1024, 768), (1280, 720), (1440, 900), (1920, 1080), (390, 844)): visit(*size)
 without_champion()
+phone_table()
 if bad: sys.exit(f'{len(bad)} de {done} comprobaciones fallan')
 print(f'OK · {done} comprobaciones: portada, índice, tabla, top 10, Fútbol › Hoy, clubes, Publicar Take y marcador')

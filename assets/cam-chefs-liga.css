@@ -188,12 +188,28 @@ html body #camLeagueDialog #camLeagueBoard .cam-cl-rank { margin:0!important; pa
 html body #camLeagueDialog #camLeagueBoard .cam-cl-rank strong { font:inherit!important; font-weight:600!important; color:var(--cl-ink)!important; }
 html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="2"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 24px 24px 24px 37px!important; }
 html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="2"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 24px 24px 24px 37px!important; }
-html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 26px 26px 26px 36px!important; }
-html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 26px 26px 26px 36px!important; }
+/* Con tres cifras, J y A piden 32 px; F, solo cuando también las tiene. */
+html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 32px 32px 24px 36px!important; }
+html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 32px 32px 24px 36px!important; }
+html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row .cam-cl-name.is-long { font-size:clamp(11px,min(4.65cqi,(100cqi - 186px) / (var(--cl-long) * .6)),17px)!important; }
+@media (max-width:760px) {
+  html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"][data-fails="3"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 31px 31px 31px 35px!important; }
+  html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"][data-fails="3"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 31px 31px 31px 35px!important; }
+  html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"][data-fails="3"] .cam-cl-row .cam-cl-name.is-long { font-size:clamp(11px,min(4.65cqi,(100cqi - 191px) / (var(--cl-long) * .6)),17px)!important; }
+}
 html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-n { font-size:13px!important; }
 html body #camLeagueDialog #camLeagueBoard > .cam-league-my-race { margin:18px 0 0!important; }
+/* Liga CAM en teléfonos de 320 px: no cabe más ancho, así que los números bajan a 12 px. */
+@container (max-width:295px) {
+  html body #camLeagueDialog :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 28px 28px 22px 36px!important; }
+  html body #camLeagueDialog :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 28px 28px 22px 36px!important; }
+  html body #camLeagueDialog :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"][data-fails="3"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 26px 26px 26px 36px!important; }
+  html body #camLeagueDialog :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"][data-fails="3"] .cam-cl-row { grid-template-columns:24px 32px minmax(0,1fr) 26px 26px 26px 36px!important; }
+  html body #camLeagueDialog :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-n { font-size:12px!important; }
+  html body #camLeagueDialog :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-row .cam-cl-name.is-long { font-size:clamp(11px,min(4.65cqi,(100cqi - 181px) / (var(--cl-long) * .6)),17px)!important; }
+}
 /* Ordenador: donde hay sitio, cada número en su columna («146 104», no «146104»). En la columna
-   estrecha de Picks y en el teléfono, las medidas de arriba. */
+   estrecha de Picks y en el teléfono, las medidas de arriba, más justas. */
 @media (min-width:761px) {
   @container (min-width:340px) {
     html body :is(#mainContent :is(#communityPicks #camChefsLiga,.cam-quiniela-liga),#camLeagueBoard) .cam-cl-board[data-digits="3"] .cam-cl-cols { grid-template-columns:24px minmax(0,1fr) 31px 31px 31px 40px!important; }
