@@ -1,5 +1,16 @@
 # AE SPORTS · Guía visual v1
 
+### La imagen del enlace de la web · 2 ene 2027
+
+Pedido de Eduard: que al compartir la página los colores sean más elegantes. Salía el logotipo sobre azul eléctrico, que ya no usa nada más.
+
+- **Azul noche `#021B43`, el logotipo oficial en crema y la greca dorada del pie,** como las fotos de las notas. Sin texto: el título va
+  al lado, y así vale en español y en inglés.
+- 1200 × 630. El logotipo cabe en el cuadrado del centro, que es lo que enseña WhatsApp cuando la pone en pequeño.
+- Sale en Inicio y en los enlaces a un Take, un Pick o un perfil, y en las noticias sin foto. Las noticias con foto llevan la suya.
+
+`assets/cam-sports-compartir.jpg`, que sale de `scripts/imagen-enlace.py`. `cam-sports-logo.jpeg` se queda: la usan los mensajes de redes.
+
 ### Ordenador: la foto entera, los números separados y nada escondido · 1 ene 2027
 
 Eduard preguntó si todo estaba bien adaptado al ordenador y pidió arreglar lo que se encontró. El teléfono no cambia, salvo el marcador.

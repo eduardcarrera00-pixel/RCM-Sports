@@ -1908,7 +1908,7 @@ textos: {
 "Lo viste venir.": "You saw it coming.",
 "Local": "Home",
 "Locura · 17 pts": "Insane · 17 pts",
-"Logo oficial de CAM SPORTS sobre fondo azul": "Official CAM SPORTS logo on a blue background",
+"Logotipo de CAM SPORTS sobre azul noche, con una greca dorada": "CAM SPORTS logo on midnight blue with a gold Greek key border",
 "Los 10 primeros clasificados del mes ganan una insignia con su puesto y el mes.": "The month's top 10 earn a badge with their place and the month.",
 "Los 10 primeros clasificados del mes ganan una insignia con su puesto y el mes. Las insignias quedan en «Meses anteriores».": "The month's top 10 earn a badge with their place and the month. Badges are kept in “Past months”.",
 "los 49ers": "the 49ers",

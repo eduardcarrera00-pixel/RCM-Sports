@@ -7,7 +7,7 @@
     title: 'CAM SPORTS | Publica tu Take',
     description: 'Demuestra tu conocimiento. Publica tu take en CAM SPORTS.',
     url: ORIGIN,
-    image: ORIGIN + 'assets/cam-sports-logo.jpeg?v=20261105-link-preview-1',
+    image: ORIGIN + 'assets/cam-sports-compartir.jpg?v=20270102-azul-noche-1',
     type: 'website'
   };
   function text(value, limit = 200) {
@@ -86,11 +86,11 @@
     meta('robots', unavailable ? 'noindex,follow' : null);
     for (const key of ['title','description','url','image','type']) meta('og:' + key, data[key], true);
     const brandImage = data.image === defaults.image;
-    const imageAlt = brandImage ? 'Logo oficial de CAM SPORTS sobre fondo azul' : data.title;
+    const imageAlt = brandImage ? 'Logotipo de CAM SPORTS sobre azul noche, con una greca dorada' : data.title;
     meta('og:image:secure_url', data.image, true);
     meta('og:image:type', brandImage ? 'image/jpeg' : null, true);
-    meta('og:image:width', brandImage ? '1536' : null, true);
-    meta('og:image:height', brandImage ? '1024' : null, true);
+    meta('og:image:width', brandImage ? '1200' : null, true);
+    meta('og:image:height', brandImage ? '630' : null, true);
     meta('og:image:alt', imageAlt, true);
     meta('og:site_name', 'CAM SPORTS', true);
     meta('og:locale', english() ? 'en_US' : 'es_ES', true);
