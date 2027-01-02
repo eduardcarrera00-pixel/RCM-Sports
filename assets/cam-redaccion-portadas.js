@@ -6,11 +6,13 @@
  * templos, ánforas, columnas y barcos, con el balón de su deporte. La idea sale del título
  * (quién manda, quién cae, quién se enfrenta…), los nombres y las cifras también.
  *
- * Todo plano, como pidió el 21 dic: azul marino, dorado y crema; sin degradados, brillos,
- * sombras ni perspectiva. Sin escudos ni colores de los equipos: su nombre, escrito.
+ * Los dibujos, planos, como pidió el 21 dic: azul marino, dorado y crema; sin brillos, sombras
+ * ni perspectiva. Sin escudos ni colores de los equipos: su nombre, escrito. Detrás, siempre la
+ * noche de CAM Sports con sus montañas (`fondo`, 2 ene 2027): es la norma en noticia y opinión.
  *
  *  · leer(pkg, equipos)  → {escena, escenas, heroe, otros, cifra, palabra, veces}
  *  · cargar(deporte)     → el balón, listo para dibujar
+ *  · fondo(F, c)         → la noche con montañas, a tamaño de la foto
  *  · escena(c, d, x, y, w, h) → la escena dentro de una caja
  * Y simple (25 dic): un solo dibujo grande, el título corto y el marco. Nada más.
  *
@@ -23,7 +25,7 @@ if (window.CamRedaccionPortadas) return;
 const HERE = new URL('.', document.currentScript?.src || new URL('assets/', location.href));
 const kit = window.CamRedaccionSlides?.kit;
 if (!kit) return;
-const {wrap, fitWrap, drawSpaced, canvasFor, FONT, FORMATS, SITE} = kit;
+const {wrap, fitWrap, drawSpaced, seeded, canvasFor, FONT, FORMATS, SITE} = kit;
 const NAVY = '#021B43', BLUE = '#123A73', GOLD = '#FABC55', INK = '#F3EBDD', MUTED = '#A9B9C6';
 
 /* ---------- el balón de cada deporte (los iconos de la casa) ---------- */
@@ -240,7 +242,7 @@ const SCENES = {
     k.path('M264 70 H736 C764 220 756 330 724 440 H276 C244 330 236 220 264 70 Z', INK).text(d.heroe, 500, 256, 410, 120, NAVY, 230);
     k.path('M96 470 C70 500 96 640 220 668 H764 C872 656 924 560 912 402 C954 398 958 350 924 344 C872 340 858 392 860 440 C852 520 806 548 740 548 H232 C178 548 150 520 142 470 C140 446 104 446 96 470 Z', GOLD);
     k.path('M136 590 C162 562 206 562 230 590 C206 618 162 618 136 590 Z', NAVY).dot(183, 590, 14, INK);
-    k.rect(0, 676, 1000, 90, NAVY).waves(0, 676, 1000, 7);
+    k.waves(0, 676, 1000, 7);
   },
   // El escudo roto y vendado.
   herida(k, d) {
@@ -486,7 +488,68 @@ function leer(pkg, equipos) {
 const LONG = 20000;
 const text = (v, max = LONG) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const scaleOf = F => F.landscape ? 1 : (F.r - F.l) / 912;
-function sheet(F) { const {canvas, c} = canvasFor(F); c.fillStyle = NAVY; c.fillRect(0, 0, F.w, F.h); return {canvas, c, u: scaleOf(F)}; }
+/* El fondo (Eduard, 2 ene 2027: «agrégale un fondo de CAM Sports, así como la de Cruz Azul, para que no sea
+ * tan plano» y «que sea norma»): la noche azul con montañas en la niebla y pinos a los lados, el mismo
+ * dibujo de aquella publicación y de las fichas de compartir. Va en todas las fotos de noticia y opinión. */
+function paisaje(c, w, h, horizon, scale, seed = 20261209) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#17375B'); g.addColorStop(.32, '#102B48'); g.addColorStop(.7, '#0C2339'); g.addColorStop(1, '#091B2C');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const glow = c.createRadialGradient(w / 2, horizon - h * .1, 0, w / 2, horizon - h * .1, Math.max(w, h) * .62);
+  glow.addColorStop(0, 'rgba(70,112,160,.24)'); glow.addColorStop(1, 'rgba(70,112,160,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, w, h);
+  const rand = seeded(seed);
+  const layers = [
+    {rise: 250, depth: 150, color: '160,186,218', alpha: .2, peaks: 9, rim: .14},
+    {rise: 190, depth: 120, color: '120,150,188', alpha: .26, peaks: 11, rim: .1},
+    {rise: 130, depth: 95, color: '84,114,152', alpha: .34, peaks: 13, rim: .07}
+  ];
+  const ridges = [];
+  for (const L of layers) {
+    const base = horizon + L.depth * scale * .35;
+    const peaks = Array.from({length: L.peaks}, (_, i) => ({x: (i + .15 + rand() * .7) / L.peaks, h: .45 + rand() * .55, s: .045 + rand() * .06}));
+    const pts = [];
+    for (let i = 0; i <= 160; i++) {
+      const t = i / 160, edge = .4 + .6 * Math.pow(Math.abs(t - .5) * 2, 1.15);
+      let v = .12 + .05 * Math.sin(t * 37 + L.peaks);
+      for (const p of peaks) v = Math.max(v, p.h * Math.max(0, 1 - Math.abs(t - p.x) / (p.s * 2.4)) ** 1.35);
+      v += .025 * Math.sin(t * 91 + L.peaks * 3);
+      pts.push([t * w, base - L.rise * scale * edge * v]);
+    }
+    const top = Math.min(...pts.map(p => p[1]));
+    const fill = c.createLinearGradient(0, top, 0, base + L.depth * scale);
+    fill.addColorStop(0, 'rgba(' + L.color + ',' + L.alpha + ')');
+    fill.addColorStop(.6, 'rgba(' + L.color + ',' + (L.alpha * .45) + ')');
+    fill.addColorStop(1, 'rgba(' + L.color + ',0)');
+    c.beginPath(); c.moveTo(0, h);
+    c.lineTo(0, base + L.depth * scale);
+    for (const [x, y] of pts) c.lineTo(x, y);
+    c.lineTo(w, base + L.depth * scale); c.lineTo(w, h); c.closePath();
+    c.fillStyle = fill; c.fill();
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.strokeStyle = 'rgba(214,228,244,' + L.rim + ')'; c.lineWidth = Math.max(1, 1.6 * scale); c.stroke();
+    ridges.push(pts);
+  }
+  const near = ridges[ridges.length - 1];
+  const ridgeAt = x => { const i = Math.max(0, Math.min(159, Math.floor(x / w * 160))); const a = near[i], b = near[i + 1]; return a[1] + (b[1] - a[1]) * ((x - a[0]) / (b[0] - a[0] || 1)); };
+  c.fillStyle = 'rgba(8,22,36,.55)';
+  for (const [from, to, count] of [[0, .2, 11], [.84, 1, 7]]) {
+    for (let i = 0; i < count; i++) {
+      const x = (from + (to - from) * (i + rand() * .7) / count) * w;
+      const tall = (26 + rand() * 42) * scale, wide = tall * .34, y = ridgeAt(x) + 10 * scale;
+      for (let k = 0; k < 3; k++) {
+        const ty = y - tall + k * tall * .26, tw = wide * (.55 + k * .3);
+        c.beginPath(); c.moveTo(x, ty); c.lineTo(x + tw, ty + tall * .42); c.lineTo(x - tw, ty + tall * .42); c.closePath(); c.fill();
+      }
+    }
+  }
+  const mist = c.createLinearGradient(0, horizon - 40 * scale, 0, h);
+  mist.addColorStop(0, 'rgba(16,43,72,0)'); mist.addColorStop(.35, 'rgba(16,43,72,.5)'); mist.addColorStop(1, 'rgba(9,27,44,.85)');
+  c.fillStyle = mist; c.fillRect(0, horizon - 40 * scale, w, h - horizon + 40 * scale);
+}
+// Las montañas, siempre en el mismo sitio: por encima de la greca y por debajo de lo que se lee.
+function fondo(F, c) { paisaje(c, F.w, F.h, F.landscape ? F.h * .76 : F.foot - (F.r - F.l) * .2, F.landscape ? 1 : scaleOf(F)); }
+function sheet(F) { const {canvas, c} = canvasFor(F); fondo(F, c); return {canvas, c, u: scaleOf(F)}; }
 // El frontón con el logo dentro: el techo del templo, igual en todas las publicaciones.
 function roof(c, x, y, w, u) {
   const h = 150 * u, pen = 11 * u, cx = x + w / 2;
@@ -632,5 +695,5 @@ function compartir(pkg, art) {
   return canvas;
 }
 
-window.CamRedaccionPortadas = Object.freeze({leer, cargar, escena, escenas: Object.keys(SCENES), ballKey, portada, idea, cierre, nota, compartir, _test: {sceneOf, namesIn, figureIn, goldWords, teamTable}});
+window.CamRedaccionPortadas = Object.freeze({leer, cargar, fondo, escena, escenas: Object.keys(SCENES), ballKey, portada, idea, cierre, nota, compartir, _test: {sceneOf, namesIn, figureIn, goldWords, teamTable}});
 })();

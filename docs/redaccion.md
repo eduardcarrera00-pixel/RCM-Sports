@@ -375,8 +375,13 @@ con el contexto de todo», «que no sea tan genérico». Sustituyen a los iconos
   título, sobra.
 - **`assets/cam-redaccion-portadas.js`** dibuja una escena del mundo de CAM Sports: un guerrero con el
   nombre del equipo, jugador o posición en el escudo, un ánfora (el trofeo), una columna o un barco,
-  con el balón de su deporte. Todo plano: `#021B43`, `#123A73`, `#FABC55` y `#F3EBDD`; sin
-  degradados, brillos ni sombras, y sin escudos ni colores de los equipos.
+  con el balón de su deporte. El dibujo es plano: `#021B43`, `#123A73`, `#FABC55` y `#F3EBDD`; sin
+  brillos ni sombras, y sin escudos ni colores de los equipos.
+- **El fondo es norma (2 ene 2027, Eduard: «agrégale un fondo de CAM Sports, así como la de Cruz Azul,
+  para que no sea tan plano» y «que sea norma»)**: la noche azul con montañas en la niebla y pinos a los
+  lados (`paisaje` / `fondo`), la de las fotos de aquella publicación. Va en todas las fotos de noticia y
+  opinión: nota, enlace y carrusel. Ya no se usa el azul liso. Las notas del partido, los Power Rankings,
+  el top 10 y las quinielas conservan su formato. Las publicadas antes no cambian.
 - **17 escenas** (`SCENES`, cuadro de 1000 × 760): trono, campeon (un ánfora por título), caida,
   ascenso, balanza, duelo, viaje, herida, juicio, record, estadio, oraculo, cuesta, despedida,
   dinero, calendario y anfora (cuando el título no da una idea clara).

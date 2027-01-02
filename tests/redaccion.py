@@ -636,15 +636,18 @@ def test_art_sport():
             got = page.evaluate('t => window.camRedaccion._readSport(t)', text)
             assert got['sport'] == sport and got['sure'] == bool(sport), (text, got)
         # Todas las escenas con todos los balones, sin nada, con nombres largos y en los tres tamaños:
-        # no fallan, usan solo los tres colores planos (y su borde) y no se salen de la foto.
+        # no fallan y no se salen de la foto: en los bordes solo se ve el fondo de montañas (2 ene 2027).
         bad = page.evaluate("""async () => { const P = window.CamRedaccionPortadas, F = window.CamRedaccionSlides.FORMATS, out = [];
           await window.CamRedaccionSlides.prepare({});
+          const edge = (cv, x) => cv.getContext('2d').getImageData(x, 0, 1, 1350).data, clean = document.createElement('canvas'); clean.width = 1080; clean.height = 1350; P.fondo(F.post, clean.getContext('2d'));
+          const want = {6: edge(clean, 6), 1073: edge(clean, 1073)};
+          if (new Set([0, 700, 1349].map(y => want[6].slice(y * 4, y * 4 + 3).join())).size < 3) out.push('fondo liso');
           const datos = [{heroe: '', otros: [], cifra: '', palabra: '', premio: '', veces: 0}, {heroe: 'Borussia Mönchengladbach', otros: ['Wolverhampton Wanderers', 'Real Sociedad', 'Real Betis'], cifra: '1,234 puntos', palabra: 'hundimiento', premio: 'Premier League', veces: 5}];
           for (const deporte of ['futbol', 'nfl', 'tenis', 'basquet', 'ciclismo', 'general']) { await P.cargar(deporte);
             for (const escena of P.escenas) for (const d of datos) { const art = {escena: {...d, escena, deporte}}, pkg = {kind: 'opinion', title: 'Un título de prueba para la portada', author: 'Eduard Carrera'};
-              const cv = P.portada(F.post, pkg, art, 1, 5), c = cv.getContext('2d');
+              const cv = P.portada(F.post, pkg, art, 1, 5);
               if (deporte === 'futbol') { P.portada(F.tiktok, pkg, art, 1, 5); P.nota(pkg, art); P.compartir(pkg, art); }
-              for (const x of [6, 1073]) { const px = c.getImageData(x, 0, 1, 1350).data; for (let i = 0; i < px.length; i += 4) if (px[i] !== 2 || px[i + 1] !== 27 || px[i + 2] !== 67) { out.push([escena, deporte, d.heroe, x, i / 4]); break; } } } }
+              for (const x of [6, 1073]) { const px = edge(cv, x); for (let i = 0; i < px.length; i += 4) if (px[i] !== want[x][i] || px[i + 1] !== want[x][i + 1] || px[i + 2] !== want[x][i + 2]) { out.push([escena, deporte, d.heroe, x, i / 4]); break; } } } }
           return out; }""")
         assert bad == [], bad[:8]
         assert not page.errors, page.errors
